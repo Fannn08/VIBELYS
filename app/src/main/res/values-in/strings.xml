@@ -253,6 +253,11 @@
     <string name="account_cookie_invalid">Cookie ini tidak berisi sesi YouTube</string>
     <string name="account_checking">Memeriksa akun…</string>
     <string name="account_sign_in_failed">Gagal masuk. Coba lagi.</string>
+    <string name="island_peek_on_change">Tampilkan judul lagu sebentar saat lagu berganti</string>
+    <string name="account_refresh_profile">Segarkan profil</string>
+    <string name="account_profile_updated">Profil diperbarui</string>
+    <string name="account_profile_unchanged">Tidak ada perubahan: YouTube Music masih mengirim nama dan foto yang sama</string>
+    <string name="account_profile_failed">Gagal menyegarkan profil</string>
     <string name="account_sync_now">Sinkronkan sekarang</string>
     <string name="account_syncing">Menyinkronkan…</string>
     <string name="account_last_sync">Terakhir disinkronkan %1$s</string>
@@ -665,4 +670,37 @@
     <string name="discord_lyrics_sub">Tampilkan baris lirik yang sedang dinyanyikan di aktivitas Discord</string>
     <string name="refresh">Segarkan</string>
     <string name="music_video">Video musik</string>
+
+    <!-- Akun ZANN MUSIC (username + password, lokal) -->
+    <string name="auth_title_login">Masuk ke akunmu</string>
+    <string name="auth_title_register">Buat akunmu</string>
+    <string name="auth_username">Username</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_confirm">Ulangi password</string>
+    <string name="auth_login_button">Masuk</string>
+    <string name="auth_register_button">Daftar</string>
+    <string name="auth_switch_to_register">Belum punya akun? Daftar</string>
+    <string name="auth_switch_to_login">Sudah punya akun? Masuk</string>
+    <string name="auth_note_local">Akun hanya tersimpan di HP ini. YouTube Music, Spotify, dan Discord tetap tertaut di semua akun.</string>
+    <string name="auth_note_first">Lagu, playlist, dan riwayat yang sudah ada di HP ini akan masuk ke akun pertamamu.</string>
+    <string name="auth_err_username_invalid">3 sampai 20 karakter: huruf, angka, titik, atau garis bawah</string>
+    <string name="auth_err_username_taken">Username itu sudah dipakai</string>
+    <string name="auth_err_password_short">Password minimal 6 karakter</string>
+    <string name="auth_err_password_mismatch">Password tidak sama</string>
+    <string name="auth_err_wrong">Username atau password salah</string>
+    <string name="auth_err_locked">Terlalu banyak percobaan. Coba lagi 30 detik lagi</string>
+    <string name="profiles_row_title">Akun ZANN MUSIC</string>
+    <string name="profiles_title">Akun ZANN MUSIC</string>
+    <string name="profiles_signed_in">Sedang masuk</string>
+    <string name="profiles_others">Akun lain</string>
+    <string name="profiles_add">Tambah akun lain</string>
+    <string name="profiles_logout">Keluar</string>
+    <string name="profiles_logout_title">Keluar dari akun ini?</string>
+    <string name="profiles_logout_desc">Library-mu tetap tersimpan di HP ini. Masuk lagi kapan saja dengan username dan password.</string>
+    <string name="profiles_footer">Library, playlist, riwayat, Streak, dan Top Listener terpisah untuk tiap akun. YouTube Music, Spotify, dan Discord tetap tertaut di semua akun.</string>
+    <string name="profiles_switch">Pindah ke akun ini</string>
+    <string name="profiles_delete">Hapus akun</string>
+    <string name="profiles_delete_desc">Akun ini akan dihapus permanen beserta library, playlist, dan statistik dengarnya dari HP ini. Masukkan passwordnya untuk konfirmasi. Tautan YouTube Music, Spotify, dan Discord tidak ikut terhapus.</string>
+    <string name="profiles_enter_password">Masukkan password akun ini untuk pindah. Aplikasi akan dimulai ulang untuk memuat library-nya.</string>
+    <string name="profiles_deleted">Akun dihapus</string>
 </resources>

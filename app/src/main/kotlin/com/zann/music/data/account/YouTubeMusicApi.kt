@@ -118,6 +118,9 @@ object YouTubeMusicApi {
             .header("X-YouTube-Client-Name", YouTubeConfig.MUSIC_CLIENT_ID)
             .header("X-YouTube-Client-Version", YouTubeConfig.MUSIC_CLIENT_VERSION)
             .header("X-Goog-AuthUser", authUser.toString())
+            // Profil (nama/foto) harus selalu yang terbaru, jangan pernah dari cache perantara.
+            .header("Cache-Control", "no-cache, no-store")
+            .header("Pragma", "no-cache")
             .header("Cookie", cookie)
             .apply { InnerTubeAuth.authorization(cookie)?.let { header("Authorization", it) } }
             .build()

@@ -16,6 +16,10 @@ import com.zann.music.data.update.UpdateManager
 class VyoraApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
+        // Proses ":restart" hanya menjalankan trampolin pindah akun; tidak perlu memuat apa pun.
+        if (com.zann.music.core.AppRestart.isRestartProcess(Application.getProcessName())) return
+        // Harus pertama: menentukan berkas database/statistik milik akun yang sedang masuk.
+        com.zann.music.data.profile.ProfileStore.init(this)
         com.zann.music.core.CrashLog.install(this)
         LibraryManager.init(this)
         SearchHistory.init(this)

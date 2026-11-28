@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <exclude domain="sharedpref" path="vyora_account.xml" />
+    <exclude domain="sharedpref" path="zann_profiles.xml" />
     <exclude domain="sharedpref" path="vyora_sync.xml" />
     <exclude domain="sharedpref" path="vyora_discord.xml" />
     <exclude domain="sharedpref" path="vyora_discord_oauth.xml" />

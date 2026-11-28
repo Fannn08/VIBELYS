@@ -65,7 +65,8 @@ class MainActivity : ComponentActivity() {
             }
             VYORATheme(darkTheme = dark, accent = Color(settings.accent.argb)) {
                 LaunchRevealBox(animate = animateLaunch) {
-                    VyoraAppRoot(settings)
+                    // Belum masuk akun ZANN MUSIC -> layar masuk/daftar; sesudahnya aplikasi seperti biasa.
+                    com.zann.music.ui.screens.auth.ProfileGate { VyoraAppRoot(settings) }
                 }
             }
         }
@@ -129,6 +130,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        com.zann.music.ui.island.IslandOverlayService.setActivityVisible(true)
+    }
+
     override fun onResume() {
         super.onResume()
         UpdateManager.onResume(this)
@@ -137,6 +143,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        com.zann.music.ui.island.IslandOverlayService.setActivityVisible(false)
         SettingsRepository.flush()
         // "Play in background" off: leaving the screen pauses playback (rotation does not count).
         if (!isChangingConfigurations && !SettingsRepository.current.backgroundPlayback) {

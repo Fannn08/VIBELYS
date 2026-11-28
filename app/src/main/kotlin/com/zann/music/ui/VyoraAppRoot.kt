@@ -558,6 +558,9 @@ fun VyoraAppRoot(settings: AppSettings) {
                     onOpen = { page -> navController.navigate("settings/$page") },
                 )
             }
+            screen("settings/profiles") {
+                com.zann.music.ui.screens.settings.ProfilesScreen(onBack = { navController.popBackStack() })
+            }
             screen("settings/account") {
                 AccountScreen(
                     onBack = { navController.popBackStack() },

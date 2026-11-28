@@ -2,6 +2,7 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="vyora_account.xml" />
+        <exclude domain="sharedpref" path="zann_profiles.xml" />
         <exclude domain="sharedpref" path="vyora_sync.xml" />
         <exclude domain="sharedpref" path="vyora_discord.xml" />
         <exclude domain="sharedpref" path="vyora_discord_oauth.xml" />
@@ -14,6 +15,7 @@
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="vyora_account.xml" />
+        <exclude domain="sharedpref" path="zann_profiles.xml" />
         <exclude domain="sharedpref" path="vyora_sync.xml" />
         <exclude domain="sharedpref" path="vyora_discord.xml" />
         <exclude domain="sharedpref" path="vyora_discord_oauth.xml" />

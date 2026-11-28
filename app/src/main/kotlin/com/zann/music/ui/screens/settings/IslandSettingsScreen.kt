@@ -247,6 +247,10 @@ fun IslandSettingsScreen(onBack: () -> Unit) {
         }
         item(key = "island_behavior") {
             SettingsGroup(header = stringResource(R.string.island_behavior)) {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.island_peek_on_change),
+                    checked = cfg.peekOnTrackChange, onCheckedChange = { v -> set { it.copy(peekOnTrackChange = v) } },
+                )
                 SliderRow(
                     stringResource(R.string.island_auto_collapse),
                     if (cfg.autoCollapseSec == 0) stringResource(R.string.island_never) else stringResource(R.string.island_seconds, cfg.autoCollapseSec),

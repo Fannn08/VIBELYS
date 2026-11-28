@@ -34,9 +34,13 @@ data class SyncStatus(
 
 enum class SyncError { OFFLINE, SESSION_EXPIRED, FAILED }
 
+/** Hasil "Segarkan profil": data baru tersimpan, sudah sama dengan YouTube Music, atau gagal diambil. */
+enum class ProfileRefresh { UPDATED, UNCHANGED, FAILED }
+
 object SyncEngine {
     private const val TAG = "VYORA-Sync"
-    private const val PREFS = "vyora_sync"
+    // Waktu sinkron terakhir dicatat per akun ZANN MUSIC; sesi YouTube Music-nya sendiri tetap satu untuk semua akun.
+    private val PREFS: String get() = com.zann.music.data.profile.ProfileStore.scoped("vyora_sync")
     private const val KEY_LAST = "last_sync"
     private const val AUTO_SYNC_AFTER_MS = 30 * 60 * 1000L
     private const val PUSH_DEBOUNCE_MS = 800L
@@ -63,6 +67,8 @@ object SyncEngine {
         val last = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_LAST, 0L)
         _status.value = SyncStatus(lastSyncAt = last)
         if (isSignedIn() && System.currentTimeMillis() - last > AUTO_SYNC_AFTER_MS) syncNow() else kick()
+        // Nama dan foto bisa diganti dari YouTube Music kapan saja; ambil ulang tiap aplikasi dibuka.
+        if (isSignedIn()) scope.launch { refreshProfile() }
     }
 
     suspend fun signIn(cookie: String): Result<YouTubeAccount> = runCatching {
@@ -72,6 +78,28 @@ object SyncEngine {
         _status.update { it.copy(error = null) }
         syncNow()
         account
+    }
+
+    /** Fetches name, handle and photo again from YouTube Music (never from a cache) and stores them. */
+    suspend fun refreshProfile(): ProfileRefresh {
+        val cookie = AccountStore.cookie() ?: return ProfileRefresh.FAILED
+        val current = AccountStore.account.value
+        val authUser = current?.authUser ?: 0
+        return try {
+            val fresh = YouTubeMusicApi.account(cookie, authUser) ?: return ProfileRefresh.FAILED
+            if (fresh == current) {
+                ProfileRefresh.UNCHANGED
+            } else {
+                AccountStore.updateProfile(fresh)
+                ProfileRefresh.UPDATED
+            }
+        } catch (e: SessionExpiredException) {
+            _status.update { it.copy(error = SyncError.SESSION_EXPIRED) }
+            ProfileRefresh.FAILED
+        } catch (e: Exception) {
+            Log.w(TAG, "Profile refresh failed", e)
+            ProfileRefresh.FAILED
+        }
     }
 
     fun signOut(keepLibrary: Boolean) {
@@ -114,6 +142,7 @@ object SyncEngine {
         scope.launch {
             mutex.withLock {
                 _status.update { it.copy(running = true) }
+                refreshProfile()
                 val ok = guarded {
                     push()
                     pullLikes()

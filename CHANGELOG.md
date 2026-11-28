@@ -1,4 +1,14 @@
 # Changelog
+## 1.9.35
+- Akun ZANN MUSIC: daftar dan masuk dengan username + password (Pengaturan > Akun ZANN MUSIC). Tiap akun punya library, playlist, riwayat, Streak, dan Top Listener sendiri. Akun pertama otomatis mewarisi data yang sudah ada di HP
+- Pindah akun lewat Pengaturan > Akun ZANN MUSIC (aplikasi mulai ulang sebentar). YouTube Music, Spotify, dan Discord tetap tertaut di semua akun
+- Dynamic Island: saat lagu berganti hanya judulnya yang mengintip sebentar di kapsul, kartu besar tidak lagi terbuka sendiri. Island juga dipastikan sembunyi selama ZANN MUSIC terbuka. Pengaturan lama "Kartu mengembang saat lagu berganti" diganti "Tampilkan judul lagu sebentar"
+- Akun YouTube Music: profil (nama dan foto) diambil ulang tiap aplikasi dan halaman akun dibuka, tanpa cache. Tombol "Segarkan profil" kini memberi tahu kalau YouTube Music memang belum mengirim perubahan
+
+## 1.9.34
+- Dynamic Island tidak lagi mengembang sendiri dan menutupi layar tiap lagu berganti. Kalau mau seperti dulu, nyalakan "Kartu mengembang saat lagu berganti" di pengaturan Island
+- Akun YouTube Music: tombol "Segarkan profil" untuk memperbarui nama dan foto, dan "Sinkronkan sekarang" juga ikut menyegarkan profil
+
 ## 1.9.33
 - Playlist: lagu sekarang bisa dipindah urutannya. Buka menu ⋯ lalu pilih "Atur urutan lagu", tahan dan geser ikon ☰ di kanan lagu ke atas atau ke bawah, lalu tekan "Selesai"
 - Urutan baru tersimpan, dan ikut disinkronkan ke playlist YouTube Music kalau akun terhubung

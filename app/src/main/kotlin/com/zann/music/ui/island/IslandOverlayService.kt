@@ -46,6 +46,12 @@ class IslandOverlayService : AccessibilityService() {
         /** true bila ZANN MUSIC sedang di layar -> island disembunyikan. */
         val appForeground: StateFlow<Boolean> = _appForeground.asStateFlow()
 
+        private val _activityVisible = MutableStateFlow(false)
+        /** true selama layar ZANN MUSIC terlihat (MainActivity started). Island selalu sembunyi saat ini. */
+        val activityVisible: StateFlow<Boolean> = _activityVisible.asStateFlow()
+
+        fun setActivityVisible(visible: Boolean) { _activityVisible.value = visible }
+
         private val _connected = MutableStateFlow(false)
         val connected: StateFlow<Boolean> = _connected.asStateFlow()
 

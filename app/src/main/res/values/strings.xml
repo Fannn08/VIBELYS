@@ -256,6 +256,11 @@
     <string name="account_cookie_invalid">These cookies don\'t contain a YouTube session</string>
     <string name="account_checking">Checking account…</string>
     <string name="account_sign_in_failed">Sign-in failed. Try again.</string>
+    <string name="island_peek_on_change">Briefly show song title when the song changes</string>
+    <string name="account_refresh_profile">Refresh profile</string>
+    <string name="account_profile_updated">Profile updated</string>
+    <string name="account_profile_unchanged">No changes: YouTube Music still reports the same name and photo</string>
+    <string name="account_profile_failed">Could not refresh profile</string>
     <string name="account_sync_now">Sync now</string>
     <string name="account_syncing">Syncing…</string>
     <string name="account_last_sync">Last synced %1$s</string>
@@ -670,4 +675,37 @@
     <string name="discord_lyrics_sub">Show the current synced lyric line on your Discord activity</string>
     <string name="refresh">Refresh</string>
     <string name="music_video">Music video</string>
+
+    <!-- Akun ZANN MUSIC (username + password, lokal) -->
+    <string name="auth_title_login">Sign in to your account</string>
+    <string name="auth_title_register">Create your account</string>
+    <string name="auth_username">Username</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_confirm">Confirm password</string>
+    <string name="auth_login_button">Sign in</string>
+    <string name="auth_register_button">Sign up</string>
+    <string name="auth_switch_to_register">No account yet? Sign up</string>
+    <string name="auth_switch_to_login">Already have an account? Sign in</string>
+    <string name="auth_note_local">Accounts are stored on this phone only. YouTube Music, Spotify and Discord stay linked on every account.</string>
+    <string name="auth_note_first">Songs, playlists and history already on this phone move into your first account.</string>
+    <string name="auth_err_username_invalid">3 to 20 characters: letters, numbers, dot or underscore</string>
+    <string name="auth_err_username_taken">That username is already used</string>
+    <string name="auth_err_password_short">Password must be at least 6 characters</string>
+    <string name="auth_err_password_mismatch">Passwords do not match</string>
+    <string name="auth_err_wrong">Wrong username or password</string>
+    <string name="auth_err_locked">Too many attempts. Try again in 30 seconds</string>
+    <string name="profiles_row_title">ZANN MUSIC account</string>
+    <string name="profiles_title">ZANN MUSIC accounts</string>
+    <string name="profiles_signed_in">Signed in</string>
+    <string name="profiles_others">Other accounts</string>
+    <string name="profiles_add">Add another account</string>
+    <string name="profiles_logout">Sign out</string>
+    <string name="profiles_logout_title">Sign out of this account?</string>
+    <string name="profiles_logout_desc">Your library stays saved on this phone. Sign in again anytime with your username and password.</string>
+    <string name="profiles_footer">Library, playlists, history, Streak and Top Listener are separate for each account. YouTube Music, Spotify and Discord stay linked for all accounts.</string>
+    <string name="profiles_switch">Switch to this account</string>
+    <string name="profiles_delete">Delete account</string>
+    <string name="profiles_delete_desc">This permanently deletes this account with its library, playlists and listening stats from this phone. Enter its password to confirm. YouTube Music, Spotify and Discord links are not affected.</string>
+    <string name="profiles_enter_password">Enter the password for this account to switch. The app restarts to load its library.</string>
+    <string name="profiles_deleted">Account deleted</string>
 </resources>

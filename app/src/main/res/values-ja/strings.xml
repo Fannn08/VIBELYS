@@ -253,6 +253,11 @@
     <string name="account_cookie_invalid">この Cookie には YouTube のセッションが含まれていません</string>
     <string name="account_checking">アカウントを確認中…</string>
     <string name="account_sign_in_failed">ログインできませんでした。もう一度お試しください。</string>
+    <string name="island_peek_on_change">曲が変わったらタイトルを一瞬表示</string>
+    <string name="account_refresh_profile">プロフィールを更新</string>
+    <string name="account_profile_updated">プロフィールを更新しました</string>
+    <string name="account_profile_unchanged">変更なし：YouTube Musicの名前と写真は同じままです</string>
+    <string name="account_profile_failed">プロフィールを更新できませんでした</string>
     <string name="account_sync_now">今すぐ同期</string>
     <string name="account_syncing">同期中…</string>
     <string name="account_last_sync">最終同期 %1$s</string>
@@ -659,4 +664,37 @@
     <string name="mini_player_stop">再生を停止</string>
     <string name="motion_artwork">モーションアートワーク</string>
     <string name="motion_artwork_footer">アニメーションアートワーク（Apple Music）や Canvas（Spotify、サインイン時）がある曲は、再生中画面で無音再生されます。ループはキャッシュされ、モバイルデータ通信では軽量版を使用します。</string>
+
+    <!-- Akun ZANN MUSIC (username + password, lokal) -->
+    <string name="auth_title_login">アカウントにログイン</string>
+    <string name="auth_title_register">アカウントを作成</string>
+    <string name="auth_username">ユーザー名</string>
+    <string name="auth_password">パスワード</string>
+    <string name="auth_confirm">パスワードを再入力</string>
+    <string name="auth_login_button">ログイン</string>
+    <string name="auth_register_button">登録</string>
+    <string name="auth_switch_to_register">アカウントがない場合は登録</string>
+    <string name="auth_switch_to_login">アカウントをお持ちの場合はログイン</string>
+    <string name="auth_note_local">アカウントはこの端末にのみ保存されます。YouTube Music、Spotify、Discordの連携はすべてのアカウントで維持されます。</string>
+    <string name="auth_note_first">この端末にある曲、プレイリスト、履歴は最初のアカウントに引き継がれます。</string>
+    <string name="auth_err_username_invalid">3〜20文字：英数字、ドット、アンダースコア</string>
+    <string name="auth_err_username_taken">このユーザー名は既に使われています</string>
+    <string name="auth_err_password_short">パスワードは6文字以上にしてください</string>
+    <string name="auth_err_password_mismatch">パスワードが一致しません</string>
+    <string name="auth_err_wrong">ユーザー名またはパスワードが違います</string>
+    <string name="auth_err_locked">試行回数が多すぎます。30秒後に再試行してください</string>
+    <string name="profiles_row_title">ZANN MUSICアカウント</string>
+    <string name="profiles_title">ZANN MUSICアカウント</string>
+    <string name="profiles_signed_in">ログイン中</string>
+    <string name="profiles_others">他のアカウント</string>
+    <string name="profiles_add">アカウントを追加</string>
+    <string name="profiles_logout">ログアウト</string>
+    <string name="profiles_logout_title">このアカウントからログアウトしますか？</string>
+    <string name="profiles_logout_desc">ライブラリはこの端末に保存されたままです。ユーザー名とパスワードでいつでも再ログインできます。</string>
+    <string name="profiles_footer">ライブラリ、プレイリスト、履歴、Streak、Top Listenerはアカウントごとに分かれます。YouTube Music、Spotify、Discordの連携はすべてのアカウントで維持されます。</string>
+    <string name="profiles_switch">このアカウントに切り替え</string>
+    <string name="profiles_delete">アカウントを削除</string>
+    <string name="profiles_delete_desc">このアカウントとそのライブラリ、プレイリスト、再生統計をこの端末から完全に削除します。確認のためパスワードを入力してください。YouTube Music、Spotify、Discordの連携は影響を受けません。</string>
+    <string name="profiles_enter_password">切り替えるにはこのアカウントのパスワードを入力してください。ライブラリを読み込むためアプリが再起動します。</string>
+    <string name="profiles_deleted">アカウントを削除しました</string>
 </resources>

@@ -145,6 +145,9 @@ internal fun IslandConfig.accentColor(): Color = Color(accent.argb)
 private const val LYRIC_LOOKAHEAD_MS = 200L
 private const val NOTE = "♪"
 
+/** Lama judul lagu "mengintip" di kapsul saat lagu berganti. */
+private const val PEEK_MS = 2800L
+
 private data class LyricPair(val cur: String, val next: String)
 
 private enum class CapLyric { NONE, CENTER, FIT }
@@ -187,6 +190,9 @@ private fun islandDims(cfg: IslandConfig, mode: CapLyric, maxW: Float): IslandDi
 fun IslandOverlay(onOpenApp: () -> Unit) {
     val cfg by IslandSettings.config.collectAsState()
     val appForeground by IslandOverlayService.appForeground.collectAsState()
+    // Penanda paling andal: layar ZANN MUSIC memang sedang terlihat (lifecycle MainActivity).
+    val activityVisible by IslandOverlayService.activityVisible.collectAsState()
+    val hideForApp = appForeground || activityVisible
     val playing by PlayerManager.isPlaying.collectAsState()
     val item by PlayerManager.currentItem.collectAsState()
     val title by PlayerManager.currentTitle.collectAsState()
@@ -203,14 +209,24 @@ fun IslandOverlay(onOpenApp: () -> Unit) {
     var hiddenForId by remember { mutableStateOf<String?>(null) }
     var lastSeenId by remember { mutableStateOf<String?>(null) }
     var interactTick by remember { mutableIntStateOf(0) }
+    var peeking by remember { mutableStateOf(false) }
+    var peekTick by remember { mutableIntStateOf(0) }
 
     val trackId = item?.id
-    // Lagu berganti: munculkan lagi dan tampilkan kartu sebentar.
+    // Lagu berganti: munculkan lagi dan tampilkan judulnya sebentar di kapsul. Kartu besar tidak pernah
+    // terbuka sendiri, supaya tidak menutupi layar aplikasi lain.
     LaunchedEffect(trackId) {
         if (trackId != null) {
             hiddenForId = null
-            if (lastSeenId != null && lastSeenId != trackId) expanded = true
+            if (cfg.peekOnTrackChange && lastSeenId != null && lastSeenId != trackId) peekTick++
             lastSeenId = trackId
+        }
+    }
+    LaunchedEffect(peekTick) {
+        if (peekTick > 0) {
+            peeking = true
+            delay(PEEK_MS)
+            peeking = false
         }
     }
     LaunchedEffect(expanded, interactTick, cfg.autoCollapseSec) {
@@ -219,9 +235,9 @@ fun IslandOverlay(onOpenApp: () -> Unit) {
             expanded = false
         }
     }
-    LaunchedEffect(appForeground) { if (appForeground) expanded = false }
+    LaunchedEffect(hideForApp) { if (hideForApp) { expanded = false; peeking = false } }
 
-    val visible = cfg.enabled && !appForeground && item != null && hiddenForId != trackId
+    val visible = cfg.enabled && !hideForApp && item != null && hiddenForId != trackId
 
     // Lirik sinkron dari LyricsRepository (sama dengan yang dipakai pemutar), hanya diambil bila island tampil.
     var lyrics by remember { mutableStateOf<Lyrics?>(null) }
@@ -238,12 +254,17 @@ fun IslandOverlay(onOpenApp: () -> Unit) {
     val hasLyrics = lyrics?.isSynced == true
     val lyricPair by remember { derivedStateOf { lyricPairAt(lyrics?.synced, positionState.value) } }
 
+    val showPeek = peeking && !expanded && cfg.peekOnTrackChange
     val capMode = when {
+        showPeek -> if (cfg.fitLyricsToCamera) CapLyric.FIT else CapLyric.CENTER
         !hasLyrics -> CapLyric.NONE
         cfg.fitLyricsToCamera -> CapLyric.FIT
         cfg.showCapsuleLyrics -> CapLyric.CENTER
         else -> CapLyric.NONE
     }
+    val capPair = if (showPeek) {
+        LyricPair(listOf(title.orEmpty(), artist.orEmpty()).filter { it.isNotBlank() }.joinToString(" • "), "")
+    } else lyricPair
     val scale = cfg.scalePercent / 100f
     val screenDp = ctx.resources.displayMetrics.widthPixels / realDensity
     val dims = islandDims(cfg, capMode, (screenDp / scale - 12f).coerceAtLeast(160f))
@@ -287,7 +308,7 @@ fun IslandOverlay(onOpenApp: () -> Unit) {
                         }
                     },
                 ),
-                capsuleContent = { CapsuleContent(cfg, thumb, playing, capMode, lyricPair, accent) },
+                capsuleContent = { CapsuleContent(cfg, thumb, playing, capMode, capPair, accent) },
                 cardContent = {
                     CardContent(
                         cfg = cfg, title = title.orEmpty(), artist = artist.orEmpty(), thumb = thumb,

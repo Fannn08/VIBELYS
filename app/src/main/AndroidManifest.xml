@@ -46,6 +46,15 @@
             </intent-filter>
         </activity>
 
+        <!-- Trampolin pindah akun: berjalan di proses terpisah, mematikan proses utama lalu membukanya lagi. -->
+        <activity
+            android:name=".core.RestartActivity"
+            android:process=":restart"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- Discord OAuth2 redirect (discord-<app id>:/authorize/callback), opened by the browser after consent. -->
         <activity
             android:name=".data.discord.DiscordOAuthCallbackActivity"

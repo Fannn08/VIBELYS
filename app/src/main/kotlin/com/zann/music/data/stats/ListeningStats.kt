@@ -73,7 +73,7 @@ object ListeningStats {
     fun init(context: Context) {
         if (inited) return
         inited = true
-        prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs = context.applicationContext.getSharedPreferences(com.zann.music.data.profile.ProfileStore.scoped(PREFS), Context.MODE_PRIVATE)
         runCatching { load(prefs?.getString(KEY, null)) }
         publish()
     }

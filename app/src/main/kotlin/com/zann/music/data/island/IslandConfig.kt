@@ -48,6 +48,9 @@ data class IslandConfig(
     val showButtons: Boolean = true,
     val buttonStyle: IslandButtonStyle = IslandButtonStyle.FILLED,
     // Perilaku
+    // Saat lagu berganti: kapsul sebentar menampilkan judul lagu (kecil, tidak menutupi layar). Kartu besar
+    // tidak pernah muncul sendiri; hanya terbuka kalau diketuk.
+    val peekOnTrackChange: Boolean = true,
     val autoCollapseSec: Int = 12,         // 0 = tidak pernah menciut sendiri
     val tapAction: IslandTapAction = IslandTapAction.EXPAND,
     val vibrate: Boolean = true,
@@ -128,6 +131,7 @@ object IslandSettings {
             showButtons = p.getBoolean("showButtons", d.showButtons),
             buttonStyle = p.enum("buttonStyle", d.buttonStyle),
             autoCollapseSec = p.getInt("autoCollapse", d.autoCollapseSec).let { v -> if (p.getInt("ver", 1) < 2 && v == 4) d.autoCollapseSec else v },
+            peekOnTrackChange = p.getBoolean("peekOnChange", d.peekOnTrackChange),
             tapAction = p.enum("tapAction", d.tapAction),
             vibrate = p.getBoolean("vibrate", d.vibrate),
             offsetXDp = p.getInt("offsetX", d.offsetXDp),
@@ -151,7 +155,7 @@ object IslandSettings {
             .putBoolean("showLyrics", c.showLyrics).putBoolean("showButtons", c.showButtons)
             .putString("buttonStyle", c.buttonStyle.name)
             .putInt("autoCollapse", c.autoCollapseSec).putString("tapAction", c.tapAction.name)
-            .putBoolean("vibrate", c.vibrate)
+            .putBoolean("vibrate", c.vibrate).putBoolean("peekOnChange", c.peekOnTrackChange)
             .putInt("ver", 2)
             .putInt("offsetX", c.offsetXDp).putInt("topGap", c.topGapDp).putInt("scale", c.scalePercent)
             .apply()

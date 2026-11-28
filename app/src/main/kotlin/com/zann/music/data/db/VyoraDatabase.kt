@@ -37,6 +37,7 @@ abstract class VyoraDatabase : RoomDatabase() {
     abstract fun cache(): CacheDao
 
     companion object {
+        /** Nama berkas akun pertama / data lama. Akun lain memakai [com.zann.music.data.profile.ProfileStore.databaseName]. */
         const val NAME = "vyora.db"
 
         /**
@@ -51,7 +52,7 @@ abstract class VyoraDatabase : RoomDatabase() {
 
         fun get(context: Context): VyoraDatabase =
             instance ?: synchronized(this) {
-                instance ?: Room.databaseBuilder(context.applicationContext, VyoraDatabase::class.java, NAME)
+                instance ?: Room.databaseBuilder(context.applicationContext, VyoraDatabase::class.java, com.zann.music.data.profile.ProfileStore.databaseName())
                     .addMigrations(*Migrations.ALL)
                     .build()
                     .also { instance = it }

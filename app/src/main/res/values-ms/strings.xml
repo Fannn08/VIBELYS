@@ -253,6 +253,11 @@
     <string name="account_cookie_invalid">Kuki ini tiada sesi YouTube</string>
     <string name="account_checking">Menyemak akaun…</string>
     <string name="account_sign_in_failed">Log masuk gagal. Cuba lagi.</string>
+    <string name="island_peek_on_change">Papar tajuk lagu sebentar apabila lagu bertukar</string>
+    <string name="account_refresh_profile">Muat semula profil</string>
+    <string name="account_profile_updated">Profil dikemas kini</string>
+    <string name="account_profile_unchanged">Tiada perubahan: YouTube Music masih menghantar nama dan foto yang sama</string>
+    <string name="account_profile_failed">Gagal memuat semula profil</string>
     <string name="account_sync_now">Segerakkan sekarang</string>
     <string name="account_syncing">Menyegerakkan…</string>
     <string name="account_last_sync">Kali terakhir disegerakkan %1$s</string>
@@ -659,4 +664,37 @@
     <string name="mini_player_stop">Hentikan main balik</string>
     <string name="motion_artwork">Kerja seni bergerak</string>
     <string name="motion_artwork_footer">Lagu yang mempunyai kulit album beranimasi (Apple Music) atau Canvas (Spotify, apabila log masuk) akan memainkannya tanpa bunyi di skrin Sedang Dimainkan. Gelung disimpan dalam cache, dan versi lebih ringan digunakan pada data mudah alih.</string>
+
+    <!-- Akun ZANN MUSIC (username + password, lokal) -->
+    <string name="auth_title_login">Log masuk ke akaun anda</string>
+    <string name="auth_title_register">Cipta akaun anda</string>
+    <string name="auth_username">Nama pengguna</string>
+    <string name="auth_password">Kata laluan</string>
+    <string name="auth_confirm">Sahkan kata laluan</string>
+    <string name="auth_login_button">Log masuk</string>
+    <string name="auth_register_button">Daftar</string>
+    <string name="auth_switch_to_register">Belum ada akaun? Daftar</string>
+    <string name="auth_switch_to_login">Sudah ada akaun? Log masuk</string>
+    <string name="auth_note_local">Akaun hanya disimpan di telefon ini. YouTube Music, Spotify dan Discord kekal dipautkan pada setiap akaun.</string>
+    <string name="auth_note_first">Lagu, senarai main dan sejarah yang sudah ada di telefon ini akan masuk ke akaun pertama anda.</string>
+    <string name="auth_err_username_invalid">3 hingga 20 aksara: huruf, nombor, titik atau garis bawah</string>
+    <string name="auth_err_username_taken">Nama pengguna itu sudah digunakan</string>
+    <string name="auth_err_password_short">Kata laluan sekurang-kurangnya 6 aksara</string>
+    <string name="auth_err_password_mismatch">Kata laluan tidak sepadan</string>
+    <string name="auth_err_wrong">Nama pengguna atau kata laluan salah</string>
+    <string name="auth_err_locked">Terlalu banyak percubaan. Cuba lagi dalam 30 saat</string>
+    <string name="profiles_row_title">Akaun ZANN MUSIC</string>
+    <string name="profiles_title">Akaun ZANN MUSIC</string>
+    <string name="profiles_signed_in">Sedang log masuk</string>
+    <string name="profiles_others">Akaun lain</string>
+    <string name="profiles_add">Tambah akaun lain</string>
+    <string name="profiles_logout">Log keluar</string>
+    <string name="profiles_logout_title">Log keluar daripada akaun ini?</string>
+    <string name="profiles_logout_desc">Pustaka anda kekal disimpan di telefon ini. Log masuk semula bila-bila masa dengan nama pengguna dan kata laluan.</string>
+    <string name="profiles_footer">Pustaka, senarai main, sejarah, Streak dan Top Listener berasingan untuk setiap akaun. YouTube Music, Spotify dan Discord kekal dipautkan untuk semua akaun.</string>
+    <string name="profiles_switch">Tukar ke akaun ini</string>
+    <string name="profiles_delete">Padam akaun</string>
+    <string name="profiles_delete_desc">Akaun ini akan dipadam secara kekal bersama pustaka, senarai main dan statistik dengar daripada telefon ini. Masukkan kata laluannya untuk mengesahkan. Pautan YouTube Music, Spotify dan Discord tidak terjejas.</string>
+    <string name="profiles_enter_password">Masukkan kata laluan akaun ini untuk bertukar. Aplikasi akan dimulakan semula untuk memuatkan pustakanya.</string>
+    <string name="profiles_deleted">Akaun dipadam</string>
 </resources>

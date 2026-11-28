@@ -257,6 +257,11 @@
     <string name="account_cookie_invalid">Estas cookies no contienen una sesión de YouTube</string>
     <string name="account_checking">Comprobando la cuenta…</string>
     <string name="account_sign_in_failed">No se pudo iniciar sesión. Inténtalo de nuevo.</string>
+    <string name="island_peek_on_change">Mostrar brevemente el título al cambiar de canción</string>
+    <string name="account_refresh_profile">Actualizar perfil</string>
+    <string name="account_profile_updated">Perfil actualizado</string>
+    <string name="account_profile_unchanged">Sin cambios: YouTube Music sigue enviando el mismo nombre y foto</string>
+    <string name="account_profile_failed">No se pudo actualizar el perfil</string>
     <string name="account_sync_now">Sincronizar ahora</string>
     <string name="account_syncing">Sincronizando…</string>
     <string name="account_last_sync">Última sincronización %1$s</string>
@@ -667,4 +672,37 @@
     <string name="mini_player_stop">Detener reproducción</string>
     <string name="motion_artwork">Portada animada</string>
     <string name="motion_artwork_footer">Las canciones con portada animada (Apple Music) o Canvas (Spotify, con sesión iniciada) la reproducen sin sonido en Reproduciendo. Los bucles se guardan en caché y con datos móviles se usa una versión más ligera.</string>
+
+    <!-- Akun ZANN MUSIC (username + password, lokal) -->
+    <string name="auth_title_login">Inicia sesión en tu cuenta</string>
+    <string name="auth_title_register">Crea tu cuenta</string>
+    <string name="auth_username">Usuario</string>
+    <string name="auth_password">Contraseña</string>
+    <string name="auth_confirm">Confirmar contraseña</string>
+    <string name="auth_login_button">Iniciar sesión</string>
+    <string name="auth_register_button">Registrarse</string>
+    <string name="auth_switch_to_register">¿Sin cuenta? Regístrate</string>
+    <string name="auth_switch_to_login">¿Ya tienes cuenta? Inicia sesión</string>
+    <string name="auth_note_local">Las cuentas se guardan solo en este teléfono. YouTube Music, Spotify y Discord siguen vinculados en todas las cuentas.</string>
+    <string name="auth_note_first">Las canciones, listas e historial que ya están en este teléfono pasan a tu primera cuenta.</string>
+    <string name="auth_err_username_invalid">De 3 a 20 caracteres: letras, números, punto o guion bajo</string>
+    <string name="auth_err_username_taken">Ese usuario ya está en uso</string>
+    <string name="auth_err_password_short">La contraseña debe tener al menos 6 caracteres</string>
+    <string name="auth_err_password_mismatch">Las contraseñas no coinciden</string>
+    <string name="auth_err_wrong">Usuario o contraseña incorrectos</string>
+    <string name="auth_err_locked">Demasiados intentos. Inténtalo de nuevo en 30 segundos</string>
+    <string name="profiles_row_title">Cuenta de ZANN MUSIC</string>
+    <string name="profiles_title">Cuentas de ZANN MUSIC</string>
+    <string name="profiles_signed_in">Sesión iniciada</string>
+    <string name="profiles_others">Otras cuentas</string>
+    <string name="profiles_add">Añadir otra cuenta</string>
+    <string name="profiles_logout">Cerrar sesión</string>
+    <string name="profiles_logout_title">¿Cerrar sesión en esta cuenta?</string>
+    <string name="profiles_logout_desc">Tu biblioteca sigue guardada en este teléfono. Vuelve a entrar cuando quieras con tu usuario y contraseña.</string>
+    <string name="profiles_footer">La biblioteca, las listas, el historial, Streak y Top Listener son independientes en cada cuenta. YouTube Music, Spotify y Discord siguen vinculados en todas.</string>
+    <string name="profiles_switch">Cambiar a esta cuenta</string>
+    <string name="profiles_delete">Eliminar cuenta</string>
+    <string name="profiles_delete_desc">Esto elimina de forma permanente esta cuenta con su biblioteca, listas y estadísticas de escucha de este teléfono. Escribe su contraseña para confirmar. Los vínculos con YouTube Music, Spotify y Discord no se ven afectados.</string>
+    <string name="profiles_enter_password">Escribe la contraseña de esta cuenta para cambiar. La app se reiniciará para cargar su biblioteca.</string>
+    <string name="profiles_deleted">Cuenta eliminada</string>
 </resources>

@@ -119,6 +119,9 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
     val islandSettings by com.zann.music.data.island.IslandSettings.config.collectAsState()
 
     SettingsPage(title = stringResource(R.string.settings), onBack = onBack) {
+        item(key = "profiles") {
+            ProfileSettingsRow(onClick = { onOpen("profiles") })
+        }
         item(key = "account") {
             SettingsGroup { AccountSummaryRow(onClick = { onOpen("account") }) }
         }

@@ -1,3 +1,5 @@
+@file:OptIn(coil.annotation.ExperimentalCoilApi::class)
+
 package com.zann.music.ui.screens.settings
 
 import android.annotation.SuppressLint
@@ -30,6 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Cookie
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.rounded.ArrowBackIosNew
 import androidx.compose.material3.AlertDialog
@@ -63,9 +66,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import coil.compose.AsyncImage
+import coil.imageLoader
 import com.zann.music.R
 import com.zann.music.data.account.AccountStore
 import com.zann.music.data.account.InnerTubeAuth
+import com.zann.music.data.account.ProfileRefresh
 import com.zann.music.data.account.SyncEngine
 import com.zann.music.data.account.SyncError
 import com.zann.music.data.account.SyncStatus
@@ -120,6 +125,38 @@ fun AccountScreen(onBack: () -> Unit, onSignIn: () -> Unit) {
     val status by SyncEngine.status.collectAsState()
     var cookieDialog by remember { mutableStateOf(false) }
     var signOutDialog by remember { mutableStateOf(false) }
+    var refreshing by remember { mutableStateOf(false) }
+    val refreshScope = rememberCoroutineScope()
+    val refreshContext = LocalContext.current
+    val profileUpdated = stringResource(R.string.account_profile_updated)
+    val profileUnchanged = stringResource(R.string.account_profile_unchanged)
+    val profileFailed = stringResource(R.string.account_profile_failed)
+
+    // Ambil ulang nama/foto dari YouTube Music setiap layar ini dibuka, lalu buang foto lama dari cache gambar.
+    val refreshNow: (Boolean) -> Unit = { manual ->
+        if (!refreshing && AccountStore.account.value != null) {
+            refreshing = true
+            refreshScope.launch {
+                val oldPhoto = AccountStore.account.value?.photo
+                val result = SyncEngine.refreshProfile()
+                if (result == ProfileRefresh.UPDATED) {
+                    val loader = refreshContext.imageLoader
+                    loader.memoryCache?.clear()
+                    oldPhoto?.let { loader.diskCache?.remove(it) }
+                }
+                refreshing = false
+                if (manual) {
+                    val msg = when (result) {
+                        ProfileRefresh.UPDATED -> profileUpdated
+                        ProfileRefresh.UNCHANGED -> profileUnchanged
+                        ProfileRefresh.FAILED -> profileFailed
+                    }
+                    Toast.makeText(refreshContext, msg, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(account != null) { if (account != null) refreshNow(false) }
 
     SettingsPage(title = stringResource(R.string.account_youtube), onBack = onBack) {
         val signedIn = account
@@ -160,6 +197,17 @@ fun AccountScreen(onBack: () -> Unit, onSignIn: () -> Unit) {
                             signedIn.handle?.let { Text(it, color = VyoraTextMuted, style = MaterialTheme.typography.bodyMedium, maxLines = 1) }
                         }
                     }
+                }
+            }
+            item(key = "refresh_profile") {
+                SettingsGroup {
+                    SettingsRow(
+                        title = stringResource(R.string.account_refresh_profile),
+                        icon = Icons.Default.Refresh, iconTint = SystemColors.Blue,
+                        onClick = if (refreshing) null else ({ refreshNow(true) }),
+                        divider = false,
+                        trailing = if (refreshing) ({ CircularProgressIndicator(Modifier.size(20.dp), color = VyoraAccent, strokeWidth = 2.dp) }) else null,
+                    )
                 }
             }
             item(key = "sync") {
