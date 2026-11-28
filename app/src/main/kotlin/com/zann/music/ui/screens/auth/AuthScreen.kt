@@ -1,5 +1,8 @@
 package com.zann.music.ui.screens.auth
 
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -102,9 +105,11 @@ fun AuthScreen() {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(VyoraGroupedBackground).systemBarsPadding().imePadding()) {
+    Box(Modifier.fillMaxSize().background(VyoraGroupedBackground)) {
+        Image(painter = painterResource(R.drawable.login_bg), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 24.dp),
+            Modifier.fillMaxSize().systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {

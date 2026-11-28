@@ -1,4 +1,7 @@
 # Changelog
+## 1.9.36
+- Layar daftar dan masuk akun sekarang memakai foto latar dengan lapisan gelap tipis
+
 ## 1.9.35
 - Akun ZANN MUSIC: daftar dan masuk dengan username + password (Pengaturan > Akun ZANN MUSIC). Tiap akun punya library, playlist, riwayat, Streak, dan Top Listener sendiri. Akun pertama otomatis mewarisi data yang sudah ada di HP
 - Pindah akun lewat Pengaturan > Akun ZANN MUSIC (aplikasi mulai ulang sebentar). YouTube Music, Spotify, dan Discord tetap tertaut di semua akun
