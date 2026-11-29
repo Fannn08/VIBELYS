@@ -12,8 +12,8 @@ android {
         applicationId = 'com.zann.music'
         minSdk = 29
         targetSdk = 35
-        versionCode = 54
-        versionName = '1.9.36'
+        versionCode = 55
+        versionName = '1.9.37'
 
         testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
 
@@ -26,6 +26,11 @@ android {
             ?: System.getenv('DISCORD_APPLICATION_ID') ?: '1165706613961789445').toString().trim()
         if (!(discordAppId ==~ /[0-9]{17,20}/)) throw new GradleException("DISCORD_APPLICATION_ID must be a Discord snowflake")
         buildConfigField 'String', 'DISCORD_APPLICATION_ID', "\"${discordAppId}\""
+        // Panel admin (folder admin-server). Kosong = statistik mati total. Isi lewat gradle.properties, local.properties atau env.
+        def analyticsUrl = (project.findProperty('ANALYTICS_URL') ?: localProps.getProperty('ANALYTICS_URL') ?: System.getenv('ANALYTICS_URL') ?: '').toString().trim()
+        def analyticsKey = (project.findProperty('ANALYTICS_KEY') ?: localProps.getProperty('ANALYTICS_KEY') ?: System.getenv('ANALYTICS_KEY') ?: '').toString().trim()
+        buildConfigField 'String', 'ANALYTICS_URL', "\"${analyticsUrl}\""
+        buildConfigField 'String', 'ANALYTICS_KEY', "\"${analyticsKey}\""
         buildConfigField 'String', 'DISCORD_REDIRECT_SCHEME', "\"discord-${discordAppId}\""
         manifestPlaceholders = [discordRedirectScheme: "discord-${discordAppId}"]
     }

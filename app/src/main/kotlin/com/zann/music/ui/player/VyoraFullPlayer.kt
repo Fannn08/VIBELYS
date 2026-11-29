@@ -83,6 +83,11 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.VolumeMute
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.IosShare
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.CastConnected
 import com.zann.music.playback.cast.CastSupport
 import androidx.compose.material.icons.filled.AllInclusive
@@ -186,6 +191,7 @@ import com.zann.music.ui.components.GlassMenu
 import com.zann.music.ui.components.LocalMenuBackdrop
 import com.zann.music.ui.components.MenuAction
 import com.zann.music.ui.components.SongMenu
+import com.zann.music.ui.components.shareSong
 import com.zann.music.ui.design.Artwork
 import com.zann.music.ui.design.GlassIconButton
 import com.zann.music.ui.design.GlassShapes
@@ -406,21 +412,46 @@ private fun FullPlayerContent(sheet: PlayerSheetState) {
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 26.dp),
+                .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(
-                Modifier
-                    .padding(top = 8.dp)
-                    .size(width = 60.dp, height = 22.dp)
-                    .glassClickable(pressedScale = 0.9f) { sheet.collapse() },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(Modifier.width(38.dp).height(5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.45f)))
+            if (mode == MODE_ART) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 26.dp)
+                        .padding(top = 10.dp)
+                        .glassClickable(pressedScale = 0.98f) { sheet.collapse() },
+                ) {
+                    Text(
+                        stringResource(R.string.player_now_playing),
+                        color = Color.White.copy(alpha = 0.92f),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        title.orEmpty(),
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            } else {
+                Box(
+                    Modifier
+                        .padding(top = 8.dp)
+                        .size(width = 60.dp, height = 22.dp)
+                        .glassClickable(pressedScale = 0.9f) { sheet.collapse() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.width(38.dp).height(5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.45f)))
+                }
             }
 
             val actions: @Composable () -> Unit = { PlayerActions(isLiked) }
+            val compactActions: @Composable () -> Unit = { PlayerActions(isLiked, compact = true, onExpand = { mode = MODE_ART }) }
 
             AnimatedContent(
                 targetState = mode,
@@ -444,7 +475,7 @@ private fun FullPlayerContent(sheet: PlayerSheetState) {
                                 .padding(vertical = 14.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            val side = minOf(maxWidth, maxHeight)
+                            val side = if (videoItem != null) maxWidth else minOf(maxWidth - 52.dp, maxHeight)
                             SwipeArtwork(
                                 thumbnail, title, isPlaying, side, sheet,
                                 flightEnabled = mode == MODE_ART,
@@ -459,7 +490,16 @@ private fun FullPlayerContent(sheet: PlayerSheetState) {
                                 },
                             )
                         }
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        // Audio | Video: hanya untuk lagu yang punya klip (YouTube / video). Memakai flag musicVideo yang sama
+                        // dengan tombol "Video musik" di bawah, jadi keduanya selalu sinkron.
+                        if (currentItem?.let { it.isYouTube || it.isVideo } == true) {
+                            AudioVideoPill(
+                                videoSelected = videoItem != null,
+                                onSelect = { video -> PlayerManager.musicVideo.value = video },
+                                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 14.dp),
+                            )
+                        }
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 26.dp), verticalAlignment = Alignment.CenterVertically) {
                             Crossfade(
                                 targetState = title.orEmpty() to artist.orEmpty(),
                                 animationSpec = tween(220),
@@ -494,6 +534,7 @@ private fun FullPlayerContent(sheet: PlayerSheetState) {
                         }
                         AnimatedVisibility(
                             visible = appSettings.showPlayerLyricsStrip,
+                            modifier = Modifier.padding(horizontal = 26.dp),
                             enter = fadeIn(tween(180)) + expandVertically(animationSpec = tween(220)),
                             exit = fadeOut(tween(120)) + shrinkVertically(animationSpec = tween(180)),
                         ) {
@@ -508,8 +549,8 @@ private fun FullPlayerContent(sheet: PlayerSheetState) {
                         }
                     }
                 } else {
-                    Column(Modifier.fillMaxSize()) {
-                        CompactHeader(thumbnail, title, artist, onArtwork = { mode = MODE_ART }, actions = actions)
+                    Column(Modifier.fillMaxSize().padding(horizontal = 26.dp)) {
+                        CompactHeader(thumbnail, title, artist, onArtwork = { mode = MODE_ART }, actions = compactActions)
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             if (m == MODE_LYRICS) LyricsPanel() else QueuePanel()
                         }
@@ -518,11 +559,11 @@ private fun FullPlayerContent(sheet: PlayerSheetState) {
             }
 
             Spacer(Modifier.height(14.dp))
-            SeekSection()
+            Box(Modifier.padding(horizontal = 26.dp)) { SeekSection() }
             Spacer(Modifier.height(6.dp))
-            TransportRow()
+            Box(Modifier.padding(horizontal = 26.dp)) { TransportRow() }
             Spacer(Modifier.height(10.dp))
-            VolumeSection(active = sheet.isVisible)
+            Box(Modifier.padding(horizontal = 26.dp)) { VolumeSection(active = sheet.isVisible) }
             Spacer(Modifier.height(14.dp))
 
             PlayerBottomToggles(
@@ -538,45 +579,65 @@ private fun FullPlayerContent(sheet: PlayerSheetState) {
     }
 }
 
-/** Favourite + "more" (song menu with the sleep timer) at the end of the title row. */
+/**
+ * Favourite + "more" at the end of the title row. In [compact] mode (lyrics / queue pages) it is the
+ * "expand" + "..." pair without backgrounds. Output and speed live in the "more" menu.
+ */
 @Composable
-private fun PlayerActions(isLiked: Boolean) {
+private fun PlayerActions(isLiked: Boolean, compact: Boolean = false, onExpand: () -> Unit = {}) {
     val currentItem by PlayerManager.currentItem.collectAsState()
+    val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
-    var sleepMenu by remember { mutableStateOf(false) }
-    GlassIconButton(
-        icon = if (isLiked) Icons.Default.Star else Icons.Default.StarBorder,
-        contentDescription = stringResource(if (isLiked) R.string.unfavorite else R.string.favorite),
-        onClick = { currentItem?.let { LibraryManager.toggleLike(it) } },
-        size = 40.dp, iconSize = 20.dp,
-        tint = Color.White,
-        fill = Color.White.copy(alpha = 0.16f),
-    )
-    Spacer(Modifier.width(10.dp))
+    var outputs by remember { mutableStateOf(false) }
+    var speedDialog by remember { mutableStateOf(false) }
+    val castStatus by CastSupport.status.collectAsState()
+    val circle = if (compact) Color.Transparent else Color.White.copy(alpha = 0.16f)
+    if (compact) {
+        GlassIconButton(
+            icon = Icons.Default.OpenInFull,
+            contentDescription = stringResource(R.string.player_now_playing),
+            onClick = onExpand,
+            size = 44.dp, iconSize = 22.dp,
+            tint = Color.White,
+            fill = Color.Transparent,
+        )
+    } else {
+        GlassIconButton(
+            icon = if (isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+            contentDescription = stringResource(if (isLiked) R.string.unfavorite else R.string.favorite),
+            onClick = { currentItem?.let { LibraryManager.toggleLike(it) } },
+            size = 40.dp, iconSize = 20.dp,
+            tint = if (isLiked) Color(0xFFFF6B8A) else Color.White,
+            fill = circle,
+        )
+    }
+    Spacer(Modifier.width(if (compact) 2.dp else 10.dp))
     Box {
         GlassIconButton(
-            icon = Icons.Default.MoreHoriz,
+            icon = if (compact) Icons.Default.MoreHoriz else Icons.Default.MoreVert,
             contentDescription = stringResource(R.string.more),
             onClick = { menu = true },
-            size = 40.dp, iconSize = 20.dp,
+            size = if (compact) 44.dp else 40.dp, iconSize = if (compact) 22.dp else 20.dp,
             tint = Color.White,
-            fill = Color.White.copy(alpha = 0.16f),
+            fill = circle,
         )
-        val sleepMode by SleepTimer.mode.collectAsState()
-        val sleepLabel = when (sleepMode) {
-            is SleepTimer.Mode.At -> stringResource(R.string.sleep_timer_left, formatTime(SleepTimer.remainingMs() ?: 0L))
-            SleepTimer.Mode.EndOfTrack -> stringResource(R.string.sleep_timer_left, stringResource(R.string.sleep_end_of_song))
-            null -> stringResource(R.string.sleep_timer)
+        val outputAction = MenuAction(
+            stringResource(R.string.output),
+            if (castStatus.connected) Icons.Default.CastConnected else Icons.Default.Cast,
+            accent = castStatus.connected,
+        ) {
+            if (castStatus.available) outputs = true else openOutputSwitcher(context)
         }
-        val sleepAction = MenuAction(sleepLabel, Icons.Default.Bedtime, accent = sleepMode != null) { sleepMenu = true }
+        val speedAction = MenuAction(stringResource(R.string.playback_speed), Icons.Default.Speed) { speedDialog = true }
         currentItem?.let {
-            SongMenu(item = it, expanded = menu, onDismiss = { menu = false }, extraActions = listOf(sleepAction))
+            SongMenu(item = it, expanded = menu, onDismiss = { menu = false }, extraActions = listOf(outputAction, speedAction))
         }
-        SleepTimerMenu(expanded = sleepMenu, onDismiss = { sleepMenu = false })
     }
+    if (outputs) OutputPickerDialog(onDismiss = { outputs = false })
+    if (speedDialog) SoundSheet(onDismiss = { speedDialog = false })
 }
 
-/** Lyrics · output · speed · queue, the row under the volume slider. */
+/** Lyrics · queue · share · sleep timer, the row under the volume slider. */
 @Composable
 private fun PlayerBottomToggles(
     mode: Int,
@@ -586,34 +647,41 @@ private fun PlayerBottomToggles(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val currentItem by PlayerManager.currentItem.collectAsState()
+    val sleepMode by SleepTimer.mode.collectAsState()
+    var sleepMenu by remember { mutableStateOf(false) }
     Row(
         modifier,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BottomToggle(Icons.Default.Lyrics, stringResource(R.string.lyrics), mode == MODE_LYRICS) {
             onMode(if (mode == MODE_LYRICS) MODE_ART else MODE_LYRICS)
         }
-        val castStatus by CastSupport.status.collectAsState()
-        var outputs by remember { mutableStateOf(false) }
-        BottomToggle(
-            if (castStatus.connected) Icons.Default.CastConnected else Icons.Default.Cast,
-            stringResource(R.string.output),
-            castStatus.connected,
-        ) {
-            if (castStatus.available) outputs = true else openOutputSwitcher(context)
-        }
-        if (outputs) OutputPickerDialog(onDismiss = { outputs = false })
-        var speedDialog by remember { mutableStateOf(false) }
-        SpeedToggle(speed, speedActive) { speedDialog = true }
-        if (speedDialog) SoundSheet(onDismiss = { speedDialog = false })
-        val videoOn by PlayerManager.musicVideo.collectAsState()
-        BottomToggle(Icons.Default.Videocam, stringResource(R.string.music_video), videoOn) {
-            PlayerManager.musicVideo.value = !videoOn
-            onMode(MODE_ART)
-        }
         BottomToggle(Icons.AutoMirrored.Filled.QueueMusic, stringResource(R.string.queue), mode == MODE_QUEUE) {
             onMode(if (mode == MODE_QUEUE) MODE_ART else MODE_QUEUE)
+        }
+        val shareTitle = stringResource(R.string.share_song)
+        BottomToggle(Icons.Default.IosShare, shareTitle, false) {
+            currentItem?.let { item ->
+                if (item.isYouTube) {
+                    shareSong(context, item, shareTitle)
+                } else {
+                    val text = listOf(item.title, item.artist).filter { it.isNotBlank() }.joinToString(" · ")
+                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(android.content.Intent.EXTRA_TEXT, text)
+                    }
+                    context.startActivity(
+                        android.content.Intent.createChooser(send, shareTitle)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            }
+        }
+        Box {
+            BottomToggle(Icons.Default.Bedtime, stringResource(R.string.sleep_timer), sleepMode != null) { sleepMenu = true }
+            SleepTimerMenu(expanded = sleepMenu, onDismiss = { sleepMenu = false })
         }
     }
 }
@@ -709,7 +777,7 @@ private fun LandscapePlayer(
                 PlayerActions(isLiked)
             }
             SeekSection()
-            TransportRow()
+            TransportRow(showShuffleRepeat = false)
             VolumeSection(active = sheet.isVisible)
             PlayerBottomToggles(
                 mode = mode,
@@ -752,9 +820,10 @@ private fun LivingBackground(thumbnail: String?, videoFrame: ImageBitmap?, tint:
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0.10f),
-                    0.45f to Color.Black.copy(alpha = 0.28f),
-                    1f to Color.Black.copy(alpha = 0.58f),
+                    0f to Color.Black.copy(alpha = 0.06f),
+                    0.32f to Color.Black.copy(alpha = 0.30f),
+                    0.58f to Color.Black.copy(alpha = 0.86f),
+                    1f to Color.Black.copy(alpha = 0.96f),
                 )
             ),
     )
@@ -915,11 +984,12 @@ private fun SwipeArtwork(
 ) {
     val fade by animateFloatAsState(if (fadedOut) 0f else 1f, tween(if (fadedOut) 520 else 260), label = "artworkMotionFade")
     val scale by animateFloatAsState(
-        targetValue = if (isPlaying) 1f else 0.82f,
+        targetValue = if (isPlaying || wide) 1f else 0.82f,
         animationSpec = spring(Spring.DampingRatioLowBouncy, Spring.StiffnessLow),
         label = "artworkScale",
     )
-    val elevation by animateDpAsState(if (isPlaying) 34.dp else 10.dp, label = "artworkElevation")
+    val elevation by animateDpAsState(if (wide) 0.dp else if (isPlaying) 34.dp else 10.dp, label = "artworkElevation")
+    val artShape: androidx.compose.ui.graphics.Shape = if (wide) androidx.compose.ui.graphics.RectangleShape else GlassShapes.Medium
     var dragX by remember { mutableFloatStateOf(0f) }
     val shownX by animateFloatAsState(dragX, spring(stiffness = Spring.StiffnessMediumLow), label = "artDrag")
     val haptics = LocalHapticFeedback.current
@@ -927,7 +997,7 @@ private fun SwipeArtwork(
     val height by animateDpAsState(if (wide) side * 9f / 16f else side, spring(stiffness = Spring.StiffnessMediumLow), label = "artworkHeight")
     Box(
         modifier = Modifier
-            .size(width = side, height = height)
+            .requiredSize(width = side, height = height)
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onHorizontalDrag = { change, dx -> change.consume(); dragX += dx },
@@ -953,19 +1023,19 @@ private fun SwipeArtwork(
             }
             .onGloballyPositioned(onBounds)
             .fullFlightTarget(sheet, corner = 14.dp, enabled = flightEnabled && flightToCard)
-            .shadow(elevation, GlassShapes.Medium, clip = false, ambientColor = Color.Black, spotColor = Color.Black),
+            .shadow(elevation, artShape, clip = false, ambientColor = Color.Black, spotColor = Color.Black),
     ) {
         Artwork(
             url = sharp,
             placeholderKey = thumbnail,
             contentDescription = title,
-            shape = GlassShapes.Medium,
+            shape = artShape,
             placeholderSize = 64.dp,
             modifier = Modifier.fillMaxSize(),
         )
         if (videoId != null) {
             key(videoId) {
-                VideoArtwork(videoId, Modifier.fillMaxSize().clip(GlassShapes.Medium))
+                VideoArtwork(videoId, Modifier.fillMaxSize().clip(artShape))
             }
         }
     }
@@ -988,7 +1058,7 @@ private fun CompactHeader(
             contentDescription = title,
             shape = GlassShapes.Tiny,
             modifier = Modifier
-                .size(64.dp)
+                .size(56.dp)
                 .glassClickable(pressedScale = 0.92f, onClick = onArtwork)
                 .shadow(10.dp, GlassShapes.Tiny, clip = false),
         )
@@ -1540,18 +1610,29 @@ private fun QueuePill(icon: ImageVector, label: String, active: Boolean, modifie
 }
 
 @Composable
-private fun TransportRow() {
+private fun TransportRow(showShuffleRepeat: Boolean = true) {
     val isPlaying by PlayerManager.isPlaying.collectAsState()
     val isBuffering by PlayerManager.isBuffering.collectAsState()
+    val shuffle by PlayerManager.shuffle.collectAsState()
+    val repeatMode by PlayerManager.repeatMode.collectAsState()
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+        horizontalArrangement = if (showShuffleRepeat) Arrangement.SpaceBetween else Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GlyphButton(stringResource(R.string.previous), 72.dp, { PlayerManager.previous() }) {
+        if (showShuffleRepeat) {
+            GlyphButton(stringResource(R.string.shuffle), 40.dp, { PlayerManager.toggleShuffle() }) {
+                Icon(
+                    Icons.Default.Shuffle, null,
+                    tint = Color.White.copy(alpha = if (shuffle) 1f else 0.6f),
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+        GlyphButton(stringResource(R.string.previous), if (showShuffleRepeat) 60.dp else 72.dp, { PlayerManager.previous() }) {
             Icon(Icons.Default.FastRewind, null, tint = Color.White, modifier = Modifier.size(42.dp))
         }
-        GlyphButton(stringResource(if (isPlaying) R.string.pause else R.string.play), 88.dp, { PlayerManager.togglePlayPause() }) {
+        GlyphButton(stringResource(if (isPlaying) R.string.pause else R.string.play), if (showShuffleRepeat) 80.dp else 88.dp, { PlayerManager.togglePlayPause() }) {
             Crossfade(
                 targetState = if (isBuffering && !isPlaying) 2 else if (isPlaying) 1 else 0,
                 animationSpec = tween(160),
@@ -1564,8 +1645,17 @@ private fun TransportRow() {
                 }
             }
         }
-        GlyphButton(stringResource(R.string.next), 72.dp, { PlayerManager.next() }) {
+        GlyphButton(stringResource(R.string.next), if (showShuffleRepeat) 60.dp else 72.dp, { PlayerManager.next() }) {
             Icon(Icons.Default.FastForward, null, tint = Color.White, modifier = Modifier.size(42.dp))
+        }
+        if (showShuffleRepeat) {
+            GlyphButton(stringResource(R.string.repeat), 40.dp, { PlayerManager.cycleRepeat() }) {
+                Icon(
+                    if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat, null,
+                    tint = Color.White.copy(alpha = if (repeatMode == Player.REPEAT_MODE_OFF) 0.6f else 1f),
+                    modifier = Modifier.size(24.dp),
+                )
+            }
         }
     }
 }
@@ -1599,17 +1689,17 @@ private fun GlyphButton(description: String, size: androidx.compose.ui.unit.Dp, 
 
 @Composable
 private fun BottomToggle(icon: ImageVector, description: String, active: Boolean, onClick: () -> Unit) {
-    val fill by animateColorAsState(if (active) Color.White.copy(alpha = 0.92f) else Color.Transparent, tween(180), label = "bottomFill")
-    val tint by animateColorAsState(if (active) Color.Black.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.75f), tween(180), label = "bottomTint")
+    val fill by animateColorAsState(if (active) Color.White.copy(alpha = 0.16f) else Color.Transparent, tween(180), label = "bottomFill")
+    val tint by animateColorAsState(if (active) Color.White else Color.White.copy(alpha = 0.9f), tween(180), label = "bottomTint")
     Box(
         Modifier
-            .size(44.dp)
+            .size(width = 54.dp, height = 44.dp)
             .glassClickable(pressedScale = 0.86f, onClick = onClick)
-            .then(if (fill.alpha > 0.02f) Modifier.liquidFill(shape = CircleShape, fill = fill) else Modifier)
+            .then(if (fill.alpha > 0.02f) Modifier.liquidFill(shape = RoundedCornerShape(16.dp), fill = fill) else Modifier)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
+        Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -1728,7 +1818,7 @@ private fun SeekSection() {
     }
     val shownPositionMs = dragFraction?.let { (it * durationMs).roundToLong() } ?: positionMs
 
-    val thickness by animateDpAsState(if (dragFraction != null) 12.dp else 7.dp, label = "seekThickness")
+    val thickness by animateDpAsState(if (dragFraction != null) 9.dp else 4.dp, label = "seekThickness")
     val trackColor = Color.White
 
     Column(Modifier.fillMaxWidth()) {
@@ -1995,5 +2085,45 @@ private fun MotionBackdrop(art: com.zann.music.data.motion.MotionArt, playing: B
                     )
                 )
         )
+    }
+}
+
+
+/** Pil dua segmen "Audio | Video" di atas judul lagu. */
+@Composable
+private fun AudioVideoPill(videoSelected: Boolean, onSelect: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    Row(
+        modifier
+            .clip(shape)
+            .background(Color.Black.copy(alpha = 0.22f))
+            .border(1.dp, Color.White.copy(alpha = 0.32f), shape)
+            .padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        listOf(false to R.string.player_audio, true to R.string.player_video).forEach { (isVideo, label) ->
+            val selected = videoSelected == isVideo
+            val bg by animateColorAsState(
+                if (selected) Color.White.copy(alpha = 0.22f) else Color.Transparent, tween(180), label = "pillBg",
+            )
+            Box(
+                Modifier
+                    .clip(shape)
+                    .background(bg)
+                    .clickable(
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null,
+                    ) { if (!selected) onSelect(isVideo) }
+                    .padding(horizontal = 30.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(label),
+                    color = Color.White.copy(alpha = if (selected) 1f else 0.6f),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                )
+            }
+        }
     }
 }

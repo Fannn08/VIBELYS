@@ -194,6 +194,8 @@ data class AppSettings(
     val backgroundPlayback: Boolean = true,
     val mediaCache: CacheSize = CacheSize.MB_512,
     val autoUpdateCheck: Boolean = false,
+    /** Kirim statistik pemakaian anonim ke panel admin (tidak ada efek jika ANALYTICS_URL kosong). */
+    val analytics: Boolean = true,
     val downloadWifiOnly: Boolean = false,
     val discordPresence: Boolean = false,
     val discordButtons: Boolean = true,
@@ -385,6 +387,7 @@ object SettingsRepository {
             backgroundPlayback = p.getBoolean("background_playback", d.backgroundPlayback),
             mediaCache = p.enum("media_cache", d.mediaCache),
             autoUpdateCheck = p.getBoolean("update_auto", d.autoUpdateCheck),
+            analytics = p.getBoolean("analytics", d.analytics),
             downloadWifiOnly = p.getBoolean("download_wifi_only", d.downloadWifiOnly),
             discordPresence = p.getBoolean("discord_presence", d.discordPresence),
             discordButtons = p.getBoolean("discord_buttons", d.discordButtons),
@@ -462,6 +465,7 @@ object SettingsRepository {
         putBoolean("background_playback", s.backgroundPlayback)
         putString("media_cache", s.mediaCache.name)
         putBoolean("update_auto", s.autoUpdateCheck)
+        putBoolean("analytics", s.analytics)
         putBoolean("download_wifi_only", s.downloadWifiOnly)
         putBoolean("discord_presence", s.discordPresence)
         putBoolean("discord_buttons", s.discordButtons)

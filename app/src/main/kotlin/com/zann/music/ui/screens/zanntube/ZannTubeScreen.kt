@@ -65,6 +65,7 @@ private val INTERNAL_HOSTS = listOf(
 fun ZannTubeScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
+    androidx.compose.runtime.LaunchedEffect(Unit) { com.zann.music.data.analytics.Analytics.count("zanntube_open") }
 
     var webView by remember { mutableStateOf<WebView?>(null) }
     var canGoBack by remember { mutableStateOf(false) }

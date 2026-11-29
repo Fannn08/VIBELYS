@@ -177,6 +177,7 @@ object PlayerManager {
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             ListeningStats.onTrackChanged(mediaItem?.toSimpleItem())
+            if (mediaItem != null) com.zann.music.data.analytics.Analytics.count("plays")
             publishCurrent(mediaItem)
             publishUpNext(controller)
             if (mediaItem != null && reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {

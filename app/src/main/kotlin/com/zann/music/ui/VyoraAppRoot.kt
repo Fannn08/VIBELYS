@@ -597,7 +597,6 @@ fun VyoraAppRoot(settings: AppSettings) {
             }
             screen("settings/storage") { com.zann.music.ui.screens.settings.StorageSettingsScreen(onBack = { navController.popBackStack() }) }
             screen("settings/backup") { com.zann.music.ui.screens.settings.BackupSettingsScreen(onBack = { navController.popBackStack() }) }
-            screen("settings/updates") { com.zann.music.ui.screens.settings.UpdatesSettingsScreen(onBack = { navController.popBackStack() }) }
             screen("settings/glass") { GlassSettingsScreen(onBack = { navController.popBackStack() }) }
             screen("settings/equalizer") { EqualizerScreen(onBack = { navController.popBackStack() }) }
             screen("settings/language") { LanguageScreen(onBack = { navController.popBackStack() }) }

@@ -703,4 +703,19 @@
     <string name="profiles_delete_desc">Akun ini akan dihapus permanen beserta library, playlist, dan statistik dengarnya dari HP ini. Masukkan passwordnya untuk konfirmasi. Tautan YouTube Music, Spotify, dan Discord tidak ikut terhapus.</string>
     <string name="profiles_enter_password">Masukkan password akun ini untuk pindah. Aplikasi akan dimulai ulang untuk memuat library-nya.</string>
     <string name="profiles_deleted">Akun dihapus</string>
+    <string name="about_coffee_title">Traktir kopi</string>
+    <string name="about_coffee_desc">Dukung admin dengan nominal berapa pun</string>
+    <string name="support_title">Dukung ZANN MUSIC</string>
+    <string name="support_merchant">Nama merchant</string>
+    <string name="support_scan_hint">Pindai dengan e-wallet atau m-banking yang mendukung QRIS. Nominal bebas diisi sendiri.</string>
+    <string name="support_save">Simpan QRIS</string>
+    <string name="support_share">Bagikan</string>
+    <string name="support_saved">QRIS tersimpan di galeri</string>
+    <string name="support_save_failed">Gagal menyimpan QRIS</string>
+    <string name="support_footer">Sukarela. Semua fitur ZANN MUSIC tetap gratis.</string>
+    <string name="settings_analytics">Kirim data penggunaan anonim</string>
+    <string name="analytics_footer">Hanya ID acak, versi aplikasi, versi Android, model HP, dan jumlah pemakaian fitur, supaya pembuat tahu berapa orang memakai aplikasi dan bisa memperbaiki crash. Tanpa lagu, akun, lokasi, atau data pribadi.</string>
+    <string name="player_audio">Audio</string>
+    <string name="player_now_playing">Sedang diputar</string>
+    <string name="player_video">Video</string>
 </resources>

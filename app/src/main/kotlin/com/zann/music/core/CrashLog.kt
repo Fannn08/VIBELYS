@@ -42,5 +42,6 @@ object CrashLog {
             append(trace).append("\n\n")
         }
         file.appendText(report)
+        runCatching { com.zann.music.data.analytics.Analytics.recordCrash(app, error, trace) }
     }
 }

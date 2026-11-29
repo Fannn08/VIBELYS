@@ -708,4 +708,19 @@
     <string name="profiles_delete_desc">This permanently deletes this account with its library, playlists and listening stats from this phone. Enter its password to confirm. YouTube Music, Spotify and Discord links are not affected.</string>
     <string name="profiles_enter_password">Enter the password for this account to switch. The app restarts to load its library.</string>
     <string name="profiles_deleted">Account deleted</string>
+    <string name="about_coffee_title">Buy me a coffee</string>
+    <string name="about_coffee_desc">Support the admin with any amount</string>
+    <string name="support_title">Support ZANN MUSIC</string>
+    <string name="support_merchant">Merchant name</string>
+    <string name="support_scan_hint">Scan with an e-wallet or mobile banking app that supports QRIS. Enter any amount you like.</string>
+    <string name="support_save">Save QRIS</string>
+    <string name="support_share">Share</string>
+    <string name="support_saved">QRIS saved to gallery</string>
+    <string name="support_save_failed">Couldn\'t save QRIS</string>
+    <string name="support_footer">Voluntary. All ZANN MUSIC features stay free.</string>
+    <string name="settings_analytics">Send anonymous usage data</string>
+    <string name="analytics_footer">Only a random ID, app version, Android version, phone model and feature counts help the developer see how many people use the app and fix crashes. No songs, accounts, location or personal data.</string>
+    <string name="player_audio">Audio</string>
+    <string name="player_now_playing">Now playing</string>
+    <string name="player_video">Video</string>
 </resources>

@@ -147,6 +147,7 @@ private const val NOTE = "♪"
 
 /** Lama judul lagu "mengintip" di kapsul saat lagu berganti. */
 private const val PEEK_MS = 2800L
+private const val IDLE_HIDE_MS = 3000L
 
 private data class LyricPair(val cur: String, val next: String)
 
@@ -237,7 +238,15 @@ fun IslandOverlay(onOpenApp: () -> Unit) {
     }
     LaunchedEffect(hideForApp) { if (hideForApp) { expanded = false; peeking = false } }
 
-    val visible = cfg.enabled && !hideForApp && item != null && hiddenForId != trackId
+    // Island hanya tampil selama musik benar-benar menyala. Jeda singkat (buffering / ganti lagu) tidak membuatnya
+    // berkedip: baru disembunyikan kalau berhenti > 3 detik, dan muncul lagi seketika begitu lagu menyala.
+    var audible by remember { mutableStateOf(playing) }
+    LaunchedEffect(playing) {
+        if (playing) audible = true else { delay(IDLE_HIDE_MS); audible = false }
+    }
+    LaunchedEffect(audible) { if (!audible) { expanded = false; peeking = false } }
+
+    val visible = cfg.enabled && !hideForApp && audible && item != null && hiddenForId != trackId
 
     // Lirik sinkron dari LyricsRepository (sama dengan yang dipakai pemutar), hanya diambil bila island tampil.
     var lyrics by remember { mutableStateOf<Lyrics?>(null) }

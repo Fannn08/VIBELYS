@@ -1,4 +1,9 @@
 # Changelog
+## 1.9.37
+- Tampilan pemutar penuh dibuat seperti referensi: tulisan "Sedang diputar" dengan judul miring di atas, video musik selebar layar tanpa sudut membulat, tombol Audio | Video berbingkai tipis, ikon hati dan menu titik tiga, bar progres lebih tipis, serta tombol acak dan ulang di samping kontrol putar
+- Baris bawah kini berisi Lirik, Antrean, Bagikan, dan Timer Tidur. Output audio dan kecepatan pindah ke menu titik tiga
+- Latar pemutar memudar ke hitam di bagian bawah
+
 ## 1.9.36
 - Layar daftar dan masuk akun sekarang memakai foto latar dengan lapisan gelap tipis
 

@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Language
@@ -44,8 +45,6 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Wallpaper
@@ -87,9 +86,6 @@ import com.zann.music.data.settings.GlassLook
 import com.zann.music.data.settings.SettingsRepository
 import com.zann.music.data.settings.ThemeMode
 import com.zann.music.data.settings.VideoArtwork
-import com.zann.music.data.update.UpdateManager
-import com.zann.music.data.update.UpdateState
-import com.zann.music.ui.components.updateErrorText
 import com.zann.music.data.youtube.StreamResolver
 import com.zann.music.playback.source.MediaCache
 import com.zann.music.ui.theme.SystemColors
@@ -104,7 +100,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Settings root, laid out like Apple Music's settings: one short list of sections, details on their own pages
- * (Appearance, Audio Quality, Song Transitions, Downloads, Storage, Backup, Software Update).
+ * (Appearance, Audio Quality, Song Transitions, Downloads, Storage, Backup).
  */
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
@@ -115,7 +111,6 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
     val downloads by com.zann.music.data.download.Downloads.entries.collectAsState()
     val server by com.zann.music.data.server.MusicServer.config.collectAsState()
     val spotify by com.zann.music.data.spotify.SpotifyAccount.profile.collectAsState()
-    val update by UpdateManager.state.collectAsState()
     val islandSettings by com.zann.music.data.island.IslandSettings.config.collectAsState()
 
     SettingsPage(title = stringResource(R.string.settings), onBack = onBack) {
@@ -322,21 +317,19 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
             }
         }
         item(key = "about") {
-            SettingsGroup {
+            SettingsGroup(footer = if (com.zann.music.BuildConfig.ANALYTICS_URL.isNotBlank()) stringResource(R.string.analytics_footer) else null) {
+                if (com.zann.music.BuildConfig.ANALYTICS_URL.isNotBlank()) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_analytics),
+                        icon = Icons.Default.Insights, iconTint = SystemColors.Blue,
+                        checked = settings.analytics,
+                        onCheckedChange = { v -> SettingsRepository.update { it.copy(analytics = v) } },
+                    )
+                }
                 SettingsNavRow(
                     title = stringResource(R.string.backup_header),
                     icon = Icons.Default.Backup, iconTint = SystemColors.Green,
                     onClick = { onOpen("backup") },
-                )
-                SettingsNavRow(
-                    title = stringResource(R.string.settings_updates),
-                    icon = Icons.Default.SystemUpdate, iconTint = SystemColors.Gray,
-                    value = when (val u = update) {
-                        is UpdateState.Available -> u.release.version.toString()
-                        is UpdateState.ReadyToInstall -> u.release.version.toString()
-                        else -> com.zann.music.BuildConfig.VERSION_NAME
-                    },
-                    onClick = { onOpen("updates") },
                 )
                 SettingsNavRow(
                     title = stringResource(R.string.settings_about),
@@ -688,54 +681,6 @@ fun StorageSettingsScreen(onBack: () -> Unit) {
 fun BackupSettingsScreen(onBack: () -> Unit) {
     SettingsPage(title = stringResource(R.string.backup_header), onBack = onBack) {
         item(key = "backup") { BackupGroup() }
-    }
-}
-
-@Composable
-fun UpdatesSettingsScreen(onBack: () -> Unit) {
-    val settings by SettingsRepository.settings.collectAsState()
-    SettingsPage(title = stringResource(R.string.settings_updates), onBack = onBack) {
-        item(key = "updates") { UpdatesGroup(autoCheck = settings.autoUpdateCheck) }
-    }
-}
-
-
-@Composable
-private fun UpdatesGroup(autoCheck: Boolean) {
-    val context = LocalContext.current
-    val state by UpdateManager.state.collectAsState()
-    val version = UpdateManager.currentVersion?.toString() ?: com.zann.music.BuildConfig.VERSION_NAME
-    val status = when (val s = state) {
-        UpdateState.Idle -> stringResource(R.string.update_current_version, version)
-        UpdateState.Checking -> stringResource(R.string.update_checking)
-        UpdateState.UpToDate -> stringResource(R.string.update_up_to_date, version)
-        is UpdateState.Available -> stringResource(R.string.update_new_version, s.release.version.toString())
-        is UpdateState.Downloading ->
-            if (s.progress < 0f) stringResource(R.string.update_downloading)
-            else stringResource(R.string.update_downloading_percent, (s.progress * 100).toInt())
-        is UpdateState.ReadyToInstall -> stringResource(R.string.update_ready, s.release.version.toString())
-        is UpdateState.Failed -> updateErrorText(s.reason)
-    }
-    SettingsGroup(footer = stringResource(R.string.update_footer)) {
-        SettingsRow(
-            title = stringResource(R.string.update_check_now),
-            subtitle = status,
-            icon = Icons.Default.SystemUpdate, iconTint = SystemColors.Green,
-            onClick = {
-                when (state) {
-                    is UpdateState.Available, is UpdateState.Downloading, is UpdateState.ReadyToInstall -> UpdateManager.showPrompt()
-                    UpdateState.Checking -> Unit
-                    else -> UpdateManager.check(context, manual = true)
-                }
-            },
-        )
-        SettingsSwitchRow(
-            title = stringResource(R.string.update_auto_check),
-            icon = Icons.Default.Update, iconTint = SystemColors.Blue,
-            checked = autoCheck,
-            onCheckedChange = { v -> UpdateManager.setAutoCheck(context, v) },
-            divider = false,
-        )
     }
 }
 

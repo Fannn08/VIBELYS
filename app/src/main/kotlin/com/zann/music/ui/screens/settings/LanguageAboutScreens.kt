@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +49,21 @@ import com.zann.music.ui.components.updateErrorText
 import com.zann.music.ui.theme.SystemColors
 import com.zann.music.ui.theme.VyoraGroupedCell
 import com.zann.music.R
+import android.content.ContentValues
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.provider.MediaStore
+import android.widget.Toast
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Update
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.window.Dialog
+import androidx.core.content.FileProvider
+import java.io.File
 import com.zann.music.core.LocaleHelper.findActivity
 import com.zann.music.data.settings.AppLanguage
 import com.zann.music.data.settings.SettingsRepository
@@ -82,6 +99,7 @@ fun LanguageScreen(onBack: () -> Unit) {
 const val TELEGRAM_URL = "https://t.me/zannhdr"
 const val TIKTOK_URL = "https://www.tiktok.com/@hydrococoz"
 private const val DEVELOPER_NAME = "ZANN"
+private const val QRIS_MERCHANT = "TOKO TASHIMA"
 
 private data class Credit(val name: String, val license: String, val url: String)
 
@@ -116,6 +134,8 @@ fun AboutScreen(onBack: () -> Unit, onOpenLicenses: () -> Unit = {}) {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
+    val settings by SettingsRepository.settings.collectAsState()
+    var showSupport by rememberSaveable { mutableStateOf(false) }
     val updateState by UpdateManager.state.collectAsState()
     val currentVersion = UpdateManager.currentVersion?.toString() ?: com.zann.music.BuildConfig.VERSION_NAME
     val updateStatus = when (val s = updateState) {
@@ -129,6 +149,8 @@ fun AboutScreen(onBack: () -> Unit, onOpenLicenses: () -> Unit = {}) {
         is UpdateState.ReadyToInstall -> stringResource(R.string.update_ready, s.release.version.toString())
         is UpdateState.Failed -> updateErrorText(s.reason)
     }
+
+    if (showSupport) SupportDialog(onDismiss = { showSupport = false })
 
     SettingsPage(title = stringResource(R.string.settings_about), onBack = onBack) {
         item(key = "hero") {
@@ -162,7 +184,6 @@ fun AboutScreen(onBack: () -> Unit, onOpenLicenses: () -> Unit = {}) {
                     title = stringResource(R.string.update_check_now),
                     subtitle = updateStatus,
                     icon = Icons.Default.CloudDownload, iconTint = SystemColors.Green,
-                    divider = false,
                     onClick = {
                         when (updateState) {
                             is UpdateState.Available, is UpdateState.Downloading, is UpdateState.ReadyToInstall -> UpdateManager.showPrompt()
@@ -170,6 +191,13 @@ fun AboutScreen(onBack: () -> Unit, onOpenLicenses: () -> Unit = {}) {
                             else -> UpdateManager.check(context, manual = true)
                         }
                     },
+                )
+                SettingsSwitchRow(
+                    title = stringResource(R.string.update_auto_check),
+                    icon = Icons.Default.Update, iconTint = SystemColors.Blue,
+                    checked = settings.autoUpdateCheck,
+                    onCheckedChange = { v -> UpdateManager.setAutoCheck(context, v) },
+                    divider = false,
                 )
             }
         }
@@ -235,6 +263,29 @@ fun AboutScreen(onBack: () -> Unit, onOpenLicenses: () -> Unit = {}) {
                 )
             }
         }
+        item(key = "coffee") {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 22.dp, start = 16.dp, end = 16.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(VyoraText)
+                    .clickable { showSupport = true }
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Default.Favorite, null, tint = VyoraGroupedCell, modifier = Modifier.size(30.dp))
+                Spacer(Modifier.size(20.dp))
+                Column {
+                    Text(
+                        stringResource(R.string.about_coffee_title), color = VyoraGroupedCell,
+                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        stringResource(R.string.about_coffee_desc), color = VyoraGroupedCell.copy(alpha = 0.8f),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
         item(key = "info") {
             SettingsGroup {
                 SettingsRow(
@@ -269,5 +320,108 @@ fun AboutScreen(onBack: () -> Unit, onOpenLicenses: () -> Unit = {}) {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun SupportDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val qris = remember { BitmapFactory.decodeResource(context.resources, R.drawable.qris_tashima) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(32.dp))
+                .background(VyoraGroupedCell)
+                .padding(horizontal = 18.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                stringResource(R.string.support_title), color = VyoraText,
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(16.dp))
+            Image(
+                painterResource(R.drawable.qris_tashima), null,
+                Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(28.dp)).background(Color.White),
+                contentScale = ContentScale.Fit,
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.support_merchant), color = VyoraTextMuted, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                QRIS_MERCHANT, color = VyoraText,
+                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.support_scan_hint), color = VyoraTextMuted,
+                style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(18.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                SupportButton(stringResource(R.string.support_save), filled = false, modifier = Modifier.weight(1f)) {
+                    val ok = saveQris(context, qris)
+                    Toast.makeText(
+                        context,
+                        context.getString(if (ok) R.string.support_saved else R.string.support_save_failed),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+                SupportButton(stringResource(R.string.support_share), filled = true, modifier = Modifier.weight(1f)) {
+                    shareQris(context, qris)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                stringResource(R.string.support_footer), color = VyoraTextMuted,
+                style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SupportButton(label: String, filled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.height(54.dp)
+            .clip(RoundedCornerShape(50))
+            .then(
+                if (filled) Modifier.background(VyoraText)
+                else Modifier.border(1.dp, VyoraTextMuted.copy(alpha = 0.35f), RoundedCornerShape(50))
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label, color = if (filled) VyoraGroupedCell else VyoraText,
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium,
+        )
+    }
+}
+
+private fun saveQris(context: android.content.Context, bitmap: Bitmap): Boolean = runCatching {
+    val values = ContentValues().apply {
+        put(MediaStore.Images.Media.DISPLAY_NAME, "QRIS-TOKO-TASHIMA-${System.currentTimeMillis()}.png")
+        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+        put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/ZANN MUSIC")
+    }
+    val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: error("insert")
+    context.contentResolver.openOutputStream(uri)!!.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    true
+}.getOrDefault(false)
+
+private fun shareQris(context: android.content.Context, bitmap: Bitmap) {
+    runCatching {
+        val dir = File(context.cacheDir, "shared").apply { mkdirs() }
+        val file = File(dir, "QRIS-TOKO-TASHIMA.png")
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "image/png"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }

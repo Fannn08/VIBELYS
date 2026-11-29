@@ -77,13 +77,22 @@ class VideoArtworkPlayer(context: Context) {
         player.prepare()
     }
 
+    private var lastSeekAt = 0L
+
     fun follow(songPositionMs: Long, playing: Boolean) {
         if (videoId == null) return
         if (player.playWhenReady != playing) player.playWhenReady = playing
-        if (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING) {
+        // Hanya menyamakan posisi saat video siap diputar. Saat masih buffering, posisinya wajar tertinggal;
+        // seek berulang di kondisi itu membuat video tersendat terus. Jeda antar-seek juga dijaga supaya
+        // koreksi tidak beruntun.
+        if (player.playbackState == Player.STATE_READY) {
             val duration = player.duration
             val target = if (duration != C.TIME_UNSET && duration > 0) songPositionMs.coerceAtMost(duration) else songPositionMs
-            if (abs(player.currentPosition - target) > MAX_DRIFT_MS) player.seekTo(target)
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (abs(player.currentPosition - target) > MAX_DRIFT_MS && now - lastSeekAt > MIN_SEEK_GAP_MS) {
+                lastSeekAt = now
+                player.seekTo(target)
+            }
         }
     }
 
@@ -102,7 +111,8 @@ class VideoArtworkPlayer(context: Context) {
         private const val MIN_BUFFER_MS = 4_000
         private const val MAX_BUFFER_MS = 15_000
         private const val START_BUFFER_MS = 1_000
-        private const val MAX_DRIFT_MS = 300L
+        private const val MAX_DRIFT_MS = 700L
+        private const val MIN_SEEK_GAP_MS = 2_500L
 
         fun allowed(context: Context, mode: VideoArtwork): Boolean = when (mode) {
             VideoArtwork.OFF -> false
