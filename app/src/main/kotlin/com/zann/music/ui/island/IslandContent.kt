@@ -191,7 +191,7 @@ private fun islandDims(cfg: IslandConfig, mode: CapLyric, maxW: Float): IslandDi
 fun IslandOverlay(onOpenApp: () -> Unit) {
     val cfg by IslandSettings.config.collectAsState()
     val appForeground by IslandOverlayService.appForeground.collectAsState()
-    // Penanda paling andal: layar ZANN MUSIC memang sedang terlihat (lifecycle MainActivity).
+    // Penanda paling andal: layar VIBELYS memang sedang terlihat (lifecycle MainActivity).
     val activityVisible by IslandOverlayService.activityVisible.collectAsState()
     val hideForApp = appForeground || activityVisible
     val playing by PlayerManager.isPlaying.collectAsState()

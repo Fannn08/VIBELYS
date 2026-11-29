@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS daily_flags (
   PRIMARY KEY (day, name, id)
 );
 
--- Akun ZANN MUSIC (username publik) + hak khusus dari admin.
+-- Akun VIBELYS (username publik) + hak khusus dari admin.
 -- secret_hash = SHA-256 dari rahasia acak yang dibuat app saat pertama kali mendaftar (yang mendaftar duluan memiliki username).
 CREATE TABLE IF NOT EXISTS accounts (
   username_lc TEXT PRIMARY KEY,
@@ -83,3 +83,13 @@ CREATE TABLE IF NOT EXISTS notifications (
   body TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications(username_lc);
+
+-- Teman VIBELYS. Satu baris per permintaan: status 'pending' (menunggu) atau 'accepted' (sudah berteman).
+CREATE TABLE IF NOT EXISTS friends (
+  a_lc TEXT NOT NULL,        -- pengirim permintaan
+  b_lc TEXT NOT NULL,        -- penerima
+  status TEXT NOT NULL,
+  ts TEXT NOT NULL,
+  PRIMARY KEY (a_lc, b_lc)
+);
+CREATE INDEX IF NOT EXISTS idx_friends_b ON friends(b_lc);

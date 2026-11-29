@@ -49,7 +49,7 @@ data class BanInfo(val reason: String)
 data class SyncState(val code: String, val detail: String = "", val at: Long = 0L)
 
 /**
- * Sinkron akun ZANN MUSIC dengan panel admin (folder admin-server).
+ * Sinkron akun VIBELYS dengan panel admin (folder admin-server).
  *
  * Yang dikirim: username akun aktif (yang memang tampil di profil publik), rahasia acak per akun supaya orang lain
  * tidak bisa memakai username yang sama, versi app, dan model HP. Password TIDAK pernah dikirim.
@@ -144,6 +144,16 @@ object AccountSync {
         p.getString("secret_$id", null) ?: ByteArray(24).also(SecureRandom()::nextBytes)
             .joinToString("") { "%02x".format(it) }
             .also { p.edit().putString("secret_$id", it).apply() }
+
+    /** Kredensial akun aktif untuk fitur teman. null kalau server belum diatur atau belum masuk akun. */
+    data class Credentials(val baseUrl: String, val key: String, val username: String, val secret: String)
+
+    fun credentials(): Credentials? {
+        if (!configured) return null
+        val p = prefs ?: return null
+        val profile = ProfileStore.active ?: return null
+        return Credentials(BuildConfig.ANALYTICS_URL, BuildConfig.ANALYTICS_KEY, profile.username, secretFor(p, profile.id))
+    }
 
     private fun installId(p: SharedPreferences): String =
         p.getString("install", null) ?: UUID.randomUUID().toString().also { p.edit().putString("install", it).apply() }
@@ -264,7 +274,7 @@ object AccountSync {
     private fun ensureChannel(ctx: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-        // Suara channel tidak bisa diubah setelah dibuat, jadi channel lama diganti channel baru bersuara ZANN.
+        // Suara channel tidak bisa diubah setelah dibuat, jadi channel lama diganti channel baru bersuara VIBELYS.
         nm.deleteNotificationChannel(OLD_CHANNEL_ID)
         val ch = NotificationChannel(CHANNEL_ID, ctx.getString(R.string.sync_channel), NotificationManager.IMPORTANCE_HIGH)
         ch.setSound(

@@ -51,13 +51,13 @@ private const val HOME_URL = "https://m.youtube.com/?hl=id"
 private val TubeBlack = Color(0xFF0F0F0F)
 private val TubeRed = Color(0xFFFF0033)
 
-/** Hosts that stay inside ZannTube (YouTube itself and Google's login/consent pages). */
+/** Hosts that stay inside VIBELYS Tube (YouTube itself and Google's login/consent pages). */
 private val INTERNAL_HOSTS = listOf(
     "youtube.com", "youtu.be", "google.com", "gstatic.com", "googleusercontent.com", "ggpht.com", "googlevideo.com",
 )
 
 /**
- * ZannTube: the real YouTube mobile site (Beranda, Shorts, Langganan, Notifikasi, Anda), with the ad clean-up and
+ * VIBELYS Tube: the real YouTube mobile site (Beranda, Shorts, Langganan, Notifikasi, Anda), with the ad clean-up and
  * fullscreen player a ReVanced-style client gives you. No NewPipe involved here.
  */
 @SuppressLint("SetJavaScriptEnabled")

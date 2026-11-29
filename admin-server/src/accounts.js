@@ -1,10 +1,10 @@
-// Akun ZANN MUSIC: sinkron dari app (/v1/sync) dan API panel admin (/admin/api/*).
+// Akun VIBELYS: sinkron dari app (/v1/sync) dan API panel admin (/admin/api/*).
 
 import { json, clip, int, readBody, authIngest, all, sha256 } from "./util.js";
 
 const USERNAME_RE = /^[A-Za-z0-9_.]{3,20}$/;
 const SECRET_RE = /^[0-9a-f]{32,64}$/;
-export const EFFECTS = ["gradient", "glow", "shimmer", "rainbow", "fire", "neon", "glitch", "blood", "ghost", "toxic", "ice", "gold", "jelly", "candy", "alien", "pumpkin"];
+export const EFFECTS = ["gradient", "glow", "shimmer", "rainbow", "fire", "neon", "glitch", "blood", "ghost", "toxic", "ice", "gold", "jelly", "candy", "alien", "pumpkin", "pfx_sakura", "pfx_aurora", "pfx_galaxy", "pfx_sparkle", "pfx_ember", "pfx_confetti", "pfx_neonrain", "pfx_snow"];
 export const BADGES = ["early", "streak7", "streak30", "streak100", "listen10h", "songs100", "crown", "diamond", "skull", "ghost", "devil", "bolt", "heart", "cat", "alien", "dev", "dragon", "clown"];
 const TARGETS = ["user", "all", "staff", "verified"];
 const ONLINE_MS = 30 * 60 * 1000;

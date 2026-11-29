@@ -34,7 +34,7 @@ object CrashLog {
         val trace = StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString()
         val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).format(Date())
         val report = buildString {
-            append("==== ZANN MUSIC crash ====\n")
+            append("==== VIBELYS crash ====\n")
             append("time: ").append(time).append('\n')
             append("device: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append('\n')
             append("android: ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n")

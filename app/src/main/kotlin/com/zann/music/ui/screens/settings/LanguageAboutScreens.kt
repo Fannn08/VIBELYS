@@ -286,40 +286,6 @@ fun AboutScreen(onBack: () -> Unit, onOpenLicenses: () -> Unit = {}) {
                 }
             }
         }
-        item(key = "info") {
-            SettingsGroup {
-                SettingsRow(
-                    title = stringResource(R.string.about_version),
-                    trailing = { Text(version, color = VyoraTextMuted, style = MaterialTheme.typography.bodyLarge) },
-                )
-                SettingsNavRow(
-                    title = stringResource(R.string.about_license),
-                    value = "GPL-3.0",
-                    onClick = onOpenLicenses,
-                )
-                SettingsNavRow(
-                    title = stringResource(R.string.about_source_code),
-                    value = "GitHub",
-                    onClick = { open("https://github.com/Fannn08/zann-music") },
-                    divider = false,
-                )
-            }
-        }
-        item(key = "credits") {
-            SettingsGroup(
-                header = stringResource(R.string.about_credits),
-                footer = stringResource(R.string.about_disclaimer),
-            ) {
-                Credits.forEachIndexed { i, c ->
-                    SettingsNavRow(
-                        title = c.name,
-                        value = c.license.ifBlank { null },
-                        onClick = { open(c.url) },
-                        divider = i < Credits.lastIndex,
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -404,7 +370,7 @@ private fun saveQris(context: android.content.Context, bitmap: Bitmap): Boolean 
     val values = ContentValues().apply {
         put(MediaStore.Images.Media.DISPLAY_NAME, "QRIS-TOKO-TASHIMA-${System.currentTimeMillis()}.png")
         put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-        put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/ZANN MUSIC")
+        put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/VIBELYS")
     }
     val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: error("insert")
     context.contentResolver.openOutputStream(uri)!!.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }

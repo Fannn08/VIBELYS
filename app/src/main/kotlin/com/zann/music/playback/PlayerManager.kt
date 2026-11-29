@@ -109,6 +109,7 @@ object PlayerManager {
         ListeningStats.init(applicationContext)
         com.zann.music.data.island.IslandSettings.init(applicationContext)
         connectController()
+        MediaTriggers.register(applicationContext)
     }
 
     private fun connectController() {
@@ -326,12 +327,21 @@ object PlayerManager {
         _upNext.value = result
     }
 
+    private fun alreadyQueued(controller: MediaController, item: SimpleItem): Boolean {
+        if (!com.zann.music.data.settings.SettingsRepository.current.preventDuplicateQueue) return false
+        val current = controller.currentMediaItemIndex
+        return (current + 1 until controller.mediaItemCount).any {
+            MediaItems.toSimpleItem(controller.getMediaItemAt(it))?.id == item.id
+        }
+    }
+
     fun playNext(item: SimpleItem) {
         val controller = mediaController
         if (controller == null || controller.mediaItemCount == 0) {
             setQueue(listOf(item), 0)
             return
         }
+        if (alreadyQueued(controller, item)) return
         controller.addMediaItem(controller.currentMediaItemIndex + 1, item.toMediaItem())
     }
 
@@ -341,6 +351,7 @@ object PlayerManager {
             setQueue(listOf(item), 0)
             return
         }
+        if (alreadyQueued(controller, item)) return
         val current = controller.currentMediaItemIndex
         val firstAuto = (current + 1 until controller.mediaItemCount)
             .firstOrNull { MediaItems.isAutoplay(controller.getMediaItemAt(it)) }

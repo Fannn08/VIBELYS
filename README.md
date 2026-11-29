@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="playstore-icon.png" width="120" alt="ZANN MUSIC" />
+<img src="playstore-icon.png" width="120" alt="VIBELYS" />
 
-# ZANN MUSIC
+# VIBELYS
 
 **Pemutar musik Android yang bersih, cepat, dan cantik, dengan desain bergaya iOS 26 Liquid Glass.**
 
@@ -84,8 +84,8 @@ Dengarkan jutaan lagu dari katalog YouTube Music, simpan favoritmu, dan sinkronk
 
 ## Download
 
-Unduh APK dari tab **Actions** di repo ini (artifact `ZANN-MUSIC-debug-apk`) atau dari halaman
-[Releases](https://github.com/Fannn08/zann-music/releases) bila sudah tersedia.
+Unduh APK dari tab **Actions** di repo ini (artifact `VIBELYS-debug-apk`) atau dari halaman
+[Releases](https://github.com/Fannn08/VIBELYS/releases) bila sudah tersedia.
 
 **Kebutuhan:** Android 10 atau lebih baru. Efek Liquid Glass penuh butuh Android 12 ke atas.
 Di perangkat yang lebih lama, tampilannya otomatis menyesuaikan.
@@ -97,8 +97,8 @@ Saat pertama kali memasang, Android akan meminta izin "Instal aplikasi tidak dik
 ## Build dari source
 
 ```bash
-git clone https://github.com/Fannn08/zann-music.git
-cd zann-music
+git clone https://github.com/Fannn08/VIBELYS.git
+cd VIBELYS
 ./gradlew assembleDebug
 ```
 
@@ -118,11 +118,11 @@ di [Panduan Developer](docs/DEVELOPMENT.md).
 
 ## Lisensi
 
-ZANN MUSIC dirilis di bawah lisensi [GPL-3.0](LICENSE). Daftar komponen pihak ketiga ada di [NOTICE.md](NOTICE.md).
+VIBELYS dirilis di bawah lisensi [GPL-3.0](LICENSE). Daftar komponen pihak ketiga ada di [NOTICE.md](NOTICE.md).
 
-ZANN MUSIC adalah karya turunan dari proyek open source berlisensi GPL-3.0. Atribusi lengkap ada di [NOTICE.md](NOTICE.md).
+VIBELYS adalah karya turunan dari proyek open source berlisensi GPL-3.0. Atribusi lengkap ada di [NOTICE.md](NOTICE.md).
 
 ## Disclaimer
 
-ZANN MUSIC adalah proyek independen dan tidak berafiliasi dengan, didukung, atau disponsori oleh
+VIBELYS adalah proyek independen dan tidak berafiliasi dengan, didukung, atau disponsori oleh
 YouTube maupun Google. Semua merek dagang adalah milik pemiliknya masing-masing.

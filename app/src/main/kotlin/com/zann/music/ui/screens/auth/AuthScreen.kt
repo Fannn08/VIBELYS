@@ -150,6 +150,10 @@ fun AuthScreen() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
+            Image(
+                painter = painterResource(R.drawable.splash_icon), contentDescription = null,
+                modifier = Modifier.size(104.dp),
+            )
             Text(
                 stringResource(R.string.app_name),
                 color = VyoraText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,

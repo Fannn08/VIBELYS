@@ -7,7 +7,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:label="ZANN Admin"
+        android:label="VIBELYS Admin"
         android:supportsRtl="true"
         android:theme="@style/Theme.ZannAdmin"
         android:usesCleartextTraffic="false">

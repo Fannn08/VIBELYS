@@ -21,7 +21,7 @@ import com.zann.music.playback.source.OfflineCache
 object DownloadExport {
     private const val TAG = "VYORA-Export"
     private const val PREFS = "vyora_exports"
-    const val FOLDER = "Music/ZANN MUSIC"
+    const val FOLDER = "Music/VIBELYS"
 
     data class Container(val extension: String, val mime: String)
 

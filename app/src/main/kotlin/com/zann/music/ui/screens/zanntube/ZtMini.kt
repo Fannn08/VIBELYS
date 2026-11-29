@@ -311,7 +311,7 @@ fun BoxScope.ZtMiniPlayer(webView: WebView?) {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        ZtMini.title.value.ifEmpty { "ZannTube" },
+                        ZtMini.title.value.ifEmpty { "VIBELYS Tube" },
                         color = Color(0xFFE6E0E9), fontSize = 16.sp, fontWeight = FontWeight.Medium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )

@@ -28,7 +28,7 @@ object ZtAdBlock {
 /**
  * Seperti ReVanced: data iklan (adPlacements, playerAds, adSlots) dibuang dari respons pemutar YouTube
  * sebelum dipakai, jadi iklan video tidak pernah dimuat. Sisanya (iklan yang lolos) dilewati dengan cepat
- * dan slot iklan di beranda/hasil cari disembunyikan. Bisa dimatikan lewat pengaturan ZannTube.
+ * dan slot iklan di beranda/hasil cari disembunyikan. Bisa dimatikan lewat pengaturan VIBELYS Tube.
  */
 const val ZT_ADS_JS = """(function(){
 if(window.__ztads)return;window.__ztads=1;

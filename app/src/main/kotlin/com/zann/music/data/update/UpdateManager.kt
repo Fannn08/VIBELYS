@@ -69,7 +69,7 @@ object UpdateManager {
     private const val KEY_NOTIFIED = "notified_version"
     private const val CHANNEL_ID = "updates"
     private const val NOTIFICATION_ID = 4210
-    private const val LAUNCH_CHECK_INTERVAL_MS = 3L * 60 * 60 * 1000
+    private const val LAUNCH_CHECK_INTERVAL_MS = 15L * 60 * 1000
     const val EXTRA_SHOW_UPDATE = "com.zann.music.SHOW_UPDATE"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -123,6 +123,8 @@ object UpdateManager {
             _state.value = UpdateState.Available(release)
             val dismissed = prefs(app).getString(KEY_DISMISSED, null)
             if (manual || dismissed != release.version.toString()) _prompt.value = true
+            // Periksa otomatis aktif: langsung unduh, lalu penginstal Android dibuka.
+            if (!manual && SettingsRepository.current.autoUpdateCheck) download(app)
         }
     }
 
@@ -289,7 +291,7 @@ object UpdateManager {
     fun setAutoCheck(context: Context, enabled: Boolean) {
         SettingsRepository.update { it.copy(autoUpdateCheck = enabled) }
         UpdateWorker.schedule(context, enabled)
-        if (!enabled) cancelNotification(context)
+        if (!enabled) cancelNotification(context) else check(context, manual = false)
     }
 
     private fun createChannel(context: Context) {

@@ -1,4 +1,4 @@
-// ZANN MUSIC admin: menerima ping anonim dari APK dan menampilkan statistiknya di /admin.
+// VIBELYS admin: menerima ping anonim dari APK dan menampilkan statistiknya di /admin.
 // Tidak menyimpan IP, nama, akun, atau lagu. Hanya ID acak per instalasi, versi app, model HP, bahasa, negara.
 
 import { ADMIN_HTML } from "./admin.js";
@@ -8,6 +8,7 @@ import {
   adminNotify, adminNotifications, adminNotificationDelete,
 } from "./accounts.js";
 import { json, clip, int, dayOf, readBody, authIngest, authAdmin, all } from "./util.js";
+import { friendsSearch, friendsAdd, friendsRespond, friendsRemove, friendsList } from "./friends.js";
 
 const DAY_MS = 86400000;
 const ID_RE = /^[0-9a-f-]{32,40}$/i;
@@ -135,6 +136,11 @@ export default {
     if (request.method === "POST" && pathname === "/v1/ping") return handlePing(request, env);
     if (request.method === "POST" && pathname === "/v1/crash") return handleCrash(request, env);
     if (request.method === "POST" && pathname === "/v1/sync") return handleSync(request, env);
+    if (request.method === "POST" && pathname === "/v1/friends/search") return friendsSearch(request, env);
+    if (request.method === "POST" && pathname === "/v1/friends/add") return friendsAdd(request, env);
+    if (request.method === "POST" && pathname === "/v1/friends/respond") return friendsRespond(request, env);
+    if (request.method === "POST" && pathname === "/v1/friends/remove") return friendsRemove(request, env);
+    if (request.method === "POST" && pathname === "/v1/friends/list") return friendsList(request, env);
 
     if (request.method === "GET" && (pathname === "/admin" || pathname === "/admin/")) {
       return new Response(ADMIN_HTML, {
@@ -167,7 +173,7 @@ export default {
       }
       return json({ error: "not found" }, 404);
     }
-    if (pathname === "/") return new Response("ZANN MUSIC admin", { status: 200 });
+    if (pathname === "/") return new Response("VIBELYS admin", { status: 200 });
     return new Response("Not found", { status: 404 });
   },
 };

@@ -42,8 +42,8 @@ class ZtPlayService : Service() {
         super.onCreate()
         inst = this
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CH, "ZannTube", NotificationManager.IMPORTANCE_LOW))
-        val s = MediaSession(this, "ZannTube")
+        nm.createNotificationChannel(NotificationChannel(CH, "VIBELYS Tube", NotificationManager.IMPORTANCE_LOW))
+        val s = MediaSession(this, "VIBELYS Tube")
         s.setCallback(object : MediaSession.Callback() {
             override fun onPlay() { ZtBg.play() }
             override fun onPause() { ZtBg.pause() }
@@ -129,7 +129,7 @@ class ZtPlayService : Service() {
 
         val b = Notification.Builder(this, CH)
             .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle(if (ZtBg.title.isBlank()) "ZannTube" else ZtBg.title)
+            .setContentTitle(if (ZtBg.title.isBlank()) "VIBELYS Tube" else ZtBg.title)
             .setContentText(ZtBg.channel)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOnlyAlertOnce(true)

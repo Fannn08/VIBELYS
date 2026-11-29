@@ -57,6 +57,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by SettingsRepository.settings.collectAsState()
             val dark = resolveDarkTheme(settings.themeMode)
+            LaunchedEffect(settings.highRefreshRate, settings.keepScreenOn) {
+                applyRefreshRate(settings.highRefreshRate)
+                if (settings.keepScreenOn) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+            LaunchedEffect(settings.appIcon) {
+                com.zann.music.ui.design.AppIconManager.apply(this@MainActivity, settings.appIcon)
+            }
             LaunchedEffect(dark) {
                 applySystemBars(dark)
                 window.setBackgroundDrawable(
@@ -64,15 +72,37 @@ class MainActivity : ComponentActivity() {
                 )
             }
             VYORATheme(darkTheme = dark, accent = Color(settings.accent.argb)) {
-                LaunchRevealBox(animate = animateLaunch) {
-                    // Belum masuk akun ZANN MUSIC -> layar masuk/daftar; sesudahnya aplikasi seperti biasa.
-                    com.zann.music.ui.screens.auth.ProfileGate { VyoraAppRoot(settings) }
+                val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+                    Configuration.ORIENTATION_LANDSCAPE
+                val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+                val density = if (settings.landscapeScale && landscape) {
+                    androidx.compose.ui.unit.Density(baseDensity.density * 0.8f, baseDensity.fontScale)
+                } else baseDensity
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides density) {
+                    LaunchRevealBox(animate = animateLaunch) {
+                        // Belum masuk akun VIBELYS -> layar masuk/daftar; sesudahnya aplikasi seperti biasa.
+                        com.zann.music.ui.screens.auth.ProfileGate { VyoraAppRoot(settings) }
+                    }
                 }
             }
         }
         UpdateManager.handleIntent(this, intent)
         handleVoiceSearch(intent)
         askForNotifications()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun applyRefreshRate(high: Boolean) {
+        runCatching {
+            val display = windowManager.defaultDisplay
+            val current = display.mode
+            val best = display.supportedModes
+                .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+                .maxByOrNull { it.refreshRate } ?: return
+            val attrs = window.attributes
+            attrs.preferredDisplayModeId = if (high) best.modeId else 0
+            window.attributes = attrs
+        }
     }
 
     /** The waveform zooms toward the viewer and dissolves while the UI settles in underneath. */

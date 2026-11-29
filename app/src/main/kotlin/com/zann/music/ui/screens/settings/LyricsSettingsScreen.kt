@@ -92,6 +92,82 @@ fun LyricsSettingsScreen(onBack: () -> Unit) {
                 }
             }
         }
+        item(key = "lyrics_look") {
+            SettingsGroup(header = "Tampilan lirik") {
+                listOf("left" to "Kiri", "center" to "Tengah", "right" to "Kanan").forEach { (key, label) ->
+                    SettingsChoiceRow(
+                        title = "Posisi teks lirik: $label",
+                        selected = settings.lyricsAlign == key,
+                        onClick = { SettingsRepository.update { it.copy(lyricsAlign = key) } },
+                    )
+                }
+                SettingsSwitchRow(
+                    title = "Buramkan baris lain",
+                    subtitle = "Baris yang tidak sedang dinyanyikan diburamkan.",
+                    checked = settings.lyricsBlurOthers,
+                    onCheckedChange = { v -> SettingsRepository.update { it.copy(lyricsBlurOthers = v) } },
+                )
+                SettingsSwitchRow(
+                    title = "Gulir lirik otomatis",
+                    checked = settings.lyricsAutoScroll,
+                    onCheckedChange = { v -> SettingsRepository.update { it.copy(lyricsAutoScroll = v) } },
+                )
+                SettingsSwitchRow(
+                    title = "Ganti lirik saat diketuk",
+                    subtitle = "Mengetuk baris lirik memindahkan lagu ke baris itu.",
+                    checked = settings.lyricsTapSeek,
+                    onCheckedChange = { v -> SettingsRepository.update { it.copy(lyricsTapSeek = v) } },
+                )
+                SettingsSwitchRow(
+                    title = "Sembunyikan bilah status pada layar penuh",
+                    subtitle = "Bilah status disembunyikan selama lirik layar penuh terbuka.",
+                    checked = settings.lyricsHideStatusBar,
+                    onCheckedChange = { v -> SettingsRepository.update { it.copy(lyricsHideStatusBar = v) } },
+                    divider = false,
+                )
+            }
+        }
+        item(key = "lock_lyrics") {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            SettingsGroup(
+                header = "Layar kunci",
+                footer = "Saat layar menyala di layar kunci dan musik diputar, lirik tampil layar penuh dengan tombol putar. Agar muncul, izinkan \"Tampil di atas aplikasi lain\" dan, di HP tertentu, \"Tampilkan di layar kunci\" di Info aplikasi.",
+            ) {
+                SettingsSwitchRow(
+                    title = "Lirik di layar kunci",
+                    subtitle = "Muncul saat layar dinyalakan ketika lagu diputar.",
+                    checked = settings.lockScreenLyrics,
+                    onCheckedChange = { v -> SettingsRepository.update { it.copy(lockScreenLyrics = v) } },
+                )
+                SettingsActionRow(
+                    title = "Izin tampil di atas aplikasi lain",
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(
+                                    android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    android.net.Uri.parse("package:${context.packageName}"),
+                                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    },
+                )
+                SettingsActionRow(
+                    title = "Info aplikasi (izin layar kunci)",
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(
+                                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    android.net.Uri.parse("package:${context.packageName}"),
+                                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    },
+                    divider = false,
+                )
+            }
+        }
         item(key = "player_lyrics") {
             SettingsGroup(header = stringResource(R.string.lyrics_player_section)) {
                 SettingsSwitchRow(

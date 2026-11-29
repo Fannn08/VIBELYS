@@ -142,7 +142,7 @@ function panel(){
  if(pn&&pn.isConnected){pn.remove();pn=null;return;}
  pn=el('div','position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;background:#141218;overflow:auto;padding:16px 18px 40px;');
  var h=el('div','display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;');
- h.appendChild(el('div','font:700 22px sans-serif;color:#fff;','Pengaturan ZannTube'));
+ h.appendChild(el('div','font:700 22px sans-serif;color:#fff;','Pengaturan VIBELYS Tube'));
  var x=el('div','font:700 24px sans-serif;color:#cac4d0;padding:6px 10px;','\u2715');
  x.addEventListener('click',panel);h.appendChild(x);pn.appendChild(h);
  pn.appendChild(sec('Pemutar'));
@@ -156,7 +156,7 @@ function panel(){
  pn.appendChild(row('Blokir iklan video dan beranda (ala ReVanced)',tog('ab')));
  pn.appendChild(row('Putar di latar belakang (notifikasi media)',tog('bg')));
  pn.appendChild(row('Layar kecil (PiP) saat keluar aplikasi',tog('pp')));
- pn.appendChild(el('div','font:13px sans-serif;color:#938f99;padding:16px 4px;','Iklan video diblokir otomatis. Unduhan disimpan di Download/ZannTube.'));
+ pn.appendChild(el('div','font:13px sans-serif;color:#938f99;padding:16px 4px;','Iklan video diblokir otomatis. Unduhan disimpan di Download/VIBELYS Tube.'));
  document.body.appendChild(pn);}
 
 var tries=0;
@@ -176,7 +176,7 @@ function top_(){
    var w=el('div','display:inline-flex;align-items:center;gap:6px;');w.id='zt-logo';
    var b2=el('span','display:inline-flex;align-items:center;gap:6px;font:700 20px sans-serif;color:#fff;');
    b2.appendChild(el('span','display:inline-flex;align-items:center;justify-content:center;width:30px;height:22px;border-radius:7px;background:#f03;font:12px sans-serif;color:#fff;','\u25B6'));
-   b2.appendChild(el('span','','ZannTube'));
+   b2.appendChild(el('span','','VIBELYS Tube'));
    var g=el('span','font:20px sans-serif;color:#d0bcff;padding:4px 8px;','\u2699');
    g.addEventListener('click',function(e){e.stopPropagation();e.preventDefault();panel();});
    w.appendChild(b2);w.appendChild(g);

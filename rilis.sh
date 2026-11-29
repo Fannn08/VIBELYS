@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rilis ZANN MUSIC: ./rilis.sh 1.9.22   (tambah -y untuk lewati konfirmasi)
+# Rilis VIBELYS: ./rilis.sh 1.9.22   (tambah -y untuk lewati konfirmasi)
 set -euo pipefail
 
 VER="${1:-}"
@@ -39,7 +39,7 @@ if git status --porcelain | cut -c4- | grep -Ei '(keystore|\.jks$|\.p12$|\.pfx$)
   die "file kunci akan ikut ter-commit (daftar di atas). Tambahkan ke .gitignore dulu."
 fi
 
-echo "Rilis ZANN MUSIC"
+echo "Rilis VIBELYS"
 echo "  versi     : $CUR_NAME -> $VER"
 echo "  versionCode: $CUR_CODE -> $NEW_CODE"
 echo "  cabang    : $BRANCH"

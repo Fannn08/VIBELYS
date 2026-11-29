@@ -193,7 +193,31 @@ data class AppSettings(
     /** Keep playing when the app leaves the screen; off pauses as soon as VYORA is no longer visible. */
     val backgroundPlayback: Boolean = true,
     val mediaCache: CacheSize = CacheSize.MB_512,
-    val autoUpdateCheck: Boolean = false,
+    val autoUpdateCheck: Boolean = true,
+    /** Gaya ikon aplikasi di launcher (kunci dari AppIconManager.styles). */
+    val appIcon: String = "bawaan",
+    val highRefreshRate: Boolean = true,
+    val keepScreenOn: Boolean = false,
+    /** Tab yang dibuka saat aplikasi mulai: home, search, atau library. */
+    val startTab: String = "home",
+    val showHomeStreak: Boolean = true,
+    val collapseNavOnScroll: Boolean = true,
+    val iosAnimations: Boolean = true,
+    val landscapeScale: Boolean = false,
+    val preventDuplicateQueue: Boolean = false,
+    val pauseOnMute: Boolean = false,
+    val resumeOnBluetooth: Boolean = false,
+    val playDuringGames: Boolean = false,
+    val stopOnClose: Boolean = false,
+    /** Gaya latar pemutar penuh: "cover" (sampul diburamkan) atau "black" (hitam polos). */
+    val playerBgStyle: String = "cover",
+    /** Posisi teks lirik: left, center, right. */
+    val lyricsAlign: String = "left",
+    val lyricsBlurOthers: Boolean = false,
+    val lyricsAutoScroll: Boolean = true,
+    val lyricsTapSeek: Boolean = true,
+    val lyricsHideStatusBar: Boolean = false,
+    val lockScreenLyrics: Boolean = false,
     /** Kirim statistik pemakaian anonim ke panel admin (tidak ada efek jika ANALYTICS_URL kosong). */
     val analytics: Boolean = true,
     val downloadWifiOnly: Boolean = false,
@@ -387,6 +411,26 @@ object SettingsRepository {
             backgroundPlayback = p.getBoolean("background_playback", d.backgroundPlayback),
             mediaCache = p.enum("media_cache", d.mediaCache),
             autoUpdateCheck = p.getBoolean("update_auto", d.autoUpdateCheck),
+            appIcon = p.getString("app_icon", d.appIcon) ?: d.appIcon,
+            highRefreshRate = p.getBoolean("high_refresh", d.highRefreshRate),
+            keepScreenOn = p.getBoolean("keep_screen_on", d.keepScreenOn),
+            startTab = p.getString("start_tab", d.startTab) ?: d.startTab,
+            showHomeStreak = p.getBoolean("home_streak", d.showHomeStreak),
+            collapseNavOnScroll = p.getBoolean("nav_collapse", d.collapseNavOnScroll),
+            iosAnimations = p.getBoolean("ios_anim", d.iosAnimations),
+            landscapeScale = p.getBoolean("landscape_scale", d.landscapeScale),
+            preventDuplicateQueue = p.getBoolean("queue_nodup", d.preventDuplicateQueue),
+            pauseOnMute = p.getBoolean("pause_on_mute", d.pauseOnMute),
+            resumeOnBluetooth = p.getBoolean("resume_bt", d.resumeOnBluetooth),
+            playDuringGames = p.getBoolean("play_games", d.playDuringGames),
+            stopOnClose = p.getBoolean("stop_on_close", d.stopOnClose),
+            playerBgStyle = p.getString("player_bg_style", d.playerBgStyle) ?: d.playerBgStyle,
+            lyricsAlign = p.getString("lyrics_align", d.lyricsAlign) ?: d.lyricsAlign,
+            lyricsBlurOthers = p.getBoolean("lyrics_blur", d.lyricsBlurOthers),
+            lyricsAutoScroll = p.getBoolean("lyrics_autoscroll", d.lyricsAutoScroll),
+            lyricsTapSeek = p.getBoolean("lyrics_tapseek", d.lyricsTapSeek),
+            lyricsHideStatusBar = p.getBoolean("lyrics_hide_status", d.lyricsHideStatusBar),
+            lockScreenLyrics = p.getBoolean("lock_lyrics", d.lockScreenLyrics),
             analytics = p.getBoolean("analytics", d.analytics),
             downloadWifiOnly = p.getBoolean("download_wifi_only", d.downloadWifiOnly),
             discordPresence = p.getBoolean("discord_presence", d.discordPresence),
@@ -465,6 +509,26 @@ object SettingsRepository {
         putBoolean("background_playback", s.backgroundPlayback)
         putString("media_cache", s.mediaCache.name)
         putBoolean("update_auto", s.autoUpdateCheck)
+        putString("app_icon", s.appIcon)
+        putBoolean("high_refresh", s.highRefreshRate)
+        putBoolean("keep_screen_on", s.keepScreenOn)
+        putString("start_tab", s.startTab)
+        putBoolean("home_streak", s.showHomeStreak)
+        putBoolean("nav_collapse", s.collapseNavOnScroll)
+        putBoolean("ios_anim", s.iosAnimations)
+        putBoolean("landscape_scale", s.landscapeScale)
+        putBoolean("queue_nodup", s.preventDuplicateQueue)
+        putBoolean("pause_on_mute", s.pauseOnMute)
+        putBoolean("resume_bt", s.resumeOnBluetooth)
+        putBoolean("play_games", s.playDuringGames)
+        putBoolean("stop_on_close", s.stopOnClose)
+        putString("player_bg_style", s.playerBgStyle)
+        putString("lyrics_align", s.lyricsAlign)
+        putBoolean("lyrics_blur", s.lyricsBlurOthers)
+        putBoolean("lyrics_autoscroll", s.lyricsAutoScroll)
+        putBoolean("lyrics_tapseek", s.lyricsTapSeek)
+        putBoolean("lyrics_hide_status", s.lyricsHideStatusBar)
+        putBoolean("lock_lyrics", s.lockScreenLyrics)
         putBoolean("analytics", s.analytics)
         putBoolean("download_wifi_only", s.downloadWifiOnly)
         putBoolean("discord_presence", s.discordPresence)

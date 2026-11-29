@@ -1,4 +1,4 @@
-// Fungsi bersama untuk Worker ZANN MUSIC.
+// Fungsi bersama untuk Worker VIBELYS.
 
 export const json = (data, status = 200, extra = {}) =>
   new Response(JSON.stringify(data), {

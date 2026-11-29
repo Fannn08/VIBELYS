@@ -45,7 +45,7 @@ object ZtDownload {
                 val values = ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, name)
                     put(MediaStore.MediaColumns.MIME_TYPE, mime)
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/ZannTube")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/VIBELYS-Tube")
                     put(MediaStore.MediaColumns.IS_PENDING, 1)
                 }
                 val target = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
@@ -55,7 +55,7 @@ object ZtDownload {
                 stream.use { copyRanged(rs, it) }
                 val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
                 ctx.contentResolver.update(target, done, null, null)
-                toast(ctx, "Selesai: Download/ZannTube/$name")
+                toast(ctx, "Selesai: Download/VIBELYS-Tube/$name")
             } catch (e: Exception) {
                 uri?.let { runCatching { ctx.contentResolver.delete(it, null, null) } }
                 toast(ctx, "Unduhan gagal: " + (e.message ?: "kesalahan"))

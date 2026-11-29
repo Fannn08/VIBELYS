@@ -19,18 +19,18 @@ data class ReleaseInfo(
 )
 
 object ReleaseApi {
-    const val REPO = "Fannn08/zann-music"
+    const val REPO = "Fannn08/VIBELYS"
     const val RELEASES_PAGE = "https://github.com/$REPO/releases"
     private const val LATEST = "https://api.github.com/repos/$REPO/releases/latest"
 
     val client: OkHttpClient = com.zann.music.core.Http.with(10, 30)
 
-    /** Rilis terbaru di repo ZANN MUSIC (harus publik); null kalau belum ada rilis atau tidak ada APK-nya. */
+    /** Rilis terbaru di repo VIBELYS (harus publik); null kalau belum ada rilis atau tidak ada APK-nya. */
     @Throws(IOException::class)
     fun latest(): ReleaseInfo? {
         val request = Request.Builder().url(LATEST)
             .header("Accept", "application/vnd.github+json")
-            .header("User-Agent", "ZANN-MUSIC-Android")
+            .header("User-Agent", "VIBELYS-Android")
             .build()
         client.newCall(request).execute().use { response ->
             if (response.code == 404) return null

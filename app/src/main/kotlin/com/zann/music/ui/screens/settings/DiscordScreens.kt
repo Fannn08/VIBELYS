@@ -387,7 +387,7 @@ private fun PresencePreview(name: String, avatar: String?, listening: Boolean, b
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("ZANN MUSIC", color = DiscordCardText, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                Text("VIBELYS", color = DiscordCardText, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                 Text(title, color = DiscordCardText, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(artist, color = DiscordCardMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (item != null && !playing) {
@@ -399,7 +399,7 @@ private fun PresencePreview(name: String, avatar: String?, listening: Boolean, b
         AnimatedVisibility(buttons) {
             Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (item?.isYouTube != false) PreviewButton("Listen on YouTube Music")
-                PreviewButton("Get ZANN MUSIC")
+                PreviewButton("Get VIBELYS")
             }
         }
     }

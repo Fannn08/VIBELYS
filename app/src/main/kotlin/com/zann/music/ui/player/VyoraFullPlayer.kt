@@ -368,7 +368,7 @@ private fun FullPlayerContent(sheet: PlayerSheetState) {
 
     Box(modifier = Modifier.fillMaxSize().onGloballyPositioned { rootCoords = it }) {
         Box(Modifier.fillMaxSize().layerBackdrop(playerBackdrop)) {
-            LivingBackground(
+            if (appSettings.playerBgStyle == "black") Box(Modifier.fillMaxSize().background(Color.Black)) else LivingBackground(
                 thumbnail = thumbnail,
                 videoFrame = if (videoId != null) videoFrame else null,
                 tint = animatedTint,
@@ -1342,6 +1342,27 @@ private fun SyncedLyrics(
     val playhead = PlayerManager.lyricPlaybackPosition.collectAsState()
     val isPlaying by PlayerManager.isPlaying.collectAsState()
     val lyricClock = rememberBitChordLyricClock(trackKey, playhead, isPlaying, enabled = lines.any { it.timeMs > 0L || it.hasWords })
+    val lyricPrefs by com.zann.music.data.settings.SettingsRepository.settings.collectAsState()
+    val lyricAlign = when (lyricPrefs.lyricsAlign) {
+        "center" -> androidx.compose.ui.text.style.TextAlign.Center
+        "right" -> androidx.compose.ui.text.style.TextAlign.End
+        else -> androidx.compose.ui.text.style.TextAlign.Start
+    }
+    val lyricOrigin = when (lyricPrefs.lyricsAlign) {
+        "center" -> 0.5f
+        "right" -> 1f
+        else -> 0f
+    }
+    val lyricView = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(lyricPrefs.lyricsHideStatusBar) {
+        val window = (lyricView.context as? android.app.Activity)?.window
+        val controller = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, lyricView) }
+        if (lyricPrefs.lyricsHideStatusBar) {
+            controller?.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller?.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+        }
+        onDispose { controller?.show(androidx.core.view.WindowInsetsCompat.Type.statusBars()) }
+    }
     val active by remember(lines) {
         androidx.compose.runtime.derivedStateOf {
             lines.indexOfLast { it.timeMs <= lyricClock.longValue }.coerceAtLeast(0)
@@ -1355,7 +1376,7 @@ private fun SyncedLyrics(
         else { kotlinx.coroutines.delay(2500); userScrolling = false }
     }
     LaunchedEffect(active, selecting) {
-        if (!userScrolling && !selecting) listState.animateScrollToItem(active, scrollOffset = -120)
+        if (lyricPrefs.lyricsAutoScroll && !userScrolling && !selecting) listState.animateScrollToItem(active, scrollOffset = -120)
     }
     LazyColumn(
         state = listState,
@@ -1371,15 +1392,16 @@ private fun SyncedLyrics(
             }
             val alpha by animateFloatAsState(target, tween(300), label = "lineAlpha")
             val lineScale by animateFloatAsState(if (!selecting && i == active) 1f else 0.97f, tween(300), label = "lineScale")
-            val lineStyle = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp, lineHeight = 35.sp)
+            val lineStyle = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp, lineHeight = 35.sp, textAlign = lyricAlign)
             val lineModifier = Modifier
                     .fillMaxWidth()
+                    .then(if (lyricPrefs.lyricsBlurOthers && !selecting && i != active) Modifier.blur(2.5.dp) else Modifier)
                     .graphicsLayer {
                         this.alpha = alpha
                         scaleX = lineScale; scaleY = lineScale
-                        transformOrigin = TransformOrigin(0f, 0.5f)
+                        transformOrigin = TransformOrigin(lyricOrigin, 0.5f)
                     }
-                    .lyricGestures(i, selecting, onTap = { PlayerManager.seekTo(line.timeMs) }, onLongPress = onLongPress, onToggle = onToggle)
+                    .lyricGestures(i, selecting, onTap = { if (lyricPrefs.lyricsTapSeek) PlayerManager.seekTo(line.timeMs) }, onLongPress = onLongPress, onToggle = onToggle)
             Column(Modifier.fillMaxWidth()) {
                 if (line.hasWords && i == active && !selecting) {
                     BitChordSweptLyricLine(
@@ -1396,7 +1418,7 @@ private fun SyncedLyrics(
                     Text(
                         text = translated,
                         color = Color.White,
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp),
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp, textAlign = lyricAlign),
                         modifier = Modifier
                             .fillMaxWidth()
                             .graphicsLayer { this.alpha = alpha * 0.8f }

@@ -29,6 +29,22 @@ enum class NameEffect(val key: String) {
     }
 }
 
+/**
+ * Efek profil ala Discord: animasi di sampul + cincin avatar. TERPISAH dari efek nama ([NameEffect]).
+ * Diberikan admin lewat kunci "pfx_<key>" di daftar efek.
+ */
+enum class ProfileFx(val key: String, val label: String) {
+    NONE("", "Tanpa efek"), SAKURA("sakura", "Sakura"), AURORA("aurora", "Aurora"), GALAXY("galaxy", "Galaksi"),
+    SPARKLE("sparkle", "Kilau emas"), EMBER("ember", "Bara api"), CONFETTI("confetti", "Konfeti"),
+    NEONRAIN("neonrain", "Hujan neon"), SNOW("snow", "Salju");
+
+    val grantKey: String get() = "pfx_$key"
+
+    companion object {
+        fun fromKey(k: String?): ProfileFx = entries.firstOrNull { it.key == k && it != NONE } ?: NONE
+    }
+}
+
 /** Badge profil. [EARLY] hanya dari admin; sisanya terbuka otomatis dari statistik dengar. */
 enum class BadgeKind(val key: String) {
     EARLY("early"), STREAK7("streak7"), STREAK30("streak30"), STREAK100("streak100"), LISTEN10H("listen10h"), SONGS100("songs100"),
@@ -42,7 +58,7 @@ enum class BadgeKind(val key: String) {
 }
 
 /**
- * Data profil publik satu akun ZANN MUSIC.
+ * Data profil publik satu akun VIBELYS.
  *
  * Bagian yang diatur pengguna: [bio], [bannerPreset], foto, [favorites], [pinned], [effect].
  * Bagian yang HANYA boleh diisi admin (lewat [ProfileExtras.applyAdminGrants], nanti dari server): [verified],
@@ -56,6 +72,7 @@ data class ProfileData(
     val favorites: List<FavSong> = emptyList(),
     val pinned: List<String> = emptyList(),
     val effect: NameEffect = NameEffect.NONE,
+    val fx: ProfileFx = ProfileFx.NONE,
     val verified: Boolean = false,
     val official: Boolean = false,
     val grantedBadges: Set<String> = emptySet(),
@@ -65,7 +82,10 @@ data class ProfileData(
     /** Naik tiap foto diganti, supaya gambar dimuat ulang. */
     val imageVersion: Long = 0L,
 ) {
-    /** Efek yang benar-benar dipakai: hanya kalau sudah diberikan admin. */
+    /** Efek profil yang benar-benar dipakai (sampul + avatar): hanya kalau sudah diberikan admin. */
+    val activeFx: ProfileFx get() = if (fx != ProfileFx.NONE && fx.grantKey in grantedEffects) fx else ProfileFx.NONE
+
+    /** Efek nama yang benar-benar dipakai: hanya kalau sudah diberikan admin. */
     val activeEffect: NameEffect get() = if (effect != NameEffect.NONE && effect.key in grantedEffects) effect else NameEffect.NONE
 }
 
@@ -108,6 +128,10 @@ object ProfileExtras {
 
     fun setEffect(effect: NameEffect) = update {
         if (effect == NameEffect.NONE || effect.key in it.grantedEffects) it.copy(effect = effect) else it
+    }
+
+    fun setFx(fx: ProfileFx) = update {
+        if (fx == ProfileFx.NONE || fx.grantKey in it.grantedEffects) it.copy(fx = fx) else it
     }
 
     /** Menyalin foto pilihan ke penyimpanan aplikasi (diperkecil). Mengembalikan true bila berhasil. */
@@ -189,7 +213,7 @@ object ProfileExtras {
         d.favorites.forEach { favs.put(JSONObject().put("i", it.id).put("t", it.title).put("a", it.artist).put("p", it.thumbnail ?: "")) }
         return JSONObject()
             .put("bio", d.bio).put("preset", d.bannerPreset).put("av", d.hasAvatar).put("bn", d.hasBanner)
-            .put("favs", favs).put("pinned", JSONArray(d.pinned)).put("fx", d.effect.key)
+            .put("favs", favs).put("pinned", JSONArray(d.pinned)).put("fx", d.effect.key).put("pfx", d.fx.key)
             .put("verified", d.verified).put("official", d.official)
             .put("gb", JSONArray(d.grantedBadges.toList())).put("ge", JSONArray(d.grantedEffects.toList()))
             .put("no", d.listenerNo ?: -1).put("rank", d.rank ?: -1).put("v", d.imageVersion)
@@ -217,6 +241,7 @@ object ProfileExtras {
             favorites = favs.take(MAX_FAVORITES),
             pinned = strings("pinned").take(MAX_PINNED),
             effect = NameEffect.fromKey(o.optString("fx")),
+            fx = ProfileFx.fromKey(o.optString("pfx")),
             verified = o.optBoolean("verified"),
             official = o.optBoolean("official"),
             grantedBadges = strings("gb").toSet(),

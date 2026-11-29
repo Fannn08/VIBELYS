@@ -18,7 +18,7 @@ import androidx.core.util.Consumer
 import java.lang.ref.WeakReference
 import kotlin.math.abs
 
-/** Status video yang sedang diputar di WebView ZannTube. Semua dipanggil dari thread utama. */
+/** Status video yang sedang diputar di WebView VIBELYS Tube. Semua dipanggil dari thread utama. */
 object ZtBg {
     val pip = mutableStateOf(false)
 
@@ -173,7 +173,7 @@ object ZtBg {
 
 /**
  * Dipasang di setiap halaman: membuat YouTube mengira halaman selalu terlihat (tidak dijeda saat aplikasi di latar belakang)
- * dan melaporkan status video ke ZtBg tiap detik. Bisa dimatikan lewat pengaturan ZannTube.
+ * dan melaporkan status video ke ZtBg tiap detik. Bisa dimatikan lewat pengaturan VIBELYS Tube.
  */
 const val ZT_BG_JS = """(function(){
 if(window.__ztbg)return;window.__ztbg=1;

@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -58,18 +61,26 @@ import kotlinx.coroutines.launch
 
 private val DialogShape = RoundedCornerShape(26.dp)
 
-/** Baris di Pengaturan: akun ZANN MUSIC yang sedang masuk. Mengarah ke [ProfilesScreen]. */
+/** Kartu di Pengaturan: akun VIBELYS yang sedang masuk, dengan foto profilnya. Mengarah ke [ProfilesScreen]. */
 @Composable
 fun ProfileSettingsRow(onClick: () -> Unit) {
     val activeId by ProfileStore.activeId.collectAsState()
     val profiles by ProfileStore.profiles.collectAsState()
-    val name = profiles.firstOrNull { it.id == activeId }?.username
+    val data by com.zann.music.data.profile.ProfileExtras.data.collectAsState()
+    val name = profiles.firstOrNull { it.id == activeId }?.username ?: "—"
     SettingsGroup {
-        SettingsNavRow(
-            title = stringResource(R.string.profiles_row_title),
-            icon = Icons.Default.AccountCircle, iconTint = SystemColors.Blue,
-            value = name, onClick = onClick, divider = false,
-        )
+        Row(
+            Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            com.zann.music.ui.screens.profile.ProfileAvatar(data, name, 56.dp, fx = data.activeFx)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(name, color = VyoraText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Lihat dan atur profil", color = VyoraTextMuted, style = MaterialTheme.typography.bodySmall)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = VyoraTextMuted)
+        }
     }
 }
 
@@ -90,7 +101,10 @@ fun ProfilesScreen(onBack: () -> Unit, onOpenProfile: () -> Unit = {}) {
             item(key = "current") {
                 SettingsGroup {
                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Initial(current.username, 56)
+                        run {
+                            val pd by com.zann.music.data.profile.ProfileExtras.data.collectAsState()
+                            com.zann.music.ui.screens.profile.ProfileAvatar(pd, current.username, 56.dp, fx = pd.activeFx)
+                        }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
                             Text(

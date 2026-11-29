@@ -18,7 +18,7 @@ import org.json.JSONObject
 /** Alasan daftar/masuk ditolak. null berarti berhasil. */
 enum class AuthError { USERNAME_INVALID, USERNAME_TAKEN, PASSWORD_SHORT, PASSWORD_MISMATCH, WRONG_CREDENTIALS, TOO_MANY_ATTEMPTS }
 
-/** Akun ZANN MUSIC di HP ini. Password tidak pernah disimpan, hanya hash PBKDF2 + salt acak. */
+/** Akun VIBELYS di HP ini. Password tidak pernah disimpan, hanya hash PBKDF2 + salt acak. */
 data class Profile(
     val id: String,
     val username: String,

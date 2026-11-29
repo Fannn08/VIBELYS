@@ -126,11 +126,11 @@ internal fun ProfileHeader(data: ProfileData, username: String, bannerHeight: an
 @Composable
 internal fun ProfileAvatar(
     data: ProfileData, username: String, size: androidx.compose.ui.unit.Dp,
-    modifier: Modifier = Modifier, effect: com.zann.music.data.profile.NameEffect = com.zann.music.data.profile.NameEffect.NONE,
+    modifier: Modifier = Modifier, fx: com.zann.music.data.profile.ProfileFx = com.zann.music.data.profile.ProfileFx.NONE,
 ) {
     val context = LocalContext.current
     val bg = MaterialTheme.colorScheme.background
-    val ring = effectColors(effect)
+    val ring = fxColors(fx)
     val spin = androidx.compose.animation.core.rememberInfiniteTransition(label = "ring").animateFloat(
         0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(3600, easing = androidx.compose.animation.core.LinearEasing)), label = "spin",
     )
@@ -184,8 +184,8 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
             item(key = "head") {
                 Box(Modifier.fillMaxWidth()) {
                     ProfileHeader(data, username, 230.dp)
-                    ProfileEffectOverlay(data.activeEffect, Modifier.fillMaxWidth().height(230.dp))
-                    ProfileAvatar(data, username, 104.dp, effect = data.activeEffect, modifier = Modifier.align(Alignment.BottomStart).padding(start = 20.dp).offset(y = 52.dp))
+                    ProfileFxOverlay(data.activeFx, Modifier.fillMaxWidth().height(230.dp))
+                    ProfileAvatar(data, username, 104.dp, fx = data.activeFx, modifier = Modifier.align(Alignment.BottomStart).padding(start = 20.dp).offset(y = 52.dp))
                 }
                 Spacer(Modifier.height(62.dp))
             }

@@ -14,7 +14,7 @@ import android.webkit.WebViewClient;
 
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
-/** Pembungkus panel admin ZANN MUSIC: memuat halaman /admin langsung dari server, jadi tiap
+/** Pembungkus panel admin VIBELYS: memuat halaman /admin langsung dari server, jadi tiap
  *  pembaruan panel langsung ikut tanpa perlu membangun APK ulang. Token admin diingat di dalam app. */
 public class MainActivity extends Activity {
     private static final int BG = 0xFF0B0B10;

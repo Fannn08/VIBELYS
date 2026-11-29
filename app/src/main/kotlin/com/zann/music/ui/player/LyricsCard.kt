@@ -289,7 +289,7 @@ object LyricsCardRenderer {
             letterSpacing = 0.62f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         }
-        val brandText = "ZANN MUSIC"
+        val brandText = "VIBELYS"
         val brandBaseline = footerY + 8.5f
         canvas.drawText(brandText, card.left + pad, brandBaseline, brand)
         // letterSpacing also pads after the last glyph; place the dot one gap after the A.
@@ -433,7 +433,7 @@ object LyricsCardRenderer {
     fun writeShareFile(context: Context, bitmap: Bitmap): android.net.Uri {
         val dir = File(context.cacheDir, "shared").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
-        val file = File(dir, "ZANN-MUSIC-lyrics-${System.currentTimeMillis()}.png")
+        val file = File(dir, "VIBELYS-lyrics-${System.currentTimeMillis()}.png")
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         return FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     }
@@ -450,9 +450,9 @@ object LyricsCardRenderer {
     fun saveToGallery(context: Context, bitmap: Bitmap): Boolean {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, "ZANN-MUSIC-lyrics-${System.currentTimeMillis()}.png")
+            put(MediaStore.Images.Media.DISPLAY_NAME, "VIBELYS-lyrics-${System.currentTimeMillis()}.png")
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/ZANN MUSIC")
+            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/VIBELYS")
             put(MediaStore.Images.Media.IS_PENDING, 1)
         }
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false

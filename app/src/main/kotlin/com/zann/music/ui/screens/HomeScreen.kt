@@ -50,6 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import com.zann.music.R
 import com.zann.music.data.library.HomeContent
 import com.zann.music.data.library.HomeFeed
@@ -99,7 +100,9 @@ fun HomeScreen(
     onStartRadio: (SimpleItem) -> Unit = {},
     onOpenRecap: () -> Unit = {},
     onOpenSpotify: (String) -> Unit = {},
+    onOpenStreak: () -> Unit = {},
 ) {
+    val homeSettings by com.zann.music.data.settings.SettingsRepository.settings.collectAsState()
     val recent by LibraryManager.recentSongs.collectAsState()
     val liked by LibraryManager.likedSongs.collectAsState()
     val bottomInset = LocalBottomBarInset.current
@@ -148,6 +151,7 @@ fun HomeScreen(
     val spotifyNoMatch = stringResource(R.string.spotify_no_match)
     val spotifyStarting = stringResource(R.string.spotify_starting)
 
+    val moodScope = androidx.compose.runtime.rememberCoroutineScope()
     val listState = rememberLazyListState()
     OnTabReselect("home") { listState.scrollToTopSmooth() }
 
@@ -164,7 +168,7 @@ fun HomeScreen(
     ) {
         item(key = "header") {
             LargeTitleHeader(
-                title = stringResource(R.string.home),
+                title = homeGreeting(),
                 modifier = Modifier
                     .statusBarsPadding()
                     .padding(start = Spacing.ScreenH, end = Spacing.ScreenH, top = 14.dp),
@@ -176,6 +180,31 @@ fun HomeScreen(
                     }
                 },
             )
+        }
+
+        if (homeSettings.showHomeStreak) {
+            item(key = "home_streak") {
+                HomeStreakCard(onClick = onOpenStreak, modifier = Modifier.padding(horizontal = Spacing.ScreenH))
+            }
+        }
+
+        item(key = "mood_chips") {
+            MoodChips { label, query ->
+                moodScope.launch {
+                    android.widget.Toast.makeText(spotifyContext, "Memutar mood $label…", android.widget.Toast.LENGTH_SHORT).show()
+                    com.zann.music.data.youtube.YouTubeClient.search(query, com.zann.music.data.youtube.SearchFilter.SONGS).fold(
+                        onSuccess = { page -> if (page.items.isNotEmpty()) onPlayList(page.items, 0) },
+                        onFailure = { android.widget.Toast.makeText(spotifyContext, "Gagal memuat mood", android.widget.Toast.LENGTH_SHORT).show() },
+                    )
+                }
+            }
+        }
+
+        val quick = (topSongs.ifEmpty { topPicks.map { it.item } }.ifEmpty { recent }).distinctBy { it.id }.take(6)
+        if (quick.size >= 2) {
+            item(key = "quick_picks") {
+                QuickPicks(quick) { i -> onPlayList(quick, i) }
+            }
         }
 
         item(key = "top_picks") {
@@ -636,5 +665,85 @@ private fun VideoTile(item: SimpleItem, onClick: () -> Unit) {
             }
         }
         SongMenu(item = item, expanded = menu, onDismiss = { menu = false })
+    }
+}
+
+
+/** Sapaan sesuai jam, seperti di Auralys. */
+private fun homeGreeting(): String = when (java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) {
+    in 4..10 -> "Selamat pagi"
+    in 11..14 -> "Selamat siang"
+    in 15..17 -> "Selamat sore"
+    else -> "Selamat malam"
+}
+
+
+private val moodList = listOf(
+    "Santai" to "lagu santai chill indonesia",
+    "Semangat" to "lagu semangat workout indonesia",
+    "Galau" to "lagu galau sedih indonesia",
+    "Fokus" to "lagu fokus belajar instrumental",
+    "Romantis" to "lagu romantis indonesia",
+    "Perjalanan" to "lagu perjalanan road trip",
+    "Tidur" to "lagu tidur relaksasi",
+)
+
+/** Chip mood di bawah sapaan; ketuk untuk langsung memutar campuran lagu mood itu. */
+@Composable
+private fun MoodChips(onPick: (String, String) -> Unit) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = Spacing.ScreenH),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        itemsIndexed(moodList) { _, (label, query) ->
+            Box(
+                Modifier
+                    .clip(GlassShapes.Pill)
+                    .background(VyoraSurface)
+                    .glassClickable(pressedScale = 0.95f, onClick = { onPick(label, query) })
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
+            ) {
+                Text(label, color = VyoraText, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Kotak 6 lagu cepat: dua kolom, tiga baris, ketuk untuk memutar dari lagu itu. */
+@Composable
+private fun QuickPicks(items: List<SimpleItem>, onPlay: (Int) -> Unit) {
+    Column(Modifier.padding(horizontal = Spacing.ScreenH), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle("Pilihan cepat")
+        items.chunked(2).forEachIndexed { r, pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEachIndexed { c, item ->
+                    Row(
+                        Modifier
+                            .weight(1f)
+                            .clip(GlassShapes.Small)
+                            .background(VyoraSurface)
+                            .glassClickable(pressedScale = 0.97f, onClick = { onPlay(r * 2 + c) }),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Artwork(
+                            url = item.thumbnail,
+                            shape = androidx.compose.ui.graphics.RectangleShape,
+                            placeholderSize = 20.dp,
+                            contentDescription = item.title,
+                            modifier = Modifier.size(52.dp),
+                        )
+                        Text(
+                            item.title,
+                            color = VyoraText,
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                        )
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
     }
 }

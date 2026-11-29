@@ -61,6 +61,8 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -74,6 +76,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import coil.imageLoader
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.ui.unit.sp
 import com.zann.music.R
 import com.zann.music.data.library.LibraryManager
 import com.zann.music.data.library.SearchHistory
@@ -113,12 +119,26 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
     val spotify by com.zann.music.data.spotify.SpotifyAccount.profile.collectAsState()
     val islandSettings by com.zann.music.data.island.IslandSettings.config.collectAsState()
 
+    var settingsQuery by remember { mutableStateOf("") }
+
     SettingsPage(title = stringResource(R.string.settings), onBack = onBack) {
+        item(key = "settings_search") {
+            SettingsSearchBar(settingsQuery) { settingsQuery = it }
+        }
+        if (settingsQuery.isNotBlank()) {
+            item(key = "settings_search_results") {
+                SettingsSearchResults(settingsQuery, onOpen)
+            }
+        } else {
         item(key = "profiles") {
             ProfileSettingsRow(onClick = { onOpen("profiles") })
         }
         item(key = "account") {
-            SettingsGroup { AccountSummaryRow(onClick = { onOpen("account") }) }
+            IntegrationCards(
+                spotifyName = spotify?.name,
+                onYouTube = { onOpen("account") },
+                onSpotify = { onOpen("spotify") },
+            )
         }
         item(key = "stats") {
             SettingsGroup(header = stringResource(R.string.settings_stats_group)) {
@@ -131,6 +151,21 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                     title = stringResource(R.string.top_title),
                     icon = Icons.Default.Leaderboard, iconTint = SystemColors.Purple,
                     onClick = { onOpen("top_listener") },
+                )
+                SettingsNavRow(
+                    title = "Recap",
+                    icon = Icons.Default.Leaderboard, iconTint = SystemColors.Orange,
+                    onClick = { onOpen("recap") },
+                )
+                SettingsNavRow(
+                    title = "Poster lagu",
+                    icon = Icons.Default.Palette, iconTint = SystemColors.Indigo,
+                    onClick = { onOpen("poster") },
+                )
+                SettingsNavRow(
+                    title = "Teman",
+                    icon = Icons.Default.Leaderboard, iconTint = SystemColors.Purple,
+                    onClick = { onOpen("friends") },
                     divider = false,
                 )
             }
@@ -249,6 +284,41 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                     icon = Icons.Default.SkipNext, iconTint = SystemColors.Indigo,
                     checked = settings.skipUnavailable,
                     onCheckedChange = { v -> SettingsRepository.update { it.copy(skipUnavailable = v) } },
+                )
+                SettingsSwitchRow(
+                    title = "Cegah lagu yang sama di antrean",
+                    subtitle = "Lagu yang sudah ada di antrean tidak ditambahkan lagi.",
+                    icon = Icons.Default.MusicNote, iconTint = SystemColors.Orange,
+                    checked = settings.preventDuplicateQueue,
+                    onCheckedChange = { v -> SettingsRepository.update { it.copy(preventDuplicateQueue = v) } },
+                )
+                SettingsSwitchRow(
+                    title = "Jeda musik saat media dibisukan",
+                    subtitle = "Musik berhenti saat volume media diturunkan sampai 0.",
+                    icon = Icons.Default.Headphones, iconTint = SystemColors.Red,
+                    checked = settings.pauseOnMute,
+                    onCheckedChange = { v -> SettingsRepository.update { it.copy(pauseOnMute = v) } },
+                )
+                SettingsSwitchRow(
+                    title = "Lanjutkan saat Bluetooth tersambung",
+                    subtitle = "Musik otomatis diputar saat headset atau speaker Bluetooth tersambung.",
+                    icon = Icons.Default.PlayCircle, iconTint = SystemColors.Blue,
+                    checked = settings.resumeOnBluetooth,
+                    onCheckedChange = { v -> SettingsRepository.update { it.copy(resumeOnBluetooth = v) } },
+                )
+                SettingsSwitchRow(
+                    title = "Tetap putar saat bermain game",
+                    subtitle = "Musik tidak berhenti saat game atau aplikasi lain meminta fokus suara.",
+                    icon = Icons.Default.PlayCircle, iconTint = SystemColors.Green,
+                    checked = settings.playDuringGames,
+                    onCheckedChange = { v -> SettingsRepository.update { it.copy(playDuringGames = v) } },
+                )
+                SettingsSwitchRow(
+                    title = "Hentikan musik saat aplikasi ditutup",
+                    subtitle = "Musik berhenti saat aplikasi digeser dari daftar aplikasi terbuka.",
+                    icon = Icons.Default.SkipNext, iconTint = SystemColors.Red,
+                    checked = settings.stopOnClose,
+                    onCheckedChange = { v -> SettingsRepository.update { it.copy(stopOnClose = v) } },
                     divider = false,
                 )
             }
@@ -291,13 +361,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
         item(key = "integrations") {
             SettingsGroup(header = stringResource(R.string.settings_integrations)) {
                 SettingsNavRow(
-                    title = stringResource(R.string.spotify_title),
-                    icon = Icons.Default.MusicNote, iconTint = Color(0xFF1DB954),
-                    value = spotify?.name ?: stringResource(R.string.off),
-                    onClick = { onOpen("spotify") },
-                )
-                SettingsNavRow(
-                    title = "ZannTube",
+                    title = "VIBELYS Tube",
                     icon = Icons.Default.PlayArrow, iconTint = Color(0xFFFF0033),
                     onClick = { onOpen("zanntube") },
                 )
@@ -349,6 +413,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                 )
             }
         }
+        }
     }
 
     if (confirmReset) {
@@ -390,6 +455,104 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
         }
     }
     SettingsPage(title = stringResource(R.string.settings_appearance), onBack = onBack) {
+        item(key = "app_icon") {
+            SettingsGroup(
+                header = "Gaya ikon aplikasi",
+                footer = "Ikon di layar utama berganti langsung. Launcher bisa butuh beberapa detik untuk menampilkan ikon baru.",
+            ) {
+                AppIconPicker(
+                    selected = settings.appIcon,
+                    onSelect = { k -> SettingsRepository.update { it.copy(appIcon = k) } },
+                )
+            }
+        }
+        item(key = "glass_quick") {
+            SettingsGroup(header = "Efek kaca") {
+                SettingsSwitchRow(
+                    title = "Efek kaca",
+                    subtitle = "Nyalakan atau matikan semua efek kaca. Matikan jika terasa berat.",
+                    checked = settings.glass.enabled,
+                    onCheckedChange = { v -> SettingsRepository.updateGlass { it.copy(enabled = v) } },
+                )
+                SettingsSwitchRow(
+                    title = "Kaburkan latar (blur)",
+                    checked = settings.glass.blur > 0f,
+                    enabled = settings.glass.enabled,
+                    onCheckedChange = { v -> SettingsRepository.updateGlass { it.copy(blur = if (v) 4f else 0f) } },
+                )
+                SettingsSwitchRow(
+                    title = "Efek lensa kaca",
+                    checked = settings.glass.refraction > 0f,
+                    enabled = settings.glass.enabled,
+                    onCheckedChange = { v -> SettingsRepository.updateGlass { it.copy(refraction = if (v) 0.65f else 0f) } },
+                    divider = false,
+                )
+            }
+        }
+        item(key = "display_misc") {
+            SettingsGroup(header = "Layar dan awal aplikasi") {
+                SettingsSwitchRow(
+                    title = "Aktifkan refresh rate tinggi",
+                    subtitle = "Memakai refresh rate tertinggi layar HP kamu.",
+                    checked = settings.highRefreshRate,
+                    onCheckedChange = { v -> SettingsRepository.update { it.copy(highRefreshRate = v) } },
+                )
+                SettingsSwitchRow(
+                    title = "Streak di Beranda",
+                    subtitle = "Tampilkan kartu streak di halaman Beranda.",
+                    checked = settings.showHomeStreak,
+                    onCheckedChange = { v -> SettingsRepository.update { it.copy(showHomeStreak = v) } },
+                )
+                SettingsSwitchRow(
+                    title = "Ciutkan bilah navigasi saat menggulir",
+                    checked = settings.collapseNavOnScroll,
+                    onCheckedChange = { v -> SettingsRepository.update { it.copy(collapseNavOnScroll = v) } },
+                )
+                SettingsSwitchRow(
+                    title = "Animasi ala iOS",
+                    subtitle = "Peralihan halaman bergeser seperti iOS. Matikan untuk animasi memudar yang lebih ringan.",
+                    checked = settings.iosAnimations,
+                    onCheckedChange = { v -> SettingsRepository.update { it.copy(iosAnimations = v) } },
+                )
+                SettingsSwitchRow(
+                    title = "Skala landscape",
+                    subtitle = "Kecilkan tampilan saat HP diputar mendatar agar lebih muat.",
+                    checked = settings.landscapeScale,
+                    onCheckedChange = { v -> SettingsRepository.update { it.copy(landscapeScale = v) } },
+                )
+                SettingsSwitchRow(
+                    title = "Jaga layar tetap menyala",
+                    subtitle = "Layar tidak mati selama aplikasi terbuka.",
+                    checked = settings.keepScreenOn,
+                    onCheckedChange = { v -> SettingsRepository.update { it.copy(keepScreenOn = v) } },
+                    divider = false,
+                )
+            }
+        }
+        item(key = "player_bg_style") {
+            SettingsGroup(header = "Gaya latar pemutar") {
+                listOf("cover" to "Sampul (buram berwarna)", "black" to "Hitam polos").forEachIndexed { i, (key, label) ->
+                    SettingsChoiceRow(
+                        title = label,
+                        selected = settings.playerBgStyle == key,
+                        onClick = { SettingsRepository.update { it.copy(playerBgStyle = key) } },
+                        divider = i < 1,
+                    )
+                }
+            }
+        }
+        item(key = "start_tab") {
+            SettingsGroup(header = "Tab awal", footer = "Berlaku saat aplikasi dibuka ulang.") {
+                listOf("home" to "Beranda", "search" to "Cari", "library" to "Pustaka").forEachIndexed { i, (key, label) ->
+                    SettingsChoiceRow(
+                        title = label,
+                        selected = settings.startTab == key,
+                        onClick = { SettingsRepository.update { it.copy(startTab = key) } },
+                        divider = i < 2,
+                    )
+                }
+            }
+        }
         item(key = "theme") {
             SettingsGroup(header = stringResource(R.string.settings_theme)) {
                 ThemeMode.entries.forEachIndexed { i, mode ->
@@ -775,3 +938,118 @@ fun glassLookLabel(look: GlassLook) = stringResource(
 @Composable
 fun languageLabel(language: AppLanguage) =
     if (language == AppLanguage.SYSTEM) stringResource(R.string.language_system) else language.nativeName
+
+
+/** Dua kartu berdampingan: akun YouTube Music dan Spotify. */
+@Composable
+private fun IntegrationCards(spotifyName: String?, onYouTube: () -> Unit, onSpotify: () -> Unit) {
+    val ytAccount by com.zann.music.data.account.AccountStore.account.collectAsState()
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+    ) {
+        IntegrationCard(
+            Modifier.weight(1f), Color(0xFF2A1518), Icons.Default.PlayArrow, Color(0xFFFF0033),
+            "YouTube Music", ytAccount?.name ?: "Sinkronkan pustaka dan playlist",
+            if (ytAccount == null) "Masuk" else "Kelola", onYouTube,
+        )
+        IntegrationCard(
+            Modifier.weight(1f), Color(0xFF14241B), Icons.Default.MusicNote, Color(0xFF1DB954),
+            "Spotify", spotifyName ?: "Playlist tampil di Pustaka",
+            if (spotifyName == null) "Hubungkan" else "Kelola", onSpotify,
+        )
+    }
+}
+
+@Composable
+private fun IntegrationCard(
+    modifier: Modifier, bg: Color, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color,
+    title: String, subtitle: String, button: String, onClick: () -> Unit,
+) {
+    androidx.compose.foundation.layout.Column(
+        modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).background(bg).padding(18.dp),
+    ) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.size(52.dp).clip(androidx.compose.foundation.shape.CircleShape).background(tint),
+            contentAlignment = Alignment.Center,
+        ) { androidx.compose.material3.Icon(icon, null, tint = Color.White, modifier = Modifier.size(30.dp)) }
+        androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
+        androidx.compose.material3.Text(title, color = VyoraText, style = androidx.compose.material3.MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        androidx.compose.material3.Text(subtitle, color = VyoraTextMuted, style = androidx.compose.material3.MaterialTheme.typography.bodySmall, maxLines = 2, minLines = 2)
+        androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Color(0xFFF1F2F6)).clickable(onClick = onClick).padding(vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) { androidx.compose.material3.Text(button, color = Color.Black, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium) }
+    }
+}
+
+
+/** Bar pencarian di atas Pengaturan, seperti di Auralys. */
+@Composable
+private fun SettingsSearchBar(query: String, onChange: (String) -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        Modifier
+            .padding(horizontal = 20.dp)
+            .fillMaxWidth()
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .background(VyoraGroupedCell)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Default.Search, null, tint = VyoraTextMuted, modifier = Modifier.size(20.dp))
+        androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
+        Box(Modifier.weight(1f)) {
+            if (query.isEmpty()) {
+                Text("Cari pengaturan", color = VyoraTextMuted)
+            }
+            androidx.compose.foundation.text.BasicTextField(
+                value = query,
+                onValueChange = onChange,
+                singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(color = VyoraText, fontSize = 16.sp),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(VyoraText),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (query.isNotEmpty()) {
+            Icon(
+                Icons.Default.Close, "Hapus", tint = VyoraTextMuted,
+                modifier = Modifier.size(20.dp).clickable { onChange("") },
+            )
+        }
+    }
+}
+
+private data class SettingsHit(val title: String, val key: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val tint: Color, val words: String = "")
+
+@Composable
+private fun SettingsSearchResults(query: String, onOpen: (String) -> Unit) {
+    val hits = listOf(
+        SettingsHit(stringResource(R.string.settings_appearance), "appearance", Icons.Default.Palette, SystemColors.Indigo, "tema warna aksen latar beranda background"),
+        SettingsHit(stringResource(R.string.island_title), "island", Icons.Default.PhoneAndroid, SystemColors.Purple, "pulau island"),
+        SettingsHit(stringResource(R.string.settings_liquid_glass), "glass", Icons.Default.WaterDrop, SystemColors.Teal, "kaca glass"),
+        SettingsHit(stringResource(R.string.settings_language), "language", Icons.Default.Language, SystemColors.Blue, "bahasa language"),
+        SettingsHit(stringResource(R.string.audio_quality), "audio_quality", Icons.Default.HighQuality, SystemColors.Red, "kualitas audio suara"),
+        SettingsHit(stringResource(R.string.settings_output), "output", Icons.Default.Tune, SystemColors.Orange, "output perangkat speaker bluetooth"),
+        SettingsHit(stringResource(R.string.settings_equalizer), "equalizer", Icons.Default.Tune, SystemColors.Orange, "equalizer bass"),
+        SettingsHit(stringResource(R.string.settings_transitions), "transitions", Icons.Default.Tune, SystemColors.Green, "transisi crossfade"),
+        SettingsHit(stringResource(R.string.lyrics), "lyrics", Icons.Default.Lyrics, SystemColors.Pink, "lirik lyrics terjemahan"),
+        SettingsHit(stringResource(R.string.downloads), "downloads", Icons.Default.Download, SystemColors.Green, "unduh download offline"),
+        SettingsHit(stringResource(R.string.settings_storage), "storage", Icons.Default.Storage, SystemColors.Gray, "penyimpanan cache riwayat"),
+        SettingsHit(stringResource(R.string.discord_title), "discord", Icons.Default.Gamepad, SystemColors.Indigo, "discord presence"),
+        SettingsHit(stringResource(R.string.scrobble_title), "scrobble", Icons.Default.MusicNote, SystemColors.Red, "scrobble lastfm"),
+        SettingsHit(stringResource(R.string.backup_header), "backup", Icons.Default.Backup, SystemColors.Blue, "cadangan backup pulihkan"),
+        SettingsHit(stringResource(R.string.settings_about), "about", Icons.Default.MusicNote, SystemColors.Gray, "tentang versi"),
+    ).filter { it.title.contains(query.trim(), ignoreCase = true) || it.words.contains(query.trim(), ignoreCase = true) }
+
+    if (hits.isEmpty()) {
+        Text("Tidak ada pengaturan yang cocok", color = VyoraTextMuted, modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp))
+    } else {
+        SettingsGroup {
+            hits.forEachIndexed { i, h ->
+                SettingsNavRow(title = h.title, icon = h.icon, iconTint = h.tint, onClick = { onOpen(h.key) }, divider = i < hits.lastIndex)
+            }
+        }
+    }
+}

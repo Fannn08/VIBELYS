@@ -1,4 +1,29 @@
 # Changelog
+## 2.0.0
+### 🎨 Tampilan
+- 🏠 Beranda gaya baru: sapaan sesuai jam, chip mood (Santai, Semangat, Galau, Fokus, Romantis, Perjalanan, Tidur), dan kotak Pilihan cepat berisi 6 lagu
+- 🔎 Pengaturan kini punya bar pencarian di bagian atas
+- 🎧 Akun YouTube Music dan Spotify tampil sebagai dua kartu berdampingan
+- 🖼️ Foto profilmu dipakai di baris akun, lengkap dengan cincin efek profil
+- 🧹 Halaman Tentang dirapikan
+
+### 👤 Profil dan komunitas
+- 🏅 Badge bergaya medali baru: Mahkota, Berlian, Petir, Hati, Kucing, dan Dev
+- ✨ Efek profil ala Discord di sampul dan cincin foto: Sakura, Aurora, Galaksi, Kilau emas, Bara api, Konfeti, Hujan neon, dan Salju
+- 🔥 Api streak berganti warna tiap level, dari oranye sampai pelangi
+- 🔔 Notifikasi dan pemberian badge, centang biru, dan efek dari admin langsung tampil di profil
+
+### 🚀 Kabar baik
+- 💜 Namanya kini VIBELYS. Pembaruan bisa dipasang langsung di atas ZANN MUSIC lama, data tetap aman
+- 🔄 Periksa otomatis kini benar-benar bekerja: pembaruan diunduh sendiri begitu ada versi baru, lalu tinggal ketuk Pasang
+- 🎨 Gaya ikon aplikasi: 16 pilihan warna, ikon di layar utama berganti langsung
+- 🪟 Pengaturan Tampilan baru: efek kaca, blur, lensa kaca, refresh rate tinggi, jaga layar menyala, dan tab awal
+- 🔥 Kartu streak di Beranda, bilah navigasi bisa tidak ikut menciut, animasi ala iOS bisa dimatikan, dan skala landscape
+- 🎧 Pengaturan pemutar baru: cegah lagu ganda di antrean, jeda saat media dibisukan, lanjut saat Bluetooth tersambung
+- 📝 Pengaturan lirik: posisi teks, buramkan baris lain, gulir otomatis, ketuk untuk pindah baris, sembunyikan bilah status
+- 🔒 Lirik di layar kunci: layar menyala saat lagu diputar, lirik tampil besar dengan tombol putar, jeda, dan lanjut
+- 🎮 Tetap putar saat bermain game, hentikan musik saat aplikasi ditutup, dan gaya latar pemutar
+
 ## 1.9.41
 - Perbaikan teks profil yang tidak terbaca di mode malam
 - Badge baru bergaya medali 3D, plus 12 badge baru dari admin
@@ -7,14 +32,14 @@
 - Baris Sinkron admin dihapus; sinkron berjalan otomatis dan real-time saat app terbuka
 - Notifikasi dari admin memakai suara ZANN
 ## 1.9.40
-- Pengaturan > Akun ZANN MUSIC: baris "Sinkron admin" menampilkan status sinkron ke panel admin (tersinkron, username sudah dimiliki perangkat lain, gagal tersambung beserta penyebabnya). Ketuk untuk sinkron sekarang
+- Pengaturan > Akun VIBELYS: baris "Sinkron admin" menampilkan status sinkron ke panel admin (tersinkron, username sudah dimiliki perangkat lain, gagal tersambung beserta penyebabnya). Ketuk untuk sinkron sekarang
 ## 1.9.39
-- Panel admin tersambung: akun ZANN MUSIC kini tersinkron ke server (hanya username, rahasia acak, versi app, dan model HP; password tidak dikirim)
+- Panel admin tersambung: akun VIBELYS kini tersinkron ke server (hanya username, rahasia acak, versi app, dan model HP; password tidak dikirim)
 - Centang biru, label Akun resmi, badge, efek username, nomor pendengar, dan peringkat yang diberikan admin langsung muncul di profil
 - Akun yang diblokir admin melihat layar blokir sampai dibuka kembali
 - Notifikasi dari admin (satu akun, semua akun, staf, atau terverifikasi) muncul di HP, dicek tiap sekitar 15 menit dan saat app dibuka
 ## 1.9.38
-- Profil baru seperti referensi: sampul, foto profil, bio, badge bulat, kartu statistik (waktu dengar, jumlah lagu, bulan ini), kartu streak, dan tiga lagu favorit. Buka lewat Pengaturan > Akun ZANN MUSIC > Profil
+- Profil baru seperti referensi: sampul, foto profil, bio, badge bulat, kartu statistik (waktu dengar, jumlah lagu, bulan ini), kartu streak, dan tiga lagu favorit. Buka lewat Pengaturan > Akun VIBELYS > Profil
 - Edit profil: ganti foto profil dan sampul (atau pilih satu dari 8 latar bawaan), tulis bio sampai 160 huruf, pajang sampai 3 lagu favorit dari riwayat dengarmu, dan pilih sampai 3 badge untuk dipajang
 - Badge terbuka otomatis dari statistik: Streak 7, 30, dan 100 hari, 10 jam dengar, dan 100 lagu
 - Api streak berganti warna tiap level: oranye, biru (3 hari), ungu (7), emas (30), pelangi (100)
@@ -28,9 +53,9 @@
 - Layar daftar dan masuk akun sekarang memakai foto latar dengan lapisan gelap tipis
 
 ## 1.9.35
-- Akun ZANN MUSIC: daftar dan masuk dengan username + password (Pengaturan > Akun ZANN MUSIC). Tiap akun punya library, playlist, riwayat, Streak, dan Top Listener sendiri. Akun pertama otomatis mewarisi data yang sudah ada di HP
-- Pindah akun lewat Pengaturan > Akun ZANN MUSIC (aplikasi mulai ulang sebentar). YouTube Music, Spotify, dan Discord tetap tertaut di semua akun
-- Dynamic Island: saat lagu berganti hanya judulnya yang mengintip sebentar di kapsul, kartu besar tidak lagi terbuka sendiri. Island juga dipastikan sembunyi selama ZANN MUSIC terbuka. Pengaturan lama "Kartu mengembang saat lagu berganti" diganti "Tampilkan judul lagu sebentar"
+- Akun VIBELYS: daftar dan masuk dengan username + password (Pengaturan > Akun VIBELYS). Tiap akun punya library, playlist, riwayat, Streak, dan Top Listener sendiri. Akun pertama otomatis mewarisi data yang sudah ada di HP
+- Pindah akun lewat Pengaturan > Akun VIBELYS (aplikasi mulai ulang sebentar). YouTube Music, Spotify, dan Discord tetap tertaut di semua akun
+- Dynamic Island: saat lagu berganti hanya judulnya yang mengintip sebentar di kapsul, kartu besar tidak lagi terbuka sendiri. Island juga dipastikan sembunyi selama VIBELYS terbuka. Pengaturan lama "Kartu mengembang saat lagu berganti" diganti "Tampilkan judul lagu sebentar"
 - Akun YouTube Music: profil (nama dan foto) diambil ulang tiap aplikasi dan halaman akun dibuka, tanpa cache. Tombol "Segarkan profil" kini memberi tahu kalau YouTube Music memang belum mengirim perubahan
 
 ## 1.9.34
@@ -82,7 +107,7 @@
 - ZannTube: YouTube tanpa iklan di Pengaturan, Integrasi: beranda dengan chip kategori, cari, Shorts, langganan lokal, riwayat, kualitas sampai 1080p/1440p/4K, layar penuh
 
 ## 1.9.25
-- Logo baru ZANN MUSIC (huruf Z dengan gelombang suara) untuk ikon aplikasi dan layar pembuka (splash), warnanya disesuaikan
+- Logo baru VIBELYS (huruf Z dengan gelombang suara) untuk ikon aplikasi dan layar pembuka (splash), warnanya disesuaikan
 - Halaman Tentang didesain ulang: kartu aplikasi, tombol Periksa pembaruan (update langsung dari aplikasi), foto pengembang, dan media sosial Telegram serta TikTok
 
 ## 1.9.24
@@ -99,7 +124,7 @@
 - Data statistik disimpan lokal di HP, tanpa server
 
 ## 1.9.21
-- Pembaruan dari aplikasi aktif lagi: Pengaturan, Pembaruan membaca rilis terbaru di GitHub Fannn08/zann-music
+- Pembaruan dari aplikasi aktif lagi: Pengaturan, Pembaruan membaca rilis terbaru di GitHub Fannn08/VIBELYS
 - Latar beranda kustom: pilih gambar atau video (diputar berulang tanpa suara, maks 100 MB) sendiri di Pengaturan, Tampilan, Latar beranda. Bisa dihidupkan/dimatikan, diganti, dihapus, dan tingkat gelapnya diatur
 - Pengaturan baru "Putar di latar belakang" (Pengaturan, Pemutaran): matikan agar musik otomatis dijeda saat aplikasi ditutup atau layar dikunci
 - Terjemahan lirik: tombol terjemah di layar lirik dan pengaturan di Pengaturan, Lirik, Terjemahan (13 bahasa, termasuk Indonesia). Terjemahan tampil di bawah tiap baris lirik

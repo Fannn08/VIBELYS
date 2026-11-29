@@ -39,7 +39,7 @@ enum class ProfileRefresh { UPDATED, UNCHANGED, FAILED }
 
 object SyncEngine {
     private const val TAG = "VYORA-Sync"
-    // Waktu sinkron terakhir dicatat per akun ZANN MUSIC; sesi YouTube Music-nya sendiri tetap satu untuk semua akun.
+    // Waktu sinkron terakhir dicatat per akun VIBELYS; sesi YouTube Music-nya sendiri tetap satu untuk semua akun.
     private val PREFS: String get() = com.zann.music.data.profile.ProfileStore.scoped("vyora_sync")
     private const val KEY_LAST = "last_sync"
     private const val AUTO_SYNC_AFTER_MS = 30 * 60 * 1000L

@@ -48,13 +48,13 @@ enum class DiscordStatus { OFF, CONNECTING, CONNECTED, AUTH_FAILED, ERROR }
  * (registered through the application's external-assets endpoint), playback timestamps and buttons.
  */
 object DiscordPresence {
-    private const val TAG = "ZANN-Discord"
-    private const val APP_NAME = "ZANN MUSIC"
+    private const val TAG = "VIBELYS-Discord"
+    private const val APP_NAME = "VIBELYS"
     private const val GATEWAY = "wss://gateway.discord.gg/?v=9&encoding=json"
     private const val API = "https://discord.com/api/v10"
     private const val SEND_DELAY_MS = 1_200L
     private const val CLEAR_GRACE_MS = 1_500L
-    private const val GET_VYORA_URL = "https://github.com/Fannn08/zann-music"
+    private const val GET_VYORA_URL = "https://github.com/Fannn08/VIBELYS"
     private val NON_RESUMABLE = setOf(4004, 4010, 4011, 4012, 4013, 4014)
 
     private val CAPABILITIES = (1 shl 4) or (1 shl 5) or (1 shl 12) or (1 shl 16)
@@ -227,7 +227,7 @@ object DiscordPresence {
     ): JSONObject {
         val artist = track.artist.ifBlank { APP_NAME }
         val lyric = track.lyric?.trim()?.takeIf { settings.discordLyrics && it.isNotEmpty() && !track.paused }
-        // The activity name is the app, shown once ("Listening to ZANN MUSIC"); the song title lives only in
+        // The activity name is the app, shown once ("Listening to VIBELYS"); the song title lives only in
         // `details`, so nothing else in the card repeats it.
         val state = (lyric ?: artist).takeIf { !it.equals(track.title.trim(), ignoreCase = true) } ?: artist
         val json = JSONObject()
@@ -264,7 +264,7 @@ object DiscordPresence {
                 labels.put("Listen on YouTube Music")
                 urls.put("https://music.youtube.com/watch?v=$it")
             }
-            labels.put("Get ZANN MUSIC")
+            labels.put("Get VIBELYS")
             urls.put(GET_VYORA_URL)
             json.put("buttons", labels)
             json.put("metadata", JSONObject().put("button_urls", urls))
@@ -427,9 +427,9 @@ object DiscordPresence {
                     "properties",
                     JSONObject()
                         .put("os", "Android")
-                        .put("browser", "ZANN MUSIC")
+                        .put("browser", "VIBELYS")
                         .put("device", "Android")
-                        .put("browser_user_agent", "ZANN MUSIC")
+                        .put("browser_user_agent", "VIBELYS")
                         .put("browser_version", "1.0")
                         .put("client_version", "1.0")
                         .put("client_build_number", 1)

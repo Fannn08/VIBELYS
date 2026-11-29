@@ -1,10 +1,10 @@
-# Panel Admin ZANN MUSIC
+# Panel Admin VIBELYS
 
 Server kecil di Cloudflare Workers + D1 (gratis) yang menerima ping anonim dari APK dan menampilkan
 statistiknya di `https://NAMA-WORKER.NAMA-AKUN.workers.dev/admin`.
 
 Yang terlihat di panel: total pengguna, aktif harian/mingguan/bulanan, pengguna baru, grafik 30 hari,
-sebaran versi app / Android / HP / negara / bahasa, fitur yang dipakai (lagu diputar, ZannTube, Discord, dst),
+sebaran versi app / Android / HP / negara / bahasa, fitur yang dipakai (lagu diputar, VIBELYS Tube, Discord, dst),
 dan daftar crash lengkap dengan stack trace.
 
 Yang dikirim APK: ID acak per instalasi, versi app, versi Android, model HP, bahasa, jumlah pemakaian fitur,
@@ -22,10 +22,10 @@ Pengguna bisa mematikannya di Pengaturan ("Kirim data penggunaan anonim").
    - `ADMIN_TOKEN` = kata sandi panel admin (acak dan panjang, mis. 32 karakter)
    - `INGEST_KEY` = kunci acak lain, untuk APK
 4. Tab **Actions → Deploy panel admin → Run workflow**. Setelah hijau, buka log langkah "Deploy Worker":
-   di sana ada alamat `https://zann-music-admin.….workers.dev`.
+   di sana ada alamat `https://vibelys-admin.….workers.dev`.
 5. Isi `gradle.properties` di root proyek:
    ```
-   ANALYTICS_URL=https://zann-music-admin.….workers.dev
+   ANALYTICS_URL=https://vibelys-admin.….workers.dev
    ANALYTICS_KEY=<isi INGEST_KEY yang sama>
    ```
    lalu build APK seperti biasa. Selama `ANALYTICS_URL` kosong, fitur statistik mati total.

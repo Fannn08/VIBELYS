@@ -152,14 +152,14 @@
     <string name="eq_bass_boost">低音強調</string>
     <string name="eq_virtualizer">サラウンド</string>
     <string name="eq_loudness">ラウドネス</string>
-    <string name="eq_footer">エフェクトは ZANN MUSIC の再生にのみ適用されます。一部の端末では制限または無視されます。</string>
+    <string name="eq_footer">エフェクトは VIBELYS の再生にのみ適用されます。一部の端末では制限または無視されます。</string>
     <string name="eq_unsupported">この端末はイコライザに対応していません。</string>
     <string name="eq_disabled_hint">変更を聴くにはイコライザをオンにしてください。</string>
     <string name="about_version">バージョン</string>
     <string name="about_desc">iOS 26 にインスパイアされたリキッドグラス UI の無料オープンソース音楽プレーヤー。</string>
     <string name="about_license">ライセンス</string>
     <string name="about_credits">謝辞</string>
-    <string name="about_disclaimer">ZANN MUSIC は YouTube、Google、Apple とは関係ありません。</string>
+    <string name="about_disclaimer">VIBELYS は YouTube、Google、Apple とは関係ありません。</string>
     <string name="error_player_not_ready">プレーヤーの準備ができていません。もう一度曲を選んでください。</string>
     <string name="error_cannot_play">この曲は再生できません。別の曲をお試しください。</string>
     <string name="error_offline">オフラインです。接続が戻ったら再生を押してください。</string>
@@ -218,7 +218,7 @@
     <string name="autoplay">自動再生</string>
     <string name="autoplay_desc">キューの後も似た曲を再生し続けます</string>
     <string name="autoplay_pending">キューが終わりに近づくと似た曲が追加されます。</string>
-    <string name="autoplay_footer">キューが終わると、ZANN MUSIC は似た曲を再生し続けます。リピート中はオフになります。</string>
+    <string name="autoplay_footer">キューが終わると、VIBELYS は似た曲を再生し続けます。リピート中はオフになります。</string>
     <string name="queue_clear">消去</string>
     <string name="sleep_timer">スリープタイマー</string>
     <string name="sleep_timer_left">スリープタイマー・%1$s</string>
@@ -235,7 +235,7 @@
     <plurals name="minutes">
         <item quantity="other">%d分</item>
     </plurals>
-    <string name="eq_control_lost">別のアプリがサウンドを制御しています。ZANN MUSICのイコライザを使うには、そのサウンド補正をオフにしてください。</string>
+    <string name="eq_control_lost">別のアプリがサウンドを制御しています。VIBELYSのイコライザを使うには、そのサウンド補正をオフにしてください。</string>
     <string name="video_artwork">ビデオアートワーク</string>
     <string name="video_artwork_always">常に</string>
     <string name="video_artwork_wifi">Wi‑Fi</string>
@@ -246,7 +246,7 @@
     <string name="account_youtube">YouTube Music アカウント</string>
     <string name="account_sign_in">YouTube Music にログイン</string>
     <string name="account_sign_in_desc">お気に入り、プレイリスト、保存したアルバムを同期</string>
-    <string name="account_intro">Google アカウントでログインすると、ZANN MUSIC と YouTube Music が同じ状態に保たれます。高く評価した曲、作成・編集したプレイリスト、保存したアルバムが両方に表示されます。</string>
+    <string name="account_intro">Google アカウントでログインすると、VIBELYS と YouTube Music が同じ状態に保たれます。高く評価した曲、作成・編集したプレイリスト、保存したアルバムが両方に表示されます。</string>
     <string name="account_sign_in_google">Google でログイン</string>
     <string name="account_use_cookie">Cookie でログイン</string>
     <string name="account_cookie_desc">ログイン済みの music.youtube.com セッションの Cookie ヘッダーを貼り付けます。自分のデバイスでのみ行ってください。</string>
@@ -278,15 +278,15 @@
     <string name="settings_updates">アップデート</string>
     <string name="update_check_now">アップデートを確認</string>
     <string name="update_auto_check">自動で確認</string>
-    <string name="update_footer">ZANN MUSIC は起動時と 1 日 2 回 GitHub で新しいバージョンを確認し、通知でお知らせします。</string>
+    <string name="update_footer">VIBELYS は起動時と 1 日 2 回 GitHub で新しいバージョンを確認し、通知でお知らせします。</string>
     <string name="update_current_version">バージョン %1$s</string>
     <string name="update_checking">確認中…</string>
-    <string name="update_up_to_date">ZANN MUSIC %1$s は最新です</string>
+    <string name="update_up_to_date">VIBELYS %1$s は最新です</string>
     <string name="update_new_version">バージョン %1$s があります</string>
     <string name="update_ready">バージョン %1$s をインストールできます</string>
     <string name="update_available_title">アップデートがあります</string>
-    <string name="update_available_body">ZANN MUSIC %1$s をダウンロードできます。</string>
-    <string name="update_available_size">ZANN MUSIC %1$s をダウンロードできます（%2$s）。</string>
+    <string name="update_available_body">VIBELYS %1$s をダウンロードできます。</string>
+    <string name="update_available_size">VIBELYS %1$s をダウンロードできます（%2$s）。</string>
     <string name="update_downloading">ダウンロード中…</string>
     <string name="update_downloading_percent">ダウンロード中… %1$d%%</string>
     <string name="update_now">アップデート</string>
@@ -297,11 +297,11 @@
     <string name="update_open_releases">GitHub を開く</string>
     <string name="update_error_network">GitHub に接続できません。接続を確認してください。</string>
     <string name="update_error_download">ダウンロードが中断されました。もう一度お試しください。</string>
-    <string name="update_error_invalid">ダウンロードしたファイルは新しい ZANN MUSIC ではありません。</string>
+    <string name="update_error_invalid">ダウンロードしたファイルは新しい VIBELYS ではありません。</string>
     <string name="update_error_signature">このビルドは別の鍵で署名されているため、このバージョンの上にはインストールできません。GitHub からダウンロードして再インストールしてください。</string>
     <string name="update_channel">アプリのアップデート</string>
-    <string name="update_channel_desc">ZANN MUSIC の新しいバージョンが出たらお知らせします</string>
-    <string name="update_notification_title">ZANN MUSIC %1$s があります</string>
+    <string name="update_channel_desc">VIBELYS の新しいバージョンが出たらお知らせします</string>
+    <string name="update_notification_title">VIBELYS %1$s があります</string>
     <string name="update_notification_text">タップして新機能を確認し、アップデートします。</string>
     <string name="download">ダウンロード</string>
     <string name="download_cancel">ダウンロードをキャンセル</string>
@@ -360,7 +360,7 @@
     <string name="output_connecting">接続中…</string>
     <string name="output_stop_casting">キャストを停止</string>
     <string name="lyrics_card_share">共有</string>
-    <string name="lyrics_card_saved">Pictures/ZANN MUSIC に保存しました</string>
+    <string name="lyrics_card_saved">Pictures/VIBELYS に保存しました</string>
     <string name="lyrics_card_save_failed">画像を保存できませんでした</string>
     <string name="lyrics_card_title">歌詞カード</string>
     <string name="lyrics_card_style_artwork">アートワーク</string>
@@ -373,7 +373,7 @@
     <plurals name="downloads_notification">
         <item quantity="other">%d 曲をダウンロード中</item>
     </plurals>
-    <string name="discord_risk">ZANN MUSIC が得るのは Discord の承認画面に表示される権限（識別と Rich Presence）だけです。Discord の「設定 &gt; 認証済みアプリ」でいつでも取り消せます。</string>
+    <string name="discord_risk">VIBELYS が得るのは Discord の承認画面に表示される権限（識別と Rich Presence）だけです。Discord の「設定 &gt; 認証済みアプリ」でいつでも取り消せます。</string>
     <string name="local_title">ロスレス</string>
     <string name="local_subtitle">このデバイスに保存された音楽</string>
     <string name="local_rescan">再スキャン</string>
@@ -481,7 +481,7 @@
     <string name="import_empty">このプレイリストは空です。</string>
     <string name="import_network">Spotify または YouTube Music に接続できません。接続を確認してください。</string>
     <string name="licenses_title">オープンソースライセンス</string>
-    <string name="licenses_vyora_footer">ZANN MUSIC はフリーソフトウェアです。GPL-3.0 の下で再配布・改変できます。無保証です。</string>
+    <string name="licenses_vyora_footer">VIBELYS はフリーソフトウェアです。GPL-3.0 の下で再配布・改変できます。無保証です。</string>
     <string name="licenses_notice">サードパーティの表示</string>
     <string name="licenses_third_party">使用しているもの</string>
     <string name="playback_speed">再生速度</string>
@@ -504,16 +504,16 @@
     <string name="scrobble_login_failed">ログインに失敗しました</string>
     <string name="scrobble_pending">%1$d 件の Scrobble が未送信です。タップで送信</string>
     <string name="settings_sources">ソース</string>
-    <string name="widget_name">ZANN MUSIC 再生中</string>
+    <string name="widget_name">VIBELYS 再生中</string>
     <string name="widget_description">アートワーク、タイトル、再生コントロール</string>
     <string name="widget_idle">再生していません</string>
     <string name="widget_previous">前へ</string>
     <string name="widget_play_pause">再生/一時停止</string>
     <string name="widget_next">次へ</string>
     <string name="discord_activity_type">アクティビティ</string>
-    <string name="discord_browser_hint">ブラウザで Discord を開いて ZANN MUSIC を承認します</string>
+    <string name="discord_browser_hint">ブラウザで Discord を開いて VIBELYS を承認します</string>
     <string name="discord_buttons">ボタン</string>
-    <string name="discord_buttons_sub">Listen on YouTube Music · Get ZANN MUSIC</string>
+    <string name="discord_buttons_sub">Listen on YouTube Music · Get VIBELYS</string>
     <string name="discord_connect_body">聴いている曲をカバーアート、残り時間、ボタン付きで Discord プロフィールに表示します。</string>
     <string name="discord_connect_title">Discord を接続</string>
     <string name="discord_dnd">取り込み中</string>
@@ -527,14 +527,14 @@
     <string name="discord_playing">プレイ中</string>
     <string name="discord_preview">プレビュー</string>
     <string name="discord_preview_artist">アーティスト</string>
-    <string name="discord_preview_listening">ZANN MUSIC を再生中</string>
-    <string name="discord_preview_playing">ZANN MUSIC をプレイ中</string>
+    <string name="discord_preview_listening">VIBELYS を再生中</string>
+    <string name="discord_preview_playing">VIBELYS をプレイ中</string>
     <string name="discord_preview_title">曲名</string>
     <string name="discord_reconnect">再度サインイン</string>
     <string name="discord_show_paused">一時停止中も表示</string>
     <string name="discord_style">表示</string>
     <string name="discord_waiting_browser">ブラウザでの Discord の承認を待っています…</string>
-    <string name="spotify_connect_body">サインインすると Spotify のプレイリストとお気に入りの曲を表示できます。ZANN MUSIC は YouTube Music で再生するか、プレイリストとして保存します。</string>
+    <string name="spotify_connect_body">サインインすると Spotify のプレイリストとお気に入りの曲を表示できます。VIBELYS は YouTube Music で再生するか、プレイリストとして保存します。</string>
     <string name="spotify_connect_title">Spotify を接続</string>
     <string name="spotify_connected">Spotify に接続済み</string>
     <string name="spotify_footer">Spotify ウェブプレーヤーのセッションを使います。Spotify 公式の機能ではなく、サイトの変更で動かなくなる場合があります。音声は常に YouTube Music から再生されます。</string>
@@ -544,7 +544,7 @@
     <string name="spotify_no_match">YouTube Music で曲が見つかりませんでした</string>
     <string name="spotify_no_playlists">プレイリストはまだありません</string>
     <string name="spotify_playlists">プレイリスト</string>
-    <string name="spotify_save_playlist">ZANN MUSIC のプレイリストとして保存</string>
+    <string name="spotify_save_playlist">VIBELYS のプレイリストとして保存</string>
     <string name="spotify_sign_in">Spotify でサインイン</string>
     <string name="spotify_sign_in_failed">Spotify にサインインできませんでした。</string>
     <string name="spotify_sign_out">Spotify からサインアウト</string>
@@ -552,7 +552,7 @@
     <string name="spotify_signed_in">Spotify にサインインしました</string>
     <string name="spotify_starting">YouTube Music で曲を探しています…</string>
     <string name="spotify_title">Spotify</string>
-    <string name="spotify_waiting_login">ログインすると ZANN MUSIC が自動で続行します</string>
+    <string name="spotify_waiting_login">ログインすると VIBELYS が自動で続行します</string>
     <string name="settings_transitions">曲のトランジション</string>
     <string name="spotify_login_token">ログイン</string>
     <string name="in_use">使用中</string>
@@ -567,7 +567,7 @@
     <string name="download_quality_footer">新しいダウンロードに適用されます。</string>
     <string name="waiting_for_wifi">Wi-Fi 待ち</string>
     <string name="export_downloads">ミュージックフォルダに書き出す</string>
-    <string name="export_downloads_footer">完了したダウンロードを Music/ZANN MUSIC にコピーし、他のアプリでも使えるようにします。</string>
+    <string name="export_downloads_footer">完了したダウンロードを Music/VIBELYS にコピーし、他のアプリでも使えるようにします。</string>
     <string name="settings_output">オーディオ出力</string>
     <string name="output_header">出力</string>
     <string name="output_precision">出力精度</string>
@@ -665,7 +665,7 @@
     <string name="motion_artwork">モーションアートワーク</string>
     <string name="motion_artwork_footer">アニメーションアートワーク（Apple Music）や Canvas（Spotify、サインイン時）がある曲は、再生中画面で無音再生されます。ループはキャッシュされ、モバイルデータ通信では軽量版を使用します。</string>
 
-    <!-- Akun ZANN MUSIC (username + password, lokal) -->
+    <!-- Akun VIBELYS (username + password, lokal) -->
     <string name="auth_title_login">アカウントにログイン</string>
     <string name="auth_title_register">アカウントを作成</string>
     <string name="auth_username">ユーザー名</string>
@@ -683,8 +683,8 @@
     <string name="auth_err_password_mismatch">パスワードが一致しません</string>
     <string name="auth_err_wrong">ユーザー名またはパスワードが違います</string>
     <string name="auth_err_locked">試行回数が多すぎます。30秒後に再試行してください</string>
-    <string name="profiles_row_title">ZANN MUSICアカウント</string>
-    <string name="profiles_title">ZANN MUSICアカウント</string>
+    <string name="profiles_row_title">VIBELYSアカウント</string>
+    <string name="profiles_title">VIBELYSアカウント</string>
     <string name="profiles_signed_in">ログイン中</string>
     <string name="profiles_others">他のアカウント</string>
     <string name="profiles_add">アカウントを追加</string>

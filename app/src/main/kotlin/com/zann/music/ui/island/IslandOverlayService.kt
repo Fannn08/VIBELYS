@@ -37,17 +37,17 @@ import kotlinx.coroutines.launch
  * Menggambar Dynamic Island di atas aplikasi lain. Memakai layanan aksesibilitas
  * (TYPE_ACCESSIBILITY_OVERLAY) sehingga tidak perlu izin "tampil di atas aplikasi lain".
  * Layanan ini TIDAK membaca isi layar (canRetrieveWindowContent = false); event jendela
- * hanya dipakai untuk tahu apakah ZANN MUSIC sedang dibuka.
+ * hanya dipakai untuk tahu apakah VIBELYS sedang dibuka.
  */
 class IslandOverlayService : AccessibilityService() {
 
     companion object {
         private val _appForeground = MutableStateFlow(true)
-        /** true bila ZANN MUSIC sedang di layar -> island disembunyikan. */
+        /** true bila VIBELYS sedang di layar -> island disembunyikan. */
         val appForeground: StateFlow<Boolean> = _appForeground.asStateFlow()
 
         private val _activityVisible = MutableStateFlow(false)
-        /** true selama layar ZANN MUSIC terlihat (MainActivity started). Island selalu sembunyi saat ini. */
+        /** true selama layar VIBELYS terlihat (MainActivity started). Island selalu sembunyi saat ini. */
         val activityVisible: StateFlow<Boolean> = _activityVisible.asStateFlow()
 
         fun setActivityVisible(visible: Boolean) { _activityVisible.value = visible }

@@ -6,7 +6,7 @@ export const ADMIN_HTML = String.raw`<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f1220">
-<title>ZANN Admin</title>
+<title>VIBELYS Admin</title>
 <style>
 :root{--bg:#0f1220;--card:#181c2e;--card2:#1e2338;--line:#2a3050;--text:#f1f2fa;--mute:#9aa0bd;--acc:#8b7bff;--accbg:#3b3170;--ok:#5ee0b0;--warn:#ffcc66;--bad:#ff5468;--blue:#4da3ff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -109,14 +109,14 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
 <body>
 <div id="login" class="hidden" style="padding-top:60px">
   <div class="logo" style="margin-bottom:16px">Z</div>
-  <h1>ZANN Admin</h1>
+  <h1>VIBELYS Admin</h1>
   <div class="hint">Masukkan token admin</div>
   <input id="tok" type="password" placeholder="Token admin" autocomplete="current-password">
   <button class="btn" id="go">Masuk</button>
   <div class="err" id="err"></div>
 </div>
 <div id="app" class="hidden">
-  <div class="top"><div class="logo">Z</div><div class="t"><b>ZANN Admin</b><span>Panel pengelolaan</span></div><button class="link" id="out">Keluar</button></div>
+  <div class="top"><div class="logo">V</div><div class="t"><b>VIBELYS Admin</b><span>Panel pengelolaan</span></div><button class="link" id="out">Keluar</button></div>
   <main id="main"></main>
   <nav><div class="in" id="nav"></div></nav>
 </div>
@@ -124,7 +124,7 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
 <script>
 (function(){
   var KEY="zann_admin_token";
-  var EFFECTS=[["gradient","Gradasi"],["glow","Bercahaya"],["shimmer","Berkilau"],["rainbow","Pelangi"],["fire","Api"],["neon","Neon"],["glitch","Glitch 👾"],["blood","Darah 🩸"],["ghost","Hantu 👻"],["toxic","Racun ☣️"],["ice","Es ❄️"],["gold","Emas 👑"],["jelly","Agar-agar 🍮"],["candy","Permen 🍭"],["alien","Alien 👽"],["pumpkin","Labu 🎃"]];
+  var EFFECTS=[["gradient","Gradasi"],["glow","Bercahaya"],["shimmer","Berkilau"],["rainbow","Pelangi"],["fire","Api"],["neon","Neon"],["glitch","Glitch 👾"],["blood","Darah 🩸"],["ghost","Hantu 👻"],["toxic","Racun ☣️"],["ice","Es ❄️"],["gold","Emas 👑"],["jelly","Agar-agar 🍮"],["candy","Permen 🍭"],["alien","Alien 👽"],["pumpkin","Labu 🎃"],["pfx_sakura","Profil: Sakura 🌸"],["pfx_aurora","Profil: Aurora"],["pfx_galaxy","Profil: Galaksi"],["pfx_sparkle","Profil: Kilau emas"],["pfx_ember","Profil: Bara api"],["pfx_confetti","Profil: Konfeti"],["pfx_neonrain","Profil: Hujan neon"],["pfx_snow","Profil: Salju"]];
   var BADGES=[["early","Pendengar awal"],["streak7","Streak 7 hari"],["streak30","Streak 30 hari"],["streak100","Streak 100 hari"],["listen10h","10 jam dengar"],["songs100","100 lagu"],["crown","👑 Mahkota"],["diamond","💎 Berlian"],["skull","💀 Tengkorak"],["ghost","👻 Hantu"],["devil","😈 Iblis"],["bolt","⚡ Petir"],["heart","💖 Imut"],["cat","😺 Kucing"],["alien","👽 Alien"],["dev","💻 Developer"],["dragon","🐉 Naga"],["clown","🤡 Badut"]];
   var ICON={
     home:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
@@ -200,7 +200,7 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
       st2.appendChild(el("div",null,"Aktif 7 hari / baru hari ini"));st2.appendChild(el("b",null,fmt(d.active_7d)+" / "+fmt(d.new_today)));box.appendChild(st2);
       box.appendChild(el("h2",null,"Akun terbaru"));
       var rc=el("div","card");
-      if(!d.recent.length)rc.appendChild(el("div","sub","Belum ada akun. Akun muncul setelah pemiliknya membuka app ZANN MUSIC versi terbaru."));
+      if(!d.recent.length)rc.appendChild(el("div","sub","Belum ada akun. Akun muncul setelah pemiliknya membuka app VIBELYS versi terbaru."));
       d.recent.forEach(function(u){rc.appendChild(userRow(u))});
       box.appendChild(rc);
     }).catch(function(){})}
@@ -313,7 +313,7 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
     m.appendChild(el("div","eyebrow","Tampilan username"));m.appendChild(el("h1",null,"Efek"));
     m.appendChild(el("div","hint","Efek, centang biru, dan badge hanya bisa diberikan dari sini. Pengguna memilih efek yang sudah diberikan lewat Edit profil."));
     var g=el("div","card");EFFECTS.forEach(function(e){
-      var r=el("div","note");var b=el("b","fx-"+e[0],"@ZANN");b.style.fontSize="22px";r.appendChild(b);r.appendChild(el("span","sub",e[1]));g.appendChild(r);
+      var r=el("div","note");var b=el("b","fx-"+e[0],"@VIBELYS");b.style.fontSize="22px";r.appendChild(b);r.appendChild(el("span","sub",e[1]));g.appendChild(r);
     });m.appendChild(g);
     m.appendChild(el("h2",null,"Beri cepat ke satu akun"));
     var c=el("div","card");var un=el("input");un.placeholder="@username penerima";c.appendChild(un);
@@ -379,7 +379,7 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
   }
 
   /* ============ STATISTIK ============ */
-  var LABELS={launches:"Aplikasi dibuka",plays:"Lagu diputar",zanntube_open:"ZannTube dibuka",flag_discord:"Discord Rich Presence",flag_autoupdate:"Cek pembaruan otomatis",flag_lyrics_translate:"Terjemah lirik",flag_crossfade:"Crossfade",flag_spotify:"Spotify tersambung",flag_downloads:"Punya unduhan"};
+  var LABELS={launches:"Aplikasi dibuka",plays:"Lagu diputar",zanntube_open:"VIBELYS Tube dibuka",flag_discord:"Discord Rich Presence",flag_autoupdate:"Cek pembaruan otomatis",flag_lyrics_translate:"Terjemah lirik",flag_crossfade:"Crossfade",flag_spotify:"Spotify tersambung",flag_downloads:"Punya unduhan"};
   function label(k){return LABELS[k]||LABELS["flag_"+k]||k}
   function bars(parent,rows,nameFn){
     var box=el("div","card");parent.appendChild(box);

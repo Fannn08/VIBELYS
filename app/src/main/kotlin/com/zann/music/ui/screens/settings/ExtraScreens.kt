@@ -297,7 +297,7 @@ fun LicensesScreen(onBack: () -> Unit, onOpenText: (String) -> Unit) {
     val context = LocalContext.current
     SettingsPage(title = stringResource(R.string.licenses_title), onBack = onBack) {
         item(key = "vyora") {
-            SettingsGroup(header = "ZANN MUSIC", footer = stringResource(R.string.licenses_vyora_footer)) {
+            SettingsGroup(header = "VIBELYS", footer = stringResource(R.string.licenses_vyora_footer)) {
                 SettingsNavRow(
                     title = "GNU General Public License v3.0",
                     icon = Icons.Default.Description, iconTint = SystemColors.Blue,

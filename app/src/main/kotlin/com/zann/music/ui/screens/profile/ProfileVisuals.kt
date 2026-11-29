@@ -19,6 +19,12 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Diamond
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -193,6 +199,88 @@ fun EffectName(
     Text(text, modifier = modifier.then(motion), maxLines = 1, overflow = TextOverflow.Ellipsis, style = style)
 }
 
+/** Warna cincin avatar untuk efek profil. */
+internal fun fxColors(fx: com.zann.music.data.profile.ProfileFx): List<Color> = when (fx) {
+    com.zann.music.data.profile.ProfileFx.NONE -> emptyList()
+    com.zann.music.data.profile.ProfileFx.SAKURA -> listOf(Color(0xFFFFB7D5), Color(0xFFFF7EB6), Color(0xFFFFE0EC))
+    com.zann.music.data.profile.ProfileFx.AURORA -> listOf(Color(0xFF3DFFC0), Color(0xFF4F8BFF), Color(0xFFB36BFF))
+    com.zann.music.data.profile.ProfileFx.GALAXY -> listOf(Color(0xFF7B5CFF), Color(0xFFFF6AD5), Color(0xFF3FA9FF))
+    com.zann.music.data.profile.ProfileFx.SPARKLE -> listOf(Color(0xFFFFF1A8), Color(0xFFFFC107), Color(0xFFB8860B))
+    com.zann.music.data.profile.ProfileFx.EMBER -> listOf(Color(0xFFFFE08A), Color(0xFFFF7A18), Color(0xFFFF3D2E))
+    com.zann.music.data.profile.ProfileFx.CONFETTI -> listOf(Color(0xFFFF5C8A), Color(0xFFFFD24D), Color(0xFF4DD0FF), Color(0xFF8CFF7A))
+    com.zann.music.data.profile.ProfileFx.NEONRAIN -> listOf(Color(0xFF00F0FF), Color(0xFFFF2BD6))
+    com.zann.music.data.profile.ProfileFx.SNOW -> listOf(Color(0xFFFFFFFF), Color(0xFF9FD8FF))
+}
+
+/**
+ * Efek profil ala Discord: partikel yang digambar di atas sampul (kelopak sakura, aurora, bintang, bara, konfeti,
+ * hujan neon, salju). Tidak menangkap sentuhan.
+ */
+@Composable
+fun ProfileFxOverlay(fx: com.zann.music.data.profile.ProfileFx, modifier: Modifier = Modifier) {
+    if (fx == com.zann.music.data.profile.ProfileFx.NONE) return
+    val t by rememberInfiniteTransition(label = "pfx").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart), label = "t",
+    )
+    val colors = fxColors(fx)
+    Canvas(modifier.fillMaxSize()) {
+        val w = size.width; val h = size.height
+        fun fr(i: Int, k: Int) = ((i * 0.6180339f * (k + 1)) % 1f)
+        when (fx) {
+            com.zann.music.data.profile.ProfileFx.AURORA -> {
+                for (b in 0 until 3) {
+                    val ph = (t + b / 3f) % 1f
+                    val y = h * (0.15f + 0.25f * b) + sin(ph * tau) * h * 0.06f
+                    drawRect(
+                        Brush.horizontalGradient(listOf(Color.Transparent, colors[b % colors.size].copy(alpha = 0.38f), Color.Transparent), startX = -w * 0.3f + ph * w * 0.6f, endX = w * 0.7f + ph * w * 0.6f),
+                        topLeft = Offset(0f, y), size = Size(w, h * 0.22f),
+                    )
+                }
+            }
+            com.zann.music.data.profile.ProfileFx.GALAXY, com.zann.music.data.profile.ProfileFx.SPARKLE -> {
+                if (fx == com.zann.music.data.profile.ProfileFx.GALAXY) drawRect(Brush.radialGradient(listOf(colors[0].copy(alpha = 0.28f), Color.Transparent), Offset(w * 0.7f, h * 0.3f), w * 0.8f))
+                for (i in 0 until 26) {
+                    val tw = sin((t * 2f + fr(i, 3)) * tau).coerceAtLeast(0f)
+                    val r = (3f + 9f * fr(i, 5)) * (0.4f + tw)
+                    sparkle(Offset(w * fr(i, 1), h * fr(i, 2)), r, colors[i % colors.size], 0.3f + 0.7f * tw)
+                }
+            }
+            com.zann.music.data.profile.ProfileFx.NEONRAIN -> {
+                for (i in 0 until 22) {
+                    val ph = (t * (1 + i % 3) + fr(i, 4)) % 1f
+                    val x = w * fr(i, 1); val y = h * ph
+                    drawLine(colors[i % colors.size].copy(alpha = 0.75f * (1f - ph * 0.5f)), Offset(x, y - 26f), Offset(x - 5f, y), strokeWidth = 3f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+            }
+            else -> {
+                val rising = fx == com.zann.music.data.profile.ProfileFx.EMBER
+                val n = if (fx == com.zann.music.data.profile.ProfileFx.SNOW) 34 else 24
+                for (i in 0 until n) {
+                    val loops = 1 + i % 2
+                    val ph = (t * loops + fr(i, 4)) % 1f
+                    val y = if (rising) h * (1f - ph) else h * ph
+                    val x = w * fr(i, 1) + sin((ph * 2f + i) * tau) * 18f
+                    val col = colors[i % colors.size]
+                    val a = sin(ph * PI.toFloat()).coerceIn(0f, 1f)
+                    when (fx) {
+                        com.zann.music.data.profile.ProfileFx.SAKURA -> rotate(ph * 360f * (1 + i % 3), Offset(x, y)) {
+                            drawOval(col.copy(alpha = 0.85f * a), Offset(x - 7f, y - 4f), Size(14f + 6f * fr(i, 6), 8f))
+                        }
+                        com.zann.music.data.profile.ProfileFx.CONFETTI -> rotate(ph * 540f, Offset(x, y)) {
+                            drawRect(col.copy(alpha = 0.9f * a), Offset(x - 5f, y - 3f), Size(10f, 6f))
+                        }
+                        com.zann.music.data.profile.ProfileFx.EMBER -> {
+                            drawCircle(col.copy(alpha = 0.25f * a), 10f, Offset(x, y))
+                            drawCircle(col.copy(alpha = 0.95f * a), 3.5f, Offset(x, y))
+                        }
+                        else -> drawCircle(Color.White.copy(alpha = 0.85f * a), 2.5f + 3f * fr(i, 6), Offset(x, y))
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** Warna tema untuk cincin avatar dan cahaya profil. */
 internal fun effectColors(effect: NameEffect): List<Color> = when (effect) {
     NameEffect.NONE -> emptyList()
@@ -327,6 +415,12 @@ private fun badgeIcon(kind: BadgeKind): ImageVector? = when (kind) {
     BadgeKind.STREAK7, BadgeKind.STREAK30, BadgeKind.STREAK100 -> Icons.Filled.LocalFireDepartment
     BadgeKind.LISTEN10H -> Icons.Filled.Schedule
     BadgeKind.SONGS100 -> Icons.Filled.MusicNote
+    BadgeKind.CROWN -> Icons.Filled.EmojiEvents
+    BadgeKind.DIAMOND -> Icons.Filled.Diamond
+    BadgeKind.BOLT -> Icons.Filled.Bolt
+    BadgeKind.HEART -> Icons.Filled.Favorite
+    BadgeKind.CAT -> Icons.Filled.Pets
+    BadgeKind.DEV -> Icons.Filled.Code
     else -> null
 }
 
@@ -383,70 +477,50 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.sparkle(center: Off
 }
 
 /**
- * Badge medali 3D: cincin logam, badan gradasi bercahaya, kilau kaca, titik-titik di tepi, dan percikan berkelip.
- * [earned] = false tampil abu-abu terkunci. [selected] memberi cincin tebal.
+ * Badge medali elegan: cakram kaca gelap, cincin logam tipis, cahaya halus sewarna badge, dan satu kilau kecil.
+ * [earned] = false tampil redup terkunci. [selected] memberi cincin putih.
  */
 @Composable
 fun BadgeCircle(kind: BadgeKind, earned: Boolean, size: Dp = 52.dp, selected: Boolean = false, modifier: Modifier = Modifier) {
     val color = if (earned) badgeColor(kind) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.32f)
     val twinkle by rememberInfiniteTransition(label = "badge").animateFloat(
         initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Restart), label = "tw",
+        animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart), label = "tw",
     )
-    val light = lighten(color, 0.55f)
-    val dark = darken(color, 0.55f)
+    val light = lighten(color, 0.6f)
+    val dark = darken(color, 0.5f)
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val d = this.size.minDimension
             val r = d / 2f
             val c = Offset(this.size.width / 2f, this.size.height / 2f)
-            val body = r * 0.88f
-            // bayangan lantai (kesan 3D)
-            drawOval(Color.Black.copy(alpha = 0.35f), Offset(c.x - body * 0.8f, c.y + body * 0.86f), Size(body * 1.6f, body * 0.22f))
-            if (earned) drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.40f), Color.Transparent), c, r), r)
-            // cincin logam
-            drawCircle(
-                Brush.sweepGradient(listOf(light, color, dark, color, light, color, dark, color, light), c),
-                body, c,
-            )
-            val inner = body * 0.84f
-            // badan: gradasi radial dari kiri-atas
-            drawCircle(
-                Brush.radialGradient(
-                    listOf(lighten(color, 0.25f).copy(alpha = if (earned) 0.55f else 0.2f), darken(color, 0.78f)),
-                    center = Offset(c.x - inner * 0.35f, c.y - inner * 0.45f), radius = inner * 1.5f,
-                ),
-                inner, c,
-            )
-            // titik-titik tepi, seperti koin
-            if (earned) {
-                val dots = 18
-                for (i in 0 until dots) {
-                    val a = i * tau / dots
-                    drawCircle(light.copy(alpha = 0.9f), body * 0.035f, Offset(c.x + cos(a) * body * 0.92f, c.y + sin(a) * body * 0.92f))
-                }
-            }
-            drawCircle(dark.copy(alpha = 0.8f), inner, c, style = Stroke(width = d * 0.018f))
-            if (selected) drawCircle(Color.White, r * 0.98f, c, style = Stroke(width = d * 0.05f))
-            // kilau kaca di bagian atas
+            val body = r * 0.9f
+            if (earned) drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.30f), Color.Transparent), c, r), r)
+            // cincin logam tipis
+            drawCircle(Brush.sweepGradient(listOf(light, color, dark, color, light), c), body, c)
+            val inner = body * 0.90f
+            // cakram kaca gelap
+            drawCircle(Brush.verticalGradient(listOf(Color(0xFF1B1D25), Color(0xFF0A0B0F)), c.y - inner, c.y + inner), inner, c)
+            // cahaya warna dari bawah
+            if (earned) drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.32f), Color.Transparent), Offset(c.x, c.y + inner * 0.55f), inner * 1.05f), inner, c)
+            // kilau tipis di atas
             drawArc(
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = if (earned) 0.55f else 0.15f), Color.Transparent), c.y - inner, c.y),
-                startAngle = 200f, sweepAngle = 140f, useCenter = false,
-                topLeft = Offset(c.x - inner * 0.82f, c.y - inner * 0.9f), size = Size(inner * 1.64f, inner * 1.64f),
-                style = Stroke(width = inner * 0.16f),
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = if (earned) 0.30f else 0.10f), Color.Transparent), c.y - inner, c.y),
+                startAngle = 205f, sweepAngle = 130f, useCenter = false,
+                topLeft = Offset(c.x - inner * 0.86f, c.y - inner * 0.9f), size = Size(inner * 1.72f, inner * 1.72f),
+                style = Stroke(width = inner * 0.07f),
             )
+            if (selected) drawCircle(Color.White, r * 0.98f, c, style = Stroke(width = d * 0.045f))
             if (earned) {
-                val k1 = sin(twinkle * tau).coerceAtLeast(0f)
-                val k2 = sin((twinkle + 0.5f) * tau).coerceAtLeast(0f)
-                sparkle(Offset(c.x + r * 0.78f, c.y - r * 0.78f), r * (0.10f + 0.22f * k1), Color.White, 0.35f + 0.65f * k1)
-                sparkle(Offset(c.x - r * 0.80f, c.y + r * 0.70f), r * (0.08f + 0.16f * k2), light, 0.35f + 0.65f * k2)
+                val k = sin(twinkle * tau).coerceAtLeast(0f)
+                sparkle(Offset(c.x + r * 0.74f, c.y - r * 0.74f), r * (0.08f + 0.16f * k), Color.White, 0.3f + 0.7f * k)
             }
         }
         val icon = badgeIcon(kind)
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = if (earned) Color.White else color, modifier = Modifier.size(size * 0.46f))
+            Icon(icon, contentDescription = null, tint = if (earned) lighten(color, 0.35f) else color, modifier = Modifier.size(size * 0.44f))
         } else {
-            Text(badgeEmoji(kind), fontSize = (size.value * 0.42f).sp, modifier = Modifier.graphicsLayer { alpha = if (earned) 1f else 0.35f })
+            Text(badgeEmoji(kind), fontSize = (size.value * 0.40f).sp, modifier = Modifier.graphicsLayer { alpha = if (earned) 1f else 0.35f })
         }
     }
 }

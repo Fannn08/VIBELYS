@@ -127,7 +127,7 @@ fun EditProfileScreen(onBack: () -> Unit) {
                         Text(stringResource(R.string.edit_cover), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     }
                     Box(Modifier.align(Alignment.BottomStart).padding(start = 20.dp)) {
-                        ProfileAvatar(data, username, 96.dp)
+                        ProfileAvatar(data, username, 96.dp, fx = data.activeFx)
                         Box(
                             Modifier.align(Alignment.BottomEnd).size(34.dp).clip(CircleShape).background(Color.White).clickable { pickAvatar.launch("image/*") },
                             contentAlignment = Alignment.Center,
@@ -230,6 +230,22 @@ fun EditProfileScreen(onBack: () -> Unit) {
                         EffectName("@$username", fx, 20.sp)
                         Text(effectLabel(fx), color = muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
                     }
+                    if (!unlocked) Icon(Icons.Filled.Lock, stringResource(R.string.edit_locked), tint = muted, modifier = Modifier.size(18.dp))
+                }
+            }
+
+            item(key = "pfx_label") { Label("Efek profil", muted) }
+            item(key = "pfx_hint") { Hint("Animasi di sampul dan cincin foto profil. Terpisah dari efek nama.", muted) }
+            items(com.zann.music.data.profile.ProfileFx.entries.toList(), key = { "pfx_${it.key}" }) { f ->
+                val unlocked = f == com.zann.music.data.profile.ProfileFx.NONE || f.grantKey in data.grantedEffects
+                val selected = data.fx == f
+                Row(
+                    Modifier.padding(horizontal = 20.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(card)
+                        .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else line, RoundedCornerShape(18.dp))
+                        .clickable(enabled = unlocked) { ProfileExtras.setFx(f) }.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(f.label, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, modifier = Modifier.weight(1f))
                     if (!unlocked) Icon(Icons.Filled.Lock, stringResource(R.string.edit_locked), tint = muted, modifier = Modifier.size(18.dp))
                 }
             }

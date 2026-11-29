@@ -344,7 +344,7 @@ fun VyoraAppRoot(settings: AppSettings) {
                     }
                 )
                 .nestedScroll(backdropFreeze.connection)
-                .nestedScroll(navScrollConnection)
+                .then(if (settings.collapseNavOnScroll) Modifier.nestedScroll(navScrollConnection) else Modifier)
         ) {
         val wallpaper = remember(settings.customBackground, settings.customBackgroundDim) {
             if (settings.customBackground) com.zann.music.ui.design.HomeWallpaper.image(context) else null
@@ -364,9 +364,10 @@ fun VyoraAppRoot(settings: AppSettings) {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
         NavHost(
             navController = navController,
-            startDestination = "home",
+            startDestination = settings.startTab.takeIf { it in setOf("home", "search", "library") } ?: "home",
             modifier = Modifier.fillMaxSize(),
             enterTransition = {
+                if (!settings.iosAnimations) fadeIn(tween(220)) else
                 when (navKind(targetState.destination.route)) {
                     NavKind.PUSH -> slideInHorizontally(PushSpec) { it } + fadeIn(tween(160))
                     NavKind.ALBUM -> fadeIn(tween(240, delayMillis = 40))
@@ -374,6 +375,7 @@ fun VyoraAppRoot(settings: AppSettings) {
                 }
             },
             exitTransition = {
+                if (!settings.iosAnimations) fadeOut(tween(160)) else
                 when (navKind(targetState.destination.route)) {
                     NavKind.PUSH -> slideOutHorizontally(PushSpec) { -it / 4 } + fadeOut(tween(300), targetAlpha = 0.6f)
                     NavKind.ALBUM -> fadeOut(tween(200))
@@ -381,6 +383,7 @@ fun VyoraAppRoot(settings: AppSettings) {
                 }
             },
             popEnterTransition = {
+                if (!settings.iosAnimations) fadeIn(tween(220)) else
                 when (navKind(initialState.destination.route)) {
                     NavKind.PUSH -> slideInHorizontally(PushSpec) { -it / 4 } + fadeIn(tween(300), initialAlpha = 0.6f)
                     NavKind.ALBUM -> fadeIn(tween(240, delayMillis = 40))
@@ -388,6 +391,7 @@ fun VyoraAppRoot(settings: AppSettings) {
                 }
             },
             popExitTransition = {
+                if (!settings.iosAnimations) fadeOut(tween(160)) else
                 when (navKind(initialState.destination.route)) {
                     NavKind.PUSH -> slideOutHorizontally(PushSpec) { it } + fadeOut(tween(200, delayMillis = 140))
                     NavKind.ALBUM -> fadeOut(tween(200))
@@ -408,6 +412,7 @@ fun VyoraAppRoot(settings: AppSettings) {
                     onStartRadio = { seed -> PlayerManager.startRadio(seed) },
                     onOpenRecap = { navController.navigate(LibraryPages.RECAP) },
                     onOpenSpotify = { uri -> navController.navigate("spotify/list/" + android.net.Uri.encode(uri)) },
+                    onOpenStreak = { navController.navigate("settings/streak") },
                 )
             }
             screen("search") {
@@ -589,6 +594,9 @@ fun VyoraAppRoot(settings: AppSettings) {
             screen("settings/streak") { StreakScreen(onBack = { navController.popBackStack() }) }
             screen("settings/island") { com.zann.music.ui.screens.settings.IslandSettingsScreen(onBack = { navController.popBackStack() }) }
             screen("settings/top_listener") { TopListenerScreen(onBack = { navController.popBackStack() }) }
+            screen("settings/poster") { com.zann.music.ui.screens.stats.PosterScreen(onBack = { navController.popBackStack() }) }
+            screen("settings/recap") { com.zann.music.ui.screens.stats.RecapScreen(onBack = { navController.popBackStack() }) }
+            screen("settings/friends") { com.zann.music.ui.screens.friends.FriendsScreen(onBack = { navController.popBackStack() }) }
             screen("settings/appearance") { com.zann.music.ui.screens.settings.AppearanceSettingsScreen(onBack = { navController.popBackStack() }) }
             screen("settings/lyrics") { com.zann.music.ui.screens.settings.LyricsSettingsScreen(onBack = { navController.popBackStack() }) }
             screen("settings/audio_quality") {

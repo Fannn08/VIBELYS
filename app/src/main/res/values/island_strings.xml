@@ -2,10 +2,10 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="island_title">Dynamic Island</string>
     <string name="island_show">Show Dynamic Island</string>
-    <string name="island_show_desc">Shown at the top of the screen when you leave ZANN MUSIC while music plays</string>
+    <string name="island_show_desc">Shown at the top of the screen when you leave VIBELYS while music plays</string>
     <string name="island_a11y">Accessibility service</string>
     <string name="island_a11y_on">Active</string>
-    <string name="island_a11y_off">Not active. Turn on ZANN MUSIC Dynamic Island in Settings > Accessibility. If locked: App info > three dots > Allow restricted settings</string>
+    <string name="island_a11y_off">Not active. Turn on VIBELYS Dynamic Island in Settings > Accessibility. If locked: App info > three dots > Allow restricted settings</string>
     <string name="island_on">On</string>
     <string name="island_preset">Preset</string>
     <string name="island_preset_desc">Ready-made looks applied with one tap</string>
@@ -83,10 +83,10 @@
     <string name="island_reset_position_desc">Back to center, right under the status bar</string>
     <string name="island_gestures">Gestures</string>
     <string name="island_gesture_capsule">Swipe up hides the capsule until the next song. Tap and long press run the action chosen above.</string>
-    <string name="island_gesture_card">On the expanded card, tap the progress bar to seek and swipe up to close it. Tap the cover or title to open ZANN MUSIC.</string>
+    <string name="island_gesture_card">On the expanded card, tap the progress bar to seek and swipe up to close it. Tap the cover or title to open VIBELYS.</string>
     <string name="island_reset_all">Reset all</string>
     <string name="island_reset_all_desc">All Dynamic Island options return to default</string>
-    <string name="island_service_label">ZANN MUSIC Dynamic Island</string>
+    <string name="island_service_label">VIBELYS Dynamic Island</string>
     <string name="island_service_description">Shows a floating now-playing island over other apps while music plays. It does not read your screen.</string>
     <string name="island_sample_title">Song title</string>
     <string name="island_sample_artist">Artist</string>

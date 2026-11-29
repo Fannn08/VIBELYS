@@ -49,9 +49,9 @@
     <string name="effect_rainbow">Pelangi</string>
     <string name="effect_fire">Api</string>
     <string name="effect_neon">Neon</string>
-    <string name="sync_channel">Pesan dari ZANN MUSIC</string>
+    <string name="sync_channel">Pesan dari VIBELYS</string>
     <string name="banned_title">Akun diblokir</string>
-    <string name="banned_text">Akun ZANN MUSIC ini diblokir oleh admin.</string>
+    <string name="banned_text">Akun VIBELYS ini diblokir oleh admin.</string>
     <string name="banned_reason">Alasan: %1$s</string>
     <string name="banned_retry">Periksa lagi</string>
     <string name="banned_checking">Memeriksa…</string>

@@ -67,9 +67,9 @@ class FeaturesTest {
     @Test fun discordActivity() {
         val a = DiscordPresence.activity(PresenceTrack("X", "", 1_000L, 61_000L))
         assertEquals(2, a.getInt("type"))
-        assertEquals("ZANN MUSIC", a.getString("name"))
+        assertEquals("VIBELYS", a.getString("name"))
         assertEquals(2, a.getString("details").length)
-        assertEquals("ZANN MUSIC", a.getString("state"))
+        assertEquals("VIBELYS", a.getString("state"))
         assertEquals(61_000L, a.getJSONObject("timestamps").getLong("end"))
         val noEnd = DiscordPresence.activity(PresenceTrack("Judul", "Artis", 5_000L, 0L))
         assertFalse(noEnd.getJSONObject("timestamps").has("end"))
@@ -79,7 +79,7 @@ class FeaturesTest {
 
     @Test fun discordActivityShowsTitleOnceAndLyric() {
         val a = DiscordPresence.activity(PresenceTrack("Teh Hijau", "Tulus", 0L, 0L, album = "Teh Hijau", lyric = "baris lirik"))
-        assertEquals("ZANN MUSIC", a.getString("name"))
+        assertEquals("VIBELYS", a.getString("name"))
         assertEquals("Teh Hijau", a.getString("details"))
         assertEquals("baris lirik", a.getString("state"))
         assertFalse(a.getJSONObject("assets").has("large_text"))

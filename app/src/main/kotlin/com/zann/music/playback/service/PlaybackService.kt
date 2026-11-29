@@ -56,6 +56,7 @@ class PlaybackService : MediaLibraryService() {
     private lateinit var player: ExoPlayer
     private val scope = MainScope()
     private var settingsJob: Job? = null
+    private var screenOnReceiver: android.content.BroadcastReceiver? = null
     private val retriedIds = mutableSetOf<String>()
     private lateinit var crossfader: Crossfader
     private val listening = ListeningTracker { item, ms ->
@@ -183,6 +184,15 @@ class PlaybackService : MediaLibraryService() {
     override fun onCreate() {
         super.onCreate()
         SettingsRepository.init(this)
+        screenOnReceiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context, intent: Intent) {
+                com.zann.music.ui.lockscreen.LockLyrics.onScreenOn(context)
+            }
+        }.also {
+            androidx.core.content.ContextCompat.registerReceiver(
+                this, it, android.content.IntentFilter(Intent.ACTION_SCREEN_ON), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        }
 
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
@@ -280,12 +290,18 @@ class PlaybackService : MediaLibraryService() {
         settingsJob = scope.launch {
             var autoplayWas: Boolean? = null
             var discordWas: Boolean? = null
+            var focusHandled: Boolean? = null
             SettingsRepository.settings.collect { s ->
                 if (discordWas != s.discordPresence) {
                     if (s.discordPresence) pushPresence(active) else DiscordPresence.stop()
                     discordWas = s.discordPresence
                 }
                 player.skipSilenceEnabled = s.skipSilence
+                // "Tetap putar saat bermain game": jangan berhenti ketika aplikasi lain meminta fokus audio.
+                if (focusHandled != !s.playDuringGames) {
+                    focusHandled = !s.playDuringGames
+                    player.setAudioAttributes(player.audioAttributes, !s.playDuringGames)
+                }
                 mainRenderers?.spatial?.enabled = s.spatialAudio
                 tailRenderers?.spatial?.enabled = s.spatialAudio
                 mainRenderers?.style?.style = s.soundStyle
@@ -704,7 +720,7 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val player = mediaSession?.player
-        if (player == null || !player.playWhenReady || player.mediaItemCount == 0 || !SettingsRepository.current.backgroundPlayback) {
+        if (player == null || !player.playWhenReady || player.mediaItemCount == 0 || !SettingsRepository.current.backgroundPlayback || SettingsRepository.current.stopOnClose) {
             stopSelf()
         }
     }
@@ -713,6 +729,7 @@ class PlaybackService : MediaLibraryService() {
         listening.detach()
         saveQueue()
         settingsJob?.cancel()
+        screenOnReceiver?.let { runCatching { unregisterReceiver(it) } }
         crossfader.release()
         scope.cancel()
         AudioEffects.release()
