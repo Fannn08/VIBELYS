@@ -18,3 +18,4 @@ dependencyResolutionManagement {
 rootProject.name = "ZANN-MUSIC"
 
 include(":app")
+include(":admin")
