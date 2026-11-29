@@ -559,7 +559,20 @@ fun VyoraAppRoot(settings: AppSettings) {
                 )
             }
             screen("settings/profiles") {
-                com.zann.music.ui.screens.settings.ProfilesScreen(onBack = { navController.popBackStack() })
+                com.zann.music.ui.screens.settings.ProfilesScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenProfile = { navController.navigate("profile") },
+                )
+            }
+            screen("profile") {
+                com.zann.music.ui.screens.profile.ProfileScreen(
+                    onBack = { navController.popBackStack() },
+                    onEdit = { navController.navigate("profile/edit") },
+                    onOpenStreak = { navController.navigate("settings/streak") },
+                )
+            }
+            screen("profile/edit") {
+                com.zann.music.ui.screens.profile.EditProfileScreen(onBack = { navController.popBackStack() })
             }
             screen("settings/account") {
                 AccountScreen(

@@ -30,7 +30,7 @@ import kotlin.math.sin
  * catches again. [lit] = false at first composition draws the cold, grey flame without any animation.
  */
 @Composable
-fun LivingFlame(lit: Boolean, modifier: Modifier = Modifier, size: Dp = 150.dp) {
+fun LivingFlame(lit: Boolean, modifier: Modifier = Modifier, size: Dp = 150.dp, tier: FlameTier = FlameTier.ORANGE) {
     val burn by animateFloatAsState(if (lit) 1f else 0f, tween(if (lit) 700 else 1100), label = "burn")
     val transition = rememberInfiniteTransition(label = "livingFlame")
     // One full cycle of every wobble; each part uses a different multiple so they never line up.
@@ -44,19 +44,20 @@ fun LivingFlame(lit: Boolean, modifier: Modifier = Modifier, size: Dp = 150.dp) 
         animationSpec = infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Reverse),
         label = "pulse",
     )
+    val c = tier.colors(phase)
     Box(modifier.size(size)) {
         Canvas(Modifier.size(size)) {
             if (burn > 0.01f) {
                 drawCircle(
                     Brush.radialGradient(
-                        listOf(Ember.copy(alpha = 0.38f * pulse * burn), Color.Transparent),
+                        listOf(c.main.copy(alpha = 0.38f * pulse * burn), Color.Transparent),
                         center = Offset(this.size.width / 2, this.size.height * 0.62f),
                         radius = this.size.width * 0.62f,
                     ),
                 )
             }
-            drawLivingFlame(burn, phase, pulse)
-            if (burn > 0.05f) drawSparks(phase, burn)
+            drawLivingFlame(burn, phase, pulse, c)
+            if (burn > 0.05f) drawSparks(phase, burn, c)
             if (burn in 0.02f..0.98f) drawSmoke(phase, 1f - burn)
         }
     }
@@ -65,7 +66,7 @@ fun LivingFlame(lit: Boolean, modifier: Modifier = Modifier, size: Dp = 150.dp) 
 private fun wob(phase: Float, mult: Int, shift: Float): Float =
     sin((phase * mult + shift) * 2f * PI.toFloat())
 
-private fun DrawScope.drawLivingFlame(burn: Float, phase: Float, pulse: Float) {
+private fun DrawScope.drawLivingFlame(burn: Float, phase: Float, pulse: Float, c: FlameColors) {
     val k = size.minDimension / 100f
     // A dying flame shrinks toward its base and stops swaying.
     val grow = 0.55f + 0.45f * burn
@@ -107,12 +108,12 @@ private fun DrawScope.drawLivingFlame(burn: Float, phase: Float, pulse: Float) {
     drawPath(
         outer,
         Brush.verticalGradient(
-            listOf(mix(coldTop, EmberDeep), mix(coldBottom, Ember)),
+            listOf(mix(coldTop, c.deep), mix(coldBottom, c.main)),
             startY = 0f, endY = size.height,
         ),
     )
-    val coreTop = mix(Color(0xFFB4B8BE), EmberGold)
-    val coreBottom = mix(coldBottom, Ember)
+    val coreTop = mix(Color(0xFFB4B8BE), c.gold)
+    val coreBottom = mix(coldBottom, c.main)
     drawPath(
         inner,
         Brush.verticalGradient(listOf(coreTop, coreBottom), startY = 40f * k, endY = size.height),
@@ -121,14 +122,14 @@ private fun DrawScope.drawLivingFlame(burn: Float, phase: Float, pulse: Float) {
 }
 
 /** Six embers drifting up and fading, each on its own offset of the shared phase. */
-private fun DrawScope.drawSparks(phase: Float, burn: Float) {
+private fun DrawScope.drawSparks(phase: Float, burn: Float, c: FlameColors) {
     val k = size.minDimension / 100f
     for (i in 0 until 6) {
         val t = (phase * 2f + i / 6f) % 1f
         val x = (50f + (i - 2.5f) * 7f + sin((t * 3f + i) * PI.toFloat()) * 6f) * k
         val y = (62f - t * 62f) * k
         val a = (1f - t) * 0.9f * burn
-        drawCircle(EmberGold.copy(alpha = a), radius = (1.8f + (1f - t) * 1.6f) * k * 0.6f, center = Offset(x, y))
+        drawCircle(c.gold.copy(alpha = a), radius = (1.8f + (1f - t) * 1.6f) * k * 0.6f, center = Offset(x, y))
     }
 }
 
@@ -145,5 +146,28 @@ private fun DrawScope.drawSmoke(phase: Float, strength: Float) {
             center = Offset(x, y),
             style = Stroke(width = 1.6f * k * 0.6f),
         )
+    }
+}
+
+/** Warna api streak naik tingkat: oranye, biru (3 hari), ungu (7), emas (30), pelangi (100). */
+enum class FlameTier(val minDays: Int) {
+    ORANGE(0), BLUE(3), PURPLE(7), GOLD(30), RAINBOW(100);
+
+    companion object {
+        fun of(days: Int): FlameTier = entries.last { days >= it.minDays }
+    }
+}
+
+internal data class FlameColors(val deep: Color, val main: Color, val gold: Color)
+
+/** [phase] (0..1) hanya dipakai tingkat pelangi, supaya warnanya berputar. */
+internal fun FlameTier.colors(phase: Float = 0f): FlameColors = when (this) {
+    FlameTier.ORANGE -> FlameColors(EmberDeep, Ember, EmberGold)
+    FlameTier.BLUE -> FlameColors(Color(0xFF1E4BFF), Color(0xFF3FA9FF), Color(0xFFB8ECFF))
+    FlameTier.PURPLE -> FlameColors(Color(0xFF6A1BFF), Color(0xFFB45CFF), Color(0xFFF0C8FF))
+    FlameTier.GOLD -> FlameColors(Color(0xFFE59A00), Color(0xFFFFC21A), Color(0xFFFFF3B0))
+    FlameTier.RAINBOW -> {
+        val h = phase * 360f
+        FlameColors(Color.hsv(h % 360f, 0.9f, 1f), Color.hsv((h + 90f) % 360f, 0.85f, 1f), Color.hsv((h + 180f) % 360f, 0.45f, 1f))
     }
 }

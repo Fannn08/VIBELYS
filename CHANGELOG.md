@@ -1,4 +1,10 @@
 # Changelog
+## 1.9.38
+- Profil baru seperti referensi: sampul, foto profil, bio, badge bulat, kartu statistik (waktu dengar, jumlah lagu, bulan ini), kartu streak, dan tiga lagu favorit. Buka lewat Pengaturan > Akun ZANN MUSIC > Profil
+- Edit profil: ganti foto profil dan sampul (atau pilih satu dari 8 latar bawaan), tulis bio sampai 160 huruf, pajang sampai 3 lagu favorit dari riwayat dengarmu, dan pilih sampai 3 badge untuk dipajang
+- Badge terbuka otomatis dari statistik: Streak 7, 30, dan 100 hari, 10 jam dengar, dan 100 lagu
+- Api streak berganti warna tiap level: oranye, biru (3 hari), ungu (7), emas (30), pelangi (100)
+- Efek username (gradasi, bercahaya, berkilau, pelangi, api, neon), centang biru, label Akun resmi, dan badge Pendengar awal sudah siap, tapi hanya bisa diberikan admin lewat panel (menyusul). Di Edit profil efeknya tampil sebagai pratinjau terkunci
 ## 1.9.37
 - Tampilan pemutar penuh dibuat seperti referensi: tulisan "Sedang diputar" dengan judul miring di atas, video musik selebar layar tanpa sudut membulat, tombol Audio | Video berbingkai tipis, ikon hati dan menu titik tiga, bar progres lebih tipis, serta tombol acak dan ulang di samping kontrol putar
 - Baris bawah kini berisi Lirik, Antrean, Bagikan, dan Timer Tidur. Output audio dan kecepatan pindah ke menu titik tiga

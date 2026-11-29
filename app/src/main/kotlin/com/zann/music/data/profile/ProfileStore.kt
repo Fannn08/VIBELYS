@@ -174,6 +174,8 @@ object ProfileStore {
             app.deleteDatabase("vyora$suffix.db")
             app.deleteSharedPreferences("zann_listening_stats$suffix")
             app.deleteSharedPreferences("vyora_sync$suffix")
+            app.deleteSharedPreferences("zann_profile_extras$suffix")
+            ProfileExtras.deleteFilesFor(app, suffix)
         }
         synchronized(this) {
             _profiles.value = _profiles.value.filterNot { it.id == id }

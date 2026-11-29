@@ -20,6 +20,7 @@ class VyoraApp : Application(), ImageLoaderFactory {
         if (com.zann.music.core.AppRestart.isRestartProcess(Application.getProcessName())) return
         // Harus pertama: menentukan berkas database/statistik milik akun yang sedang masuk.
         com.zann.music.data.profile.ProfileStore.init(this)
+        com.zann.music.data.profile.ProfileExtras.init(this)
         com.zann.music.core.CrashLog.install(this)
         LibraryManager.init(this)
         SearchHistory.init(this)

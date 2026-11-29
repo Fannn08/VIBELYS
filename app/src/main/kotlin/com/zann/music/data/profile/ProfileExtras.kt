@@ -1,0 +1,217 @@
+package com.zann.music.data.profile
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import kotlin.math.max
+
+/** Lagu yang dipajang di profil. */
+data class FavSong(val id: String, val title: String, val artist: String, val thumbnail: String?)
+
+/** Efek tampilan username. Dipilih sendiri, tapi hanya yang sudah diberikan admin yang bisa dipakai. */
+enum class NameEffect(val key: String) {
+    NONE("none"), GRADIENT("gradient"), GLOW("glow"), SHIMMER("shimmer"), RAINBOW("rainbow"), FIRE("fire"), NEON("neon");
+
+    companion object {
+        fun fromKey(k: String?): NameEffect = entries.firstOrNull { it.key == k } ?: NONE
+    }
+}
+
+/** Badge profil. [EARLY] hanya dari admin; sisanya terbuka otomatis dari statistik dengar. */
+enum class BadgeKind(val key: String) {
+    EARLY("early"), STREAK7("streak7"), STREAK30("streak30"), STREAK100("streak100"), LISTEN10H("listen10h"), SONGS100("songs100");
+
+    companion object {
+        fun fromKey(k: String?): BadgeKind? = entries.firstOrNull { it.key == k }
+    }
+}
+
+/**
+ * Data profil publik satu akun ZANN MUSIC.
+ *
+ * Bagian yang diatur pengguna: [bio], [bannerPreset], foto, [favorites], [pinned], [effect].
+ * Bagian yang HANYA boleh diisi admin (lewat [ProfileExtras.applyAdminGrants], nanti dari server): [verified],
+ * [official], [grantedBadges], [grantedEffects], [listenerNo], [rank]. Tidak ada tombol di aplikasi untuk mengubahnya.
+ */
+data class ProfileData(
+    val bio: String = "",
+    val bannerPreset: Int = 0,
+    val hasAvatar: Boolean = false,
+    val hasBanner: Boolean = false,
+    val favorites: List<FavSong> = emptyList(),
+    val pinned: List<String> = emptyList(),
+    val effect: NameEffect = NameEffect.NONE,
+    val verified: Boolean = false,
+    val official: Boolean = false,
+    val grantedBadges: Set<String> = emptySet(),
+    val grantedEffects: Set<String> = emptySet(),
+    val listenerNo: Int? = null,
+    val rank: Int? = null,
+    /** Naik tiap foto diganti, supaya gambar dimuat ulang. */
+    val imageVersion: Long = 0L,
+) {
+    /** Efek yang benar-benar dipakai: hanya kalau sudah diberikan admin. */
+    val activeEffect: NameEffect get() = if (effect != NameEffect.NONE && effect.key in grantedEffects) effect else NameEffect.NONE
+}
+
+object ProfileExtras {
+    private const val PREFS = "zann_profile_extras"
+    private const val KEY = "data_v1"
+    const val MAX_BIO = 160
+    const val MAX_FAVORITES = 3
+    const val MAX_PINNED = 3
+    const val PRESET_COUNT = 8
+
+    private var appContext: Context? = null
+    private var prefs: android.content.SharedPreferences? = null
+
+    private val _data = MutableStateFlow(ProfileData())
+    val data: StateFlow<ProfileData> = _data.asStateFlow()
+
+    @Synchronized
+    fun init(context: Context) {
+        if (appContext != null) return
+        val app = context.applicationContext
+        appContext = app
+        prefs = app.getSharedPreferences(ProfileStore.scoped(PREFS), Context.MODE_PRIVATE)
+        _data.value = runCatching { decode(prefs?.getString(KEY, null)) }.getOrDefault(ProfileData())
+    }
+
+    fun avatarFile(context: Context): File = File(context.filesDir, "profile_avatar${ProfileStore.loadedSuffix}.jpg")
+    fun bannerFile(context: Context): File = File(context.filesDir, "profile_banner${ProfileStore.loadedSuffix}.jpg")
+
+    fun setBio(bio: String) = update { it.copy(bio = bio.take(MAX_BIO)) }
+
+    fun setBannerPreset(index: Int) = update {
+        // Memilih warna menggantikan foto sampul.
+        it.copy(bannerPreset = index.coerceIn(0, PRESET_COUNT - 1), hasBanner = false, imageVersion = it.imageVersion + 1)
+    }
+
+    fun setFavorites(list: List<FavSong>) = update { it.copy(favorites = list.distinctBy { s -> s.id }.take(MAX_FAVORITES)) }
+
+    fun setPinned(keys: List<String>) = update { it.copy(pinned = keys.distinct().take(MAX_PINNED)) }
+
+    fun setEffect(effect: NameEffect) = update {
+        if (effect == NameEffect.NONE || effect.key in it.grantedEffects) it.copy(effect = effect) else it
+    }
+
+    /** Menyalin foto pilihan ke penyimpanan aplikasi (diperkecil). Mengembalikan true bila berhasil. */
+    suspend fun importAvatar(context: Context, uri: Uri): Boolean {
+        val ok = importImage(context, uri, avatarFile(context), 640)
+        if (ok) update { it.copy(hasAvatar = true, imageVersion = it.imageVersion + 1) }
+        return ok
+    }
+
+    suspend fun importBanner(context: Context, uri: Uri): Boolean {
+        val ok = importImage(context, uri, bannerFile(context), 1440)
+        if (ok) update { it.copy(hasBanner = true, imageVersion = it.imageVersion + 1) }
+        return ok
+    }
+
+    /**
+     * Satu-satunya pintu untuk centang biru, badge admin, efek nama, dan peringkat.
+     * Dipanggil oleh sinkron server (tahap panel admin); tidak dipanggil dari layar mana pun.
+     */
+    fun applyAdminGrants(
+        verified: Boolean,
+        official: Boolean,
+        badges: Set<String>,
+        effects: Set<String>,
+        listenerNo: Int?,
+        rank: Int?,
+    ) = update {
+        val keptEffect = if (it.effect == NameEffect.NONE || it.effect.key in effects) it.effect else NameEffect.NONE
+        it.copy(
+            verified = verified, official = official, grantedBadges = badges, grantedEffects = effects,
+            listenerNo = listenerNo, rank = rank, effect = keptEffect,
+        )
+    }
+
+    /** Dipanggil saat akun dihapus. [suffix] adalah akhiran berkas akun itu. */
+    fun deleteFilesFor(context: Context, suffix: String) {
+        File(context.filesDir, "profile_avatar$suffix.jpg").delete()
+        File(context.filesDir, "profile_banner$suffix.jpg").delete()
+    }
+
+    @Synchronized
+    private fun update(block: (ProfileData) -> ProfileData) {
+        val next = block(_data.value)
+        _data.value = next
+        prefs?.edit()?.putString(KEY, encode(next))?.apply()
+    }
+
+    private suspend fun importImage(context: Context, uri: Uri, target: File, maxDim: Int): Boolean =
+        withContext(Dispatchers.IO) {
+            try {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext false
+                var sample = 1
+                while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxDim) sample *= 2
+                val decoded = context.contentResolver.openInputStream(uri)?.use {
+                    BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+                } ?: return@withContext false
+                val longest = max(decoded.width, decoded.height)
+                val bmp = if (longest > maxDim) {
+                    val f = maxDim.toFloat() / longest
+                    Bitmap.createScaledBitmap(decoded, (decoded.width * f).toInt().coerceAtLeast(1), (decoded.height * f).toInt().coerceAtLeast(1), true)
+                } else decoded
+                target.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+                true
+            } catch (_: Throwable) {
+                false
+            }
+        }
+
+    private fun encode(d: ProfileData): String {
+        val favs = JSONArray()
+        d.favorites.forEach { favs.put(JSONObject().put("i", it.id).put("t", it.title).put("a", it.artist).put("p", it.thumbnail ?: "")) }
+        return JSONObject()
+            .put("bio", d.bio).put("preset", d.bannerPreset).put("av", d.hasAvatar).put("bn", d.hasBanner)
+            .put("favs", favs).put("pinned", JSONArray(d.pinned)).put("fx", d.effect.key)
+            .put("verified", d.verified).put("official", d.official)
+            .put("gb", JSONArray(d.grantedBadges.toList())).put("ge", JSONArray(d.grantedEffects.toList()))
+            .put("no", d.listenerNo ?: -1).put("rank", d.rank ?: -1).put("v", d.imageVersion)
+            .toString()
+    }
+
+    private fun decode(raw: String?): ProfileData {
+        if (raw.isNullOrBlank()) return ProfileData()
+        val o = JSONObject(raw)
+        fun strings(name: String): List<String> {
+            val a = o.optJSONArray(name) ?: return emptyList()
+            return (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
+        }
+        val favArr = o.optJSONArray("favs")
+        val favs = if (favArr == null) emptyList() else (0 until favArr.length()).mapNotNull { i ->
+            val f = favArr.optJSONObject(i) ?: return@mapNotNull null
+            val id = f.optString("i")
+            if (id.isBlank()) null else FavSong(id, f.optString("t"), f.optString("a"), f.optString("p").ifBlank { null })
+        }
+        return ProfileData(
+            bio = o.optString("bio"),
+            bannerPreset = o.optInt("preset", 0).coerceIn(0, PRESET_COUNT - 1),
+            hasAvatar = o.optBoolean("av"),
+            hasBanner = o.optBoolean("bn"),
+            favorites = favs.take(MAX_FAVORITES),
+            pinned = strings("pinned").take(MAX_PINNED),
+            effect = NameEffect.fromKey(o.optString("fx")),
+            verified = o.optBoolean("verified"),
+            official = o.optBoolean("official"),
+            grantedBadges = strings("gb").toSet(),
+            grantedEffects = strings("ge").toSet(),
+            listenerNo = o.optInt("no", -1).takeIf { it > 0 },
+            rank = o.optInt("rank", -1).takeIf { it > 0 },
+            imageVersion = o.optLong("v"),
+        )
+    }
+}

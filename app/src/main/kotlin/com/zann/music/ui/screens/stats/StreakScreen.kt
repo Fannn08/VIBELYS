@@ -92,7 +92,7 @@ private fun StreakHero(current: Int, todayActive: Boolean, todayMs: Long) {
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            LivingFlame(lit = lit)
+            LivingFlame(lit = lit, tier = FlameTier.of(current))
             Text(
                 count.toString(),
                 fontSize = 64.sp,

@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
@@ -73,7 +74,7 @@ fun ProfileSettingsRow(onClick: () -> Unit) {
 }
 
 @Composable
-fun ProfilesScreen(onBack: () -> Unit) {
+fun ProfilesScreen(onBack: () -> Unit, onOpenProfile: () -> Unit = {}) {
     val context = LocalContext.current
     val profiles by ProfileStore.profiles.collectAsState()
     val activeId by ProfileStore.activeId.collectAsState()
@@ -102,6 +103,17 @@ fun ProfilesScreen(onBack: () -> Unit) {
                             )
                         }
                     }
+                }
+            }
+        }
+        if (current != null) {
+            item(key = "view_profile") {
+                SettingsGroup {
+                    SettingsNavRow(
+                        title = stringResource(R.string.profile_title),
+                        icon = Icons.Default.Person, iconTint = SystemColors.Blue,
+                        onClick = onOpenProfile, divider = false,
+                    )
                 }
             }
         }
