@@ -1,0 +1,85 @@
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  first_seen TEXT NOT NULL,
+  last_seen TEXT NOT NULL,
+  version TEXT,
+  version_code INTEGER,
+  sdk INTEGER,
+  device TEXT,
+  lang TEXT,
+  country TEXT,
+  launches INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_users_first ON users(first_seen);
+CREATE INDEX IF NOT EXISTS idx_users_last ON users(last_seen);
+
+CREATE TABLE IF NOT EXISTS daily (
+  day TEXT NOT NULL,
+  id TEXT NOT NULL,
+  PRIMARY KEY (day, id)
+);
+
+CREATE TABLE IF NOT EXISTS events (
+  day TEXT NOT NULL,
+  name TEXT NOT NULL,
+  count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, name)
+);
+
+CREATE TABLE IF NOT EXISTS crashes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts TEXT NOT NULL,
+  install_id TEXT,
+  version TEXT,
+  device TEXT,
+  sdk INTEGER,
+  message TEXT,
+  trace TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_crashes_ts ON crashes(ts);
+
+CREATE TABLE IF NOT EXISTS daily_flags (
+  day TEXT NOT NULL,
+  name TEXT NOT NULL,
+  id TEXT NOT NULL,
+  PRIMARY KEY (day, name, id)
+);
+
+-- Akun ZANN MUSIC (username publik) + hak khusus dari admin.
+-- secret_hash = SHA-256 dari rahasia acak yang dibuat app saat pertama kali mendaftar (yang mendaftar duluan memiliki username).
+CREATE TABLE IF NOT EXISTS accounts (
+  username_lc TEXT PRIMARY KEY,
+  username TEXT NOT NULL,
+  secret_hash TEXT NOT NULL,
+  created TEXT NOT NULL,
+  last_seen TEXT NOT NULL,
+  install_id TEXT,
+  version TEXT,
+  device TEXT,
+  country TEXT,
+  syncs INTEGER NOT NULL DEFAULT 0,
+  banned INTEGER NOT NULL DEFAULT 0,
+  ban_reason TEXT,
+  banned_at TEXT,
+  verified INTEGER NOT NULL DEFAULT 0,
+  official INTEGER NOT NULL DEFAULT 0,
+  staff INTEGER NOT NULL DEFAULT 0,
+  listener_no INTEGER,
+  rank INTEGER,
+  effects TEXT NOT NULL DEFAULT '',
+  badges TEXT NOT NULL DEFAULT '',
+  note TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_acc_seen ON accounts(last_seen);
+CREATE INDEX IF NOT EXISTS idx_acc_created ON accounts(created);
+
+-- Siaran notifikasi dari admin. target: user | all | staff | verified
+CREATE TABLE IF NOT EXISTS notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts TEXT NOT NULL,
+  target TEXT NOT NULL,
+  username_lc TEXT,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications(username_lc);
