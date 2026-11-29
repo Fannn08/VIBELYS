@@ -59,7 +59,44 @@ import kotlinx.coroutines.launch
 @Composable
 fun ProfileGate(content: @Composable () -> Unit) {
     val activeId by ProfileStore.activeId.collectAsState()
-    if (activeId == null) AuthScreen() else content()
+    val ban by com.zann.music.data.profile.AccountSync.ban.collectAsState()
+    when {
+        activeId == null -> AuthScreen()
+        ban != null -> BannedScreen(ban!!.reason)
+        else -> content()
+    }
+}
+
+/** Akun diblokir admin: pemutar dan isi app tidak tampil sampai blokir dibuka. */
+@Composable
+private fun BannedScreen(reason: String) {
+    val scope = rememberCoroutineScope()
+    var checking by remember { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxSize().background(VyoraGroupedBackground).systemBarsPadding().padding(28.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(stringResource(R.string.banned_title), color = VyoraText, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.banned_text), color = VyoraTextMuted, textAlign = TextAlign.Center)
+        if (reason.isNotBlank()) {
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.banned_reason, reason), color = VyoraText, textAlign = TextAlign.Center)
+        }
+        Spacer(Modifier.height(24.dp))
+        Button(
+            onClick = {
+                if (checking) return@Button
+                checking = true
+                scope.launch {
+                    com.zann.music.data.profile.AccountSync.sync(force = true)
+                    checking = false
+                }
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = VyoraAccent),
+        ) { Text(stringResource(if (checking) R.string.banned_checking else R.string.banned_retry)) }
+    }
 }
 
 @Composable

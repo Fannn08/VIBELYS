@@ -33,6 +33,18 @@ Pengguna bisa mematikannya di Pengaturan ("Kirim data penggunaan anonim").
 
 Data muncul setelah ada yang membuka APK versi baru. Ping dikirim paling sering sekali per 6 jam.
 
+## Fitur panel (tab bawah)
+
+- **Beranda**: total akun, staf, terverifikasi, online (30 menit), perangkat, aktif hari ini, diblokir, akun terbaru.
+- **Pengguna**: cari `@username`, filter (online, staf, terverifikasi, punya efek, diblokir). Ketuk akun untuk memberi centang biru,
+  label Akun resmi, staf, efek nama, badge, nomor pendengar, peringkat, catatan, memblokir/membuka blokir, atau menghapus data akun.
+- **Efek**: pratinjau semua efek nama dan pemberian cepat ke satu akun.
+- **Statistik**: statistik pemakaian anonim dan crash (isi panel lama).
+- **Siaran**: notifikasi HP ke satu akun, semua akun, staf, atau terverifikasi, lengkap dengan riwayat.
+
+Akun muncul di panel setelah pemiliknya membuka app 1.9.39 atau lebih baru. Siapa yang mendaftarkan username lebih dulu
+memilikinya di server (dikunci rahasia acak yang dibuat app). Panel ini tidak butuh secret baru; `schema.sql` otomatis menambah tabel `accounts` dan `notifications`.
+
 ## Catatan
 - `ANALYTICS_KEY` ada di dalam APK, jadi hanya menahan spam iseng, bukan rahasia. `ADMIN_TOKEN` jangan dibagikan.
 - Batas gratis Cloudflare (100 ribu request/hari, D1 5 GB) jauh di atas kebutuhan ribuan pengguna.

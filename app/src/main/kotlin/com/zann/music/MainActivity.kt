@@ -138,6 +138,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         UpdateManager.onResume(this)
+        com.zann.music.data.profile.AccountSync.syncSoon()
         com.zann.music.data.download.Downloads.resumePending(this)
     }
 

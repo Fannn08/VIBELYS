@@ -49,4 +49,10 @@
     <string name="effect_rainbow">Rainbow</string>
     <string name="effect_fire">Fire</string>
     <string name="effect_neon">Neon</string>
+    <string name="sync_channel">Messages from ZANN MUSIC</string>
+    <string name="banned_title">Account blocked</string>
+    <string name="banned_text">This ZANN MUSIC account was blocked by the admin.</string>
+    <string name="banned_reason">Reason: %1$s</string>
+    <string name="banned_retry">Check again</string>
+    <string name="banned_checking">Checking…</string>
 </resources>

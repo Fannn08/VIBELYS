@@ -3,44 +3,15 @@
 
 import { ADMIN_HTML } from "./admin.js";
 
+import {
+  handleSync, adminOverview, adminUsers, adminUserPatch, adminUserDelete,
+  adminNotify, adminNotifications, adminNotificationDelete,
+} from "./accounts.js";
+import { json, clip, int, dayOf, readBody, authIngest, authAdmin, all } from "./util.js";
+
 const DAY_MS = 86400000;
-
-const json = (data, status = 200, extra = {}) =>
-  new Response(JSON.stringify(data), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra },
-  });
-
-function safeEqual(a, b) {
-  if (typeof a !== "string" || typeof b !== "string") return false;
-  const enc = new TextEncoder();
-  const x = enc.encode(a), y = enc.encode(b);
-  let diff = x.length ^ y.length;
-  const n = Math.max(x.length, y.length);
-  for (let i = 0; i < n; i++) diff |= (x[i] || 0) ^ (y[i] || 0);
-  return diff === 0;
-}
-
-const clip = (v, n) => (typeof v === "string" ? v.slice(0, n) : null);
-const int = (v) => (Number.isFinite(v) ? Math.trunc(v) : null);
-const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 const ID_RE = /^[0-9a-f-]{32,40}$/i;
 const EVENT_RE = /^[a-z0-9_]{1,32}$/;
-
-async function readBody(request, limit) {
-  const text = await request.text();
-  if (text.length > limit) throw new Error("too large");
-  return JSON.parse(text);
-}
-
-function authIngest(request, env) {
-  return safeEqual(request.headers.get("x-zann-key") || "", env.INGEST_KEY || "\0");
-}
-
-function authAdmin(request, env) {
-  const h = request.headers.get("authorization") || "";
-  return safeEqual(h.replace(/^Bearer\s+/i, ""), env.ADMIN_TOKEN || "\0");
-}
 
 async function handlePing(request, env) {
   if (!authIngest(request, env)) return json({ error: "unauthorized" }, 401);
@@ -105,11 +76,6 @@ async function handleCrash(request, env) {
   return json({ ok: true });
 }
 
-async function all(env, sql, ...args) {
-  const r = await env.DB.prepare(sql).bind(...args).all();
-  return r.results || [];
-}
-
 async function handleStats(env) {
   const now = Date.now();
   const today = dayOf(now);
@@ -168,6 +134,7 @@ export default {
 
     if (request.method === "POST" && pathname === "/v1/ping") return handlePing(request, env);
     if (request.method === "POST" && pathname === "/v1/crash") return handleCrash(request, env);
+    if (request.method === "POST" && pathname === "/v1/sync") return handleSync(request, env);
 
     if (request.method === "GET" && (pathname === "/admin" || pathname === "/admin/")) {
       return new Response(ADMIN_HTML, {
@@ -182,6 +149,23 @@ export default {
     if (request.method === "GET" && pathname === "/admin/api/stats") {
       if (!authAdmin(request, env)) return json({ error: "unauthorized" }, 401);
       return json(await handleStats(env));
+    }
+    if (pathname.startsWith("/admin/api/")) {
+      if (!authAdmin(request, env)) return json({ error: "unauthorized" }, 401);
+      const get = request.method === "GET";
+      const post = request.method === "POST";
+      try {
+        if (get && pathname === "/admin/api/overview") return json(await adminOverview(env));
+        if (get && pathname === "/admin/api/users") return json(await adminUsers(env, url));
+        if (post && pathname === "/admin/api/user") return await adminUserPatch(request, env);
+        if (post && pathname === "/admin/api/user/delete") return await adminUserDelete(request, env);
+        if (post && pathname === "/admin/api/notify") return await adminNotify(request, env);
+        if (get && pathname === "/admin/api/notifications") return json(await adminNotifications(env));
+        if (post && pathname === "/admin/api/notifications/delete") return await adminNotificationDelete(request, env);
+      } catch (e) {
+        return json({ error: "server: " + String((e && e.message) || e).slice(0, 200) }, 500);
+      }
+      return json({ error: "not found" }, 404);
     }
     if (pathname === "/") return new Response("ZANN MUSIC admin", { status: 200 });
     return new Response("Not found", { status: 404 });

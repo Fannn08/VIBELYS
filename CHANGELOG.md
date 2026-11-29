@@ -1,4 +1,9 @@
 # Changelog
+## 1.9.39
+- Panel admin tersambung: akun ZANN MUSIC kini tersinkron ke server (hanya username, rahasia acak, versi app, dan model HP; password tidak dikirim)
+- Centang biru, label Akun resmi, badge, efek username, nomor pendengar, dan peringkat yang diberikan admin langsung muncul di profil
+- Akun yang diblokir admin melihat layar blokir sampai dibuka kembali
+- Notifikasi dari admin (satu akun, semua akun, staf, atau terverifikasi) muncul di HP, dicek tiap sekitar 15 menit dan saat app dibuka
 ## 1.9.38
 - Profil baru seperti referensi: sampul, foto profil, bio, badge bulat, kartu statistik (waktu dengar, jumlah lagu, bulan ini), kartu streak, dan tiga lagu favorit. Buka lewat Pengaturan > Akun ZANN MUSIC > Profil
 - Edit profil: ganti foto profil dan sampul (atau pilih satu dari 8 latar bawaan), tulis bio sampai 160 huruf, pajang sampai 3 lagu favorit dari riwayat dengarmu, dan pilih sampai 3 badge untuk dipajang

@@ -1,0 +1,230 @@
+// Akun ZANN MUSIC: sinkron dari app (/v1/sync) dan API panel admin (/admin/api/*).
+
+import { json, clip, int, readBody, authIngest, all, sha256 } from "./util.js";
+
+const USERNAME_RE = /^[A-Za-z0-9_.]{3,20}$/;
+const SECRET_RE = /^[0-9a-f]{32,64}$/;
+export const EFFECTS = ["gradient", "glow", "shimmer", "rainbow", "fire", "neon"];
+export const BADGES = ["early", "streak7", "streak30", "streak100", "listen10h", "songs100"];
+const TARGETS = ["user", "all", "staff", "verified"];
+const ONLINE_MS = 30 * 60 * 1000;
+const MAX_SYNC_NOTIFS = 20;
+
+const csv = (s) => (s ? String(s).split(",").filter(Boolean) : []);
+const pick = (arr, allowed) => [...new Set((Array.isArray(arr) ? arr : []).filter((x) => allowed.includes(x)))];
+const flag = (v) => (v ? 1 : 0);
+
+function publicUser(r) {
+  return {
+    username: r.username,
+    created: r.created,
+    last_seen: r.last_seen,
+    version: r.version,
+    device: r.device,
+    country: r.country,
+    syncs: r.syncs,
+    banned: !!r.banned,
+    ban_reason: r.ban_reason,
+    verified: !!r.verified,
+    official: !!r.official,
+    staff: !!r.staff,
+    listener_no: r.listener_no,
+    rank: r.rank,
+    effects: csv(r.effects),
+    badges: csv(r.badges),
+    note: r.note,
+  };
+}
+
+/* ---------------- dari app ---------------- */
+
+export async function handleSync(request, env) {
+  if (!authIngest(request, env)) return json({ error: "unauthorized" }, 401);
+  let b;
+  try { b = await readBody(request, 2000); } catch { return json({ error: "bad request" }, 400); }
+  if (!b || typeof b.u !== "string" || !USERNAME_RE.test(b.u)) return json({ error: "bad username" }, 400);
+  if (typeof b.s !== "string" || !SECRET_RE.test(b.s)) return json({ error: "bad secret" }, 400);
+
+  const lc = b.u.toLowerCase();
+  const hash = await sha256(b.s);
+  const iso = new Date().toISOString();
+  const country = clip(request.cf && request.cf.country, 2);
+
+  let row = (await all(env, "SELECT * FROM accounts WHERE username_lc=?", lc))[0];
+  if (!row) {
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO accounts (username_lc, username, secret_hash, created, last_seen, install_id, version, device, country, syncs)
+       VALUES (?1,?2,?3,?4,?4,?5,?6,?7,?8,0)`
+    ).bind(lc, b.u, hash, iso, clip(b.id, 40), clip(b.v, 24), clip(b.device, 60), country).run();
+    row = (await all(env, "SELECT * FROM accounts WHERE username_lc=?", lc))[0];
+  }
+  if (!row || row.secret_hash !== hash) {
+    // Username ini sudah dimiliki akun lain (di HP lain).
+    return json({ ok: true, status: "taken" });
+  }
+
+  await env.DB.prepare(
+    `UPDATE accounts SET username=?2, last_seen=?3, install_id=COALESCE(?4,install_id), version=COALESCE(?5,version),
+       device=COALESCE(?6,device), country=COALESCE(?7,country), syncs=syncs+1 WHERE username_lc=?1`
+  ).bind(lc, b.u, iso, clip(b.id, 40), clip(b.v, 24), clip(b.device, 60), country).run();
+
+  if (row.banned) {
+    return json({ ok: true, status: "banned", banned: true, ban_reason: row.ban_reason || "" });
+  }
+
+  const since = Math.max(0, int(b.since) || 0);
+  const notifs = await all(
+    env,
+    `SELECT id, ts, title, body FROM notifications
+     WHERE id > ?1 AND (
+       (target='user' AND username_lc=?2) OR
+       (ts >= ?3 AND (target='all' OR (target='staff' AND ?4=1) OR (target='verified' AND ?5=1)))
+     ) ORDER BY id LIMIT ${MAX_SYNC_NOTIFS}`,
+    since, lc, row.created, row.staff ? 1 : 0, row.verified ? 1 : 0
+  );
+
+  return json({
+    ok: true,
+    status: "ok",
+    banned: false,
+    grants: {
+      verified: !!row.verified,
+      official: !!row.official,
+      badges: csv(row.badges),
+      effects: csv(row.effects),
+      listener_no: row.listener_no,
+      rank: row.rank,
+    },
+    notifications: notifs,
+  });
+}
+
+/* ---------------- untuk panel admin ---------------- */
+
+export async function adminOverview(env) {
+  const now = Date.now();
+  const today = new Date(now).toISOString().slice(0, 10);
+  const d7 = new Date(now - 6 * 86400000).toISOString();
+  const online = new Date(now - ONLINE_MS).toISOString();
+  const [a] = await all(
+    env,
+    `SELECT COUNT(*) AS total,
+       SUM(staff) AS staff, SUM(verified) AS verified, SUM(banned) AS banned, SUM(official) AS official,
+       SUM(CASE WHEN substr(last_seen,1,10)=?1 THEN 1 ELSE 0 END) AS active_today,
+       SUM(CASE WHEN last_seen>=?2 THEN 1 ELSE 0 END) AS active_7d,
+       SUM(CASE WHEN last_seen>=?3 THEN 1 ELSE 0 END) AS online,
+       SUM(CASE WHEN substr(created,1,10)=?1 THEN 1 ELSE 0 END) AS new_today
+     FROM accounts`,
+    today, d7, online
+  );
+  const [inst] = await all(env, "SELECT COUNT(*) AS n FROM users");
+  const [notif] = await all(env, "SELECT COUNT(*) AS n FROM notifications");
+  const recent = await all(env, "SELECT * FROM accounts ORDER BY created DESC LIMIT 5");
+  const n = (v) => v || 0;
+  return {
+    accounts: n(a.total), staff: n(a.staff), verified: n(a.verified), banned: n(a.banned), official: n(a.official),
+    active_today: n(a.active_today), active_7d: n(a.active_7d), online: n(a.online), new_today: n(a.new_today),
+    installs: inst.n, notifications: notif.n,
+    sync_ready: true,
+    recent: recent.map(publicUser),
+  };
+}
+
+export async function adminUsers(env, url) {
+  const q = (url.searchParams.get("q") || "").trim().toLowerCase().replace(/^@/, "").replace(/[%_]/g, "");
+  const f = url.searchParams.get("f") || "all";
+  const limit = Math.min(100, Math.max(1, int(Number(url.searchParams.get("limit"))) || 50));
+  const offset = Math.max(0, int(Number(url.searchParams.get("offset"))) || 0);
+  const where = [];
+  const args = [];
+  if (q) { where.push("username_lc LIKE ?"); args.push(`%${q}%`); }
+  if (f === "staff") where.push("staff=1");
+  else if (f === "verified") where.push("verified=1");
+  else if (f === "banned") where.push("banned=1");
+  else if (f === "effects") where.push("effects<>''");
+  else if (f === "online") { where.push("last_seen>=?"); args.push(new Date(Date.now() - ONLINE_MS).toISOString()); }
+  const w = where.length ? "WHERE " + where.join(" AND ") : "";
+  const rows = await all(env, `SELECT * FROM accounts ${w} ORDER BY last_seen DESC LIMIT ${limit} OFFSET ${offset}`, ...args);
+  const [c] = await all(env, `SELECT COUNT(*) AS n FROM accounts ${w}`, ...args);
+  return { total: c.n, users: rows.map(publicUser) };
+}
+
+export async function adminUserPatch(request, env) {
+  let b;
+  try { b = await readBody(request, 4000); } catch { return json({ error: "bad request" }, 400); }
+  const lc = String(b.username || "").toLowerCase().replace(/^@/, "");
+  const row = (await all(env, "SELECT * FROM accounts WHERE username_lc=?", lc))[0];
+  if (!row) return json({ error: "Akun tidak ditemukan. Akun baru muncul setelah pemiliknya membuka app versi terbaru." }, 404);
+
+  const set = [];
+  const args = [];
+  const add = (col, val) => { set.push(`${col}=?`); args.push(val); };
+  if ("verified" in b) add("verified", flag(b.verified));
+  if ("official" in b) add("official", flag(b.official));
+  if ("staff" in b) add("staff", flag(b.staff));
+  if ("effects" in b) add("effects", pick(b.effects, EFFECTS).join(","));
+  if ("badges" in b) add("badges", pick(b.badges, BADGES).join(","));
+  if ("listener_no" in b) {
+    const v = int(Number(b.listener_no));
+    add("listener_no", v && v > 0 ? v : null);
+  }
+  if ("rank" in b) {
+    const v = int(Number(b.rank));
+    add("rank", v && v > 0 ? v : null);
+  }
+  if ("note" in b) add("note", clip(String(b.note || ""), 200) || null);
+  if ("banned" in b) {
+    add("banned", flag(b.banned));
+    add("ban_reason", b.banned ? clip(String(b.ban_reason || ""), 200) || null : null);
+    add("banned_at", b.banned ? new Date().toISOString() : null);
+  }
+  if (!set.length) return json({ error: "tidak ada perubahan" }, 400);
+  args.push(lc);
+  await env.DB.prepare(`UPDATE accounts SET ${set.join(", ")} WHERE username_lc=?`).bind(...args).run();
+  const fresh = (await all(env, "SELECT * FROM accounts WHERE username_lc=?", lc))[0];
+  return json({ ok: true, user: publicUser(fresh) });
+}
+
+export async function adminUserDelete(request, env) {
+  let b;
+  try { b = await readBody(request, 1000); } catch { return json({ error: "bad request" }, 400); }
+  const lc = String(b.username || "").toLowerCase().replace(/^@/, "");
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM accounts WHERE username_lc=?").bind(lc),
+    env.DB.prepare("DELETE FROM notifications WHERE username_lc=?").bind(lc),
+  ]);
+  return json({ ok: true });
+}
+
+export async function adminNotify(request, env) {
+  let b;
+  try { b = await readBody(request, 3000); } catch { return json({ error: "bad request" }, 400); }
+  const target = String(b.target || "");
+  const title = clip(String(b.title || "").trim(), 80);
+  const body = clip(String(b.body || "").trim(), 300);
+  if (!TARGETS.includes(target)) return json({ error: "penerima tidak valid" }, 400);
+  if (!title || !body) return json({ error: "judul dan isi wajib diisi" }, 400);
+  let lc = null;
+  if (target === "user") {
+    lc = String(b.username || "").toLowerCase().replace(/^@/, "");
+    const row = (await all(env, "SELECT username_lc FROM accounts WHERE username_lc=?", lc))[0];
+    if (!row) return json({ error: "Akun tidak ditemukan" }, 404);
+  }
+  const r = await env.DB.prepare("INSERT INTO notifications (ts, target, username_lc, title, body) VALUES (?,?,?,?,?)")
+    .bind(new Date().toISOString(), target, lc, title, body).run();
+  // simpan maksimal 300 siaran terakhir
+  await env.DB.prepare("DELETE FROM notifications WHERE id NOT IN (SELECT id FROM notifications ORDER BY id DESC LIMIT 300)").run();
+  return json({ ok: true, id: r.meta && r.meta.last_row_id });
+}
+
+export async function adminNotifications(env) {
+  const rows = await all(env, "SELECT id, ts, target, username_lc, title, body FROM notifications ORDER BY id DESC LIMIT 50");
+  return { notifications: rows };
+}
+
+export async function adminNotificationDelete(request, env) {
+  let b;
+  try { b = await readBody(request, 500); } catch { return json({ error: "bad request" }, 400); }
+  await env.DB.prepare("DELETE FROM notifications WHERE id=?").bind(int(Number(b.id)) || 0).run();
+  return json({ ok: true });
+}

@@ -28,6 +28,7 @@ class VyoraApp : Application(), ImageLoaderFactory {
         SettingsRepository.init(this)
         UpdateManager.init(this)
         com.zann.music.data.analytics.Analytics.init(this)
+        com.zann.music.data.profile.AccountSync.init(this)
         Downloads.init(this)
         com.zann.music.core.SecureBox.init(this)
         com.zann.music.data.discord.DiscordAccount.init(this)
