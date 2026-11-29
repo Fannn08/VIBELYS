@@ -1,4 +1,12 @@
 # Changelog
+## 2.0.1
+- 👥 Teman: centang biru asli, profil teman (badge, efek, daftar teman) hanya untuk yang sudah berteman
+- 📊 Recap ala Auralys: rentang waktu, Putar Recap (cerita layar penuh), gambar bagikan baru
+- 🖼️ Poster: kartu pemutar mini bergaya Auralys, foto hitam-putih
+- 🎨 Sesuaikan warna kartu lirik: Glass/Pekat/Buram/Gradien, Persegi/Story, font, warna latar
+- 🖼️ Editor poster bertab (Foto, Kartu, Gaya, Latar, Efek, Teks, Stiker, Lagu, Ekspor PNG/JPEG)
+- 👤 Profil teman kini menampilkan bio, sampul, efek, dan lagu favorit (sinkron lewat server)
+- 🔒 Layar kunci lirik bertema iPhone 16, tutup dengan geser ke atas
 ## 2.0.0
 ### 🎨 Tampilan
 - 🏠 Beranda gaya baru: sapaan sesuai jam, chip mood (Santai, Semangat, Galau, Fokus, Romantis, Perjalanan, Tidur), dan kotak Pilihan cepat berisi 6 lagu

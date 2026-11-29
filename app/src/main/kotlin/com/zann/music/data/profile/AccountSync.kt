@@ -177,6 +177,7 @@ object AccountSync {
                 .put("id", installId(p))
                 .put("v", BuildConfig.VERSION_NAME)
                 .put("device", "${Build.MANUFACTURER} ${Build.MODEL}".trim().take(60))
+                .put("p", publicProfile())
             val text = runCatching {
                 val req = Request.Builder()
                     .url(BuildConfig.ANALYTICS_URL.trimEnd('/') + "/v1/sync")
@@ -216,6 +217,15 @@ object AccountSync {
             }
             true
         }
+    }
+
+    /** Bagian profil yang boleh dilihat teman. Tidak berisi data pribadi lain. */
+    private fun publicProfile(): JSONObject {
+        val d = ProfileExtras.data.value
+        return JSONObject()
+            .put("bio", d.bio).put("banner", d.bannerPreset).put("effect", d.effect.key).put("fx", d.fx.key)
+            .put("pinned", org.json.JSONArray(d.pinned))
+            .put("favorites", org.json.JSONArray().also { a -> d.favorites.forEach { f -> a.put(JSONObject().put("id", f.id).put("title", f.title).put("artist", f.artist).put("thumbnail", f.thumbnail ?: "")) } })
     }
 
     private fun applyGrants(g: JSONObject?) {

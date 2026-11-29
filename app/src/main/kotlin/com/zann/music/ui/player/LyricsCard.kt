@@ -65,6 +65,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.composed
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -92,6 +98,18 @@ import kotlinx.coroutines.withContext
 
 /** Background behind the glass card. The glass always refracts whichever one is chosen. */
 enum class LyricsCardStyle { ARTWORK, PHOTO, COLOR, DARK }
+
+/** "Sesuaikan warna": gaya kartu, format, font, dan warna latar. */
+enum class CardLook(val label: String) { GLASS("Glass"), SOLID("Pekat"), BLUR("Buram"), GRADIENT("Gradien") }
+enum class CardFormat(val label: String, val height: Int) { SQUARE("Persegi", 1080), STORY("Story 9:16", 1920) }
+enum class CardFont(val label: String) { SANS("Sans"), BOLD("Tebal"), SERIF("Serif"), MONO("Mono"), SCRIPT("Tulisan tangan") }
+data class LyricsCardOptions(
+    val look: CardLook = CardLook.GLASS,
+    val format: CardFormat = CardFormat.STORY,
+    val font: CardFont = CardFont.SANS,
+    /** null = warna dominan sampul. */
+    val bgColor: Int? = null,
+)
 
 object LyricsCardRenderer {
     const val WIDTH = 1080
@@ -135,10 +153,20 @@ object LyricsCardRenderer {
         photo: Bitmap? = null,
         positionMs: Long = 0L,
         durationMs: Long = 0L,
+        options: LyricsCardOptions = LyricsCardOptions(),
     ): Bitmap {
-        val tint = dominantColor(photo?.takeIf { style == LyricsCardStyle.PHOTO } ?: art)
-        val background = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
-        drawBackground(Canvas(background), art, photo, tint, style)
+        val H = options.format.height
+        val tint = options.bgColor ?: dominantColor(photo?.takeIf { style == LyricsCardStyle.PHOTO } ?: art)
+        val background = Bitmap.createBitmap(WIDTH, H, Bitmap.Config.ARGB_8888)
+        drawBackground(Canvas(background), art, photo, tint, style, H)
+        // Kartu pekat/gradien yang terang memakai tulisan gelap supaya tetap terbaca.
+        val fillColor = when (options.look) {
+            CardLook.SOLID -> ColorUtils.blendARGB(tint, 0xFF000000.toInt(), 0.15f)
+            CardLook.GRADIENT -> tint
+            else -> 0xFF000000.toInt()
+        }
+        val inkDark = options.look != CardLook.GLASS && options.look != CardLook.BLUR && ColorUtils.calculateLuminance(fillColor) > 0.55
+        fun ink(a: Int): Int = (a shl 24) or (if (inkDark) 0x111111 else 0xFFFFFF)
 
         // ---- Layout (proportions measured from the reference card) ----
         val marginX = 86f
@@ -152,12 +180,18 @@ object LyricsCardRenderer {
         // line never leaves one lonely word behind.
         val lyricLines = lines.map { it.trim() }.filter { it.isNotEmpty() }
         val lyricPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            color = 0xF2FFFFFF.toInt()
-            typeface = Typeface.create(Typeface.DEFAULT, 600, false)
+            color = ink(0xF2)
+            typeface = when (options.font) {
+                CardFont.SANS -> Typeface.create(Typeface.DEFAULT, 600, false)
+                CardFont.BOLD -> Typeface.create(Typeface.DEFAULT, 850, false)
+                CardFont.SERIF -> Typeface.create(Typeface.SERIF, 600, false)
+                CardFont.MONO -> Typeface.create(Typeface.MONOSPACE, 500, false)
+                CardFont.SCRIPT -> Typeface.create("cursive", Typeface.ITALIC)
+            }
             letterSpacing = -0.012f
             setShadowLayer(20f, 0f, 2f, 0x2E000000)
         }
-        val maxLyricHeight = HEIGHT * 0.46f
+        val maxLyricHeight = H * (if (options.format == CardFormat.SQUARE) 0.40f else 0.46f)
         var size = 58f
         var blocks: List<StaticLayout>
         var paragraphGap: Float
@@ -184,15 +218,18 @@ object LyricsCardRenderer {
         val footerHeight = 28f
         val cardHeight = (pad + artSize + headerGap + lyricHeight + footerGap + footerHeight + pad)
             .coerceAtLeast(cardWidth * 0.82f)
-        val top = ((HEIGHT - cardHeight) / 2f - 20f).coerceAtLeast(110f)
+        val top = ((H - cardHeight) / 2f - 20f).coerceAtLeast(if (options.format == CardFormat.SQUARE) 40f else 110f)
         val card = RectF(marginX, top, marginX + cardWidth, top + cardHeight)
         val radius = 92f
 
+        val out: Bitmap = if (options.look != CardLook.GLASS) {
+            flatCard(background, card, radius, art, tint, fillColor, options.look, H)
+        } else {
         // ---- Glass ----
-        val sharp = IntArray(WIDTH * HEIGHT)
-        background.getPixels(sharp, 0, WIDTH, 0, 0, WIDTH, HEIGHT)
+        val sharp = IntArray(WIDTH * H)
+        background.getPixels(sharp, 0, WIDTH, 0, 0, WIDTH, H)
         val fw = WIDTH / FROST_SCALE
-        val fh = HEIGHT / FROST_SCALE
+        val fh = H / FROST_SCALE
         val small = Bitmap.createScaledBitmap(background, fw, fh, true)
         val smallPx = IntArray(fw * fh).also { small.getPixels(it, 0, fw, 0, 0, fw, fh) }
         val frost = LyricsGlass.blur(smallPx, fw, fh, radius = 3)
@@ -213,10 +250,11 @@ object LyricsCardRenderer {
         )
         val dst = sharp.copyOf()
         LyricsGlass.render(
-            dst, sharp, WIDTH, HEIGHT, frost, fw, fh, FROST_SCALE.toFloat(),
+            dst, sharp, WIDTH, H, frost, fw, fh, FROST_SCALE.toFloat(),
             card.left, card.top, card.right, card.bottom, params,
         )
-        val out = Bitmap.createBitmap(dst, WIDTH, HEIGHT, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, true)
+        Bitmap.createBitmap(dst, WIDTH, H, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, true)
+        }
         val canvas = Canvas(out)
 
         // ---- Header: artwork, title, artist, waveform ----
@@ -242,7 +280,7 @@ object LyricsCardRenderer {
         val bars = floatArrayOf(0.42f, 0.78f, 1f, 0.66f, 0.38f)
         val barW = 6f
         val barGap = 6.5f
-        val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xD0FFFFFF.toInt() }
+        val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink(0xD0) }
         var bx = waveRight - bars.size * barW - (bars.size - 1) * barGap
         val waveLeft = bx
         bars.forEach { f ->
@@ -252,14 +290,14 @@ object LyricsCardRenderer {
         }
 
         val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            color = 0xFAFFFFFF.toInt()
+            color = ink(0xFA)
             textSize = 39f
             typeface = Typeface.create(Typeface.DEFAULT, 600, false)
             letterSpacing = -0.008f
             setShadowLayer(12f, 0f, 1f, 0x2A000000)
         }
         val artistPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            color = 0x9EFFFFFF.toInt()
+            color = ink(0x9E)
             textSize = 32f
             typeface = Typeface.create(Typeface.DEFAULT, 400, false)
         }
@@ -284,7 +322,7 @@ object LyricsCardRenderer {
         // ---- Footer: V Y O R A + red dot, progress, time ----
         val footerY = card.bottom - pad - footerHeight / 2f
         val brand = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xB3FFFFFF.toInt()
+            color = ink(0xB3)
             textSize = 24f
             letterSpacing = 0.62f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
@@ -298,7 +336,7 @@ object LyricsCardRenderer {
 
         if (durationMs > 0L) {
             val timePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = 0xB3FFFFFF.toInt()
+                color = ink(0xB3)
                 textSize = 25f
                 typeface = Typeface.DEFAULT
             }
@@ -319,40 +357,62 @@ object LyricsCardRenderer {
         return out
     }
 
+    /** Kartu non-glass: pekat, gradien, atau sampul buram. */
+    private fun flatCard(bg: Bitmap, card: RectF, radius: Float, art: Bitmap?, tint: Int, fill: Int, look: CardLook, h: Int): Bitmap {
+        val out = bg.copy(Bitmap.Config.ARGB_8888, true)
+        val c = Canvas(out)
+        c.drawRoundRect(card, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x01000000; setShadowLayer(48f, 0f, 16f, 0x66000000) })
+        c.save()
+        c.clipPath(Path().apply { addRoundRect(card, radius, radius, Path.Direction.CW) })
+        when {
+            look == CardLook.BLUR && art != null -> {
+                drawCover(c, art, RectF(0f, 0f, WIDTH.toFloat(), h.toFloat()), blurRadius = 14, scale = 4, h = h)
+                scrim(c, card, 0x40000000, 0x8C000000)
+            }
+            look == CardLook.GRADIENT -> c.drawRect(card, Paint().apply {
+                shader = LinearGradient(card.left, card.top, card.right, card.bottom, ColorUtils.blendARGB(tint, 0xFFFFFFFF.toInt(), 0.12f), ColorUtils.blendARGB(tint, 0xFF000000.toInt(), 0.55f), Shader.TileMode.CLAMP)
+            })
+            else -> c.drawRect(card, Paint().apply { color = fill })
+        }
+        c.restore()
+        c.drawRoundRect(card, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f; color = 0x33FFFFFF })
+        return out
+    }
+
     internal fun formatClock(ms: Long): String {
         val s = ms / 1000
         return "%d:%02d".format(s / 60, s % 60)
     }
 
-    private fun drawBackground(canvas: Canvas, art: Bitmap?, photo: Bitmap?, tint: Int, style: LyricsCardStyle) {
-        val full = RectF(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat())
+    private fun drawBackground(canvas: Canvas, art: Bitmap?, photo: Bitmap?, tint: Int, style: LyricsCardStyle, h: Int) {
+        val full = RectF(0f, 0f, WIDTH.toFloat(), h.toFloat())
         when {
             style == LyricsCardStyle.PHOTO && photo != null -> {
                 // The user's own photo, softened just enough that the glass reads over it.
-                drawCover(canvas, photo, full, blurRadius = 2, scale = 4)
+                drawCover(canvas, photo, full, blurRadius = 2, scale = 4, h = h)
                 scrim(canvas, full, 0x26000000, 0x59000000)
             }
             style == LyricsCardStyle.ARTWORK && art != null || style == LyricsCardStyle.PHOTO && art != null -> {
-                drawCover(canvas, art!!, full, blurRadius = 7, scale = 4)
+                drawCover(canvas, art!!, full, blurRadius = 7, scale = 4, h = h)
                 scrim(canvas, full, 0x2E000000, 0x73000000)
             }
             style == LyricsCardStyle.DARK -> {
                 canvas.drawRect(full, Paint().apply { color = 0xFF0B0B0E.toInt() })
-                blobs(canvas, tint, alpha = 0x88)
+                blobs(canvas, tint, alpha = 0x88, h = h)
             }
             else -> {
                 val dark = ColorUtils.blendARGB(tint, 0xFF000000.toInt(), 0.6f)
                 canvas.drawRect(full, Paint().apply {
                     shader = LinearGradient(0f, 0f, 0f, full.bottom, tint, dark, Shader.TileMode.CLAMP)
                 })
-                blobs(canvas, tint, alpha = 0xC0)
+                blobs(canvas, tint, alpha = 0xC0, h = h)
             }
         }
     }
 
     /** Center-crops [src] to 9:16, blurs it at 1/[scale] resolution and stretches it over [full]. */
-    private fun drawCover(canvas: Canvas, src: Bitmap, full: RectF, blurRadius: Int, scale: Int) {
-        val target = WIDTH / HEIGHT.toFloat()
+    private fun drawCover(canvas: Canvas, src: Bitmap, full: RectF, blurRadius: Int, scale: Int, h: Int) {
+        val target = WIDTH / h.toFloat()
         val srcRatio = src.width / src.height.toFloat()
         val crop = if (srcRatio > target) {
             val w = (src.height * target).roundToInt()
@@ -362,7 +422,7 @@ object LyricsCardRenderer {
             Rect(0, (src.height - h) / 2, src.width, (src.height - h) / 2 + h)
         }
         val sw = WIDTH / scale
-        val sh = HEIGHT / scale
+        val sh = h / scale
         val small = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888)
         Canvas(small).drawBitmap(src, crop, Rect(0, 0, sw, sh), Paint(Paint.FILTER_BITMAP_FLAG))
         val px = IntArray(sw * sh).also { small.getPixels(it, 0, sw, 0, 0, sw, sh) }
@@ -378,7 +438,7 @@ object LyricsCardRenderer {
     }
 
     /** Soft light pools so plain backgrounds still give the glass something to bend. */
-    private fun blobs(canvas: Canvas, tint: Int, alpha: Int) {
+    private fun blobs(canvas: Canvas, tint: Int, alpha: Int, h: Int) {
         val hsl = FloatArray(3)
         ColorUtils.colorToHSL(tint, hsl)
         val spots = listOf(
@@ -391,7 +451,7 @@ object LyricsCardRenderer {
             val (fx, fy, fr) = spot
             val c = ColorUtils.HSLToColor(floatArrayOf((hsl[0] + hueShift + 360f) % 360f, (hsl[1] * 1.1f).coerceAtMost(0.9f), 0.5f))
             val cx = WIDTH * fx
-            val cy = HEIGHT * fy
+            val cy = h * fy
             val r = WIDTH * fr
             canvas.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply {
                 shader = RadialGradient(cx, cy, r, ColorUtils.setAlphaComponent(c, alpha), 0x00000000, Shader.TileMode.CLAMP)
@@ -447,6 +507,23 @@ object LyricsCardRenderer {
         context.startActivity(Intent.createChooser(send, chooserTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
+    /** Simpan ke galeri dengan format (PNG/JPEG) dan kualitas pilihan. */
+    fun saveToGallery(context: Context, bitmap: Bitmap, jpeg: Boolean, quality: Int, prefix: String = "VIBELYS"): Boolean {
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, "$prefix-${System.currentTimeMillis()}." + if (jpeg) "jpg" else "png")
+            put(MediaStore.Images.Media.MIME_TYPE, if (jpeg) "image/jpeg" else "image/png")
+            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/VIBELYS")
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+        return runCatching {
+            resolver.openOutputStream(uri)?.use { bitmap.compress(if (jpeg) Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG, quality, it) } ?: error("no stream")
+            resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+            true
+        }.getOrElse { resolver.delete(uri, null, null); false }
+    }
+
     fun saveToGallery(context: Context, bitmap: Bitmap): Boolean {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
@@ -479,6 +556,7 @@ fun LyricsCardDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var style by remember { mutableStateOf(LyricsCardStyle.ARTWORK) }
+    var options by remember { mutableStateOf(LyricsCardOptions()) }
     var art by remember { mutableStateOf<Bitmap?>(null) }
     var artLoaded by remember { mutableStateOf(false) }
     var photo by remember { mutableStateOf<Bitmap?>(null) }
@@ -509,11 +587,11 @@ fun LyricsCardDialog(
         art = runCatching { LyricsCardRenderer.loadArtwork(context, item.thumbnail) }.getOrNull()
         artLoaded = true
     }
-    LaunchedEffect(artLoaded, style, photo) {
+    LaunchedEffect(artLoaded, style, photo, options) {
         if (!artLoaded) return@LaunchedEffect
         rendering = true
         card = withContext(Dispatchers.Default) {
-            LyricsCardRenderer.render(art, item.title, item.artist, lines, style, photo, positionMs, duration)
+            LyricsCardRenderer.render(art, item.title, item.artist, lines, style, photo, positionMs, duration, options)
         }
         rendering = false
     }
@@ -526,11 +604,12 @@ fun LyricsCardDialog(
                 .clip(shape)
                 .liquidFill(shape = shape, fill = VyoraGroupedCell.copy(alpha = 0.9f), rimAlpha = 0.82f)
                 .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
-                .padding(horizontal = 18.dp, vertical = 18.dp),
+                .padding(horizontal = 18.dp, vertical = 18.dp)
+                .androidxVerticalScroll(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                stringResource(R.string.lyrics_card_title),
+                "Sesuaikan warna",
                 color = VyoraText,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
@@ -538,8 +617,8 @@ fun LyricsCardDialog(
             Spacer(Modifier.height(14.dp))
             Box(
                 Modifier
-                    .fillMaxWidth(0.64f)
-                    .aspectRatio(LyricsCardRenderer.WIDTH / LyricsCardRenderer.HEIGHT.toFloat())
+                    .fillMaxWidth(if (options.format == CardFormat.SQUARE) 0.9f else 0.55f)
+                    .aspectRatio(LyricsCardRenderer.WIDTH / options.format.height.toFloat())
                     .clip(RoundedCornerShape(20.dp))
                     .background(Color.Black)
                     .border(0.5.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(20.dp)),
@@ -563,6 +642,23 @@ fun LyricsCardDialog(
                 }
             }
             Spacer(Modifier.height(16.dp))
+            OptionRow("Gaya latar belakang pemutar musik", CardLook.entries.map { it.label }, options.look.ordinal) { options = options.copy(look = CardLook.entries[it]) }
+            OptionRow("Format", CardFormat.entries.map { it.label }, options.format.ordinal) { options = options.copy(format = CardFormat.entries[it]) }
+            OptionRow("Font", CardFont.entries.map { it.label }, options.font.ordinal) { options = options.copy(font = CardFont.entries[it]) }
+            Text("Warna latar belakang", color = VyoraTextMuted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp))
+            val swatches = remember(art) { listOf(LyricsCardRenderer.dominantColor(art)) + listOf(0xFFF4E04D, 0xFF4B5320, 0xFF7A8F3A, 0xFFE8C98B, 0xFF1D3557, 0xFFB5179E, 0xFF111111, 0xFFFFFFFF).map { it.toInt() } }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                swatches.forEachIndexed { i, col ->
+                    val chosen = if (i == 0) options.bgColor == null else options.bgColor == col
+                    Box(
+                        Modifier.size(34.dp).clip(CircleShape).background(Color(col))
+                            .border(if (chosen) 2.5.dp else 1.dp, if (chosen) VyoraAccent else Color.White.copy(alpha = 0.25f), CircleShape)
+                            .clickable { options = options.copy(bgColor = if (i == 0) null else col) },
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("Latar di belakang kartu", color = VyoraTextMuted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp))
             BackgroundPicker(
                 selected = style,
                 onSelect = { s ->
@@ -664,6 +760,26 @@ private fun BackgroundPicker(selected: LyricsCardStyle, onSelect: (LyricsCardSty
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+    }
+}
+
+
+private fun Modifier.androidxVerticalScroll(): Modifier = composed { this.verticalScroll(rememberScrollState()) }
+
+/** Baris pilihan bergaya chip, seperti di menu "Sesuaikan warna". */
+@Composable
+private fun OptionRow(label: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Text(label, color = VyoraTextMuted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp))
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEachIndexed { i, name ->
+            val on = i == selected
+            Text(
+                name, color = if (on) VyoraText else VyoraTextMuted, style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.06f))
+                    .clickable { onSelect(i) }.padding(horizontal = 14.dp, vertical = 8.dp),
+            )
         }
     }
 }

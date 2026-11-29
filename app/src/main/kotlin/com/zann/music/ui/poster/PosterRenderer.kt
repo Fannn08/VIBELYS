@@ -12,7 +12,6 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import androidx.core.graphics.ColorUtils
-import androidx.core.graphics.drawable.toBitmap
 import coil.ImageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
@@ -37,6 +36,13 @@ data class PosterStyle(
     val cardGlow: Float = 0.35f,
     val glowColor: Int = 0,           // 0 = otomatis dari sampul
     val cardStyle: Int = 0,           // 0 kaca, 1 gelap pekat, 2 terang
+    val cardScale: Float = 1f,
+    val vignette: Float = 0.25f,
+    val text: String = "",
+    val textY: Float = 0.9f,
+    val textSize: Float = 0.06f,
+    val stickers: List<String> = emptyList(),
+    val grayscale: Boolean = true,    // foto hitam-putih seperti di Auralys
     val seed: Long = 7L,              // memengaruhi letak/kemiringan kartu ("Acak desain")
 )
 
@@ -47,7 +53,7 @@ object PosterRenderer {
         if (data == null) return null
         val req = ImageRequest.Builder(context).data(data).allowHardware(false).size(maxSize).build()
         return (ImageLoader(context).execute(req) as? SuccessResult)?.drawable
-            ?.let { d -> (d as? android.graphics.drawable.BitmapDrawable)?.bitmap ?: runCatching { d.toBitmap() }.getOrNull() }
+            ?.let { d -> (d as? android.graphics.drawable.BitmapDrawable)?.bitmap ?: runCatching { androidx.core.graphics.drawable.toBitmap(d) }.getOrNull() }
     }
 
     fun averageColor(b: Bitmap?): Int {
@@ -77,7 +83,7 @@ object PosterRenderer {
         // kartu pemutar, letak & kemiringan acak mengikuti seed supaya tiap desain terasa beda
         val rnd = Random(st.seed)
         val list = songs.take(5)
-        val unit = if (st.portrait) w * 0.40f else h * 0.52f
+        val unit = (if (st.portrait) w * 0.40f else h * 0.52f) * st.cardScale.coerceIn(0.5f, 1.6f)
         list.forEachIndexed { i, s ->
             val slot = slots(list.size, st.portrait)[i]
             val jitterX = (rnd.nextFloat() - 0.5f) * 0.06f
@@ -88,6 +94,19 @@ object PosterRenderer {
             val scale = slot.scale * (0.92f + rnd.nextFloat() * 0.16f)
             drawCard(c, s, cx, cy, unit * scale, rot, st, accent, (i + 1) % 2 == 0)
         }
+        if (st.vignette > 0.01f) c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), Paint().apply {
+            shader = RadialGradient(w / 2f, h / 2f, kotlin.math.hypot(w.toFloat(), h.toFloat()) * 0.55f, Color.TRANSPARENT, Color.argb((st.vignette * 255).toInt().coerceIn(0, 255), 0, 0, 0), Shader.TileMode.CLAMP)
+        })
+        val srnd = Random(st.seed + 99)
+        st.stickers.take(12).forEach { e ->
+            val sp = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = h * (0.05f + srnd.nextFloat() * 0.035f); textAlign = Paint.Align.CENTER }
+            c.save(); c.rotate((srnd.nextFloat() - 0.5f) * 30f, w / 2f, h / 2f)
+            c.drawText(e, w * (0.1f + srnd.nextFloat() * 0.8f), h * (0.08f + srnd.nextFloat() * 0.8f), sp); c.restore()
+        }
+        if (st.text.isNotBlank()) {
+            val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; typeface = bold; textSize = h * st.textSize; textAlign = Paint.Align.CENTER; setShadowLayer(14f, 0f, 3f, Color.argb(160, 0, 0, 0)) }
+            c.drawText(ellipsize(st.text, tp, w * 0.9f), w / 2f, h * st.textY, tp)
+        }
         drawBrand(c, w, h)
         return out
     }
@@ -96,8 +115,8 @@ object PosterRenderer {
 
     private fun slots(n: Int, portrait: Boolean): List<Slot> {
         val p = listOf(
-            Slot(0.26f, 0.30f, -8f, 1f), Slot(0.74f, 0.27f, 7f, 1f), Slot(0.24f, 0.62f, 6f, 0.9f),
-            Slot(0.76f, 0.60f, -6f, 0.9f), Slot(0.50f, 0.82f, 0f, 0.95f),
+            Slot(0.27f, 0.25f, -5f, 0.8f), Slot(0.74f, 0.20f, 5f, 0.85f), Slot(0.22f, 0.62f, 6f, 0.7f),
+            Slot(0.80f, 0.58f, -6f, 0.7f), Slot(0.50f, 0.84f, 0f, 0.65f),
         )
         val l = listOf(
             Slot(0.16f, 0.32f, -7f, 0.9f), Slot(0.84f, 0.30f, 7f, 0.9f), Slot(0.20f, 0.72f, 5f, 0.85f),
@@ -119,6 +138,7 @@ object PosterRenderer {
         val top = (h - dh) / 2f + st.photoY * (dh - h).coerceAtLeast(h * 0.25f) / 2f
         val dst = RectF(left, top, left + dw, top + dh)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        if (st.grayscale) paint.colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0.05f) })
         val toDraw = if (st.blur > 0.01f) blurred(b, st.blur) else b
         c.save()
         if (st.mirror) c.scale(-1f, 1f, w / 2f, h / 2f)
@@ -134,11 +154,11 @@ object PosterRenderer {
     }
 
     private fun drawCard(c: Canvas, s: PosterSong, cx: Float, cy: Float, size: Float, rot: Float, st: PosterStyle, accent: Int, flip: Boolean) {
-        val cw = size; val ch = size * 1.28f
+        val cw = size; val ch = size * 1.5f
         c.save()
         c.translate(cx, cy); c.rotate(rot)
         val r = RectF(-cw / 2, -ch / 2, cw / 2, ch / 2)
-        val rad = cw * 0.09f
+        val rad = cw * 0.14f
         // cahaya di belakang kartu
         if (st.cardGlow > 0.01f) {
             val gp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -146,12 +166,15 @@ object PosterRenderer {
             }
             c.drawCircle(0f, 0f, cw * 0.95f, gp)
         }
-        val body = when (st.cardStyle) { 1 -> Color.argb(235, 18, 18, 20); 2 -> Color.argb(215, 245, 245, 247); else -> Color.argb(150, 28, 28, 32) }
+        val body = when (st.cardStyle) { 1 -> Color.argb(240, 12, 12, 14); 2 -> Color.argb(225, 245, 245, 247); else -> Color.argb(205, 22, 22, 26) }
         val ink = if (st.cardStyle == 2) Color.BLACK else Color.WHITE
         c.drawRoundRect(r, rad, rad, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = body })
         c.drawRoundRect(r, rad, rad, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = cw * 0.008f; color = Color.argb(70, 255, 255, 255) })
         // sampul
-        val pad = cw * 0.07f
+        // "layar" dalam dengan bingkai tebal seperti ponsel mini di Auralys
+        val bez = cw * 0.04f
+        c.drawRoundRect(RectF(r.left + bez, r.top + bez, r.right - bez, r.bottom - bez), rad * 0.8f, rad * 0.8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (st.cardStyle == 2) Color.argb(255, 255, 255, 255) else Color.argb(150, 40, 40, 46) })
+        val pad = cw * 0.10f
         val art = RectF(r.left + pad, r.top + pad, r.right - pad, r.top + pad + (cw - 2 * pad))
         val clip = Path().apply { addRoundRect(art, rad * 0.7f, rad * 0.7f, Path.Direction.CW) }
         c.save(); c.clipPath(clip)
@@ -178,6 +201,17 @@ object PosterRenderer {
         c.drawRoundRect(RectF(-u * 1.1f, iy - u * 1.6f, -u * 0.3f, iy + u * 1.6f), 3f, 3f, ip)
         c.drawRoundRect(RectF(u * 0.3f, iy - u * 1.6f, u * 1.1f, iy + u * 1.6f), 3f, 3f, ip)
         c.drawPath(tri(cw * 0.2f, iy, u * 1.6f, false), ip); c.drawPath(tri(cw * 0.2f - u * 1.4f, iy, u * 1.6f, false), ip)
+        // merek kecil, waktu, hati, dan bilah volume
+        val tiny = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ColorUtils.setAlphaComponent(ink, 150); textSize = cw * 0.04f }
+        c.drawText("VIBELYS", r.left + pad, ty - cw * 0.085f, tiny)
+        c.drawText(if (flip) "1:44" else "0:32", r.left + pad, by + cw * 0.05f, tiny)
+        tiny.textAlign = Paint.Align.RIGHT
+        c.drawText(if (flip) "-2:08" else "-2:50", r.right - pad, by + cw * 0.05f, tiny)
+        c.drawText("♡", r.right - pad, ty - cw * 0.01f, Paint(tiny).apply { textSize = cw * 0.07f })
+        val vy = r.bottom - pad * 0.95f
+        c.drawLine(r.left + pad + cw * 0.06f, vy, r.right - pad - cw * 0.06f, vy, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ColorUtils.setAlphaComponent(ink, 70); strokeWidth = cw * 0.012f; strokeCap = Paint.Cap.ROUND })
+        c.drawLine(r.left + pad + cw * 0.06f, vy, r.left + cw * 0.5f, vy, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ColorUtils.setAlphaComponent(ink, 220); strokeWidth = cw * 0.012f; strokeCap = Paint.Cap.ROUND })
+        sparkle(c, r.left + cw * 0.01f, r.bottom - cw * 0.05f, cw * 0.06f)
         // kilau kecil di pojok seperti di Auralys
         sparkle(c, r.right - cw * 0.02f, r.top + cw * 0.02f, cw * 0.09f)
         c.restore()
@@ -206,12 +240,16 @@ object PosterRenderer {
 
     private fun drawBrand(c: Canvas, w: Int, h: Int) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; typeface = bold; textSize = h * 0.016f; textAlign = Paint.Align.CENTER; letterSpacing = 0.15f }
-        c.drawText("VIBELYS", w / 2f, h - h * 0.028f, p)
+        val bw = p.measureText("VIBELYS")
+        val ox = w / 2f - bw / 2f - h * 0.012f
+        val lp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(90, 200, 240) }
+        c.drawCircle(ox - h * 0.014f, h - h * 0.0335f, h * 0.009f, lp)
+        c.drawText("VIBELYS", w / 2f + h * 0.012f, h - h * 0.028f, p)
     }
 
     // ---------------------------------------------------------------- recap
 
-    fun renderRecap(year: Int, totalMin: Long, songCount: Int, songs: List<Pair<SongStat, Bitmap?>>, artists: List<ArtistStat>): Bitmap {
+    fun renderRecap(year: Int, totalMin: Long, songCount: Int, songs: List<Pair<SongStat, Bitmap?>>, artists: List<ArtistStat>, title: String = "Recap kamu $year", artistCovers: Map<String, Bitmap?> = emptyMap()): Bitmap {
         val w = 1080; val h = 1920
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
@@ -222,7 +260,7 @@ object PosterRenderer {
         val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
         val muted = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(170, 255, 255, 255) }
         c.drawText("VIBELYS RECAP", 100f, 190f, Paint(muted).apply { textSize = 34f; letterSpacing = 0.25f; typeface = bold })
-        c.drawText("Recap kamu $year", 100f, 330f, Paint(white).apply { textSize = 112f; typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD) })
+        c.drawText(title, 100f, 330f, Paint(white).apply { textSize = 112f; typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD) })
         c.drawText(totalMin.toString(), 100f, 570f, Paint(white).apply { textSize = 230f; typeface = bold })
         c.drawText("menit didengarkan  ·  $songCount lagu", 100f, 640f, Paint(muted).apply { textSize = 42f })
 
@@ -251,10 +289,16 @@ object PosterRenderer {
         artists.take(5).forEachIndexed { i, a ->
             val top = y + i * 92f
             c.drawText("${i + 1}", 112f, top + 58f, Paint(if (i == 0) Paint(white).apply { color = Color.parseColor("#D6F24A") } else muted).apply { textSize = 40f; typeface = bold })
-            c.drawCircle(205f, top + 42f, 34f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ColorUtils.blendARGB(accent, Color.WHITE, 0.15f * (i + 1)) })
-            c.drawText(a.name.take(1).uppercase(), 205f, top + 56f, Paint(white).apply { textSize = 36f; typeface = bold; textAlign = Paint.Align.CENTER })
+            val avatar = artistCovers[a.name] ?: songs.firstOrNull { it.first.artist == a.name }?.second
+            if (avatar != null) {
+                c.save(); c.clipPath(Path().apply { addCircle(205f, top + 42f, 38f, Path.Direction.CW) })
+                c.drawBitmap(avatar, null, RectF(167f, top + 4f, 243f, top + 80f), Paint(Paint.FILTER_BITMAP_FLAG)); c.restore()
+            } else {
+                c.drawCircle(205f, top + 42f, 38f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ColorUtils.blendARGB(accent, Color.WHITE, 0.15f * (i + 1)) })
+                c.drawText(a.name.take(1).uppercase(), 205f, top + 56f, Paint(white).apply { textSize = 36f; typeface = bold; textAlign = Paint.Align.CENTER })
+            }
             val np = Paint(white).apply { textSize = 40f; typeface = bold }
-            c.drawText(ellipsize(a.name, np, 560f), 265f, top + 56f, np)
+            c.drawText(ellipsize(a.name, np, 540f), 275f, top + 56f, np)
             c.drawText("${max(1L, a.ms / 60_000L)} mnt", w - 112f, top + 56f, Paint(muted).apply { textSize = 34f; textAlign = Paint.Align.RIGHT })
         }
         c.drawText("VIBELYS", 100f, 1850f, Paint(white).apply { textSize = 58f; typeface = bold; letterSpacing = 0.08f })

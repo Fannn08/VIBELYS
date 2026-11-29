@@ -17,7 +17,16 @@ data class FriendUser(
     val verified: Boolean,
     val official: Boolean,
     val badges: List<String>,
+    val effects: List<String> = emptyList(),
     val relation: String = "none",
+)
+
+/** Profil publik teman + daftar temannya. Hanya tersedia kalau sudah berteman (server menolak selain itu). */
+data class FriendFav(val id: String, val title: String, val artist: String, val thumbnail: String)
+data class FriendProfile(
+    val user: FriendUser, val friends: List<FriendUser>,
+    val bio: String = "", val banner: Int = 0, val effect: String = "", val fx: String = "",
+    val pinned: List<String> = emptyList(), val favorites: List<FriendFav> = emptyList(),
 )
 
 data class FriendLists(val friends: List<FriendUser>, val incoming: List<FriendUser>, val sent: List<FriendUser>)
@@ -47,11 +56,13 @@ object FriendsApi {
         (0 until (a?.length() ?: 0)).mapNotNull { i ->
             val o = a?.optJSONObject(i) ?: return@mapNotNull null
             val b = o.optJSONArray("badges")
+            val e = o.optJSONArray("effects")
             FriendUser(
                 username = o.optString("username"),
                 verified = o.optBoolean("verified"),
                 official = o.optBoolean("official"),
                 badges = (0 until (b?.length() ?: 0)).map { b!!.optString(it) },
+                effects = (0 until (e?.length() ?: 0)).map { e!!.optString(it) },
                 relation = relation ?: o.optString("relation", "none"),
             )
         }
@@ -67,5 +78,18 @@ object FriendsApi {
 
     suspend fun list(): FriendLists? = call("list")?.let {
         FriendLists(parse(it.optJSONArray("friends"), "friends"), parse(it.optJSONArray("incoming"), "incoming"), parse(it.optJSONArray("sent"), "sent"))
+    }
+
+    /** null = gagal / belum berteman (server membalas 403). */
+    suspend fun profile(username: String): FriendProfile? = call("profile") { put("to", username) }?.let {
+        val p = parse(JSONArray().put(it.optJSONObject("profile")), "friends").firstOrNull() ?: return@let null
+        val pub = it.optJSONObject("pub") ?: JSONObject()
+        val pins = pub.optJSONArray("pinned"); val favs = pub.optJSONArray("favorites")
+        FriendProfile(
+            p, parse(it.optJSONArray("friends")),
+            bio = pub.optString("bio"), banner = pub.optInt("banner"), effect = pub.optString("effect"), fx = pub.optString("fx"),
+            pinned = (0 until (pins?.length() ?: 0)).map { i -> pins!!.optString(i) },
+            favorites = (0 until (favs?.length() ?: 0)).mapNotNull { i -> favs!!.optJSONObject(i)?.let { f -> FriendFav(f.optString("id"), f.optString("title"), f.optString("artist"), f.optString("thumbnail")) } },
+        )
     }
 }

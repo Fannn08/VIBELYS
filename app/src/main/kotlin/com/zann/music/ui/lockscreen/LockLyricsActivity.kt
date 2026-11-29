@@ -53,6 +53,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import coil.compose.AsyncImage
@@ -119,71 +133,81 @@ private fun LockLyricsScreen(onClose: () -> Unit, onUnlock: () -> Unit) {
         derivedStateOf { if (lines.isEmpty()) -1 else lines.indexOfLast { it.timeMs <= clock.longValue } }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    // Tema iPhone 16: latar warna sampul yang kabur, jam besar, lirik rata kiri besar yang memudar berdasarkan jarak,
+    // kontrol bulat putih, dan garis "home indicator". Keluar dengan menarik layar ke ATAS (tidak ada tombol X).
+    val scope = rememberCoroutineScope()
+    val dragY = remember { Animatable(0f) }
+    var heightPx by remember { mutableStateOf(1f) }
+    var now by remember { mutableStateOf(LocalDateTime.now()) }
+    LaunchedEffect(Unit) { while (true) { now = LocalDateTime.now(); delay(15_000) } }
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val dateText = remember(now, locale) { now.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)) }
+    val timeText = remember(now) { now.format(DateTimeFormatter.ofPattern("HH:mm")) }
+    fun dismiss() = scope.launch { dragY.animateTo(-heightPx, tween(220)); onClose() }
+
+    Box(
+        Modifier.fillMaxSize().background(Color.Black).onSizeChanged { heightPx = it.height.toFloat() }
+            .graphicsLayer { translationY = dragY.value; alpha = (1f - (-dragY.value / heightPx) * 0.6f).coerceIn(0.3f, 1f) }
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onDragEnd = { scope.launch { if (dragY.value < -heightPx * 0.18f) dismiss() else dragY.animateTo(0f, tween(180)) } },
+                    onDragCancel = { scope.launch { dragY.animateTo(0f, tween(180)) } },
+                ) { change, amount ->
+                    change.consume()
+                    scope.launch { dragY.snapTo((dragY.value + amount).coerceIn(-heightPx, 0f)) }
+                }
+            },
+    ) {
         AsyncImage(
-            model = thumbnail,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().blur(48.dp).alpha(0.55f),
+            model = thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().blur(90.dp).alpha(0.85f),
         )
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.85f))),
-            ),
-        )
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                AsyncImage(
-                    model = thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(48.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
-                )
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.9f)))))
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp)) {
+            Spacer(Modifier.height(24.dp))
+            Text(dateText.replaceFirstChar { it.titlecase(locale) }, color = Color.White.copy(alpha = 0.85f), fontSize = 19.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text(timeText, color = Color.White.copy(alpha = 0.92f), fontSize = 84.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(18.dp))
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onUnlock), verticalAlignment = Alignment.CenterVertically) {
+                AsyncImage(model = thumbnail, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)))
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(title.orEmpty(), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(artist.orEmpty(), color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(artist.orEmpty(), color = Color.White.copy(alpha = 0.65f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Icon(
-                    Icons.Default.Close, "Tutup", tint = Color.White,
-                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClose).padding(8.dp),
-                )
             }
             Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
                 if (active >= 0) {
                     for (offset in -1..3) {
-                        val index = active + offset
-                        val line = lines.getOrNull(index)?.text?.ifBlank { "♪" } ?: continue
-                        val target = when (offset) { 0 -> 1f; -1 -> 0.3f; else -> 0.4f / offset }
-                        val alpha by animateFloatAsState(target, label = "lockLine")
+                        val line = lines.getOrNull(active + offset)?.text?.ifBlank { "♪" } ?: continue
+                        val target = when (offset) { 0 -> 1f; -1 -> 0.32f; else -> (0.5f - 0.1f * offset).coerceAtLeast(0.18f) }
+                        val alpha by animateFloatAsState(target, tween(350), label = "lockLine")
+                        val blurDp by animateFloatAsState(if (offset == 0) 0f else (offset.coerceAtLeast(1) * 1.2f).coerceAtMost(3.5f), tween(350), label = "lockBlur")
                         Text(
-                            line,
-                            color = Color.White,
-                            fontSize = if (offset == 0) 30.sp else 22.sp,
-                            lineHeight = if (offset == 0) 38.sp else 28.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).alpha(alpha),
+                            line, color = Color.White, fontSize = if (offset == 0) 32.sp else 28.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold,
+                            textAlign = TextAlign.Start,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp).blur(blurDp.dp).alpha(alpha),
                         )
                     }
                 } else {
                     Text(
                         if (lines.isEmpty() && lyrics != null) "Lirik tidak tersedia" else if (lines.isEmpty()) "Memuat lirik…" else "♪",
-                        color = Color.White.copy(alpha = 0.7f), fontSize = 22.sp, fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                        color = Color.White.copy(alpha = 0.7f), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.SkipPrevious, "Sebelumnya", tint = Color.White, modifier = Modifier.size(56.dp).clip(CircleShape).clickable { PlayerManager.previous() }.padding(12.dp))
+                Icon(Icons.Default.SkipPrevious, "Sebelumnya", tint = Color.White, modifier = Modifier.size(64.dp).clip(CircleShape).clickable { PlayerManager.previous() }.padding(14.dp))
                 Icon(
                     if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "Putar/jeda", tint = Color.Black,
-                    modifier = Modifier.size(68.dp).clip(CircleShape).background(Color.White).clickable { PlayerManager.togglePlayPause() }.padding(14.dp),
+                    modifier = Modifier.size(76.dp).clip(CircleShape).background(Color.White).clickable { PlayerManager.togglePlayPause() }.padding(16.dp),
                 )
-                Icon(Icons.Default.SkipNext, "Berikutnya", tint = Color.White, modifier = Modifier.size(56.dp).clip(CircleShape).clickable { PlayerManager.next() }.padding(12.dp))
+                Icon(Icons.Default.SkipNext, "Berikutnya", tint = Color.White, modifier = Modifier.size(64.dp).clip(CircleShape).clickable { PlayerManager.next() }.padding(14.dp))
             }
-            Spacer(Modifier.height(14.dp))
-            Text(
-                "Buka kunci untuk membuka aplikasi",
-                color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().clickable(onClick = onUnlock).padding(8.dp),
-            )
+            Spacer(Modifier.height(18.dp))
+            Text("Geser ke atas untuk menutup", color = Color.White.copy(alpha = 0.45f), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.align(Alignment.CenterHorizontally).size(width = 140.dp, height = 5.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.85f)))
+            Spacer(Modifier.height(10.dp))
         }
     }
 }

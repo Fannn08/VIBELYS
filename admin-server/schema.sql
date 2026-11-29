@@ -93,3 +93,6 @@ CREATE TABLE IF NOT EXISTS friends (
   PRIMARY KEY (a_lc, b_lc)
 );
 CREATE INDEX IF NOT EXISTS idx_friends_b ON friends(b_lc);
+
+-- Profil publik yang disinkron dari app (bio, sampul, favorit) untuk dilihat teman.
+CREATE TABLE IF NOT EXISTS account_pub (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL);

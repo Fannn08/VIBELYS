@@ -114,3 +114,37 @@ export async function friendsList(request, env) {
   }
   return json({ ok: true, friends, incoming, sent });
 }
+
+/**
+ * POST /v1/friends/profile {u,s,to} -> profil publik + daftar teman milik `to`.
+ * Aturan privasi: hanya bisa dilihat kalau pemanggil SUDAH berteman dengan `to` (atau melihat profil sendiri).
+ * Contoh: A berteman B. C belum berteman dengan A -> C tidak bisa melihat profil A maupun daftar temannya.
+ * C berteman dengan A -> C bisa melihat profil A dan melihat bahwa A berteman dengan B.
+ */
+export async function friendsProfile(request, env) {
+  const m = await me(request, env); if (m.err) return m.err;
+  const to = String(m.b.to || "").toLowerCase();
+  if (!USERNAME_RE.test(to)) return json({ error: "bad target" }, 400);
+  const target = (await all(env, "SELECT * FROM accounts WHERE username_lc=? AND banned=0", to))[0];
+  if (!target) return json({ error: "not found" }, 404);
+  const self = to === m.lc;
+  if (!self && (await relation(env, m.lc, to)) !== "friends") return json({ error: "not friends" }, 403);
+  const rows = await all(
+    env,
+    `SELECT ac.* FROM friends f
+     JOIN accounts ac ON ac.username_lc = CASE WHEN f.a_lc=?1 THEN f.b_lc ELSE f.a_lc END
+     WHERE (f.a_lc=?1 OR f.b_lc=?1) AND f.status='accepted' AND ac.banned=0 ORDER BY f.ts DESC LIMIT 100`,
+    to
+  );
+  const friends = [];
+  for (const r of rows) {
+    friends.push({ ...card(r), relation: r.username_lc === m.lc ? "self" : await relation(env, m.lc, r.username_lc) });
+  }
+  let pub = {};
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_pub (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL)").run();
+    const r = (await all(env, "SELECT data FROM account_pub WHERE username_lc=?", to))[0];
+    if (r) pub = JSON.parse(r.data);
+  } catch {}
+  return json({ ok: true, profile: card(target), pub, friends });
+}

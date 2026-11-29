@@ -8,7 +8,7 @@ import {
   adminNotify, adminNotifications, adminNotificationDelete,
 } from "./accounts.js";
 import { json, clip, int, dayOf, readBody, authIngest, authAdmin, all } from "./util.js";
-import { friendsSearch, friendsAdd, friendsRespond, friendsRemove, friendsList } from "./friends.js";
+import { friendsSearch, friendsAdd, friendsRespond, friendsRemove, friendsList, friendsProfile } from "./friends.js";
 
 const DAY_MS = 86400000;
 const ID_RE = /^[0-9a-f-]{32,40}$/i;
@@ -141,6 +141,7 @@ export default {
     if (request.method === "POST" && pathname === "/v1/friends/respond") return friendsRespond(request, env);
     if (request.method === "POST" && pathname === "/v1/friends/remove") return friendsRemove(request, env);
     if (request.method === "POST" && pathname === "/v1/friends/list") return friendsList(request, env);
+    if (request.method === "POST" && pathname === "/v1/friends/profile") return friendsProfile(request, env);
 
     if (request.method === "GET" && (pathname === "/admin" || pathname === "/admin/")) {
       return new Response(ADMIN_HTML, {

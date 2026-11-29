@@ -7,20 +7,28 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -47,7 +55,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
-/** Poster lagu ala Auralys: foto sendiri + sampai 5 kartu pemutar, 9:16 (TikTok) atau 16:9 (YouTube). */
+private val Tabs = listOf("Foto", "Kartu", "Gaya kartu", "Gaya latar", "Efek", "Teks", "Stiker", "Lagu", "Ekspor")
+private val StickerSet = listOf("✨", "🎧", "🎵", "💿", "🔥", "💜", "🌙", "⭐", "🖤", "🎤", "🌊", "🦋")
+
+/** Poster lagu ala Auralys: editor bertab. Foto + kartu pemutar mini, teks, stiker, lalu ekspor PNG/JPEG. */
 @Composable
 fun PosterScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -58,15 +69,15 @@ fun PosterScreen(onBack: () -> Unit) {
     var photo by remember { mutableStateOf<Bitmap?>(null) }
     var style by remember { mutableStateOf(PosterStyle(seed = Random.nextLong())) }
     var preview by remember { mutableStateOf<Bitmap?>(null) }
+    var tab by remember { mutableStateOf(0) }
+    var jpeg by remember { mutableStateOf(false) }
+    var quality by remember { mutableStateOf(0.92f) }
     val covers = remember { HashMap<String, Bitmap?>() }
 
-    LaunchedEffect(candidates) {
-        if (chosen.isEmpty()) chosen.addAll(candidates.take(2).map { it.id })
-    }
+    LaunchedEffect(candidates) { if (chosen.isEmpty()) chosen.addAll(candidates.take(2).map { it.id }) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) scope.launch { photo = withContext(Dispatchers.IO) { PosterRenderer.loadBitmap(context, uri, 1600) } }
     }
-
     LaunchedEffect(photo, style, chosen.toList(), candidates) {
         val songs = withContext(Dispatchers.IO) {
             chosen.mapNotNull { id -> candidates.firstOrNull { it.id == id } }.map { s ->
@@ -76,66 +87,101 @@ fun PosterScreen(onBack: () -> Unit) {
         }
         preview = withContext(Dispatchers.Default) { PosterRenderer.renderPoster(photo, songs, style) }
     }
+    fun save() {
+        val b = preview ?: return
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { LyricsCardRenderer.saveToGallery(context, b, jpeg, (quality * 100).toInt(), "VIBELYS-poster") }
+            Toast.makeText(context, if (ok) "Tersimpan di Pictures/VIBELYS" else "Gagal menyimpan", Toast.LENGTH_SHORT).show()
+        }
+    }
+    fun share() { preview?.let { LyricsCardRenderer.share(context, LyricsCardRenderer.writeShareFile(context, it), "Bagikan poster") } }
 
-    StatsPage(title = "Poster lagu", subtitle = "Foto kamu + kartu lagu, siap untuk TikTok atau YouTube", onBack = onBack) {
-        item(key = "preview") {
-            preview?.let {
-                Image(
-                    it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                )
-            }
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("‹ Kembali") }
+            Text("Poster lagu", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = { style = PosterStyle(seed = Random.nextLong()) }) { Text("Reset") }
+            Button(onClick = { save() }, enabled = preview != null) { Text("Simpan") }
         }
-        item(key = "ratio") {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(style.portrait, { style = style.copy(portrait = true) }, label = { Text("9:16 TikTok") })
-                FilterChip(!style.portrait, { style = style.copy(portrait = false) }, label = { Text("16:9 YouTube") })
-                FilledTonalButton(onClick = { style = style.copy(seed = Random.nextLong(), cardStyle = Random.nextInt(3), cardGlow = 0.2f + Random.nextFloat() * 0.5f) }) { Text("Acak desain") }
-            }
+        Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+            preview?.let { Image(it.asImageBitmap(), null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize()) }
         }
-        item(key = "photo") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text(if (photo == null) "Pilih foto" else "Ganti foto") }
-                FilledTonalButton(onClick = { photo = null }, enabled = photo != null) { Text("Hapus foto") }
-                FilledTonalButton(onClick = { style = style.copy(mirror = !style.mirror) }) { Text("Cermin") }
-                FilledTonalButton(onClick = { style = style.copy(rotateQuarter = style.rotateQuarter + 1) }) { Text("Putar") }
-            }
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(style.portrait, { style = style.copy(portrait = true) }, label = { Text("9:16 TikTok") })
+            FilterChip(!style.portrait, { style = style.copy(portrait = false) }, label = { Text("16:9 YouTube") })
+            FilledTonalButton(onClick = { style = style.copy(seed = Random.nextLong(), cardStyle = Random.nextInt(3), cardGlow = 0.2f + Random.nextFloat() * 0.5f) }) { Text("Acak desain") }
         }
-        item(key = "sliders") {
-            Column {
-                Labeled("Ukuran", style.photoScale, 0.5f..3f) { style = style.copy(photoScale = it) }
-                Labeled("Geser kiri-kanan", style.photoX, -1f..1f) { style = style.copy(photoX = it) }
-                Labeled("Geser atas-bawah", style.photoY, -1f..1f) { style = style.copy(photoY = it) }
-                Labeled("Gelap", style.dark, 0f..0.85f) { style = style.copy(dark = it) }
-                Labeled("Kabur", style.blur, 0f..1f) { style = style.copy(blur = it) }
-                Labeled("Cahaya kartu", style.cardGlow, 0f..1f) { style = style.copy(cardGlow = it) }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tabs.forEachIndexed { i, n -> FilterChip(tab == i, { tab = i }, label = { Text(n) }) }
+        }
+        Column(Modifier.fillMaxWidth().height(230.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+            when (tab) {
+                0 -> {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text(if (photo == null) "Pilih foto" else "Ganti foto") }
+                        FilledTonalButton(onClick = { photo = null }, enabled = photo != null) { Text("Hapus foto") }
+                    }
+                    Labeled("Ukuran", style.photoScale, 0.5f..3f) { style = style.copy(photoScale = it) }
+                    Labeled("Geser kiri-kanan", style.photoX, -1f..1f) { style = style.copy(photoX = it) }
+                    Labeled("Geser atas-bawah", style.photoY, -1f..1f) { style = style.copy(photoY = it) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton(onClick = { style = style.copy(mirror = !style.mirror) }) { Text("Cermin") }
+                        FilledTonalButton(onClick = { style = style.copy(rotateQuarter = style.rotateQuarter + 1) }) { Text("Putar") }
+                        FilledTonalButton(onClick = { style = style.copy(grayscale = !style.grayscale) }) { Text(if (style.grayscale) "Warna asli" else "Hitam-putih") }
+                    }
+                }
+                1 -> {
+                    Labeled("Ukuran kartu", style.cardScale, 0.5f..1.6f) { style = style.copy(cardScale = it) }
+                    Labeled("Cahaya kartu", style.cardGlow, 0f..1f) { style = style.copy(cardGlow = it) }
+                    FilledTonalButton(onClick = { style = style.copy(seed = Random.nextLong()) }) { Text("Acak posisi kartu") }
+                }
+                2 -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Kaca", "Gelap", "Terang").forEachIndexed { i, n -> FilterChip(style.cardStyle == i, { style = style.copy(cardStyle = i) }, label = { Text(n) }) }
                 }
-            }
-        }
-        item(key = "songs_label") { SectionLabel("PILIH LAGU (MAKS. 5)") }
-        if (candidates.isEmpty()) item(key = "empty") { Text("Dengarkan beberapa lagu dulu, nanti muncul di sini.", color = mutedColor()) }
-        items(candidates.size, key = { candidates[it].id }) { i ->
-            val s = candidates[i]
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = s.id in chosen, onCheckedChange = { on ->
-                    if (on && chosen.size < 5) chosen.add(s.id) else if (!on) chosen.remove(s.id)
-                })
-                Column(Modifier.weight(1f)) {
-                    Text(s.title, maxLines = 1, color = MaterialTheme.colorScheme.onSurface)
-                    Text(s.artist, maxLines = 1, color = mutedColor())
+                3 -> {
+                    Labeled("Gelap", style.dark, 0f..0.85f) { style = style.copy(dark = it) }
+                    Labeled("Kabur", style.blur, 0f..1f) { style = style.copy(blur = it) }
                 }
-            }
-        }
-        item(key = "actions") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 12.dp)) {
-                Button(onClick = {
-                    preview?.let { b -> Toast.makeText(context, if (LyricsCardRenderer.saveToGallery(context, b)) "Tersimpan di Pictures/VIBELYS" else "Gagal menyimpan", Toast.LENGTH_SHORT).show() }
-                }) { Text("Simpan") }
-                FilledTonalButton(onClick = {
-                    preview?.let { b -> LyricsCardRenderer.share(context, LyricsCardRenderer.writeShareFile(context, b), "Bagikan poster") }
-                }) { Text("Bagikan") }
+                4 -> Labeled("Vinyet (tepi gelap)", style.vignette, 0f..0.9f) { style = style.copy(vignette = it) }
+                5 -> {
+                    OutlinedTextField(style.text, { style = style.copy(text = it.take(40)) }, label = { Text("Teks di poster") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Labeled("Ukuran teks", style.textSize, 0.03f..0.12f) { style = style.copy(textSize = it) }
+                    Labeled("Posisi teks", style.textY, 0.1f..0.95f) { style = style.copy(textY = it) }
+                }
+                6 -> {
+                    Text("Ketuk untuk menambah/menghapus stiker", color = mutedColor())
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        StickerSet.forEach { e ->
+                            FilterChip(e in style.stickers, { style = style.copy(stickers = if (e in style.stickers) style.stickers - e else style.stickers + e) }, label = { Text(e) })
+                        }
+                    }
+                }
+                7 -> {
+                    if (candidates.isEmpty()) Text("Dengarkan beberapa lagu dulu, nanti muncul di sini.", color = mutedColor())
+                    Text("Pilih lagu (maks. 5)", color = mutedColor())
+                    candidates.forEach { s ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = s.id in chosen, onCheckedChange = { on -> if (on && chosen.size < 5) chosen.add(s.id) else if (!on) chosen.remove(s.id) })
+                            Column(Modifier.weight(1f)) {
+                                Text(s.title, maxLines = 1, color = MaterialTheme.colorScheme.onSurface)
+                                Text(s.artist, maxLines = 1, color = mutedColor())
+                            }
+                        }
+                    }
+                }
+                else -> {
+                    Text("Format", color = MaterialTheme.colorScheme.onSurface)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(!jpeg, { jpeg = false }, label = { Text("PNG") })
+                        FilterChip(jpeg, { jpeg = true }, label = { Text("JPEG") })
+                    }
+                    if (jpeg) Labeled("Kualitas", quality, 0.5f..1f) { quality = it }
+                    Text("Ukuran: ${if (style.portrait) "1080 × 1920 px 9:16" else "1920 × 1080 px 16:9"}", color = mutedColor(), modifier = Modifier.padding(vertical = 6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { save() }) { Text("Simpan") }
+                        FilledTonalButton(onClick = { share() }) { Text("Bagikan") }
+                    }
+                }
             }
         }
     }

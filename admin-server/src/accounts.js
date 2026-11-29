@@ -41,7 +41,7 @@ function publicUser(r) {
 export async function handleSync(request, env) {
   if (!authIngest(request, env)) return json({ error: "unauthorized" }, 401);
   let b;
-  try { b = await readBody(request, 2000); } catch { return json({ error: "bad request" }, 400); }
+  try { b = await readBody(request, 8000); } catch { return json({ error: "bad request" }, 400); }
   if (!b || typeof b.u !== "string" || !USERNAME_RE.test(b.u)) return json({ error: "bad username" }, 400);
   if (typeof b.s !== "string" || !SECRET_RE.test(b.s)) return json({ error: "bad secret" }, 400);
 
@@ -67,6 +67,21 @@ export async function handleSync(request, env) {
     `UPDATE accounts SET username=?2, last_seen=?3, install_id=COALESCE(?4,install_id), version=COALESCE(?5,version),
        device=COALESCE(?6,device), country=COALESCE(?7,country), syncs=syncs+1 WHERE username_lc=?1`
   ).bind(lc, b.u, iso, clip(b.id, 40), clip(b.v, 24), clip(b.device, 60), country).run();
+
+  // Profil publik (bio, sampul, favorit) agar teman bisa melihatnya. Hanya disimpan, tidak pernah memberi hak khusus.
+  if (b.p && typeof b.p === "object") {
+    const pub = JSON.stringify({
+      bio: clip(b.p.bio, 160) || "", banner: Number(b.p.banner) | 0, effect: clip(b.p.effect, 20) || "", fx: clip(b.p.fx, 20) || "",
+      pinned: (Array.isArray(b.p.pinned) ? b.p.pinned : []).slice(0, 6).map((x) => clip(x, 20) || ""),
+      favorites: (Array.isArray(b.p.favorites) ? b.p.favorites : []).slice(0, 3).map((f) => ({
+        id: clip(f && f.id, 40) || "", title: clip(f && f.title, 100) || "", artist: clip(f && f.artist, 100) || "", thumbnail: clip(f && f.thumbnail, 300) || "",
+      })),
+    });
+    try {
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_pub (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL)").run();
+      await env.DB.prepare("INSERT INTO account_pub (username_lc, data) VALUES (?1, ?2) ON CONFLICT(username_lc) DO UPDATE SET data=?2").bind(lc, pub).run();
+    } catch {}
+  }
 
   if (row.banned) {
     return json({ ok: true, status: "banned", banned: true, ban_reason: row.ban_reason || "" });

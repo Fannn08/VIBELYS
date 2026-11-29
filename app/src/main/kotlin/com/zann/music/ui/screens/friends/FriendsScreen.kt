@@ -28,12 +28,18 @@ import com.zann.music.data.friends.FriendLists
 import com.zann.music.data.friends.FriendUser
 import com.zann.music.data.friends.FriendsApi
 import com.zann.music.ui.components.VyoraTextField
+import com.zann.music.ui.screens.profile.VerifiedBadge
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Cari username lalu berteman. Teman = kedua pihak setuju (kirim permintaan, lawan menerima). */
 @Composable
 fun FriendsScreen(onBack: () -> Unit) {
+    var openProfile by remember { mutableStateOf<String?>(null) }
+    openProfile?.let { FriendProfileScreen(it, onBack = { openProfile = null }, onOpen = { u -> openProfile = u }); return }
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<FriendUser>>(emptyList()) }
@@ -67,27 +73,30 @@ fun FriendsScreen(onBack: () -> Unit) {
         if (query.trim().length >= 2) {
             item { Text("Hasil pencarian", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)) }
             if (results.isEmpty() && !offline) item { Text("Tidak ada username yang cocok.", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)) }
-            items(results, key = { "r_" + it.username }) { u -> UserRow(u, scope, ::reload) }
+            items(results, key = { "r_" + it.username }) { u -> UserRow(u, scope, ::reload) { openProfile = it } }
         }
         if (lists.incoming.isNotEmpty()) {
             item { Text("Permintaan masuk", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)) }
-            items(lists.incoming, key = { "i_" + it.username }) { u -> UserRow(u.copy(relation = "incoming"), scope, ::reload) }
+            items(lists.incoming, key = { "i_" + it.username }) { u -> UserRow(u.copy(relation = "incoming"), scope, ::reload) { openProfile = it } }
         }
         item { Text("Teman (${lists.friends.size})", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)) }
         if (lists.friends.isEmpty()) item { Text("Belum ada teman. Cari username di atas.", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)) }
-        items(lists.friends, key = { "f_" + it.username }) { u -> UserRow(u.copy(relation = "friends"), scope, ::reload) }
+        items(lists.friends, key = { "f_" + it.username }) { u -> UserRow(u.copy(relation = "friends"), scope, ::reload) { openProfile = it } }
         if (lists.sent.isNotEmpty()) {
             item { Text("Permintaan terkirim", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)) }
-            items(lists.sent, key = { "s_" + it.username }) { u -> UserRow(u.copy(relation = "sent"), scope, ::reload) }
+            items(lists.sent, key = { "s_" + it.username }) { u -> UserRow(u.copy(relation = "sent"), scope, ::reload) { openProfile = it } }
         }
     }
 }
 
 @Composable
-private fun UserRow(u: FriendUser, scope: kotlinx.coroutines.CoroutineScope, reload: suspend () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+internal fun UserRow(u: FriendUser, scope: kotlinx.coroutines.CoroutineScope, reload: suspend () -> Unit, onOpen: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().then(if (u.relation == "friends") Modifier.clickable { onOpen(u.username) } else Modifier), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         Column(Modifier.weight(1f)) {
-            Text(u.username + if (u.verified) "  ✔" else "", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(u.username, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                if (u.verified) { Spacer(Modifier.width(6.dp)); VerifiedBadge(18.dp) }
+            }
             if (u.official) Text("Akun resmi", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
         }
         when (u.relation) {

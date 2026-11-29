@@ -1041,6 +1041,7 @@ private fun SwipeArtwork(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CompactHeader(
     thumbnail: String?,
@@ -1064,7 +1065,7 @@ private fun CompactHeader(
         )
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(title.orEmpty(), color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title.orEmpty(), color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Clip, modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE))
             Text(artist.orEmpty(), color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(10.dp))
@@ -1388,14 +1389,14 @@ private fun SyncedLyrics(
             val target = when {
                 selecting -> if (chosen) 1f else 0.38f
                 i == active -> 1f
-                else -> 0.32f
+                else -> (0.5f - 0.07f * kotlin.math.abs(i - active)).coerceAtLeast(0.2f)
             }
             val alpha by animateFloatAsState(target, tween(300), label = "lineAlpha")
             val lineScale by animateFloatAsState(if (!selecting && i == active) 1f else 0.97f, tween(300), label = "lineScale")
-            val lineStyle = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp, lineHeight = 35.sp, textAlign = lyricAlign)
+            val lineStyle = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp, lineHeight = 38.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textAlign = lyricAlign)
             val lineModifier = Modifier
                     .fillMaxWidth()
-                    .then(if (lyricPrefs.lyricsBlurOthers && !selecting && i != active) Modifier.blur(2.5.dp) else Modifier)
+                    .then(if (lyricPrefs.lyricsBlurOthers && !selecting && i != active) Modifier.blur((0.8f + 1.1f * kotlin.math.abs(i - active).coerceAtMost(4)).dp) else Modifier)
                     .graphicsLayer {
                         this.alpha = alpha
                         scaleX = lineScale; scaleY = lineScale
