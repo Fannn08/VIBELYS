@@ -12,6 +12,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.drawable.toBitmap
 import coil.ImageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
@@ -53,7 +54,7 @@ object PosterRenderer {
         if (data == null) return null
         val req = ImageRequest.Builder(context).data(data).allowHardware(false).size(maxSize).build()
         return (ImageLoader(context).execute(req) as? SuccessResult)?.drawable
-            ?.let { d -> (d as? android.graphics.drawable.BitmapDrawable)?.bitmap ?: runCatching { androidx.core.graphics.drawable.toBitmap(d) }.getOrNull() }
+            ?.let { d -> (d as? android.graphics.drawable.BitmapDrawable)?.bitmap ?: runCatching { d.toBitmap() }.getOrNull() }
     }
 
     fun averageColor(b: Bitmap?): Int {
