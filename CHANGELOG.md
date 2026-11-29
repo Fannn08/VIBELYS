@@ -1,4 +1,11 @@
 # Changelog
+## 1.9.41
+- Perbaikan teks profil yang tidak terbaca di mode malam
+- Badge baru bergaya medali 3D, plus 12 badge baru dari admin
+- 10 efek username baru serem dan lucu, lengkap dengan partikel melayang
+- Efek dan badge dari admin langsung terpasang di profil
+- Baris Sinkron admin dihapus; sinkron berjalan otomatis dan real-time saat app terbuka
+- Notifikasi dari admin memakai suara ZANN
 ## 1.9.40
 - Pengaturan > Akun ZANN MUSIC: baris "Sinkron admin" menampilkan status sinkron ke panel admin (tersinkron, username sudah dimiliki perangkat lain, gagal tersambung beserta penyebabnya). Ketuk untuk sinkron sekarang
 ## 1.9.39
