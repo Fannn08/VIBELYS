@@ -55,4 +55,15 @@
     <string name="banned_reason">Alasan: %1$s</string>
     <string name="banned_retry">Periksa lagi</string>
     <string name="banned_checking">Memeriksa…</string>
+    <string name="sync_status_title">Sinkron admin</string>
+    <string name="sync_footer">Ketuk untuk sinkron sekarang. Username dikirim ke panel admin supaya admin bisa memberi badge dan efek.</string>
+    <string name="sync_state_ok">Tersinkron</string>
+    <string name="sync_state_taken">Username sudah dimiliki perangkat lain</string>
+    <string name="sync_state_banned">Diblokir</string>
+    <string name="sync_state_offline">Gagal tersambung ke server</string>
+    <string name="sync_state_bad">Balasan server tidak dikenal</string>
+    <string name="sync_state_restart">Mulai ulang app untuk sinkron</string>
+    <string name="sync_state_off">Mati di build ini</string>
+    <string name="sync_state_none">Belum ada akun</string>
+    <string name="sync_state_wait">Belum tersinkron</string>
 </resources>

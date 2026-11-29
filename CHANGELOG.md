@@ -1,4 +1,6 @@
 # Changelog
+## 1.9.40
+- Pengaturan > Akun ZANN MUSIC: baris "Sinkron admin" menampilkan status sinkron ke panel admin (tersinkron, username sudah dimiliki perangkat lain, gagal tersambung beserta penyebabnya). Ketuk untuk sinkron sekarang
 ## 1.9.39
 - Panel admin tersambung: akun ZANN MUSIC kini tersinkron ke server (hanya username, rahasia acak, versi app, dan model HP; password tidak dikirim)
 - Centang biru, label Akun resmi, badge, efek username, nomor pendengar, dan peringkat yang diberikan admin langsung muncul di profil

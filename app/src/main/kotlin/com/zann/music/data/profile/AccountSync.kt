@@ -45,6 +45,9 @@ import org.json.JSONObject
 /** Akun ini diblokir admin. */
 data class BanInfo(val reason: String)
 
+/** Hasil sinkron terakhir, untuk layar Akun. [code]: off, none, wait, restart, ok, taken, banned, offline, bad. */
+data class SyncState(val code: String, val detail: String = "", val at: Long = 0L)
+
 /**
  * Sinkron akun ZANN MUSIC dengan panel admin (folder admin-server).
  *
@@ -73,6 +76,14 @@ object AccountSync {
     val ban: StateFlow<BanInfo?> = _ban.asStateFlow()
 
     private val configured get() = BuildConfig.ANALYTICS_URL.isNotBlank()
+
+    private val _state = MutableStateFlow(SyncState(if (BuildConfig.ANALYTICS_URL.isBlank()) "off" else "wait"))
+    /** Status sinkron terakhir. */
+    val state: StateFlow<SyncState> = _state.asStateFlow()
+
+    private fun setState(code: String, detail: String = "") {
+        _state.value = SyncState(code, detail, System.currentTimeMillis())
+    }
 
     /** Dipanggil dari Application.onCreate setelah ProfileStore dan ProfileExtras siap. */
     @Synchronized
@@ -119,9 +130,9 @@ object AccountSync {
         lock.withLock {
             val now = System.currentTimeMillis()
             if (!force && now - lastRun < MIN_GAP_MS) return@withLock true
-            val profile = ProfileStore.active ?: return@withLock true
+            val profile = ProfileStore.active ?: run { setState("none"); return@withLock true }
             // Data profil yang terbuka di proses ini harus milik akun yang sama (pindah akun butuh mulai ulang).
-            if (!ProfileStore.isLoaded(profile)) return@withLock true
+            if (!ProfileStore.isLoaded(profile)) { setState("restart"); return@withLock true }
             val id = profile.id
             val since = p.getLong("since_$id", 0L)
             val body = JSONObject()
@@ -137,24 +148,36 @@ object AccountSync {
                     .header("x-zann-key", BuildConfig.ANALYTICS_KEY)
                     .post(body.toString().toRequestBody(JSON))
                     .build()
-                client.newCall(req).execute().use { if (it.isSuccessful) it.body?.string() else null }
-            }.getOrNull() ?: return@withLock false
-            val json = runCatching { JSONObject(text) }.getOrNull() ?: return@withLock false
+                client.newCall(req).execute().use { r ->
+                    if (!r.isSuccessful) throw IllegalStateException("HTTP ${r.code}")
+                    r.body?.string() ?: throw IllegalStateException("respons kosong")
+                }
+            }.getOrElse { e ->
+                setState("offline", (e.message ?: e.javaClass.simpleName).take(80))
+                return@withLock false
+            }
+            val json = runCatching { JSONObject(text) }.getOrElse {
+                setState("bad", text.take(60))
+                return@withLock false
+            }
             lastRun = now
 
             when (json.optString("status")) {
                 "banned" -> {
                     p.edit().putBoolean("banned_$id", true).putString("ban_reason_$id", json.optString("ban_reason")).apply()
                     _ban.value = BanInfo(json.optString("ban_reason"))
+                    setState("banned")
                 }
                 "ok" -> {
                     p.edit().putBoolean("banned_$id", false).remove("ban_reason_$id").apply()
                     _ban.value = null
                     applyGrants(json.optJSONObject("grants"))
                     showNotifications(ctx, p, id, since, json)
+                    setState("ok")
                 }
                 // "taken": username ini sudah dimiliki akun lain di HP lain; tidak ada hak khusus.
-                else -> Unit
+                "taken" -> setState("taken")
+                else -> setState("bad", text.take(60))
             }
             true
         }

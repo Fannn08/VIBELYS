@@ -55,4 +55,15 @@
     <string name="banned_reason">Reason: %1$s</string>
     <string name="banned_retry">Check again</string>
     <string name="banned_checking">Checking…</string>
+    <string name="sync_status_title">Admin sync</string>
+    <string name="sync_footer">Tap to sync now. Your username is sent to the admin panel so the admin can give you badges and effects.</string>
+    <string name="sync_state_ok">Synced</string>
+    <string name="sync_state_taken">Username already owned by another device</string>
+    <string name="sync_state_banned">Blocked</string>
+    <string name="sync_state_offline">Cannot reach server</string>
+    <string name="sync_state_bad">Unexpected server reply</string>
+    <string name="sync_state_restart">Restart the app to sync</string>
+    <string name="sync_state_off">Off in this build</string>
+    <string name="sync_state_none">No account</string>
+    <string name="sync_state_wait">Not synced yet</string>
 </resources>

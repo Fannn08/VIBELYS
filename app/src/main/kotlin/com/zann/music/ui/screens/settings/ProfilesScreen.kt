@@ -107,6 +107,32 @@ fun ProfilesScreen(onBack: () -> Unit, onOpenProfile: () -> Unit = {}) {
             }
         }
         if (current != null) {
+            item(key = "sync_status") {
+                val st by com.zann.music.data.profile.AccountSync.state.collectAsState()
+                val syncScope = rememberCoroutineScope()
+                val label = stringResource(
+                    when (st.code) {
+                        "ok" -> R.string.sync_state_ok
+                        "taken" -> R.string.sync_state_taken
+                        "banned" -> R.string.sync_state_banned
+                        "offline" -> R.string.sync_state_offline
+                        "bad" -> R.string.sync_state_bad
+                        "restart" -> R.string.sync_state_restart
+                        "off" -> R.string.sync_state_off
+                        "none" -> R.string.sync_state_none
+                        else -> R.string.sync_state_wait
+                    }
+                )
+                SettingsGroup(footer = stringResource(R.string.sync_footer)) {
+                    SettingsNavRow(
+                        title = stringResource(R.string.sync_status_title),
+                        icon = Icons.Default.AccountCircle, iconTint = SystemColors.Green,
+                        value = if (st.detail.isBlank()) label else "$label (${st.detail})",
+                        onClick = { syncScope.launch { com.zann.music.data.profile.AccountSync.sync(force = true) } },
+                        divider = false,
+                    )
+                }
+            }
             item(key = "view_profile") {
                 SettingsGroup {
                     SettingsNavRow(
