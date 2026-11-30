@@ -228,6 +228,9 @@ object AccountSync {
             .put("favorites", org.json.JSONArray().also { a -> d.favorites.forEach { f -> a.put(JSONObject().put("id", f.id).put("title", f.title).put("artist", f.artist).put("thumbnail", f.thumbnail ?: "")) } })
     }
 
+    private fun parseTags(a: org.json.JSONArray?): List<ProfileTag> =
+        if (a == null) emptyList() else (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { t -> ProfileTag(t.optString("n"), t.optString("c", "#8E8E93")).takeIf { it.name.isNotBlank() } } }
+
     private fun applyGrants(g: JSONObject?) {
         if (g == null) return
         fun set(name: String): Set<String> {
@@ -242,6 +245,8 @@ object AccountSync {
             effects = set("effects"),
             listenerNo = num("listener_no"),
             rank = num("rank"),
+            tags = parseTags(g.optJSONArray("tags")),
+            checks = g.optInt("checks", 0),
         )
     }
 

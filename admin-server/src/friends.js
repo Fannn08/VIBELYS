@@ -2,6 +2,7 @@
 // Setiap panggilan membuktikan pemilik akun lewat username + rahasia (sama seperti /v1/sync).
 
 import { json, readBody, authIngest, all, sha256 } from "./util.js";
+import { decorate } from "./accounts.js";
 
 const USERNAME_RE = /^[A-Za-z0-9_.]{3,20}$/;
 const SECRET_RE = /^[0-9a-f]{32,64}$/;
@@ -49,6 +50,7 @@ export async function friendsSearch(request, env) {
   );
   const out = [];
   for (const r of rows) out.push({ ...card(r), relation: await relation(env, m.lc, r.username_lc) });
+  await decorate(env, out);
   return json({ ok: true, results: out });
 }
 
@@ -112,14 +114,14 @@ export async function friendsList(request, env) {
     else if (r.b_lc === m.lc) incoming.push(card(r));
     else sent.push(card(r));
   }
+  await decorate(env, friends); await decorate(env, incoming); await decorate(env, sent);
   return json({ ok: true, friends, incoming, sent });
 }
 
 /**
  * POST /v1/friends/profile {u,s,to} -> profil publik + daftar teman milik `to`.
- * Aturan privasi: hanya bisa dilihat kalau pemanggil SUDAH berteman dengan `to` (atau melihat profil sendiri).
- * Contoh: A berteman B. C belum berteman dengan A -> C tidak bisa melihat profil A maupun daftar temannya.
- * C berteman dengan A -> C bisa melihat profil A dan melihat bahwa A berteman dengan B.
+ * Terbuka untuk semua pengguna yang sudah login: cukup cari username, seluruh isi profil (bio, sampul, badge, efek,
+ * lagu favorit, daftar teman) bisa dilihat tanpa harus berteman dulu.
  */
 export async function friendsProfile(request, env) {
   const m = await me(request, env); if (m.err) return m.err;
@@ -127,8 +129,6 @@ export async function friendsProfile(request, env) {
   if (!USERNAME_RE.test(to)) return json({ error: "bad target" }, 400);
   const target = (await all(env, "SELECT * FROM accounts WHERE username_lc=? AND banned=0", to))[0];
   if (!target) return json({ error: "not found" }, 404);
-  const self = to === m.lc;
-  if (!self && (await relation(env, m.lc, to)) !== "friends") return json({ error: "not friends" }, 403);
   const rows = await all(
     env,
     `SELECT ac.* FROM friends f
@@ -146,5 +146,7 @@ export async function friendsProfile(request, env) {
     const r = (await all(env, "SELECT data FROM account_pub WHERE username_lc=?", to))[0];
     if (r) pub = JSON.parse(r.data);
   } catch {}
-  return json({ ok: true, profile: card(target), pub, friends });
+  const prof = card(target);
+  await decorate(env, [prof]); await decorate(env, friends);
+  return json({ ok: true, profile: prof, pub, friends });
 }

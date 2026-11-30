@@ -112,11 +112,14 @@ object ProfileStore {
         if (password != confirm) return AuthError.PASSWORD_MISMATCH
         val salt = ByteArray(16).also(random::nextBytes)
         val hash = withContext(Dispatchers.Default) { derive(password, salt) }
+        val newId = UUID.randomUUID().toString().replace("-", "").take(12)
+        // Rahasia sinkron disimpan SEBELUM akun aktif, supaya sinkron pertama sudah memakai rahasia yang benar.
+        storeSyncSecret(newId, name, password, overwrite = true)
         synchronized(this) {
             // Dicek lagi di dalam kunci: dua pendaftaran bersamaan dengan nama sama.
             if (_profiles.value.any { it.username.equals(name, ignoreCase = true) }) return AuthError.USERNAME_TAKEN
             val profile = Profile(
-                id = UUID.randomUUID().toString().replace("-", "").take(12),
+                id = newId,
                 username = name,
                 salt = b64(salt),
                 hash = b64(hash),
@@ -137,8 +140,9 @@ object ProfileStore {
         val ok = profile != null && check(profile, password)
         if (!ok) return noteFailure()
         failures = 0
+        storeSyncSecret(profile!!.id, profile.username, password, overwrite = false)
         synchronized(this) {
-            _activeId.value = profile!!.id
+            _activeId.value = profile.id
             startInRegister = false
             persist()
         }
@@ -219,6 +223,18 @@ object ProfileStore {
         } finally {
             spec.clearPassword()
         }
+    }
+
+    /**
+     * Rahasia sinkron server diturunkan dari username + password, jadi setelah instal ulang cukup Daftar/Masuk dengan
+     * data yang sama dan server mengenali akun yang sama (centang, tag, efek, badge kembali).
+     */
+    private suspend fun storeSyncSecret(profileId: String, username: String, password: String, overwrite: Boolean) {
+        val ctx = appContext ?: return
+        val salt = ("vibelys-sync:" + username.trim().lowercase()).toByteArray()
+        val hex = withContext(Dispatchers.Default) { derive(password, salt) }.joinToString("") { "%02x".format(it) }
+        val prefs = ctx.getSharedPreferences("zann_account_sync", Context.MODE_PRIVATE)
+        if (overwrite || !prefs.contains("secret_$profileId")) prefs.edit().putString("secret_$profileId", hex).commit()
     }
 
     private fun b64(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.NO_WRAP)

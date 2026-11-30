@@ -71,11 +71,11 @@ import java.time.LocalDate
 private enum class RecapRange(val label: String) { YEAR("Tahun ini"), D30("30 hari terakhir"), ALL("Sepanjang waktu") }
 
 /**
- * Recap ala Auralys: kartu ringkasan, pilihan rentang, "Putar Recap" (cerita layar penuh dengan angka yang berhitung naik),
+ * Recap ala Auralys: kartu ringkasan, pilihan rentang, "Putar Recap" (cerita layar penuh + memutar lagu-lagu recap) dan "Tonton Recap" (cerita saja),
  * daftar lagu & artis teratas, lalu "Bagikan Recap" sebagai gambar 9:16.
  */
 @Composable
-fun RecapScreen(onBack: () -> Unit) {
+fun RecapScreen(onBack: () -> Unit, onPlay: (List<SongStat>) -> Unit = {}) {
     val context = LocalContext.current
     val snapshot by ListeningStats.snapshot.collectAsState()
     var range by remember { mutableStateOf(RecapRange.YEAR) }
@@ -122,7 +122,8 @@ fun RecapScreen(onBack: () -> Unit) {
         }
         item(key = "play") {
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = { story = true }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("▶  Putar Recap", fontWeight = FontWeight.SemiBold) }
+                // Putar Recap: cerita dibuka sambil memutar lagu-lagu yang ada di recap (urut dari paling sering).
+                Button(onClick = { if (songs.isNotEmpty()) onPlay(songs); story = true }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("▶  Putar Recap", fontWeight = FontWeight.SemiBold) }
                 FilledTonalButton(onClick = { story = true }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Tonton Recap") }
             }
         }

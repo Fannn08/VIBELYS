@@ -35,7 +35,7 @@ import androidx.compose.foundation.layout.width
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Cari username lalu berteman. Teman = kedua pihak setuju (kirim permintaan, lawan menerima). */
+/** Cari username, buka profilnya (terbuka untuk semua), lalu berteman. Teman = kedua pihak setuju (kirim permintaan, lawan menerima). */
 @Composable
 fun FriendsScreen(onBack: () -> Unit) {
     var openProfile by remember { mutableStateOf<String?>(null) }
@@ -91,12 +91,14 @@ fun FriendsScreen(onBack: () -> Unit) {
 
 @Composable
 internal fun UserRow(u: FriendUser, scope: kotlinx.coroutines.CoroutineScope, reload: suspend () -> Unit, onOpen: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().then(if (u.relation == "friends") Modifier.clickable { onOpen(u.username) } else Modifier), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(Modifier.fillMaxWidth().clickable { onOpen(u.username) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(u.username, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                if (u.verified) { Spacer(Modifier.width(6.dp)); VerifiedBadge(18.dp) }
+                val n = com.zann.music.ui.screens.profile.checkCount(u.verified, u.checks)
+                if (n > 0) { Spacer(Modifier.width(6.dp)); com.zann.music.ui.screens.profile.VerifiedBadges(n, 18.dp) }
             }
+            com.zann.music.ui.screens.profile.TagChips(u.tags, Modifier.padding(top = 4.dp))
             if (u.official) Text("Akun resmi", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
         }
         when (u.relation) {

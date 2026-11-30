@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,6 +81,34 @@ internal fun bannerBrush(index: Int): Brush {
 }
 
 private val VerifiedBlue = Color(0xFF1D9BF0)
+
+/** Jumlah centang yang tampil: [checks] kalau admin mengisinya, kalau tidak 1 untuk akun verified. */
+fun checkCount(verified: Boolean, checks: Int): Int = if (checks > 0) checks.coerceAtMost(5) else if (verified) 1 else 0
+
+/** Beberapa centang biru berjajar. */
+@Composable
+fun VerifiedBadges(count: Int, size: Dp = 22.dp) {
+    androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy((-size.value * 0.12f).dp)) {
+        repeat(count) { VerifiedBadge(size) }
+    }
+}
+
+/** Tag kustom di bawah nama (DEVELOPER, OWNER, ADMIN, STAFF, atau nama bebas). */
+@Composable
+fun TagChips(tags: List<com.zann.music.data.profile.ProfileTag>, modifier: Modifier = Modifier) {
+    if (tags.isEmpty()) return
+    androidx.compose.foundation.layout.Row(modifier, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+        tags.forEach { t ->
+            val c = runCatching { Color(android.graphics.Color.parseColor(t.color)) }.getOrDefault(Color(0xFF8E8E93))
+            Text(
+                t.name, color = c, fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = 0.6.sp,
+                modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                    .background(c.copy(alpha = 0.14f))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
 
 /** Centang biru ala akun terverifikasi. Hanya admin yang bisa memberinya. */
 @Composable

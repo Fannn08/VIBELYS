@@ -192,11 +192,13 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
                 Column(Modifier.padding(horizontal = 20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         EffectName("@$username", data.activeEffect, 28.sp, Modifier.weight(1f, fill = false))
-                        if (data.verified) {
+                        val n = checkCount(data.verified, data.checks)
+                        if (n > 0) {
                             Spacer(Modifier.width(8.dp))
-                            VerifiedBadge(24.dp)
+                            VerifiedBadges(n, 24.dp)
                         }
                     }
+                    TagChips(data.tags, Modifier.padding(top = 8.dp))
                     if (data.official) {
                         Text(
                             stringResource(R.string.profile_official), color = Color(0xFF4DA3FF), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,

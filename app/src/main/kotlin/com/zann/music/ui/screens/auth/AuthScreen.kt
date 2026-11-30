@@ -116,7 +116,7 @@ fun AuthScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val profiles by ProfileStore.profiles.collectAsState()
-    var register by remember { mutableStateOf(profiles.isEmpty() || ProfileStore.startInRegister) }
+    var register by remember { mutableStateOf(ProfileStore.startInRegister) }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
@@ -144,7 +144,7 @@ fun AuthScreen() {
 
     Box(Modifier.fillMaxSize().background(VyoraGroupedBackground)) {
         Image(painter = painterResource(R.drawable.login_bg), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.38f)))
         Column(
             Modifier.fillMaxSize().systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -165,7 +165,7 @@ fun AuthScreen() {
             )
             Spacer(Modifier.height(24.dp))
 
-            if (profiles.isNotEmpty()) {
+            run {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ModeTab(stringResource(R.string.auth_login_button), !register, Modifier.weight(1f)) { register = false; error = null }
                     ModeTab(stringResource(R.string.auth_register_button), register, Modifier.weight(1f)) { register = true; error = null }
@@ -215,7 +215,7 @@ fun AuthScreen() {
                 }
             }
 
-            if (profiles.isNotEmpty()) {
+            run {
                 TextButton(onClick = { register = !register; error = null }) {
                     Text(
                         stringResource(if (register) R.string.auth_switch_to_login else R.string.auth_switch_to_register),
@@ -232,7 +232,7 @@ fun AuthScreen() {
             if (profiles.isEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    stringResource(R.string.auth_note_first),
+                    stringResource(if (register) R.string.auth_note_first else R.string.auth_note_relogin),
                     color = VyoraTextMuted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
                 )
             }

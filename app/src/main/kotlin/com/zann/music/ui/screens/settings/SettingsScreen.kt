@@ -158,11 +158,6 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                     onClick = { onOpen("recap") },
                 )
                 SettingsNavRow(
-                    title = "Poster lagu",
-                    icon = Icons.Default.Palette, iconTint = SystemColors.Indigo,
-                    onClick = { onOpen("poster") },
-                )
-                SettingsNavRow(
                     title = "Teman",
                     icon = Icons.Default.Leaderboard, iconTint = SystemColors.Purple,
                     onClick = { onOpen("friends") },

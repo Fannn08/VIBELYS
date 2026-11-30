@@ -1,14 +1,21 @@
 # Changelog
+## 2.0.2
+- 🔑 Layar awal selalu punya tab Masuk dan Daftar (dulu HP baru hanya menampilkan Daftar, sehingga akun lama tidak bisa dipulihkan)
+- 🔐 Rahasia sinkron kini diturunkan dari username + password: setelah instal ulang, Daftar dengan data yang sama langsung dikenali server (centang, tag, badge, efek kembali)
+- 🏷️ Tag kustom di profil: DEVELOPER, OWNER, ADMIN, STAFF, atau nama bebas (maks 6, berwarna), diatur dari panel admin
+- ✅ Centang biru bisa banyak (0-5) dan diatur dari panel admin
+- 🛠️ Panel admin: kolom Tag, Jumlah centang, dan "Reset pemilik akun" untuk memulihkan akun lama yang terkunci. Server perlu di-deploy ulang
+- 🐱 Foto latar layar masuk/daftar diganti
 ## 2.0.1
-- ✂️ Poster lagu: tombol "Potong latar (orang)" memisahkan orang dari foto, latar dikaburkan, orangnya tajam di depan
+- 🗑️ Fitur Poster lagu dihapus (layar, potong latar, dan pustaka ML Kit-nya)
+- ▶️ Recap: "Putar Recap" sekarang memutar lagu-lagu yang ada di recap; "Tonton Recap" tetap seperti semula
+- 🔎 Cari username siapa pun lalu ketuk: seluruh isi profilnya (bio, sampul, badge, efek, lagu favorit, daftar teman) langsung terlihat tanpa harus berteman. Server panel admin perlu di-deploy ulang
+- 🏷️ Logo VIBELYS dipakai di penutup Recap, disusul tulisan VIBELYS
 - ✨ Efek profil kini memenuhi seluruh halaman profil dengan ledakan pembuka ala Discord, lalu mereda jadi hujan partikel tipis
 - 👤 Profil teman dirombak: sampul, avatar bercincin efek, badge, lagu favorit, dan daftar teman tampil lengkap seperti profil sendiri
-- 🏷️ Logo VIBELYS (headphone emas) dipakai di cap poster dan penutup Recap, disusul tulisan VIBELYS
-- 👥 Teman: centang biru asli, profil teman (badge, efek, daftar teman) hanya untuk yang sudah berteman
+- 👥 Teman: centang biru asli, profil pengguna (badge, efek, daftar teman) bisa dilihat semua orang
 - 📊 Recap ala Auralys: rentang waktu, Putar Recap (cerita layar penuh), gambar bagikan baru
-- 🖼️ Poster: kartu pemutar mini bergaya Auralys, foto hitam-putih
 - 🎨 Sesuaikan warna kartu lirik: Glass/Pekat/Buram/Gradien, Persegi/Story, font, warna latar
-- 🖼️ Editor poster bertab (Foto, Kartu, Gaya, Latar, Efek, Teks, Stiker, Lagu, Ekspor PNG/JPEG)
 - 👤 Profil teman kini menampilkan bio, sampul, efek, dan lagu favorit (sinkron lewat server)
 - 🔒 Layar kunci lirik bertema iPhone 16, tutup dengan geser ke atas
 ## 2.0.0

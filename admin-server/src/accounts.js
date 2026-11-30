@@ -36,6 +36,45 @@ function publicUser(r) {
   };
 }
 
+
+/* ---------------- tag kustom & centang banyak ---------------- */
+// Tabel dibuat otomatis (tanpa migrasi). tags: JSON [{n:"DEVELOPER",c:"#FF5A5F"}], checks: jumlah centang biru (0-5).
+export const TAG_PRESETS = { DEVELOPER: "#7C5CFF", OWNER: "#FFB020", ADMIN: "#FF5A5F", STAFF: "#2DD4BF" };
+async function ensureTags(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_tags (username_lc TEXT PRIMARY KEY, tags TEXT NOT NULL DEFAULT '[]', checks INTEGER NOT NULL DEFAULT 0)").run();
+}
+function cleanTags(v) {
+  const out = [];
+  for (const t of Array.isArray(v) ? v : []) {
+    const n = clip(String((t && t.n) || "").trim(), 20);
+    if (!n || out.some((x) => x.n.toLowerCase() === n.toLowerCase())) continue;
+    const c = /^#[0-9a-fA-F]{6}$/.test(String(t && t.c)) ? t.c : (TAG_PRESETS[n.toUpperCase()] || "#8E8E93");
+    out.push({ n, c });
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+/** Peta username_lc -> {tags, checks}. */
+export async function tagMap(env, lcs) {
+  const map = {};
+  if (!lcs.length) return map;
+  try {
+    await ensureTags(env);
+    const ph = lcs.map(() => "?").join(",");
+    for (const r of await all(env, `SELECT * FROM account_tags WHERE username_lc IN (${ph})`, ...lcs)) {
+      let tags = []; try { tags = cleanTags(JSON.parse(r.tags)); } catch {}
+      map[r.username_lc] = { tags, checks: r.checks | 0 };
+    }
+  } catch {}
+  return map;
+}
+/** Tambahkan tags & checks ke daftar objek yang punya username. */
+export async function decorate(env, list) {
+  const m = await tagMap(env, list.map((x) => String(x.username).toLowerCase()));
+  for (const x of list) { const t = m[String(x.username).toLowerCase()] || { tags: [], checks: 0 }; x.tags = t.tags; x.checks = t.checks; }
+  return list;
+}
+
 /* ---------------- dari app ---------------- */
 
 export async function handleSync(request, env) {
@@ -57,6 +96,11 @@ export async function handleSync(request, env) {
        VALUES (?1,?2,?3,?4,?4,?5,?6,?7,?8,0)`
     ).bind(lc, b.u, hash, iso, clip(b.id, 40), clip(b.v, 24), clip(b.device, 60), country).run();
     row = (await all(env, "SELECT * FROM accounts WHERE username_lc=?", lc))[0];
+  }
+  if (row && !row.secret_hash) {
+    // Admin mereset pemilik akun: sinkron berikutnya (dari HP mana pun) mengklaim ulang akun ini.
+    await env.DB.prepare("UPDATE accounts SET secret_hash=?2 WHERE username_lc=?1").bind(lc, hash).run();
+    row.secret_hash = hash;
   }
   if (!row || row.secret_hash !== hash) {
     // Username ini sudah dimiliki akun lain (di HP lain).
@@ -87,6 +131,7 @@ export async function handleSync(request, env) {
     return json({ ok: true, status: "banned", banned: true, ban_reason: row.ban_reason || "" });
   }
 
+  const tg = (await tagMap(env, [lc]))[lc] || { tags: [], checks: 0 };
   const since = Math.max(0, int(b.since) || 0);
   const notifs = await all(
     env,
@@ -109,6 +154,8 @@ export async function handleSync(request, env) {
       effects: csv(row.effects),
       listener_no: row.listener_no,
       rank: row.rank,
+      tags: tg.tags,
+      checks: tg.checks,
     },
     notifications: notifs,
   });
@@ -161,7 +208,7 @@ export async function adminUsers(env, url) {
   const w = where.length ? "WHERE " + where.join(" AND ") : "";
   const rows = await all(env, `SELECT * FROM accounts ${w} ORDER BY last_seen DESC LIMIT ${limit} OFFSET ${offset}`, ...args);
   const [c] = await all(env, `SELECT COUNT(*) AS n FROM accounts ${w}`, ...args);
-  return { total: c.n, users: rows.map(publicUser) };
+  return { total: c.n, users: await decorate(env, rows.map(publicUser)) };
 }
 
 export async function adminUserPatch(request, env) {
@@ -193,11 +240,24 @@ export async function adminUserPatch(request, env) {
     add("ban_reason", b.banned ? clip(String(b.ban_reason || ""), 200) || null : null);
     add("banned_at", b.banned ? new Date().toISOString() : null);
   }
-  if (!set.length) return json({ error: "tidak ada perubahan" }, 400);
+  if (b.reset_secret) add("secret_hash", "");
+  const hasTags = "tags" in b, hasChecks = "checks" in b;
+  if (!set.length && !hasTags && !hasChecks) return json({ error: "tidak ada perubahan" }, 400);
+  if (hasTags || hasChecks) {
+    await ensureTags(env);
+    const cur = (await tagMap(env, [lc]))[lc] || { tags: [], checks: 0 };
+    const tags = hasTags ? cleanTags(b.tags) : cur.tags;
+    const checks = hasChecks ? Math.max(0, Math.min(5, int(Number(b.checks)) || 0)) : cur.checks;
+    await env.DB.prepare("INSERT INTO account_tags (username_lc, tags, checks) VALUES (?1,?2,?3) ON CONFLICT(username_lc) DO UPDATE SET tags=?2, checks=?3").bind(lc, JSON.stringify(tags), checks).run();
+  }
+  if (!set.length) {
+    const fresh0 = (await all(env, "SELECT * FROM accounts WHERE username_lc=?", lc))[0];
+    return json({ ok: true, user: (await decorate(env, [publicUser(fresh0)]))[0] });
+  }
   args.push(lc);
   await env.DB.prepare(`UPDATE accounts SET ${set.join(", ")} WHERE username_lc=?`).bind(...args).run();
   const fresh = (await all(env, "SELECT * FROM accounts WHERE username_lc=?", lc))[0];
-  return json({ ok: true, user: publicUser(fresh) });
+  return json({ ok: true, user: (await decorate(env, [publicUser(fresh)]))[0] });
 }
 
 export async function adminUserDelete(request, env) {

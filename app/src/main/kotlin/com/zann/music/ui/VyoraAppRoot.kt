@@ -594,8 +594,10 @@ fun VyoraAppRoot(settings: AppSettings) {
             screen("settings/streak") { StreakScreen(onBack = { navController.popBackStack() }) }
             screen("settings/island") { com.zann.music.ui.screens.settings.IslandSettingsScreen(onBack = { navController.popBackStack() }) }
             screen("settings/top_listener") { TopListenerScreen(onBack = { navController.popBackStack() }) }
-            screen("settings/poster") { com.zann.music.ui.screens.stats.PosterScreen(onBack = { navController.popBackStack() }) }
-            screen("settings/recap") { com.zann.music.ui.screens.stats.RecapScreen(onBack = { navController.popBackStack() }) }
+            screen("settings/recap") { com.zann.music.ui.screens.stats.RecapScreen(
+                onBack = { navController.popBackStack() },
+                onPlay = { songs -> PlayerManager.setQueue(songs.map { it.toSimpleItem() }, 0) },
+            ) }
             screen("settings/friends") { com.zann.music.ui.screens.friends.FriendsScreen(onBack = { navController.popBackStack() }) }
             screen("settings/appearance") { com.zann.music.ui.screens.settings.AppearanceSettingsScreen(onBack = { navController.popBackStack() }) }
             screen("settings/lyrics") { com.zann.music.ui.screens.settings.LyricsSettingsScreen(onBack = { navController.popBackStack() }) }

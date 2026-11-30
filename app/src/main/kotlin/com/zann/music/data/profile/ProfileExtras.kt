@@ -64,6 +64,9 @@ enum class BadgeKind(val key: String) {
  * Bagian yang HANYA boleh diisi admin (lewat [ProfileExtras.applyAdminGrants], nanti dari server): [verified],
  * [official], [grantedBadges], [grantedEffects], [listenerNo], [rank]. Tidak ada tombol di aplikasi untuk mengubahnya.
  */
+/** Tag di samping nama (DEVELOPER, OWNER, ADMIN, STAFF atau nama bebas) dengan warna #RRGGBB. Hanya diberi admin. */
+data class ProfileTag(val name: String, val color: String)
+
 data class ProfileData(
     val bio: String = "",
     val bannerPreset: Int = 0,
@@ -75,6 +78,8 @@ data class ProfileData(
     val fx: ProfileFx = ProfileFx.NONE,
     val verified: Boolean = false,
     val official: Boolean = false,
+    val tags: List<ProfileTag> = emptyList(),
+    val checks: Int = 0,
     val grantedBadges: Set<String> = emptySet(),
     val grantedEffects: Set<String> = emptySet(),
     val listenerNo: Int? = null,
@@ -158,6 +163,8 @@ object ProfileExtras {
         effects: Set<String>,
         listenerNo: Int?,
         rank: Int?,
+        tags: List<ProfileTag> = emptyList(),
+        checks: Int = 0,
     ) = update {
         var keptEffect = if (it.effect == NameEffect.NONE || it.effect.key in effects) it.effect else NameEffect.NONE
         // Efek yang baru diberi admin langsung dipakai, supaya langsung "keluar" di profil.
@@ -168,7 +175,7 @@ object ProfileExtras {
         val pinned = (it.pinned + freshBadges).distinct().take(MAX_PINNED)
         it.copy(
             verified = verified, official = official, grantedBadges = badges, grantedEffects = effects,
-            listenerNo = listenerNo, rank = rank, effect = keptEffect, pinned = pinned,
+            listenerNo = listenerNo, rank = rank, effect = keptEffect, pinned = pinned, tags = tags, checks = checks,
         )
     }
 
@@ -214,7 +221,8 @@ object ProfileExtras {
         return JSONObject()
             .put("bio", d.bio).put("preset", d.bannerPreset).put("av", d.hasAvatar).put("bn", d.hasBanner)
             .put("favs", favs).put("pinned", JSONArray(d.pinned)).put("fx", d.effect.key).put("pfx", d.fx.key)
-            .put("verified", d.verified).put("official", d.official)
+            .put("verified", d.verified).put("official", d.official).put("checks", d.checks)
+            .put("tags", JSONArray().also { a -> d.tags.forEach { t -> a.put(JSONObject().put("n", t.name).put("c", t.color)) } })
             .put("gb", JSONArray(d.grantedBadges.toList())).put("ge", JSONArray(d.grantedEffects.toList()))
             .put("no", d.listenerNo ?: -1).put("rank", d.rank ?: -1).put("v", d.imageVersion)
             .toString()
@@ -244,6 +252,8 @@ object ProfileExtras {
             fx = ProfileFx.fromKey(o.optString("pfx")),
             verified = o.optBoolean("verified"),
             official = o.optBoolean("official"),
+            checks = o.optInt("checks", 0),
+            tags = o.optJSONArray("tags")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { t -> ProfileTag(t.optString("n"), t.optString("c", "#8E8E93")).takeIf { it.name.isNotBlank() } } } } ?: emptyList(),
             grantedBadges = strings("gb").toSet(),
             grantedEffects = strings("ge").toSet(),
             listenerNo = o.optInt("no", -1).takeIf { it > 0 },

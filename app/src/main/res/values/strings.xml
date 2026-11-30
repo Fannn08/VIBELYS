@@ -745,4 +745,5 @@
     <string name="badge_dev">Developer</string>
     <string name="badge_dragon">Dragon</string>
     <string name="badge_clown">Clown</string>
+    <string name="auth_note_relogin">Habis instal ulang? Pilih Daftar dengan username dan password yang sama, lalu akunmu di server (centang, tag, badge) otomatis kembali.</string>
 </resources>

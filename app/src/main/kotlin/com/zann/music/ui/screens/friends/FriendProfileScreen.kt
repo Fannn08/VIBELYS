@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.drawBehind
@@ -53,8 +52,8 @@ import com.zann.music.ui.screens.profile.VerifiedBadge
 import com.zann.music.ui.screens.profile.bannerBrush
 
 /**
- * Profil teman. Hanya bisa dibuka kalau sudah berteman (server memeriksa). Menampilkan centang biru, badge, efek nama,
- * efek profil, dan daftar temannya. Teman dari teman bisa dilihat, tapi profil mereka tetap terkunci sampai berteman.
+ * Profil pengguna. Bisa dibuka siapa saja lewat pencarian username (tidak perlu berteman). Menampilkan centang biru,
+ * badge, efek nama, efek profil, bio, lagu favorit, dan daftar temannya.
  */
 @Composable
 fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
@@ -86,7 +85,7 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                         Modifier.align(Alignment.BottomStart).padding(start = 20.dp).offset(y = 52.dp).size(104.dp)
                             .let { m ->
                                 if (ring.isEmpty()) m else m.drawBehind {
-                                    rotate(spin.value) {
+                                    androidx.compose.ui.graphics.drawscope.rotate(spin.value) {
                                         drawCircle(androidx.compose.ui.graphics.Brush.sweepGradient(ring + ring.first()), radius = this.size.minDimension / 2f)
                                     }
                                 }
@@ -103,13 +102,15 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
             item {
                 Column(Modifier.padding(horizontal = 20.dp)) {
                     if (p == null) {
-                        Text(if (failed) "Profil hanya bisa dilihat teman, atau server belum tersambung." else "Memuat…", color = muted)
+                        Text(if (failed) "Profil tidak bisa dimuat. Pastikan internet aktif dan sudah masuk akun." else "Memuat…", color = muted)
                     } else {
                         val effect = NameEffect.fromKey(p.effect).takeIf { it != NameEffect.NONE && it.key in p.user.effects } ?: NameEffect.NONE
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             EffectName("@" + p.user.username, effect, 28.sp, Modifier.weight(1f, fill = false))
-                            if (p.user.verified) { Spacer(Modifier.width(8.dp)); VerifiedBadge(24.dp) }
+                            val n = com.zann.music.ui.screens.profile.checkCount(p.user.verified, p.user.checks)
+                            if (n > 0) { Spacer(Modifier.width(8.dp)); com.zann.music.ui.screens.profile.VerifiedBadges(n, 24.dp) }
                         }
+                        com.zann.music.ui.screens.profile.TagChips(p.user.tags, Modifier.padding(top = 8.dp))
                         if (p.user.official) {
                             Text(
                                 "Akun resmi", color = Color(0xFF4DA3FF), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,

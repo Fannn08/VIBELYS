@@ -1,6 +1,7 @@
 package com.zann.music.data.friends
 
 import com.zann.music.data.profile.AccountSync
+import com.zann.music.data.profile.ProfileTag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -19,9 +20,11 @@ data class FriendUser(
     val badges: List<String>,
     val effects: List<String> = emptyList(),
     val relation: String = "none",
+    val tags: List<ProfileTag> = emptyList(),
+    val checks: Int = 0,
 )
 
-/** Profil publik teman + daftar temannya. Hanya tersedia kalau sudah berteman (server menolak selain itu). */
+/** Profil publik pengguna + daftar temannya. Terbuka untuk semua pengguna yang sudah login. */
 data class FriendFav(val id: String, val title: String, val artist: String, val thumbnail: String)
 data class FriendProfile(
     val user: FriendUser, val friends: List<FriendUser>,
@@ -64,6 +67,8 @@ object FriendsApi {
                 badges = (0 until (b?.length() ?: 0)).map { b!!.optString(it) },
                 effects = (0 until (e?.length() ?: 0)).map { e!!.optString(it) },
                 relation = relation ?: o.optString("relation", "none"),
+                tags = o.optJSONArray("tags")?.let { ta -> (0 until ta.length()).mapNotNull { j -> ta.optJSONObject(j)?.let { t -> ProfileTag(t.optString("n"), t.optString("c", "#8E8E93")).takeIf { it.name.isNotBlank() } } } } ?: emptyList(),
+                checks = o.optInt("checks", 0),
             )
         }
 
@@ -80,7 +85,7 @@ object FriendsApi {
         FriendLists(parse(it.optJSONArray("friends"), "friends"), parse(it.optJSONArray("incoming"), "incoming"), parse(it.optJSONArray("sent"), "sent"))
     }
 
-    /** null = gagal / belum berteman (server membalas 403). */
+    /** null = gagal tersambung / belum login / username tidak ditemukan. */
     suspend fun profile(username: String): FriendProfile? = call("profile") { put("to", username) }?.let {
         val p = parse(JSONArray().put(it.optJSONObject("profile")), "friends").firstOrNull() ?: return@let null
         val pub = it.optJSONObject("pub") ?: JSONObject()

@@ -274,6 +274,11 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
     s.appendChild(el("div","hint","Daftar "+new Date(u.created).toLocaleDateString("id-ID")+" · terakhir aktif "+ago(u.last_seen)+(u.country?" · "+u.country:"")+(u.device?" · "+u.device:"")));
     var vf=sw("Centang biru (verified)",u.verified),of=sw("Label \"Akun resmi\"",u.official),sf=sw("Staff",u.staff);
     s.appendChild(vf.row);s.appendChild(of.row);s.appendChild(sf.row);
+    s.appendChild(el("label","f","Tag (DEVELOPER, OWNER, ADMIN, STAFF atau nama bebas, maks 6)"));
+    var tagBox=el("div","two");var tagIn=el("input");tagIn.placeholder="contoh: DEVELOPER, Sahabat Zann";tagIn.value=(u.tags||[]).map(function(t){return t.n}).join(", ");tagBox.appendChild(tagIn);s.appendChild(tagBox);
+    var presets=el("div");["DEVELOPER","OWNER","ADMIN","STAFF"].forEach(function(p){var b=el("button","btn",p);b.type="button";b.style.cssText="margin:4px 4px 0 0;padding:6px 10px;width:auto";b.onclick=function(){var cur=tagIn.value.split(",").map(function(x){return x.trim()}).filter(Boolean);if(cur.indexOf(p)<0)cur.push(p);tagIn.value=cur.join(", ")};presets.appendChild(b)});s.appendChild(presets);
+    s.appendChild(el("label","f","Jumlah centang biru (0-5; 0 = ikut tombol verified)"));var ck=el("input");ck.type="number";ck.min="0";ck.max="5";ck.value=u.checks||0;s.appendChild(ck);
+    var rs=sw("Reset pemilik akun (HP/instalasi mana pun bisa klaim ulang di sinkron berikutnya)",false);s.appendChild(rs.row);
     s.appendChild(el("label","f","Efek nama"));var fx=chipSet(EFFECTS,u.effects,true);s.appendChild(fx.box);
     s.appendChild(el("label","f","Badge"));var bd=chipSet(BADGES,u.badges,false);s.appendChild(bd.box);
     s.appendChild(el("label","f","Pendengar ke- / Peringkat bulan ini"));
@@ -284,7 +289,7 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
     save.onclick=function(){
       save.disabled=true;
       api("/admin/api/user",{username:u.username,verified:vf.input.checked,official:of.input.checked,staff:sf.input.checked,
-        effects:fx.get(),badges:bd.get(),listener_no:ln.value||null,rank:rk.value||null,note:note.value}).then(function(){
+        tags:tagIn.value.split(",").map(function(x){return x.trim()}).filter(Boolean).map(function(n){return {n:n}}),checks:Number(ck.value)||0,reset_secret:rs.input.checked,effects:fx.get(),badges:bd.get(),listener_no:ln.value||null,rank:rk.value||null,note:note.value}).then(function(){
         toast("Tersimpan. Masuk ke app saat dibuka berikutnya.");bg.remove();render();
       }).catch(function(e){save.disabled=false;fail(e)});
     };
