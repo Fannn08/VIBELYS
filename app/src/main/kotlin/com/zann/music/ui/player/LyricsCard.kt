@@ -367,7 +367,7 @@ object LyricsCardRenderer {
         when {
             look == CardLook.BLUR && art != null -> {
                 drawCover(c, art, RectF(0f, 0f, WIDTH.toFloat(), h.toFloat()), blurRadius = 14, scale = 4, h = h)
-                scrim(c, card, 0x40000000, 0x8C000000)
+                scrim(c, card, 0x40000000, 0x8C000000.toInt())
             }
             look == CardLook.GRADIENT -> c.drawRect(card, Paint().apply {
                 shader = LinearGradient(card.left, card.top, card.right, card.bottom, ColorUtils.blendARGB(tint, 0xFFFFFFFF.toInt(), 0.12f), ColorUtils.blendARGB(tint, 0xFF000000.toInt(), 0.55f), Shader.TileMode.CLAMP)
