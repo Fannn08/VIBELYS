@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.drawBehind
@@ -85,7 +86,7 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                         Modifier.align(Alignment.BottomStart).padding(start = 20.dp).offset(y = 52.dp).size(104.dp)
                             .let { m ->
                                 if (ring.isEmpty()) m else m.drawBehind {
-                                    androidx.compose.ui.graphics.drawscope.rotate(spin.value) {
+                                    rotate(spin.value) {
                                         drawCircle(androidx.compose.ui.graphics.Brush.sweepGradient(ring + ring.first()), radius = this.size.minDimension / 2f)
                                     }
                                 }

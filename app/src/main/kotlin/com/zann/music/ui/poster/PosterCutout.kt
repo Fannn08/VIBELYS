@@ -19,12 +19,13 @@ object PosterCutout {
             .enableRawSizeMask()
             .build()
         val segmenter = Segmentation.getClient(options)
-        val mask: SegmentationMask? = suspendCancellableCoroutine<SegmentationMask?> { cont ->
+        val raw: SegmentationMask? = suspendCancellableCoroutine<SegmentationMask?> { cont ->
             segmenter.process(InputImage.fromBitmap(src, 0))
                 .addOnSuccessListener { cont.resume(it) }
                 .addOnFailureListener { cont.resume(null) }
         } ?: run { segmenter.close(); return null }
         segmenter.close()
+        val mask = raw ?: return null
 
         val mw = mask.width
         val mh = mask.height
