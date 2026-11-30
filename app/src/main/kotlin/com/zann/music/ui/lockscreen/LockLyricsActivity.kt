@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -245,8 +246,8 @@ private fun LockLyricLine(line: com.zann.music.data.lyrics.LyricLine, next: com.
     val cut = sung.toInt().coerceIn(0, text.length)
     val styled = androidx.compose.ui.text.buildAnnotatedString {
         if (isActive && cut < text.length) {
-            androidx.compose.ui.text.withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White)) { append(text.substring(0, cut)) }
-            androidx.compose.ui.text.withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White.copy(alpha = 0.38f))) { append(text.substring(cut)) }
+            withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White)) { append(text.substring(0, cut)) }
+            withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White.copy(alpha = 0.38f))) { append(text.substring(cut)) }
         } else append(text)
     }
     Text(
