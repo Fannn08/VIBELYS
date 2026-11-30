@@ -1,5 +1,9 @@
 # Changelog
 ## 2.0.1
+- ✂️ Poster lagu: tombol "Potong latar (orang)" memisahkan orang dari foto, latar dikaburkan, orangnya tajam di depan
+- ✨ Efek profil kini memenuhi seluruh halaman profil dengan ledakan pembuka ala Discord, lalu mereda jadi hujan partikel tipis
+- 👤 Profil teman dirombak: sampul, avatar bercincin efek, badge, lagu favorit, dan daftar teman tampil lengkap seperti profil sendiri
+- 🏷️ Logo VIBELYS (headphone emas) dipakai di cap poster dan penutup Recap, disusul tulisan VIBELYS
 - 👥 Teman: centang biru asli, profil teman (badge, efek, daftar teman) hanya untuk yang sudah berteman
 - 📊 Recap ala Auralys: rentang waktu, Putar Recap (cerita layar penuh), gambar bagikan baru
 - 🖼️ Poster: kartu pemutar mini bergaya Auralys, foto hitam-putih

@@ -2,6 +2,7 @@ package com.zann.music.ui.poster
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -14,6 +15,7 @@ import android.graphics.Typeface
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.toBitmap
 import coil.ImageLoader
+import com.zann.music.R
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.zann.music.data.stats.ArtistStat
@@ -50,7 +52,27 @@ data class PosterStyle(
 object PosterRenderer {
     private val bold = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
 
+    /** Logo VIBELYS (headphone emas) untuk cap di poster dan Recap. Dimuat sekali. */
+    @Volatile private var logo: Bitmap? = null
+    private fun ensureLogo(context: Context): Bitmap? {
+        logo?.let { return it }
+        val b = runCatching { BitmapFactory.decodeResource(context.resources, R.drawable.vibelys_logo) }.getOrNull()
+        logo = b
+        return b
+    }
+
+    /** Gambar logo bulat dengan sisi [size] px, pojok kiri-atas di ([x], [y]). */
+    private fun drawLogo(c: Canvas, x: Float, y: Float, size: Float) {
+        val b = logo ?: return
+        val r = size / 2f
+        val save = c.save()
+        c.clipPath(Path().apply { addCircle(x + r, y + r, r, Path.Direction.CW) })
+        c.drawBitmap(b, null, RectF(x, y, x + size, y + size), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        c.restoreToCount(save)
+    }
+
     suspend fun loadBitmap(context: Context, data: Any?, maxSize: Int = 1080): Bitmap? {
+        ensureLogo(context)
         if (data == null) return null
         val req = ImageRequest.Builder(context).data(data).allowHardware(false).size(maxSize).build()
         return (ImageLoader(context).execute(req) as? SuccessResult)?.drawable
@@ -67,7 +89,7 @@ object PosterRenderer {
 
     // ---------------------------------------------------------------- poster lagu
 
-    fun renderPoster(photo: Bitmap?, songs: List<PosterSong>, st: PosterStyle): Bitmap {
+    fun renderPoster(photo: Bitmap?, songs: List<PosterSong>, st: PosterStyle, cut: Bitmap? = null): Bitmap {
         val w = if (st.portrait) 1080 else 1920
         val h = if (st.portrait) 1920 else 1080
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -75,7 +97,12 @@ object PosterRenderer {
         val accent = if (st.glowColor != 0) st.glowColor else averageColor(songs.firstOrNull()?.cover)
 
         // latar: foto (atau gradien warna sampul bila belum ada foto)
-        if (photo != null) drawPhoto(c, photo, w, h, st) else {
+        if (photo != null && cut != null) {
+            // Latar: foto asli dikaburkan dan digelapkan, lalu orangnya (hasil potong) ditaruh tajam di atasnya.
+            drawPhoto(c, photo, w, h, st.copy(blur = max(st.blur, 0.55f)))
+            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), Paint().apply { color = Color.argb(110, 0, 0, 0) })
+            drawPhoto(c, cut, w, h, st.copy(blur = 0f))
+        } else if (photo != null) drawPhoto(c, photo, w, h, st) else {
             val p = Paint().apply { shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), ColorUtils.blendARGB(accent, Color.BLACK, 0.35f), Color.BLACK, Shader.TileMode.CLAMP) }
             c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
         }
@@ -240,12 +267,14 @@ object PosterRenderer {
     }
 
     private fun drawBrand(c: Canvas, w: Int, h: Int) {
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; typeface = bold; textSize = h * 0.016f; textAlign = Paint.Align.CENTER; letterSpacing = 0.15f }
-        val bw = p.measureText("VIBELYS")
-        val ox = w / 2f - bw / 2f - h * 0.012f
-        val lp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(90, 200, 240) }
-        c.drawCircle(ox - h * 0.014f, h - h * 0.0335f, h * 0.009f, lp)
-        c.drawText("VIBELYS", w / 2f + h * 0.012f, h - h * 0.028f, p)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; typeface = bold; textSize = h * 0.016f; textAlign = Paint.Align.LEFT; letterSpacing = 0.15f }
+        val logoSize = h * 0.03f
+        val gap = h * 0.01f
+        val total = logoSize + gap + p.measureText("VIBELYS")
+        val x0 = w / 2f - total / 2f
+        val cy = h - h * 0.03f
+        drawLogo(c, x0, cy - logoSize / 2f, logoSize)
+        c.drawText("VIBELYS", x0 + logoSize + gap, cy + h * 0.0055f, p)
     }
 
     // ---------------------------------------------------------------- recap
@@ -302,7 +331,9 @@ object PosterRenderer {
             c.drawText(ellipsize(a.name, np, 540f), 275f, top + 56f, np)
             c.drawText("${max(1L, a.ms / 60_000L)} mnt", w - 112f, top + 56f, Paint(muted).apply { textSize = 34f; textAlign = Paint.Align.RIGHT })
         }
-        c.drawText("VIBELYS", 100f, 1850f, Paint(white).apply { textSize = 58f; typeface = bold; letterSpacing = 0.08f })
+        // Penutup Recap: logo VIBELYS lalu namanya.
+        drawLogo(c, 100f, 1790f, 84f)
+        c.drawText("VIBELYS", 206f, 1850f, Paint(white).apply { textSize = 58f; typeface = bold; letterSpacing = 0.08f })
         return out
     }
 }

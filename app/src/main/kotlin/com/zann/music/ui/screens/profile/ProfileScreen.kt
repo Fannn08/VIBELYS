@@ -184,7 +184,6 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
             item(key = "head") {
                 Box(Modifier.fillMaxWidth()) {
                     ProfileHeader(data, username, 230.dp)
-                    ProfileFxOverlay(data.activeFx, Modifier.fillMaxWidth().height(230.dp))
                     ProfileAvatar(data, username, 104.dp, fx = data.activeFx, modifier = Modifier.align(Alignment.BottomStart).padding(start = 20.dp).offset(y = 52.dp))
                 }
                 Spacer(Modifier.height(62.dp))
@@ -319,6 +318,8 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
                 }
             }
         }
+        // Efek profil menutupi seluruh halaman (bukan hanya sampul), seperti efek profil Discord.
+        ProfileFxOverlay(data.activeFx, Modifier.fillMaxSize())
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,

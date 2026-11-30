@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -230,7 +231,11 @@ private fun RecapStory(title: String, minutes: Long, songCount: Int, songs: List
                                 Text(a.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 22.sp, modifier = Modifier.weight(1f), maxLines = 1)
                                 Text("${maxOf(1L, a.ms / 60_000L)} mnt", color = Color.White.copy(alpha = 0.7f), fontSize = 16.sp) } } }
                         else -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("VIBELYS", color = Color.White, fontSize = 22.sp, letterSpacing = 6.sp, fontWeight = FontWeight.Bold)
+                            Image(
+                                painterResource(com.zann.music.R.drawable.vibelys_logo), null,
+                                modifier = Modifier.size(96.dp).clip(CircleShape),
+                            )
+                            Text("VIBELYS", color = Color.White, fontSize = 22.sp, letterSpacing = 6.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
                             Text("Itulah Recap kamu", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 24.dp), fontFamily = FontFamily.Serif)
                             Text("Terima kasih sudah mendengarkan bersama VIBELYS.", color = Color.White.copy(alpha = 0.75f), fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp, bottom = 20.dp))
                             Button(onClick = { image?.let { LyricsCardRenderer.share(context, LyricsCardRenderer.writeShareFile(context, it), "Bagikan recap") } }, enabled = image != null) { Text("Bagikan Recap") }

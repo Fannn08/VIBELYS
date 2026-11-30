@@ -219,6 +219,10 @@ internal fun fxColors(fx: com.zann.music.data.profile.ProfileFx): List<Color> = 
 @Composable
 fun ProfileFxOverlay(fx: com.zann.music.data.profile.ProfileFx, modifier: Modifier = Modifier) {
     if (fx == com.zann.music.data.profile.ProfileFx.NONE) return
+    // Ledakan pembuka ala Discord: saat profil dibuka partikel membanjiri seluruh layar, lalu mereda jadi hujan tipis.
+    val intro = androidx.compose.runtime.remember(fx) { androidx.compose.animation.core.Animatable(1f) }
+    androidx.compose.runtime.LaunchedEffect(fx) { intro.snapTo(1f); intro.animateTo(0f, tween(3200, delayMillis = 400, easing = LinearEasing)) }
+    val boost = 1f + 2.4f * intro.value
     val t by rememberInfiniteTransition(label = "pfx").animateFloat(
         0f, 1f, infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart), label = "t",
     )
@@ -239,14 +243,14 @@ fun ProfileFxOverlay(fx: com.zann.music.data.profile.ProfileFx, modifier: Modifi
             }
             com.zann.music.data.profile.ProfileFx.GALAXY, com.zann.music.data.profile.ProfileFx.SPARKLE -> {
                 if (fx == com.zann.music.data.profile.ProfileFx.GALAXY) drawRect(Brush.radialGradient(listOf(colors[0].copy(alpha = 0.28f), Color.Transparent), Offset(w * 0.7f, h * 0.3f), w * 0.8f))
-                for (i in 0 until 26) {
+                for (i in 0 until (26 * boost).toInt()) {
                     val tw = sin((t * 2f + fr(i, 3)) * tau).coerceAtLeast(0f)
-                    val r = (3f + 9f * fr(i, 5)) * (0.4f + tw)
+                    val r = (3f + 9f * fr(i, 5)) * (0.4f + tw) * (1f + 0.6f * intro.value)
                     sparkle(Offset(w * fr(i, 1), h * fr(i, 2)), r, colors[i % colors.size], 0.3f + 0.7f * tw)
                 }
             }
             com.zann.music.data.profile.ProfileFx.NEONRAIN -> {
-                for (i in 0 until 22) {
+                for (i in 0 until (22 * boost).toInt()) {
                     val ph = (t * (1 + i % 3) + fr(i, 4)) % 1f
                     val x = w * fr(i, 1); val y = h * ph
                     drawLine(colors[i % colors.size].copy(alpha = 0.75f * (1f - ph * 0.5f)), Offset(x, y - 26f), Offset(x - 5f, y), strokeWidth = 3f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
@@ -255,7 +259,7 @@ fun ProfileFxOverlay(fx: com.zann.music.data.profile.ProfileFx, modifier: Modifi
             else -> {
                 val rising = fx == com.zann.music.data.profile.ProfileFx.EMBER
                 val n = if (fx == com.zann.music.data.profile.ProfileFx.SNOW) 34 else 24
-                for (i in 0 until n) {
+                for (i in 0 until (n * boost).toInt()) {
                     val loops = 1 + i % 2
                     val ph = (t * loops + fr(i, 4)) % 1f
                     val y = if (rising) h * (1f - ph) else h * ph

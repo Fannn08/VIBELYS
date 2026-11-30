@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.zann.music.data.stats.ListeningStats
 import com.zann.music.data.stats.topSongs
 import com.zann.music.ui.player.LyricsCardRenderer
+import com.zann.music.ui.poster.PosterCutout
 import com.zann.music.ui.poster.PosterRenderer
 import com.zann.music.ui.poster.PosterSong
 import com.zann.music.ui.poster.PosterStyle
@@ -67,6 +68,8 @@ fun PosterScreen(onBack: () -> Unit) {
     val candidates = remember(snapshot) { snapshot.topSongs(null, 30) }
     val chosen = remember { mutableStateListOf<String>() }
     var photo by remember { mutableStateOf<Bitmap?>(null) }
+    var cut by remember { mutableStateOf<Bitmap?>(null) }
+    var cutting by remember { mutableStateOf(false) }
     var style by remember { mutableStateOf(PosterStyle(seed = Random.nextLong())) }
     var preview by remember { mutableStateOf<Bitmap?>(null) }
     var tab by remember { mutableStateOf(0) }
@@ -76,16 +79,16 @@ fun PosterScreen(onBack: () -> Unit) {
 
     LaunchedEffect(candidates) { if (chosen.isEmpty()) chosen.addAll(candidates.take(2).map { it.id }) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
-        if (uri != null) scope.launch { photo = withContext(Dispatchers.IO) { PosterRenderer.loadBitmap(context, uri, 1600) } }
+        if (uri != null) scope.launch { cut = null; photo = withContext(Dispatchers.IO) { PosterRenderer.loadBitmap(context, uri, 1600) } }
     }
-    LaunchedEffect(photo, style, chosen.toList(), candidates) {
+    LaunchedEffect(photo, cut, style, chosen.toList(), candidates) {
         val songs = withContext(Dispatchers.IO) {
             chosen.mapNotNull { id -> candidates.firstOrNull { it.id == id } }.map { s ->
                 if (!covers.containsKey(s.id)) covers[s.id] = PosterRenderer.loadBitmap(context, s.thumbnail, 600)
                 PosterSong(s.title, s.artist, covers[s.id])
             }
         }
-        preview = withContext(Dispatchers.Default) { PosterRenderer.renderPoster(photo, songs, style) }
+        preview = withContext(Dispatchers.Default) { PosterRenderer.renderPoster(photo, songs, style, cut) }
     }
     fun save() {
         val b = preview ?: return
@@ -119,8 +122,21 @@ fun PosterScreen(onBack: () -> Unit) {
                 0 -> {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text(if (photo == null) "Pilih foto" else "Ganti foto") }
-                        FilledTonalButton(onClick = { photo = null }, enabled = photo != null) { Text("Hapus foto") }
+                        FilledTonalButton(onClick = { photo = null; cut = null }, enabled = photo != null) { Text("Hapus foto") }
                     }
+                    FilledTonalButton(
+                        enabled = photo != null && !cutting,
+                        onClick = {
+                            val src = photo ?: return@FilledTonalButton
+                            if (cut != null) { cut = null; return@FilledTonalButton }
+                            cutting = true
+                            scope.launch {
+                                val r = withContext(Dispatchers.Default) { runCatching { PosterCutout.cut(src) }.getOrNull() }
+                                cutting = false
+                                if (r == null) Toast.makeText(context, "Gagal memotong latar", Toast.LENGTH_SHORT).show() else cut = r
+                            }
+                        },
+                    ) { Text(if (cutting) "Memotong…" else if (cut != null) "Kembalikan latar" else "Potong latar (orang)") }
                     Labeled("Ukuran", style.photoScale, 0.5f..3f) { style = style.copy(photoScale = it) }
                     Labeled("Geser kiri-kanan", style.photoX, -1f..1f) { style = style.copy(photoX = it) }
                     Labeled("Geser atas-bawah", style.photoY, -1f..1f) { style = style.copy(photoY = it) }
