@@ -1,4 +1,7 @@
 # Changelog
+## 2.0.3
+- APK jauh lebih kecil: pustaka ML Kit bekas fitur Poster dibuang, dan hanya prosesor arm64 dan armv7 yang disertakan
+
 ## 2.0.2
 - 🔑 Layar awal selalu punya tab Masuk dan Daftar (dulu HP baru hanya menampilkan Daftar, sehingga akun lama tidak bisa dipulihkan)
 - 🔐 Rahasia sinkron kini diturunkan dari username + password: setelah instal ulang, Daftar dengan data yang sama langsung dikenali server (centang, tag, badge, efek kembali)
