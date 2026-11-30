@@ -8,6 +8,7 @@ import {
   adminNotify, adminNotifications, adminNotificationDelete,
 } from "./accounts.js";
 import { json, clip, int, dayOf, readBody, authIngest, authAdmin, all } from "./util.js";
+import { recoverRequest, recoverConfirm, emailStatus, emailSet, emailVerify, adminRecover } from "./recovery.js";
 import { friendsSearch, friendsAdd, friendsRespond, friendsRemove, friendsList, friendsProfile } from "./friends.js";
 
 const DAY_MS = 86400000;
@@ -136,6 +137,11 @@ export default {
     if (request.method === "POST" && pathname === "/v1/ping") return handlePing(request, env);
     if (request.method === "POST" && pathname === "/v1/crash") return handleCrash(request, env);
     if (request.method === "POST" && pathname === "/v1/sync") return handleSync(request, env);
+    if (request.method === "POST" && pathname === "/v1/recover/request") return recoverRequest(request, env);
+    if (request.method === "POST" && pathname === "/v1/recover/confirm") return recoverConfirm(request, env);
+    if (request.method === "POST" && pathname === "/v1/auth/email-status") return emailStatus(request, env);
+    if (request.method === "POST" && pathname === "/v1/auth/email-set") return emailSet(request, env);
+    if (request.method === "POST" && pathname === "/v1/auth/email-verify") return emailVerify(request, env);
     if (request.method === "POST" && pathname === "/v1/friends/search") return friendsSearch(request, env);
     if (request.method === "POST" && pathname === "/v1/friends/add") return friendsAdd(request, env);
     if (request.method === "POST" && pathname === "/v1/friends/respond") return friendsRespond(request, env);
@@ -165,6 +171,7 @@ export default {
         if (get && pathname === "/admin/api/overview") return json(await adminOverview(env));
         if (get && pathname === "/admin/api/users") return json(await adminUsers(env, url));
         if (post && pathname === "/admin/api/user") return await adminUserPatch(request, env);
+        if (post && pathname === "/admin/api/recover") return await adminRecover(request, env);
         if (post && pathname === "/admin/api/user/delete") return await adminUserDelete(request, env);
         if (post && pathname === "/admin/api/notify") return await adminNotify(request, env);
         if (get && pathname === "/admin/api/notifications") return json(await adminNotifications(env));

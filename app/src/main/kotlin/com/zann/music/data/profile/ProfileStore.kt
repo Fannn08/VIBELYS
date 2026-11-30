@@ -229,12 +229,43 @@ object ProfileStore {
      * Rahasia sinkron server diturunkan dari username + password, jadi setelah instal ulang cukup Daftar/Masuk dengan
      * data yang sama dan server mengenali akun yang sama (centang, tag, efek, badge kembali).
      */
+    /** Rahasia sinkron akun [username] dengan [password] (hex 64). Sama persis di HP mana pun. */
+    suspend fun syncSecret(username: String, password: String): String {
+        val salt = ("vibelys-sync:" + username.trim().lowercase()).toByteArray()
+        return withContext(Dispatchers.Default) { derive(password, salt) }.joinToString("") { "%02x".format(it) }
+    }
+
     private suspend fun storeSyncSecret(profileId: String, username: String, password: String, overwrite: Boolean) {
         val ctx = appContext ?: return
-        val salt = ("vibelys-sync:" + username.trim().lowercase()).toByteArray()
-        val hex = withContext(Dispatchers.Default) { derive(password, salt) }.joinToString("") { "%02x".format(it) }
+        val hex = syncSecret(username, password)
         val prefs = ctx.getSharedPreferences("zann_account_sync", Context.MODE_PRIVATE)
         if (overwrite || !prefs.contains("secret_$profileId")) prefs.edit().putString("secret_$profileId", hex).commit()
+    }
+
+    /**
+     * Setelah kode pemulihan terbukti benar di server: pasang password baru untuk akun ini di HP ini.
+     * Kalau akunnya belum ada di HP ini (HP baru), akun lokalnya dibuat. Lalu langsung masuk.
+     */
+    suspend fun resetPassword(username: String, newPassword: String): AuthError? {
+        val name = username.trim()
+        if (!validUsername(name)) return AuthError.USERNAME_INVALID
+        if (newPassword.length < PASSWORD_MIN) return AuthError.PASSWORD_SHORT
+        val salt = ByteArray(16).also(random::nextBytes)
+        val hash = withContext(Dispatchers.Default) { derive(newPassword, salt) }
+        val existing = _profiles.value.firstOrNull { it.username.equals(name, ignoreCase = true) }
+        val id = existing?.id ?: UUID.randomUUID().toString().replace("-", "").take(12)
+        storeSyncSecret(id, existing?.username ?: name, newPassword, overwrite = true)
+        synchronized(this) {
+            val updated = existing?.copy(salt = b64(salt), hash = b64(hash))
+                ?: Profile(id = id, username = name, salt = b64(salt), hash = b64(hash), createdAt = System.currentTimeMillis(), legacy = _profiles.value.isEmpty())
+            _profiles.value = if (existing != null) _profiles.value.map { if (it.id == id) updated else it } else _profiles.value + updated
+            _activeId.value = id
+            startInRegister = false
+            failures = 0
+            lockedUntil = 0L
+            persist()
+        }
+        return null
     }
 
     private fun b64(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.NO_WRAP)

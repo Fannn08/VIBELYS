@@ -279,6 +279,16 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
     var presets=el("div");["DEVELOPER","OWNER","ADMIN","STAFF"].forEach(function(p){var b=el("button","btn",p);b.type="button";b.style.cssText="margin:4px 4px 0 0;padding:6px 10px;width:auto";b.onclick=function(){var cur=tagIn.value.split(",").map(function(x){return x.trim()}).filter(Boolean);if(cur.indexOf(p)<0)cur.push(p);tagIn.value=cur.join(", ")};presets.appendChild(b)});s.appendChild(presets);
     s.appendChild(el("label","f","Jumlah centang biru (0-5; 0 = ikut tombol verified)"));var ck=el("input");ck.type="number";ck.min="0";ck.max="5";ck.value=u.checks||0;s.appendChild(ck);
     var rs=sw("Reset pemilik akun (HP/instalasi mana pun bisa klaim ulang di sinkron berikutnya)",false);s.appendChild(rs.row);
+    s.appendChild(el("label","f","Pemulihan akun (lupa password)"));
+    var emIn=el("input");emIn.type="email";emIn.placeholder="Email pemulihan pemilik akun";s.appendChild(emIn);
+    var emHint=el("div","hint","");s.appendChild(emHint);
+    api("/admin/api/recover",{username:u.username,info:true}).then(function(r){emIn.value=r.email||"";emHint.textContent=r.email?("Email tersimpan"+(r.verified?" (terverifikasi)":"")):"Belum ada email."}).catch(function(){});
+    var emSave=el("button","btn ghost","Simpan email");emSave.type="button";emSave.onclick=function(){
+      api("/admin/api/recover",{username:u.username,email:emIn.value}).then(function(r){emHint.textContent="Email tersimpan: "+r.email;toast("Email disimpan")}).catch(fail)};s.appendChild(emSave);
+    var mk=el("button","btn ghost","Buat kode pemulihan (berlaku 24 jam)");mk.type="button";mk.onclick=function(){
+      api("/admin/api/recover",{username:u.username,make_code:true}).then(function(r){
+        ask("Kode pemulihan @"+u.username,"Kode: "+r.code+"  (berlaku "+r.expires_hours+" jam, sekali pakai). Berikan ke pemilik akun. Di app: layar Masuk > Lupa password > Saya sudah punya kode.","Tutup",false);
+      }).catch(fail)};s.appendChild(mk);
     s.appendChild(el("label","f","Efek nama"));var fx=chipSet(EFFECTS,u.effects,true);s.appendChild(fx.box);
     s.appendChild(el("label","f","Badge"));var bd=chipSet(BADGES,u.badges,false);s.appendChild(bd.box);
     s.appendChild(el("label","f","Pendengar ke- / Peringkat bulan ini"));

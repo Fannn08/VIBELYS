@@ -38,6 +38,10 @@ jobs:
         env:
           ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
           INGEST_KEY: ${{ secrets.INGEST_KEY }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
         run: |
           printf '%s' "$ADMIN_TOKEN" | npx --yes wrangler@4 secret put ADMIN_TOKEN
           printf '%s' "$INGEST_KEY" | npx --yes wrangler@4 secret put INGEST_KEY
+          if [ -n "$BREVO_API_KEY" ]; then printf '%s' "$BREVO_API_KEY" | npx --yes wrangler@4 secret put BREVO_API_KEY; fi
+          if [ -n "$MAIL_FROM" ]; then printf '%s' "$MAIL_FROM" | npx --yes wrangler@4 secret put MAIL_FROM; fi

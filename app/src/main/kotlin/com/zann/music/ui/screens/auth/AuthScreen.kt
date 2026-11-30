@@ -122,6 +122,7 @@ fun AuthScreen() {
     var confirm by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<AuthError?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var forgot by remember { mutableStateOf(false) }
 
     val canSubmit = !busy && username.isNotBlank() && password.isNotEmpty() && (!register || confirm.isNotEmpty())
 
@@ -140,6 +141,11 @@ fun AuthScreen() {
             }
             // Bila tidak perlu mulai ulang, ProfileGate langsung menampilkan aplikasi.
         }
+    }
+
+    if (forgot) {
+        ForgotPasswordScreen(initialUsername = username, onBack = { forgot = false })
+        return
     }
 
     Box(Modifier.fillMaxSize().background(VyoraGroupedBackground)) {
@@ -222,6 +228,10 @@ fun AuthScreen() {
                         color = VyoraAccent,
                     )
                 }
+            }
+
+            if (!register) {
+                TextButton(onClick = { forgot = true }) { Text("Lupa password?", color = VyoraTextMuted) }
             }
 
             Spacer(Modifier.height(18.dp))

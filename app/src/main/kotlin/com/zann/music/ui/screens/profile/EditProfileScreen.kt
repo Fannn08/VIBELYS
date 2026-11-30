@@ -250,6 +250,8 @@ fun EditProfileScreen(onBack: () -> Unit) {
                 }
             }
 
+            item(key = "recovery_email") { RecoveryEmailCard() }
+
             item(key = "ver_label") { Label(stringResource(R.string.edit_verified), muted) }
             item(key = "ver") {
                 Column(
