@@ -199,7 +199,7 @@ fun SecureScreen() {
     val activity = androidx.compose.ui.platform.LocalContext.current.findActivity()
     androidx.compose.runtime.DisposableEffect(activity) {
         val window = activity?.window
-        window?.setFlags(
+        window?.addFlags(
             android.view.WindowManager.LayoutParams.FLAG_SECURE,
         )
         onDispose { window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE) }
