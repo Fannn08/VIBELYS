@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,12 +27,17 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -83,8 +89,9 @@ internal fun bannerBrush(index: Int): Brush {
 
 private val VerifiedBlue = Color(0xFF1D9BF0)
 
-/** Jumlah centang yang tampil: [checks] kalau admin mengisinya, kalau tidak 1 untuk akun verified. */
-fun checkCount(verified: Boolean, checks: Int): Int = if (checks > 0) checks.coerceAtMost(5) else if (verified) 1 else 0
+/** Jumlah centang yang tampil: hanya satu centang verifikasi standar untuk akun verified (pilihan 2-5 dihapus). */
+@Suppress("UNUSED_PARAMETER")
+fun checkCount(verified: Boolean, checks: Int): Int = if (verified) 1 else 0
 
 /** Beberapa centang biru berjajar. */
 @Composable
@@ -157,13 +164,55 @@ private fun AnimatedTagChip(t: com.zann.music.data.profile.ProfileTag) {
     )
 }
 
-/** Centang biru ala akun terverifikasi. Hanya admin yang bisa memberinya. */
+/** Centang biru ala akun terverifikasi. Hanya admin yang bisa memberinya. Ketuk untuk melihat pop-up "Verified". */
 @Composable
 fun VerifiedBadge(size: Dp = 22.dp, modifier: Modifier = Modifier) {
-    Box(modifier.size(size), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(size * 0.52f).clip(CircleShape).background(Color.White))
-        Icon(Icons.Filled.Verified, contentDescription = null, tint = VerifiedBlue, modifier = Modifier.size(size))
+    var showInfo by remember { mutableStateOf(false) }
+    Box(modifier) {
+        Box(
+            Modifier
+                .size(size)
+                .clip(CircleShape)
+                .clickable { showInfo = true },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.size(size * 0.52f).clip(CircleShape).background(Color.White))
+            Icon(Icons.Filled.Verified, contentDescription = "Verified", tint = VerifiedBlue, modifier = Modifier.size(size))
+        }
     }
+    if (showInfo) {
+        AlertDialog(
+            onDismissRequest = { showInfo = false },
+            confirmButton = { TextButton(onClick = { showInfo = false }) { Text("OK") } },
+            title = { Text("Verified", fontWeight = FontWeight.Bold) },
+            text = { Text("Akun ini sudah diverifikasi secara resmi oleh VIBELYS.") },
+        )
+    }
+}
+
+/**
+ * Memblokir tangkapan layar dan rekaman layar selama layar ini tampil (FLAG_SECURE), layaknya privasi tingkat tinggi.
+ * Hasil tangkapan akan hitam. Flag dilepas otomatis saat layar ditutup.
+ */
+@Composable
+fun SecureScreen() {
+    val activity = androidx.compose.ui.platform.LocalContext.current.findActivity()
+    androidx.compose.runtime.DisposableEffect(activity) {
+        val window = activity?.window
+        window?.setFlags(
+            android.view.WindowManager.LayoutParams.FLAG_SECURE,
+        )
+        onDispose { window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE) }
+    }
+}
+
+private fun android.content.Context.findActivity(): android.app.Activity? {
+    var ctx: android.content.Context? = this
+    while (ctx is android.content.ContextWrapper) {
+        if (ctx is android.app.Activity) return ctx
+        ctx = ctx.baseContext
+    }
+    return null
 }
 
 /**

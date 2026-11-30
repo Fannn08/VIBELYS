@@ -76,7 +76,7 @@ fun FriendsScreen(onBack: () -> Unit) {
                 }
             }
         }
-        item { VyoraTextField(value = query, onValueChange = { query = it.take(20) }, label = "Cari username", placeholder = "contoh: zann") }
+        item { VyoraTextField(value = query, onValueChange = { query = it.take(20) }, label = "Cari username") }
         if (offline) item { Text("Belum tersambung ke server VIBELYS. Pastikan internet aktif dan sudah masuk akun.", color = MaterialTheme.colorScheme.error) }
 
         if (query.trim().length >= 2) {

@@ -59,6 +59,7 @@ import com.zann.music.ui.screens.profile.bannerBrush
  */
 @Composable
 fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
+    com.zann.music.ui.screens.profile.SecureScreen()
     BackHandler(onBack = onBack)
     val scope = rememberCoroutineScope()
     var state by remember(username) { mutableStateOf<FriendProfile?>(null) }

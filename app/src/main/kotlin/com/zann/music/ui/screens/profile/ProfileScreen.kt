@@ -176,6 +176,7 @@ internal fun ProfileAvatar(
 
 @Composable
 fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Unit, onOpenFriends: () -> Unit = {}) {
+    SecureScreen()
     val data by ProfileExtras.data.collectAsState()
     val snapshot by ListeningStats.snapshot.collectAsState()
     val profiles by ProfileStore.profiles.collectAsState()

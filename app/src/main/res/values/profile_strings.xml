@@ -3,7 +3,6 @@
     <string name="profile_title">Profile</string>
     <string name="profile_edit">Edit profile</string>
     <string name="profile_close">Close</string>
-    <string name="profile_official">Official account</string>
     <string name="profile_listener_no">Listener #%1$d</string>
     <string name="profile_joined">Joined %1$s</string>
     <string name="profile_stat_time">Listening time</string>

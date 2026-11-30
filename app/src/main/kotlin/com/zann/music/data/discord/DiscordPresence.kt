@@ -258,9 +258,9 @@ object DiscordPresence {
         json.put("assets", assets)
 
         if (settings.discordButtons) {
+            // Hanya tombol VIBELYS; tombol "Listen on YouTube Music" sengaja dihapus.
             val labels = JSONArray()
             val urls = JSONArray()
-            // Hanya tombol VIBELYS, tombol YouTube Music dihapus.
             labels.put("Get VIBELYS")
             urls.put(GET_VYORA_URL)
             json.put("buttons", labels)

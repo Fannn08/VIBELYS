@@ -3,7 +3,6 @@
     <string name="profile_title">Profil</string>
     <string name="profile_edit">Edit profil</string>
     <string name="profile_close">Tutup</string>
-    <string name="profile_official">Akun resmi</string>
     <string name="profile_listener_no">Pendengar ke-%1$d</string>
     <string name="profile_joined">Bergabung %1$s</string>
     <string name="profile_stat_time">Waktu dengar</string>

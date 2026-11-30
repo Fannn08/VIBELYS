@@ -398,7 +398,6 @@ private fun PresencePreview(name: String, avatar: String?, listening: Boolean, b
         }
         AnimatedVisibility(buttons) {
             Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (item?.isYouTube != false) PreviewButton("Listen on YouTube Music")
                 PreviewButton("Get VIBELYS")
             }
         }
