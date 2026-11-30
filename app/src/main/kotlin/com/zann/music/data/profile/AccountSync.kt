@@ -294,6 +294,9 @@ object AccountSync {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             val pending = PendingIntent.getActivity(ctx, 7001, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             for (n in toShow) {
+                // Foto profil pengirim (mis. ZANN) sebagai ikon besar; kalau gagal dimuat, notifikasi tetap tampil.
+                val fromName = n.optString("from").takeIf { it.isNotBlank() && it != "null" }
+                val avatar = fromName?.let { loadAvatarBitmap(com.zann.music.data.friends.FriendsApi.avatarUrl(it, n.optLong("from_av"))) }
                 val notif = NotificationCompat.Builder(ctx, CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_stat_update)
                     .setContentTitle(n.optString("title"))
@@ -303,11 +306,35 @@ object AccountSync {
                     .setSound(soundUri(ctx))
                     .setPriority(NotificationCompat.PRIORITY_HIGH)
                     .setAutoCancel(true)
+                    .apply { if (avatar != null) setLargeIcon(avatar) }
                     .build()
                 runCatching { NotificationManagerCompat.from(ctx).notify(10_000 + (n.optLong("id") % 50_000).toInt(), notif) }
             }
         }
         p.edit().putLong("since_$id", last).apply()
+    }
+
+    /**
+     * Unduh foto profil lalu dipotong bulat (untuk ikon notifikasi). Dipanggil dari sinkron di IO.
+     * Mengembalikan null kalau tidak ada URL atau gagal dimuat.
+     */
+    private fun loadAvatarBitmap(url: String?): android.graphics.Bitmap? {
+        if (url.isNullOrBlank()) return null
+        return runCatching {
+            val raw = java.net.URL(url).openStream().use { android.graphics.BitmapFactory.decodeStream(it) }
+                ?: return@runCatching null
+            val side = minOf(raw.width, raw.height)
+            val out = android.graphics.Bitmap.createBitmap(256, 256, android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(out)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            canvas.drawCircle(128f, 128f, 128f, paint)
+            paint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN)
+            val src = android.graphics.Rect(
+                (raw.width - side) / 2, (raw.height - side) / 2, (raw.width + side) / 2, (raw.height + side) / 2,
+            )
+            canvas.drawBitmap(raw, src, android.graphics.Rect(0, 0, 256, 256), paint)
+            out
+        }.getOrNull()
     }
 
     /** Notifikasi saat ada pengguna yang mengirim permintaan pertemanan. Tiap permintaan hanya diberitahukan sekali. */
@@ -388,8 +415,11 @@ object AccountSync {
         if (ok) p.edit().putString(sentKey, marker).apply()
     }
 
-    /** Unggah foto sampul (diperkecil ke 960x320) ke server supaya pengguna lain bisa melihatnya. Hanya saat fotonya berubah. */
-    private fun syncBanner(ctx: Context, p: SharedPreferences, id: String, @Suppress("UNUSED_PARAMETER") username: String) {
+    /**
+     * Sampul foto kustom ikut diunggah (seperti foto profil) agar pengguna lain bisa melihatnya.
+     * Dilewati kalau tidak berubah. Sampul preset tidak perlu diunggah karena gambarnya ada di app.
+     */
+    private fun syncBanner(ctx: Context, p: SharedPreferences, id: String, username: String) {
         val d = ProfileExtras.data.value
         val marker = if (d.hasBanner) "v${d.imageVersion}" else "none"
         val sentKey = "banner_sent_$id"
@@ -403,15 +433,11 @@ object AccountSync {
             val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
             android.graphics.BitmapFactory.decodeFile(file.path, opts)
             var sample = 1
-            while (opts.outWidth / sample > 960) sample *= 2
+            while (opts.outWidth / sample > 1440) sample *= 2
             val bmp = android.graphics.BitmapFactory.decodeFile(file.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) ?: return
-            val w = 960
-            val h = 320
-            val scale = maxOf(w.toFloat() / bmp.width, h.toFloat() / bmp.height)
-            val sw = maxOf(w, (bmp.width * scale).toInt())
-            val sh = maxOf(h, (bmp.height * scale).toInt())
-            val scaled = android.graphics.Bitmap.createScaledBitmap(bmp, sw, sh, true)
-            val small = android.graphics.Bitmap.createBitmap(scaled, (sw - w) / 2, (sh - h) / 2, w, h)
+            val w = 720
+            val h = (bmp.height.toLong() * w / bmp.width.coerceAtLeast(1)).toInt().coerceAtLeast(1)
+            val small = android.graphics.Bitmap.createScaledBitmap(bmp, w, h, true)
             var q = 80
             var b64: String
             do {

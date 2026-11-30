@@ -84,14 +84,17 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
             // Sampul + avatar, sama seperti profil sendiri.
             item {
                 Box(Modifier.fillMaxWidth()) {
-                    val friendBannerUrl = p?.user?.let { com.zann.music.data.friends.FriendsApi.bannerUrl(it.username, it.bv) }
-                    Box(Modifier.fillMaxWidth().height(230.dp).background(bannerBrush(p?.banner ?: 2))) {
-                        if (friendBannerUrl != null) {
-                            coil.compose.AsyncImage(
-                                model = friendBannerUrl, contentDescription = null,
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-                            )
-                        }
+                    Box(Modifier.fillMaxWidth().height(230.dp).background(bannerBrush(p?.banner ?: 2)))
+                    // Sampul foto kustom (kalau ada) tampil di atas preset, supaya terlihat oleh semua orang.
+                    val bannerImg = if (p != null && p.bannerVer > 0L) {
+                        com.zann.music.data.friends.FriendsApi.bannerUrl(p.user.username, p.bannerVer)
+                    } else null
+                    if (bannerImg != null) {
+                        coil.compose.AsyncImage(
+                            model = bannerImg, contentDescription = null,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier.fillMaxWidth().height(230.dp),
+                        )
                     }
                     Box(Modifier.fillMaxWidth().height(230.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(0.55f to Color.Transparent, 1f to bg)))
                     Box(
@@ -107,10 +110,19 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                             .padding(4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primary),
                         contentAlignment = Alignment.Center,
                     ) {
-                        UserAvatar(p?.user?.username ?: username, p?.user?.av ?: 0L, 96.dp)
+                        UserAvatar(p?.user?.username ?: username, p?.user?.av ?: 0L, 96.dp, zoomable = true)
                     }
                 }
                 Spacer(Modifier.height(62.dp))
+            }
+            item {
+                // Lagu yang sedang didengarkan teman (kalau sedang aktif), seperti Rich Presence Discord.
+                p?.listening?.let { lis ->
+                    com.zann.music.ui.components.ListeningCard(
+                        lis.title, lis.artist, lis.artwork, lis.playing,
+                        Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    )
+                }
             }
             item {
                 Column(Modifier.padding(horizontal = 20.dp)) {
@@ -140,13 +152,6 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                         ).joinToString("  ·  ")
                         if (meta.isNotBlank()) Text(meta, color = muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
                         if (p.bio.isNotBlank()) Text(p.bio, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, modifier = Modifier.padding(top = 12.dp))
-                        p.nowPlaying?.let { np ->
-                            Text(
-                                (if (np.paused) "Dijeda: " else "Sedang mendengarkan: ") + np.title + (if (np.artist.isNotBlank()) " · " + np.artist else ""),
-                                color = MaterialTheme.colorScheme.primary, fontSize = 14.sp, maxLines = 2,
-                                modifier = Modifier.padding(top = 10.dp),
-                            )
-                        }
                         val badges = (p.pinned.filter { it in p.user.badges }.ifEmpty { p.user.badges }).mapNotNull { BadgeKind.fromKey(it) }
                         if (badges.isNotEmpty()) Row(Modifier.padding(top = 16.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             badges.forEach { BadgeCircle(it, earned = true, size = 46.dp) }

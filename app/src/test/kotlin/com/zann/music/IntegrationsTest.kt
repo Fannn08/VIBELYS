@@ -88,8 +88,8 @@ class IntegrationsTest {
         assertEquals("mp:external/cover", a.getJSONObject("assets").getString("large_image"))
         assertEquals("Manusia", a.getJSONObject("assets").getString("large_text"))
         val labels = a.getJSONArray("buttons")
-        assertEquals(1, labels.length())
-        assertEquals("Get VIBELYS", labels.getString(0))
+        assertEquals("Listen on YouTube Music", labels.getString(0))
+        assertEquals("https://music.youtube.com/watch?v=dQw4w9WgXcQ", a.getJSONObject("metadata").getJSONArray("button_urls").getString(0))
 
         val paused = DiscordPresence.activity(track.copy(paused = true, youtubeId = null), AppSettings(discordButtons = false, discordActivity = DiscordActivityKind.PLAYING), "1", "mp:x", null)
         assertEquals(0, paused.getInt("type"))

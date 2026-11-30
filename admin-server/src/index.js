@@ -9,9 +9,9 @@ import {
 } from "./accounts.js";
 import { json, clip, int, dayOf, readBody, authIngest, all } from "./util.js";
 import { authAdmin, can, protectedTarget, adminLogin, adminMe, adminLogout, adminList, adminUpsert, adminRemove } from "./admins.js";
-import { avatarSet, avatarGet, bannerSet, bannerGet, presenceSet } from "./friends.js";
+import { avatarSet, avatarGet, bannerSet, bannerGet } from "./friends.js";
 import { recoverRequest, recoverConfirm, emailStatus, emailSet, emailVerify, adminRecover, adminMailTest } from "./recovery.js";
-import { friendsSearch, friendsAdd, friendsRespond, friendsRemove, friendsList, friendsProfile } from "./friends.js";
+import { friendsSearch, friendsAdd, friendsRespond, friendsRemove, friendsList, friendsProfile, friendsPresence } from "./friends.js";
 
 const DAY_MS = 86400000;
 const ID_RE = /^[0-9a-f-]{32,40}$/i;
@@ -98,7 +98,8 @@ async function handleStats(env) {
 
   const versions = await all(env, "SELECT COALESCE(version,'?') AS k, COUNT(*) AS n FROM users GROUP BY 1 ORDER BY n DESC LIMIT 12");
   const sdks = await all(env, "SELECT COALESCE(sdk,0) AS k, COUNT(*) AS n FROM users GROUP BY 1 ORDER BY n DESC LIMIT 12");
-  const devices = await all(env, "SELECT COALESCE(device,'?') AS k, COUNT(*) AS n FROM users WHERE last_seen>=? GROUP BY 1 ORDER BY n DESC LIMIT 12", d30);
+  // Sebaran model HP hanya dari perangkat yang aktif 30 hari terakhir (sama dengan kartu "Perangkat aktif").
+  const devices = await all(env, "SELECT COALESCE(device,'?') AS k, COUNT(*) AS n FROM users WHERE substr(last_seen,1,10)>=? GROUP BY 1 ORDER BY n DESC LIMIT 12", d30);
   const countries = await all(env, "SELECT COALESCE(country,'?') AS k, COUNT(*) AS n FROM users GROUP BY 1 ORDER BY n DESC LIMIT 12");
   const langs = await all(env, "SELECT COALESCE(lang,'?') AS k, COUNT(*) AS n FROM users GROUP BY 1 ORDER BY n DESC LIMIT 8");
 
@@ -147,7 +148,6 @@ export default {
     if (request.method === "POST" && pathname === "/v1/avatar/set") return avatarSet(request, env);
     if (request.method === "GET" && pathname.startsWith("/v1/avatar/")) return avatarGet(request, env, pathname.slice(11));
     if (request.method === "POST" && pathname === "/v1/banner/set") return bannerSet(request, env);
-    if (request.method === "POST" && pathname === "/v1/presence/set") return presenceSet(request, env);
     if (request.method === "GET" && pathname.startsWith("/v1/banner/")) return bannerGet(request, env, pathname.slice(11));
     if (request.method === "POST" && pathname === "/v1/friends/search") return friendsSearch(request, env);
     if (request.method === "POST" && pathname === "/v1/friends/add") return friendsAdd(request, env);
@@ -155,6 +155,7 @@ export default {
     if (request.method === "POST" && pathname === "/v1/friends/remove") return friendsRemove(request, env);
     if (request.method === "POST" && pathname === "/v1/friends/list") return friendsList(request, env);
     if (request.method === "POST" && pathname === "/v1/friends/profile") return friendsProfile(request, env);
+    if (request.method === "POST" && pathname === "/v1/friends/presence") return friendsPresence(request, env);
 
     if (request.method === "GET" && (pathname === "/admin" || pathname === "/admin/")) {
       return new Response(ADMIN_HTML, {

@@ -1,6 +1,7 @@
 package com.zann.music.ui.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -54,6 +55,8 @@ fun AccountButton(onClick: () -> Unit, size: Dp = 44.dp) {
             .liquidFill(shape = CircleShape, fill = GlassFillStrong),
         contentAlignment = Alignment.Center,
     ) {
+        // Aura efek profil ikut tampil di tombol ini dan memancar ke sekitarnya (beranda).
+        AuraGlow(profile.activeFx, Modifier.requiredSize(size * 3f).align(Alignment.Center), strength = 0.9f)
         if (profile.hasAvatar) {
             AsyncImage(
                 model = ImageRequest.Builder(context)

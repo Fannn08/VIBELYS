@@ -74,6 +74,9 @@ object ProfileStore {
     private var failures = 0
     private var lockedUntil = 0L
 
+    /** Akun yang aktif sebelum menekan "Tambah akun", supaya bisa kembali tanpa login ulang. */
+    @Volatile private var returnToId: String? = null
+
     val active: Profile? get() = _profiles.value.firstOrNull { it.id == _activeId.value }
 
     @Synchronized
@@ -191,10 +194,31 @@ object ProfileStore {
 
     fun logout(forRegister: Boolean = false) {
         synchronized(this) {
+            returnToId = if (forRegister) _activeId.value else null
             _activeId.value = null
             startInRegister = forRegister
             persist()
         }
+    }
+
+    /** True kalau layar masuk dibuka dari "Tambah akun" dan akun sebelumnya masih ada (bisa dibatalkan). */
+    fun canCancelAddAccount(): Boolean {
+        val id = returnToId ?: return false
+        return _activeId.value == null && _profiles.value.any { it.id == id }
+    }
+
+    /**
+     * Batal menambah akun: kembali ke akun sebelumnya tanpa login ulang. Data akun itu tidak tersentuh,
+     * jadi tidak perlu mulai ulang kalau akun itu memang yang sedang terbuka di proses ini.
+     */
+    fun cancelAddAccount(): Boolean = synchronized(this) {
+        val id = returnToId ?: return false
+        if (_activeId.value != null || _profiles.value.none { it.id == id }) return false
+        _activeId.value = id
+        startInRegister = false
+        returnToId = null
+        persist()
+        true
     }
 
     private suspend fun check(profile: Profile, password: String): Boolean = withContext(Dispatchers.Default) {
