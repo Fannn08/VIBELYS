@@ -1,7 +1,7 @@
 // Teman VIBELYS: cari username, kirim/terima permintaan, daftar teman.
 // Setiap panggilan membuktikan pemilik akun lewat username + rahasia (sama seperti /v1/sync).
 
-import { json, readBody, authIngest, all, sha256 } from "./util.js";
+import { json, readBody, authIngest, all, sha256, clip } from "./util.js";
 import { decorate } from "./accounts.js";
 
 const USERNAME_RE = /^[A-Za-z0-9_.]{3,20}$/;
@@ -133,7 +133,7 @@ export async function friendsProfile(request, env) {
     env,
     `SELECT ac.* FROM friends f
      JOIN accounts ac ON ac.username_lc = CASE WHEN f.a_lc=?1 THEN f.b_lc ELSE f.a_lc END
-     WHERE (f.a_lc=?1 OR f.b_lc=?1) AND f.status='accepted' AND ac.banned=0 ORDER BY f.ts DESC LIMIT 100`,
+     WHERE (f.a_lc=?1 OR f.b_lc=?1) AND f.status='accepted' AND ac.banned=0 ORDER BY f.ts DESC LIMIT 200`,
     to
   );
   const friends = [];
@@ -146,7 +146,42 @@ export async function friendsProfile(request, env) {
     const r = (await all(env, "SELECT data FROM account_pub WHERE username_lc=?", to))[0];
     if (r) pub = JSON.parse(r.data);
   } catch {}
-  const prof = card(target);
+  const prof = { ...card(target), listener_no: target.listener_no, rank: target.rank, created: target.created, last_seen: target.last_seen };
   await decorate(env, [prof]); await decorate(env, friends);
-  return json({ ok: true, profile: prof, pub, friends });
+  return json({ ok: true, profile: prof, pub, friends, friend_count: friends.length });
+}
+
+/** POST /v1/avatar/set {u,s,img (base64 JPEG <= ~60 KB) | clear:true} -> simpan foto profil agar terlihat pengguna lain. */
+export async function avatarSet(request, env) {
+  if (!authIngest(request, env)) return json({ error: "unauthorized" }, 401);
+  let b;
+  try { b = await readBody(request, 100000); } catch { return json({ error: "bad request" }, 400); }
+  if (!b || typeof b.u !== "string" || !USERNAME_RE.test(b.u) || typeof b.s !== "string" || !SECRET_RE.test(b.s)) return json({ error: "bad request" }, 400);
+  const lc = b.u.toLowerCase();
+  const row = (await all(env, "SELECT secret_hash, banned FROM accounts WHERE username_lc=?", lc))[0];
+  if (!row || row.secret_hash !== (await sha256(b.s))) return json({ error: "not registered" }, 403);
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_avatar (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL, ver INTEGER NOT NULL)").run();
+  if (b.clear) {
+    await env.DB.prepare("DELETE FROM account_avatar WHERE username_lc=?").bind(lc).run();
+    return json({ ok: true, ver: 0 });
+  }
+  const img = clip(b.img, 90000);
+  if (!img || !/^[A-Za-z0-9+/=]{100,}$/.test(img)) return json({ error: "bad image" }, 400);
+  const ver = Date.now();
+  await env.DB.prepare("INSERT INTO account_avatar (username_lc, data, ver) VALUES (?1,?2,?3) ON CONFLICT(username_lc) DO UPDATE SET data=?2, ver=?3").bind(lc, img, ver).run();
+  return json({ ok: true, ver });
+}
+
+/** GET /v1/avatar/<username>?v=<versi> -> gambar JPEG (publik; foto profil memang tampil ke semua pengguna). */
+export async function avatarGet(request, env, name) {
+  const lc = decodeURIComponent(name || "").toLowerCase();
+  if (!USERNAME_RE.test(lc)) return new Response("Not found", { status: 404 });
+  let r;
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_avatar (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL, ver INTEGER NOT NULL)").run();
+    r = (await all(env, "SELECT data FROM account_avatar WHERE username_lc=?", lc))[0];
+  } catch { r = null; }
+  if (!r) return new Response("Not found", { status: 404 });
+  const bin = Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0));
+  return new Response(bin, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400, immutable", "x-content-type-options": "nosniff" } });
 }

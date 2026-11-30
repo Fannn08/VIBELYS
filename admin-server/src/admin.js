@@ -108,15 +108,18 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
 </head>
 <body>
 <div id="login" class="hidden" style="padding-top:60px">
-  <div class="logo" style="margin-bottom:16px">Z</div>
+  <div class="logo" style="margin-bottom:16px">V</div>
   <h1>VIBELYS Admin</h1>
-  <div class="hint">Masukkan token admin</div>
-  <input id="tok" type="password" placeholder="Token admin" autocomplete="current-password">
+  <div class="hint">Masuk dengan username VIBELYS kamu</div>
+  <input id="usr" type="text" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+  <input id="pin" class="hidden" type="password" inputmode="numeric" placeholder="PIN admin" autocomplete="one-time-code" style="margin-top:10px">
+  <input id="key" class="hidden" type="password" placeholder="Kunci admin (darurat, khusus owner)" autocomplete="off" style="margin-top:10px">
   <button class="btn" id="go">Masuk</button>
+  <button class="link" id="usekey" style="color:var(--mute);font-weight:500;margin-top:6px">Pakai kunci admin</button>
   <div class="err" id="err"></div>
 </div>
 <div id="app" class="hidden">
-  <div class="top"><div class="logo">V</div><div class="t"><b>VIBELYS Admin</b><span>Panel pengelolaan</span></div><button class="link" id="out">Keluar</button></div>
+  <div class="top"><div class="logo">V</div><div class="t"><b>VIBELYS Admin</b><span id="who">Panel pengelolaan</span></div><button class="link" id="out">Keluar</button></div>
   <main id="main"></main>
   <nav><div class="in" id="nav"></div></nav>
 </div>
@@ -131,7 +134,8 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
     users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M17 14c2.8 0 4.5 1.8 4.5 4.5"/>',
     fx:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16v5M16.5 18.5h5"/>',
     stat:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
-    send:'<path d="M21 3L3 10.5l7 2.5 2.5 7zM21 3L10 13"/>'
+    send:'<path d="M21 3L3 10.5l7 2.5 2.5 7zM21 3L10 13"/>',
+    key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>'
   };
   function svg(name,cls){return '<svg class="'+(cls||"")+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ICON[name]+'</svg>'}
   var VF='<svg class="vf" viewBox="0 0 24 24"><path fill="#3b9bff" d="M12 1.5l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3-3.2-.1L12 22.5l-2.6-1.9-3.2.1-1-3L2.6 15.8l1-3.1-1-3.1 2.6-1.9 1-3 3.2.1z"/><path d="M8 12.2l2.8 2.8L16.3 9.3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -147,7 +151,7 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
     var opt={headers:{authorization:"Bearer "+tok()},cache:"no-store"};
     if(body!==undefined){opt.method="POST";opt.headers["content-type"]="application/json";opt.body=JSON.stringify(body)}
     return fetch(path,opt).then(function(r){
-      if(r.status===401&&path.indexOf("/admin/api/")===0){setTok("");show("login");$("err").textContent="Token salah";throw new Error("401")}
+      if(r.status===401&&path.indexOf("/admin/api/")===0&&path!=="/admin/api/login"){setTok("");show("login");$("err").textContent="Sesi berakhir, masuk lagi";throw new Error("401")}
       return r.json().then(function(j){if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j});
     });
   }
@@ -440,22 +444,93 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
     }).catch(fail);
   }
 
+  /* ============ AKSES (khusus owner) ============ */
+  var PERM_LABEL={users:"Ubah pengguna (centang, badge, efek, tag)",ban:"Blokir / buka blokir",delete:"Hapus akun",recover:"Pemulihan akun & email",notify:"Kirim siaran",stats:"Lihat statistik"};
+  function viewAccess(m){
+    m.appendChild(el("div","eyebrow","Khusus owner"));m.appendChild(el("h1",null,"Akses admin"));
+    m.appendChild(el("div","hint","Atur siapa yang boleh masuk panel ini dan apa yang boleh mereka lakukan. Mereka masuk cukup dengan username, tanpa kunci admin."));
+    var box=el("div");m.appendChild(box);
+    var add=el("button","btn","+ Tambah admin / staf");m.appendChild(add);
+    function load(){api("/admin/api/admins").then(function(d){box.textContent="";var card=el("div","card");box.appendChild(card);
+      d.admins.forEach(function(a){
+        var r=el("div","user");r.appendChild(el("div","av",a.username.charAt(0).toUpperCase()));
+        var mm=el("div","m");mm.appendChild(el("div","n","@"+a.username));
+        mm.appendChild(el("div","s",(a.role==="owner"?"Owner":a.role==="admin"?"Admin":"Staf")+(a.active?"":" · nonaktif")+(a.has_pin?" · PIN":"")+(a.env?" · utama":"")));
+        r.appendChild(mm);r.appendChild(el("span","tag "+(a.role==="owner"?"on":""),a.role));
+        r.onclick=function(){editAdmin(a,d)};card.appendChild(r);
+      });
+      add.onclick=function(){editAdmin(null,d)};
+    }).catch(fail)}
+    load();
+    function editAdmin(a,d){
+      var bg=el("div","sheetbg");var s=el("div","sheet");bg.appendChild(s);
+      s.appendChild(el("h3",null,a?("@"+a.username):"Tambah admin / staf"));
+      var un=el("input");un.placeholder="Username (harus sudah punya akun VIBELYS)";un.autocapitalize="none";if(a){un.value=a.username;un.disabled=true}s.appendChild(un);
+      s.appendChild(el("label","f","Peran"));
+      var role=el("select");[["admin","Admin"],["staff","Staf"],["owner","Owner (akses penuh)"]].forEach(function(o){var op=el("option",null,o[1]);op.value=o[0];role.appendChild(op)});
+      role.value=a?a.role:"staff";if(a&&a.env)role.disabled=true;s.appendChild(role);
+      s.appendChild(el("label","f","Izin"));
+      var perms=[];var pbox=el("div");s.appendChild(pbox);
+      function drawPerms(sel){pbox.textContent="";perms=[];d.all_perms.forEach(function(p){var x=sw(PERM_LABEL[p]||p,sel.indexOf(p)>=0);x.row.dataset.p=p;pbox.appendChild(x.row);perms.push([p,x.input])})}
+      drawPerms(a?a.perms:(d.defaults.staff||[]));
+      role.onchange=function(){if(role.value==="owner")drawPerms(d.all_perms);else drawPerms(d.defaults[role.value]||[])};
+      var act=sw("Aktif",a?a.active:true);s.appendChild(act.row);
+      s.appendChild(el("label","f","PIN (opsional, 4-12 angka)"));
+      var pin=el("input");pin.type="password";pin.inputMode="numeric";pin.placeholder=a&&a.has_pin?"Kosongkan = tidak diubah. Ketik 0 untuk hapus":"Tanpa PIN, username saja cukup";s.appendChild(pin);
+      s.appendChild(el("div","hint","Tips: pasang PIN supaya orang lain yang tahu username ini tidak bisa masuk."));
+      var save=el("button","btn","Simpan");save.onclick=function(){
+        var body={username:un.value.trim(),role:role.value,active:act.input.checked,perms:perms.filter(function(x){return x[1].checked}).map(function(x){return x[0]}),revoke_sessions:true};
+        if(pin.value==="0")body.pin="";else if(pin.value)body.pin=pin.value;
+        api("/admin/api/admins",body).then(function(){bg.remove();toast("Tersimpan");load()}).catch(fail)};
+      s.appendChild(save);
+      if(a&&!a.env){var del=el("button","btn danger","Cabut akses");del.onclick=function(){ask("Cabut akses @"+a.username+"?","Dia tidak bisa masuk panel lagi.","Cabut",true).then(function(ok){if(!ok)return;api("/admin/api/admins/delete",{username:a.username}).then(function(){bg.remove();toast("Akses dicabut");load()}).catch(fail)})};s.appendChild(del)}
+      var cl=el("button","btn ghost","Tutup");cl.onclick=function(){bg.remove()};s.appendChild(cl);
+      bg.onclick=function(e){if(e.target===bg)bg.remove()};$("layer").appendChild(bg);
+    }
+    m.appendChild(el("h2",null,"Tes pengiriman email"));
+    var mc=el("div","card");m.appendChild(mc);
+    var te=el("input");te.placeholder="Kirim email uji ke...";te.type="email";mc.appendChild(te);
+    var tb=el("button","btn ghost","Kirim email uji");var tr=el("div","hint");
+    tb.onclick=function(){api("/admin/api/mail-test",{to:te.value}).then(function(r){tr.textContent=r.ok?"Terkirim. Cek kotak masuk / spam.":("Gagal: "+(r.error||"?")+"\nBrevo: "+(r.config.brevo?"ada":"kosong")+" · Resend: "+(r.config.resend?"ada":"kosong")+" · Relay Gmail: "+(r.config.relay?"ada":"kosong")+" · MAIL_FROM: "+(r.config.from?"ada":"kosong"))}).catch(fail)};
+    mc.appendChild(tb);mc.appendChild(tr);
+  }
+
   /* ============ KERANGKA ============ */
-  var TABS=[["home","Beranda","home",viewHome],["users","Pengguna","users",viewUsers],["fx","Efek","fx",viewFx],["stats","Statistik","stat",viewStats],["send","Siaran","send",viewSend]];
+  var ME={username:"",role:"",perms:[]};
+  function can(p){return ME.role==="owner"||ME.perms.indexOf(p)>=0}
+  var ALL_TABS=[["home","Beranda","home",viewHome,null],["users","Pengguna","users",viewUsers,null],["fx","Efek","fx",viewFx,"users"],["stats","Statistik","stat",viewStats,"stats"],["send","Siaran","send",viewSend,"notify"],["access","Akses","key",viewAccess,"owner"]];
+  function tabs(){return ALL_TABS.filter(function(t){return !t[4]||(t[4]==="owner"?ME.role==="owner":can(t[4]))})}
   var cur="home";var live=null;
   setInterval(function(){if(live&&!document.hidden&&!document.querySelector(".sheetbg"))live()},3000);
   function render(){
     live=null;var m=$("main");m.textContent="";var nav=$("nav");nav.textContent="";
-    TABS.forEach(function(t){var b=el("button",t[0]===cur?"on":"");b.innerHTML=svg(t[2])+"<span>"+t[1]+"</span>";
+    tabs().forEach(function(t){var b=el("button",t[0]===cur?"on":"");b.innerHTML=svg(t[2])+"<span>"+t[1]+"</span>";
       b.onclick=function(){cur=t[0];window.scrollTo(0,0);render()};nav.appendChild(b);if(t[0]===cur)t[3](m)});
   }
   function show(w){$("login").className=w==="login"?"":"hidden";$("app").className=w==="app"?"":"hidden"}
   function start(){
-    api("/admin/api/overview").then(function(){show("app");render()}).catch(function(e){if(e.message!=="401"){show("login");$("err").textContent="Gagal memuat: "+e.message}});
+    api("/admin/api/me").then(function(m){ME=m;$("who").textContent=(m.role==="owner"?"Owner":m.role==="admin"?"Admin":"Staf")+" · @"+m.username;
+      if(!tabs().some(function(t){return t[0]===cur}))cur="home";show("app");render()})
+    .catch(function(e){if(e.message!=="401"){show("login");$("err").textContent="Gagal memuat: "+e.message}});
   }
-  $("go").onclick=function(){setTok($("tok").value.trim());$("err").textContent="";start()};
-  $("tok").onkeydown=function(e){if(e.key==="Enter")$("go").click()};
-  $("out").onclick=function(){setTok("");show("login")};
+  var keyMode=false;
+  $("usekey").onclick=function(){keyMode=!keyMode;$("key").className=keyMode?"":"hidden";$("usekey").textContent=keyMode?"Pakai username saja":"Pakai kunci admin"};
+  $("go").onclick=function(){
+    $("err").textContent="";
+    var body={username:$("usr").value.trim()};
+    if(keyMode)body.key=$("key").value.trim();
+    if(!$("pin").classList.contains("hidden"))body.pin=$("pin").value.trim();
+    if(!body.username&&!body.key){$("err").textContent="Isi username dulu";return}
+    fetch("/admin/api/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})
+      .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
+      .then(function(x){
+        if(x.ok&&x.j.token){setTok(x.j.token);$("key").value="";$("pin").value="";start();return}
+        if(x.j.error==="pin_required"){$("pin").className="";$("pin").focus();$("err").textContent="Masukkan PIN admin";return}
+        $("err").textContent=x.j.error||"Gagal masuk";
+      }).catch(function(){$("err").textContent="Tidak bisa tersambung ke server"});
+  };
+  ["usr","pin","key"].forEach(function(i){$(i).onkeydown=function(e){if(e.key==="Enter")$("go").click()}});
+  $("out").onclick=function(){fetch("/admin/api/logout",{method:"POST",headers:{authorization:"Bearer "+tok()}}).catch(function(){});setTok("");show("login")};
   if(tok())start();else show("login");
 })();
 </script>

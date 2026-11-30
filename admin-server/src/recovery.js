@@ -1,6 +1,6 @@
 // Pemulihan akun: lupa password lewat kode email, atau kode pemulihan dari admin.
 // Password tidak pernah ada di server. Yang diganti adalah "rahasia sinkron" (turunan username + password baru).
-// Email dikirim lewat Brevo (secret BREVO_API_KEY dan MAIL_FROM). Tanpa itu, jalur kode dari admin tetap berfungsi.
+// Email dikirim lewat relay Gmail/Apps Script (MAIL_RELAY_URL + MAIL_RELAY_KEY), atau Brevo/Resend (API key + MAIL_FROM). Tanpa itu, jalur kode dari admin tetap berfungsi.
 
 import { json, readBody, authIngest, all, sha256, safeEqual } from "./util.js";
 
@@ -30,16 +30,54 @@ const norm = (c) => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const hashCode = (lc, code) => sha256(lc + ":" + norm(code));
 const mask = (e) => { const [u, d] = String(e).split("@"); return (u.slice(0, 1) + "***@" + d); };
 
+const mailReady = (env) => !!((env.MAIL_RELAY_URL && env.MAIL_RELAY_KEY) || (env.MAIL_FROM && (env.BREVO_API_KEY || env.RESEND_API_KEY)));
+
+/**
+ * Kirim email lewat Brevo (BREVO_API_KEY) atau Resend (RESEND_API_KEY); MAIL_FROM = alamat pengirim yang SUDAH diverifikasi
+ * di penyedia itu. Mengembalikan {ok, error}. Alasan gagal dicatat di log Worker dan bisa dites dari panel admin.
+ */
 async function sendMail(env, to, subject, text) {
-  if (!env.BREVO_API_KEY || !env.MAIL_FROM) return false;
-  try {
+  if (!mailReady(env)) return { ok: false, error: "mail_not_configured" };
+  const from = String(env.MAIL_FROM || "").trim();
+  const tries = [];
+  // Relay Google Apps Script: kirim lewat Gmail sendiri, tanpa domain dan tanpa verifikasi telepon.
+  if (env.MAIL_RELAY_URL && env.MAIL_RELAY_KEY) tries.push(async () => {
+    const r = await fetch(String(env.MAIL_RELAY_URL).trim(), {
+      method: "POST",
+      redirect: "follow",
+      headers: { "content-type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ key: env.MAIL_RELAY_KEY, to, subject, text, name: "VIBELYS" }),
+    });
+    const t = await r.text().catch(() => "");
+    let j = null; try { j = JSON.parse(t); } catch {}
+    if (r.ok && j && j.ok) return { ok: true };
+    return { ok: false, error: "relay " + r.status + ": " + ((j && j.error) || t).slice(0, 180) };
+  });
+  if (from && env.BREVO_API_KEY) tries.push(async () => {
     const r = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
       headers: { "api-key": env.BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ sender: { email: env.MAIL_FROM, name: "VIBELYS" }, to: [{ email: to }], subject, textContent: text }),
+      body: JSON.stringify({ sender: { email: from, name: "VIBELYS" }, to: [{ email: to }], subject, textContent: text }),
     });
-    return r.ok;
-  } catch { return false; }
+    if (r.ok) return { ok: true };
+    return { ok: false, error: "brevo " + r.status + ": " + (await r.text().catch(() => "")).slice(0, 180) };
+  });
+  if (from && env.RESEND_API_KEY) tries.push(async () => {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: "Bearer " + env.RESEND_API_KEY, "content-type": "application/json" },
+      body: JSON.stringify({ from: "VIBELYS <" + from + ">", to: [to], subject, text }),
+    });
+    if (r.ok) return { ok: true };
+    return { ok: false, error: "resend " + r.status + ": " + (await r.text().catch(() => "")).slice(0, 180) };
+  });
+  let last = { ok: false, error: "mail_failed" };
+  for (const t of tries) {
+    try { last = await t(); } catch (e) { last = { ok: false, error: "network: " + String((e && e.message) || e).slice(0, 120) }; }
+    if (last.ok) return last;
+    console.log("sendMail gagal:", last.error);
+  }
+  return last;
 }
 
 async function putCode(env, lc, kind, code, ttl, extra) {
@@ -87,7 +125,9 @@ export async function recoverRequest(request, env) {
     if (!old || Date.now() - old.created > RESEND_GAP) {
       const code = digits(6);
       await putCode(env, m.lc, "recover", code, MAIL_TTL);
-      await sendMail(env, em.email, "Kode pemulihan VIBELYS", "Kode pemulihan akun @" + acc.username + ": " + code + "\n\nBerlaku 15 menit. Kalau bukan kamu yang meminta, abaikan email ini.");
+      const sent = await sendMail(env, em.email, "Kode pemulihan VIBELYS", "Kode pemulihan akun @" + acc.username + ": " + code + "\n\nBerlaku 15 menit. Kalau bukan kamu yang meminta, abaikan email ini.");
+      // Gagal kirim: hapus kode supaya percobaan berikutnya tidak tertahan jeda 60 detik.
+      if (!sent.ok) await env.DB.prepare("DELETE FROM account_codes WHERE username_lc=? AND kind='recover'").bind(m.lc).run();
     }
   }
   return json({ ok: true });
@@ -109,7 +149,7 @@ export async function recoverConfirm(request, env) {
 export async function emailStatus(request, env) {
   const m = await authed(request, env); if (m.err) return m.err;
   const e = (await all(env, "SELECT email, verified FROM account_email WHERE username_lc=?", m.lc))[0];
-  return json({ ok: true, email: e ? mask(e.email) : "", verified: !!(e && e.verified), mail_ready: !!(env.BREVO_API_KEY && env.MAIL_FROM) });
+  return json({ ok: true, email: e ? mask(e.email) : "", verified: !!(e && e.verified), mail_ready: mailReady(env) });
 }
 
 /** POST /v1/auth/email-set {u,s,email} -> kirim kode verifikasi ke email itu. */
@@ -117,13 +157,15 @@ export async function emailSet(request, env) {
   const m = await authed(request, env); if (m.err) return m.err;
   const email = String(m.b.email || "").trim().toLowerCase();
   if (!EMAIL_RE.test(email) || email.length > 254) return json({ error: "bad_email" }, 400);
-  if (!env.BREVO_API_KEY || !env.MAIL_FROM) return json({ error: "mail_not_configured" }, 503);
+  if (!mailReady(env)) return json({ error: "mail_not_configured" }, 503);
   const old = (await all(env, "SELECT created FROM account_codes WHERE username_lc=? AND kind='verify'", m.lc))[0];
   if (old && Date.now() - old.created < RESEND_GAP) return json({ error: "too_soon" }, 429);
   const code = digits(6);
   await putCode(env, m.lc, "verify", code, MAIL_TTL, email);
-  const ok = await sendMail(env, email, "Verifikasi email VIBELYS", "Kode verifikasi email untuk akun @" + m.row.username + ": " + code + "\n\nBerlaku 15 menit.");
-  return ok ? json({ ok: true }) : json({ error: "mail_failed" }, 502);
+  const sent = await sendMail(env, email, "Verifikasi email VIBELYS", "Kode verifikasi email untuk akun @" + m.row.username + ": " + code + "\n\nBerlaku 15 menit.");
+  if (sent.ok) return json({ ok: true });
+  await env.DB.prepare("DELETE FROM account_codes WHERE username_lc=? AND kind='verify'").bind(m.lc).run();
+  return json({ error: "mail_failed", detail: sent.error }, 502);
 }
 
 /** POST /v1/auth/email-verify {u,s,code} */
@@ -155,4 +197,15 @@ export async function adminRecover(request, env) {
   if (b.make_code) { code = adminCode(); await putCode(env, lc, "admin", code, ADMIN_TTL); }
   const e = (await all(env, "SELECT email, verified FROM account_email WHERE username_lc=?", lc))[0];
   return json({ ok: true, email: e ? e.email : "", verified: !!(e && e.verified), code, expires_hours: code ? 24 : null });
+}
+
+/** Panel admin: POST /admin/api/mail-test {to} -> kirim email uji dan tampilkan alasan kalau gagal. */
+export async function adminMailTest(request, env) {
+  let b;
+  try { b = await readBody(request, 500); } catch { return json({ error: "bad request" }, 400); }
+  const to = String(b.to || "").trim().toLowerCase();
+  if (!EMAIL_RE.test(to)) return json({ error: "Email tidak valid" }, 400);
+  const cfg = { brevo: !!env.BREVO_API_KEY, resend: !!env.RESEND_API_KEY, relay: !!(env.MAIL_RELAY_URL && env.MAIL_RELAY_KEY), from: !!env.MAIL_FROM };
+  const r = await sendMail(env, to, "Tes email VIBELYS", "Kalau email ini sampai, pengiriman kode verifikasi sudah berfungsi.");
+  return json({ ok: r.ok, error: r.error || null, config: cfg });
 }

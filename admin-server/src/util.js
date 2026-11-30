@@ -28,11 +28,6 @@ export async function readBody(request, limit) {
 
 export const authIngest = (request, env) => safeEqual(request.headers.get("x-zann-key") || "", env.INGEST_KEY || "\0");
 
-export function authAdmin(request, env) {
-  const h = request.headers.get("authorization") || "";
-  return safeEqual(h.replace(/^Bearer\s+/i, ""), env.ADMIN_TOKEN || "\0");
-}
-
 export async function all(env, sql, ...args) {
   const r = await env.DB.prepare(sql).bind(...args).all();
   return r.results || [];

@@ -7,8 +7,10 @@ import {
   handleSync, adminOverview, adminUsers, adminUserPatch, adminUserDelete,
   adminNotify, adminNotifications, adminNotificationDelete,
 } from "./accounts.js";
-import { json, clip, int, dayOf, readBody, authIngest, authAdmin, all } from "./util.js";
-import { recoverRequest, recoverConfirm, emailStatus, emailSet, emailVerify, adminRecover } from "./recovery.js";
+import { json, clip, int, dayOf, readBody, authIngest, all } from "./util.js";
+import { authAdmin, can, protectedTarget, adminLogin, adminMe, adminLogout, adminList, adminUpsert, adminRemove } from "./admins.js";
+import { avatarSet, avatarGet } from "./friends.js";
+import { recoverRequest, recoverConfirm, emailStatus, emailSet, emailVerify, adminRecover, adminMailTest } from "./recovery.js";
 import { friendsSearch, friendsAdd, friendsRespond, friendsRemove, friendsList, friendsProfile } from "./friends.js";
 
 const DAY_MS = 86400000;
@@ -142,6 +144,8 @@ export default {
     if (request.method === "POST" && pathname === "/v1/auth/email-status") return emailStatus(request, env);
     if (request.method === "POST" && pathname === "/v1/auth/email-set") return emailSet(request, env);
     if (request.method === "POST" && pathname === "/v1/auth/email-verify") return emailVerify(request, env);
+    if (request.method === "POST" && pathname === "/v1/avatar/set") return avatarSet(request, env);
+    if (request.method === "GET" && pathname.startsWith("/v1/avatar/")) return avatarGet(request, env, pathname.slice(11));
     if (request.method === "POST" && pathname === "/v1/friends/search") return friendsSearch(request, env);
     if (request.method === "POST" && pathname === "/v1/friends/add") return friendsAdd(request, env);
     if (request.method === "POST" && pathname === "/v1/friends/respond") return friendsRespond(request, env);
@@ -159,23 +163,43 @@ export default {
         },
       });
     }
-    if (request.method === "GET" && pathname === "/admin/api/stats") {
-      if (!authAdmin(request, env)) return json({ error: "unauthorized" }, 401);
-      return json(await handleStats(env));
-    }
+    if (request.method === "POST" && pathname === "/admin/api/login") return adminLogin(request, env);
     if (pathname.startsWith("/admin/api/")) {
-      if (!authAdmin(request, env)) return json({ error: "unauthorized" }, 401);
+      const who = await authAdmin(request, env);
+      if (!who) return json({ error: "unauthorized" }, 401);
       const get = request.method === "GET";
       const post = request.method === "POST";
+      const deny = () => json({ error: "Kamu tidak punya izin untuk ini" }, 403);
       try {
+        if (get && pathname === "/admin/api/me") return await adminMe(who);
+        if (post && pathname === "/admin/api/logout") return await adminLogout(request, env);
+        if (get && pathname === "/admin/api/stats") return can(who, "stats") ? json(await handleStats(env)) : deny();
         if (get && pathname === "/admin/api/overview") return json(await adminOverview(env));
         if (get && pathname === "/admin/api/users") return json(await adminUsers(env, url));
-        if (post && pathname === "/admin/api/user") return await adminUserPatch(request, env);
-        if (post && pathname === "/admin/api/recover") return await adminRecover(request, env);
-        if (post && pathname === "/admin/api/user/delete") return await adminUserDelete(request, env);
-        if (post && pathname === "/admin/api/notify") return await adminNotify(request, env);
-        if (get && pathname === "/admin/api/notifications") return json(await adminNotifications(env));
-        if (post && pathname === "/admin/api/notifications/delete") return await adminNotificationDelete(request, env);
+        if (post && pathname === "/admin/api/user") {
+          if (!can(who, "users")) return deny();
+          const raw = await request.clone().json().catch(() => ({}));
+          const lc = String(raw.username || "").toLowerCase().replace(/^@/, "");
+          if ("banned" in raw && !can(who, "ban")) return deny();
+          if (("staff" in raw || "official" in raw) && who.role !== "owner") return deny();
+          if (await protectedTarget(env, who, lc)) return json({ error: "Akun owner/admin hanya bisa diubah owner" }, 403);
+          return await adminUserPatch(request, env);
+        }
+        if (post && pathname === "/admin/api/recover") return can(who, "recover") ? await adminRecover(request, env) : deny();
+        if (post && pathname === "/admin/api/mail-test") return can(who, "recover") ? await adminMailTest(request, env) : deny();
+        if (post && pathname === "/admin/api/user/delete") {
+          if (!can(who, "delete")) return deny();
+          const raw = await request.clone().json().catch(() => ({}));
+          if (await protectedTarget(env, who, String(raw.username || "").toLowerCase().replace(/^@/, ""))) return json({ error: "Akun owner/admin hanya bisa dihapus owner" }, 403);
+          return await adminUserDelete(request, env);
+        }
+        if (post && pathname === "/admin/api/notify") return can(who, "notify") ? await adminNotify(request, env) : deny();
+        if (get && pathname === "/admin/api/notifications") return can(who, "notify") ? json(await adminNotifications(env)) : deny();
+        if (post && pathname === "/admin/api/notifications/delete") return can(who, "notify") ? await adminNotificationDelete(request, env) : deny();
+        // Hanya owner: kelola admin/staf.
+        if (get && pathname === "/admin/api/admins") return who.role === "owner" ? json(await adminList(env)) : deny();
+        if (post && pathname === "/admin/api/admins") return who.role === "owner" ? await adminUpsert(request, env, who) : deny();
+        if (post && pathname === "/admin/api/admins/delete") return who.role === "owner" ? await adminRemove(request, env) : deny();
       } catch (e) {
         return json({ error: "server: " + String((e && e.message) || e).slice(0, 200) }, 500);
       }

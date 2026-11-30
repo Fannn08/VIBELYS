@@ -1,6 +1,7 @@
 // Akun VIBELYS: sinkron dari app (/v1/sync) dan API panel admin (/admin/api/*).
 
 import { json, clip, int, readBody, authIngest, all, sha256 } from "./util.js";
+import { isOwner } from "./admins.js";
 
 const USERNAME_RE = /^[A-Za-z0-9_.]{3,20}$/;
 const SECRET_RE = /^[0-9a-f]{32,64}$/;
@@ -39,7 +40,7 @@ function publicUser(r) {
 
 /* ---------------- tag kustom & centang banyak ---------------- */
 // Tabel dibuat otomatis (tanpa migrasi). tags: JSON [{n:"DEVELOPER",c:"#FF5A5F"}], checks: jumlah centang biru (0-5).
-export const TAG_PRESETS = { DEVELOPER: "#7C5CFF", OWNER: "#FFB020", ADMIN: "#FF5A5F", STAFF: "#2DD4BF" };
+export const TAG_PRESETS = { DEVELOPER: "#7C5CFF", OWNER: "#FFB020", ADMIN: "#FF5A5F", STAFF: "#2DD4BF", PRINCESS: "#FF7EB6", QUEEN: "#E040FB", KING: "#FFC107", VIP: "#FFD54F", MODERATOR: "#4DA3FF" };
 async function ensureTags(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_tags (username_lc TEXT PRIMARY KEY, tags TEXT NOT NULL DEFAULT '[]', checks INTEGER NOT NULL DEFAULT 0)").run();
 }
@@ -70,9 +71,45 @@ export async function tagMap(env, lcs) {
 }
 /** Tambahkan tags & checks ke daftar objek yang punya username. */
 export async function decorate(env, list) {
-  const m = await tagMap(env, list.map((x) => String(x.username).toLowerCase()));
-  for (const x of list) { const t = m[String(x.username).toLowerCase()] || { tags: [], checks: 0 }; x.tags = t.tags; x.checks = t.checks; }
+  const lcs = list.map((x) => String(x.username).toLowerCase());
+  const m = await tagMap(env, lcs);
+  const av = await avatarVersions(env, lcs);
+  for (const x of list) {
+    const k = String(x.username).toLowerCase();
+    const t = m[k] || { tags: [], checks: 0 };
+    x.tags = t.tags; x.checks = t.checks; x.av = av[k] || 0;
+  }
   return list;
+}
+
+/** Versi foto profil per username (0 = belum ada). Dipakai app untuk memuat /v1/avatar/<username>?v=<versi>. */
+export async function avatarVersions(env, lcs) {
+  const map = {};
+  if (!lcs.length) return map;
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_avatar (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL, ver INTEGER NOT NULL)").run();
+    const ph = lcs.map(() => "?").join(",");
+    for (const r of await all(env, `SELECT username_lc, ver FROM account_avatar WHERE username_lc IN (${ph})`, ...lcs)) map[r.username_lc] = r.ver;
+  } catch {}
+  return map;
+}
+
+/** Akun owner otomatis menjadi centang + tag DEVELOPER/OWNER + staf, tanpa perlu diatur manual. */
+async function grantOwner(env, lc, row) {
+  try {
+    await ensureTags(env);
+    const cur = (await tagMap(env, [lc]))[lc] || { tags: [], checks: 0 };
+    const want = [{ n: "DEVELOPER", c: TAG_PRESETS.DEVELOPER }, { n: "OWNER", c: TAG_PRESETS.OWNER }];
+    const tags = cleanTags([...want, ...cur.tags]);
+    const checks = Math.max(cur.checks, 1);
+    if (JSON.stringify(tags) !== JSON.stringify(cur.tags) || checks !== cur.checks) {
+      await env.DB.prepare("INSERT INTO account_tags (username_lc, tags, checks) VALUES (?1,?2,?3) ON CONFLICT(username_lc) DO UPDATE SET tags=?2, checks=?3").bind(lc, JSON.stringify(tags), checks).run();
+    }
+    if (!row.verified || !row.staff) {
+      await env.DB.prepare("UPDATE accounts SET verified=1, staff=1 WHERE username_lc=?").bind(lc).run();
+      row.verified = 1; row.staff = 1;
+    }
+  } catch {}
 }
 
 /* ---------------- dari app ---------------- */
@@ -80,7 +117,7 @@ export async function decorate(env, list) {
 export async function handleSync(request, env) {
   if (!authIngest(request, env)) return json({ error: "unauthorized" }, 401);
   let b;
-  try { b = await readBody(request, 8000); } catch { return json({ error: "bad request" }, 400); }
+  try { b = await readBody(request, 12000); } catch { return json({ error: "bad request" }, 400); }
   if (!b || typeof b.u !== "string" || !USERNAME_RE.test(b.u)) return json({ error: "bad username" }, 400);
   if (typeof b.s !== "string" || !SECRET_RE.test(b.s)) return json({ error: "bad secret" }, 400);
 
@@ -117,6 +154,10 @@ export async function handleSync(request, env) {
     const pub = JSON.stringify({
       bio: clip(b.p.bio, 160) || "", banner: Number(b.p.banner) | 0, effect: clip(b.p.effect, 20) || "", fx: clip(b.p.fx, 20) || "",
       pinned: (Array.isArray(b.p.pinned) ? b.p.pinned : []).slice(0, 6).map((x) => clip(x, 20) || ""),
+      stats: b.p.stats && typeof b.p.stats === "object" ? {
+        time_ms: Math.max(0, Number(b.p.stats.time_ms) || 0), songs: Math.max(0, Number(b.p.stats.songs) | 0),
+        streak: Math.max(0, Number(b.p.stats.streak) | 0), best: Math.max(0, Number(b.p.stats.best) | 0), month_ms: Math.max(0, Number(b.p.stats.month_ms) || 0),
+      } : null,
       favorites: (Array.isArray(b.p.favorites) ? b.p.favorites : []).slice(0, 3).map((f) => ({
         id: clip(f && f.id, 40) || "", title: clip(f && f.title, 100) || "", artist: clip(f && f.artist, 100) || "", thumbnail: clip(f && f.thumbnail, 300) || "",
       })),
@@ -131,7 +172,16 @@ export async function handleSync(request, env) {
     return json({ ok: true, status: "banned", banned: true, ban_reason: row.ban_reason || "" });
   }
 
+  if (await isOwner(env, lc)) await grantOwner(env, lc, row);
   const tg = (await tagMap(env, [lc]))[lc] || { tags: [], checks: 0 };
+  let friendRequests = [];
+  try {
+    friendRequests = (await all(
+      env,
+      `SELECT ac.username AS username, f.ts AS ts FROM friends f JOIN accounts ac ON ac.username_lc=f.a_lc
+       WHERE f.b_lc=?1 AND f.status='pending' AND ac.banned=0 ORDER BY f.ts DESC LIMIT 20`, lc
+    )).map((r) => ({ username: r.username, ts: r.ts }));
+  } catch {}
   const since = Math.max(0, int(b.since) || 0);
   const notifs = await all(
     env,
@@ -158,6 +208,7 @@ export async function handleSync(request, env) {
       checks: tg.checks,
     },
     notifications: notifs,
+    friend_requests: friendRequests,
   });
 }
 
@@ -267,7 +318,9 @@ export async function adminUserDelete(request, env) {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM accounts WHERE username_lc=?").bind(lc),
     env.DB.prepare("DELETE FROM notifications WHERE username_lc=?").bind(lc),
+    env.DB.prepare("DELETE FROM friends WHERE a_lc=?1 OR b_lc=?1").bind(lc),
   ]);
+  try { await env.DB.prepare("DELETE FROM account_avatar WHERE username_lc=?").bind(lc).run(); } catch {}
   return json({ ok: true });
 }
 

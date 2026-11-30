@@ -21,6 +21,9 @@ Pengguna bisa mematikannya di Pengaturan ("Kirim data penggunaan anonim").
    - `CLOUDFLARE_ACCOUNT_ID` = Account ID langkah 1
    - `ADMIN_TOKEN` = kata sandi panel admin (acak dan panjang, mis. 32 karakter)
    - `INGEST_KEY` = kunci acak lain, untuk APK
+   - `OWNER_USERNAME` = username VIBELYS kamu (pemilik tertinggi panel; otomatis dapat tag DEVELOPER + OWNER)
+   - (email pemulihan, cara termudah tanpa domain/verifikasi telepon) `MAIL_RELAY_URL` + `MAIL_RELAY_KEY` dari Google Apps Script, lihat `admin-server/gmail-relay.gs`
+   - (atau email pemulihan lewat Brevo/Resend) `MAIL_FROM` = alamat pengirim yang sudah diverifikasi di Brevo/Resend, dan salah satu dari `BREVO_API_KEY` atau `RESEND_API_KEY`
 4. Tab **Actions → Deploy panel admin → Run workflow**. Setelah hijau, buka log langkah "Deploy Worker":
    di sana ada alamat `https://vibelys-admin.….workers.dev`.
 5. Isi `gradle.properties` di root proyek:
@@ -29,7 +32,8 @@ Pengguna bisa mematikannya di Pengaturan ("Kirim data penggunaan anonim").
    ANALYTICS_KEY=<isi INGEST_KEY yang sama>
    ```
    lalu build APK seperti biasa. Selama `ANALYTICS_URL` kosong, fitur statistik mati total.
-6. Buka `…/admin`, masukkan `ADMIN_TOKEN`.
+6. Buka `…/admin`, masuk dengan **username owner** kamu (tanpa kunci admin). Di tab **Akses** kamu bisa menambah admin/staf, mengatur izin tiap orang, dan memasang PIN. `ADMIN_TOKEN` hanya kunci darurat milik owner, tidak perlu dibagikan.
+7. Email pemulihan tidak masuk? Tab **Akses → Tes pengiriman email** menampilkan alasan gagalnya (pengirim belum diverifikasi, API key salah, dll).
 
 Data muncul setelah ada yang membuka APK versi baru. Ping dikirim paling sering sekali per 6 jam.
 

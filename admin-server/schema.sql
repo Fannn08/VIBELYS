@@ -96,3 +96,10 @@ CREATE INDEX IF NOT EXISTS idx_friends_b ON friends(b_lc);
 
 -- Profil publik yang disinkron dari app (bio, sampul, favorit) untuk dilihat teman.
 CREATE TABLE IF NOT EXISTS account_pub (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL);
+
+-- Login panel admin berbasis username + hak akses (dibuat otomatis oleh Worker juga).
+CREATE TABLE IF NOT EXISTS admin_roles (username_lc TEXT PRIMARY KEY, role TEXT NOT NULL, perms TEXT NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 1, pin_hash TEXT, added_by TEXT, created TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS admin_sessions (token_hash TEXT PRIMARY KEY, username_lc TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS admin_fails (username_lc TEXT NOT NULL, ts INTEGER NOT NULL);
+-- Foto profil kecil (JPEG base64) yang terlihat pengguna lain.
+CREATE TABLE IF NOT EXISTS account_avatar (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL, ver INTEGER NOT NULL);
