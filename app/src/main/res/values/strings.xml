@@ -518,7 +518,7 @@
     <string name="discord_activity_type">Activity</string>
     <string name="discord_browser_hint">Opens Discord in your browser to approve VIBELYS</string>
     <string name="discord_buttons">Buttons</string>
-    <string name="discord_buttons_sub">Listen on YouTube Music · Get VIBELYS</string>
+    <string name="discord_buttons_sub">Get VIBELYS</string>
     <string name="discord_connect_body">Show what you\'re listening to on your Discord profile, with cover art, time left and buttons.</string>
     <string name="discord_connect_title">Connect Discord</string>
     <string name="discord_dnd">Do not disturb</string>

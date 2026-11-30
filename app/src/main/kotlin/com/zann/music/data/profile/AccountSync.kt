@@ -224,6 +224,7 @@ object AccountSync {
                     showNotifications(ctx, p, id, since, json)
                     handleFriendRequests(ctx, p, id, json)
                     runCatching { syncAvatar(ctx, p, id, profile.username) }
+                    runCatching { syncBanner(ctx, p, id, profile.username) }
                     setState("ok")
                 }
                 // "taken": username ini sudah dimiliki akun lain di HP lain; tidak ada hak khusus.
@@ -381,6 +382,52 @@ object AccountSync {
         }
         val ok = runCatching {
             val req = Request.Builder().url(BuildConfig.ANALYTICS_URL.trimEnd('/') + "/v1/avatar/set")
+                .header("x-zann-key", BuildConfig.ANALYTICS_KEY).post(body.toString().toRequestBody(JSON)).build()
+            client.newCall(req).execute().use { it.isSuccessful }
+        }.getOrDefault(false)
+        if (ok) p.edit().putString(sentKey, marker).apply()
+    }
+
+    /** Unggah foto sampul (diperkecil ke 960x320) ke server supaya pengguna lain bisa melihatnya. Hanya saat fotonya berubah. */
+    private fun syncBanner(ctx: Context, p: SharedPreferences, id: String, @Suppress("UNUSED_PARAMETER") username: String) {
+        val d = ProfileExtras.data.value
+        val marker = if (d.hasBanner) "v${d.imageVersion}" else "none"
+        val sentKey = "banner_sent_$id"
+        val prev = p.getString(sentKey, null)
+        if (prev == marker) return
+        val cred = credentials() ?: return
+        val body = JSONObject().put("u", cred.username).put("s", cred.secret)
+        if (d.hasBanner) {
+            val file = ProfileExtras.bannerFile(ctx)
+            if (!file.isFile) return
+            val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(file.path, opts)
+            var sample = 1
+            while (opts.outWidth / sample > 960) sample *= 2
+            val bmp = android.graphics.BitmapFactory.decodeFile(file.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) ?: return
+            val w = 960
+            val h = 320
+            val scale = maxOf(w.toFloat() / bmp.width, h.toFloat() / bmp.height)
+            val sw = maxOf(w, (bmp.width * scale).toInt())
+            val sh = maxOf(h, (bmp.height * scale).toInt())
+            val scaled = android.graphics.Bitmap.createScaledBitmap(bmp, sw, sh, true)
+            val small = android.graphics.Bitmap.createBitmap(scaled, (sw - w) / 2, (sh - h) / 2, w, h)
+            var q = 80
+            var b64: String
+            do {
+                val out = java.io.ByteArrayOutputStream()
+                small.compress(android.graphics.Bitmap.CompressFormat.JPEG, q, out)
+                b64 = android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+                q -= 12
+            } while (b64.length > 150_000 && q > 20)
+            if (b64.length > 150_000) return
+            body.put("img", b64)
+        } else {
+            if (prev == null) { p.edit().putString(sentKey, marker).apply(); return }
+            body.put("clear", true)
+        }
+        val ok = runCatching {
+            val req = Request.Builder().url(BuildConfig.ANALYTICS_URL.trimEnd('/') + "/v1/banner/set")
                 .header("x-zann-key", BuildConfig.ANALYTICS_KEY).post(body.toString().toRequestBody(JSON)).build()
             client.newCall(req).execute().use { it.isSuccessful }
         }.getOrDefault(false)

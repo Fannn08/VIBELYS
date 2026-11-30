@@ -191,7 +191,7 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
       var hero=el("div","card hero");var l=el("div");l.appendChild(el("div","lbl","Total pengguna"));l.appendChild(el("div","num",fmt(d.accounts)));hero.appendChild(l);
       var ic=el("div","ico");ic.innerHTML=svg("users");hero.appendChild(ic);box.appendChild(hero);
       var g=el("div","grid");
-      g.appendChild(statCard(d.staff,"Staff","c1"));
+      
       g.appendChild(statCard(d.verified,"Berverifikasi","c2"));
       g.appendChild(statCard(d.online,"Online (30 mnt)","c3"));
       g.appendChild(statCard(d.installs,"Perangkat","c4"));
@@ -220,7 +220,6 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
     var parts=[ago(u.last_seen)];if(u.version)parts.push("v"+u.version);if(u.device)parts.push(u.device);
     m.appendChild(el("div","s",parts.join(" · ")));r.appendChild(m);
     if(u.banned)r.appendChild(el("span","tag bad","Diblokir"));
-    else if(u.staff)r.appendChild(el("span","tag on","Staff"));
     r.onclick=function(){openUser(u.username)};
     return r;
   }
@@ -228,7 +227,7 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
     m.appendChild(el("div","eyebrow","Akun terdaftar"));m.appendChild(el("h1",null,"Pengguna"));
     var q=el("input");q.placeholder="Cari @username";q.value=usersState.q;m.appendChild(q);
     var chips=el("div","chips");chips.style.margin="12px 0";
-    [["all","Semua"],["online","Online"],["staff","Staff"],["verified","Terverifikasi"],["effects","Punya efek"],["banned","Diblokir"]].forEach(function(f){
+    [["all","Semua"],["online","Online"],["verified","Terverifikasi"],["effects","Punya efek"],["banned","Diblokir"]].forEach(function(f){
       var c=el("button","chip"+(usersState.f===f[0]?" on":""),f[1]);c.onclick=function(){usersState.f=f[0];render()};chips.appendChild(c);
     });
     m.appendChild(chips);
@@ -276,9 +275,9 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
     bg.onclick=function(e){if(e.target===bg)bg.remove()};
     var h=el("h3");h.appendChild(userNameBox(u));s.appendChild(h);
     s.appendChild(el("div","hint","Daftar "+new Date(u.created).toLocaleDateString("id-ID")+" · terakhir aktif "+ago(u.last_seen)+(u.country?" · "+u.country:"")+(u.device?" · "+u.device:"")));
-    var vf=sw("Centang biru (verified)",u.verified),of=sw("Label \"Akun resmi\"",u.official),sf=sw("Staff",u.staff);
-    s.appendChild(vf.row);s.appendChild(of.row);s.appendChild(sf.row);
-    s.appendChild(el("label","f","Tag (DEVELOPER, OWNER, ADMIN, STAFF atau nama bebas, maks 6)"));
+    var vf=sw("Centang biru (verified)",u.verified);
+    s.appendChild(vf.row);
+    s.appendChild(el("label","f","Tag (DEVELOPER, OWNER, ADMIN atau nama bebas, maks 6)"));
     var tagBox=el("div","two");var tagIn=el("input");tagIn.placeholder="contoh: DEVELOPER, Sahabat Zann";tagIn.value=(u.tags||[]).map(function(t){return t.n}).join(", ");tagBox.appendChild(tagIn);s.appendChild(tagBox);
     var presets=el("div");["DEVELOPER","OWNER","ADMIN","STAFF"].forEach(function(p){var b=el("button","btn",p);b.type="button";b.style.cssText="margin:4px 4px 0 0;padding:6px 10px;width:auto";b.onclick=function(){var cur=tagIn.value.split(",").map(function(x){return x.trim()}).filter(Boolean);if(cur.indexOf(p)<0)cur.push(p);tagIn.value=cur.join(", ")};presets.appendChild(b)});s.appendChild(presets);
     s.appendChild(el("label","f","Jumlah centang biru (0-5; 0 = ikut tombol verified)"));var ck=el("input");ck.type="number";ck.min="0";ck.max="5";ck.value=u.checks||0;s.appendChild(ck);
@@ -302,7 +301,7 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
     var save=el("button","btn","Simpan");s.appendChild(save);
     save.onclick=function(){
       save.disabled=true;
-      api("/admin/api/user",{username:u.username,verified:vf.input.checked,official:of.input.checked,staff:sf.input.checked,
+      api("/admin/api/user",{username:u.username,verified:vf.input.checked,
         tags:tagIn.value.split(",").map(function(x){return x.trim()}).filter(Boolean).map(function(n){return {n:n}}),checks:Number(ck.value)||0,reset_secret:rs.input.checked,effects:fx.get(),badges:bd.get(),listener_no:ln.value||null,rank:rk.value||null,note:note.value}).then(function(){
         toast("Tersimpan. Masuk ke app saat dibuka berikutnya.");bg.remove();render();
       }).catch(function(e){save.disabled=false;fail(e)});
@@ -340,7 +339,7 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
     EFFECTS.forEach(function(e){var b=el("button","chip");b.appendChild(el("span","fx-"+e[0],e[1]));
       b.onclick=function(){if(sel[e[0]]){delete sel[e[0]];b.classList.remove("on")}else{sel[e[0]]=1;b.classList.add("on")}};pick.appendChild(b)});
     c.appendChild(pick);
-    var give=el("button","btn","Beri efek terpilih"),take=el("button","btn ghost","Cabut efek terpilih"),vfb=el("button","btn ghost","Beri centang biru + Akun resmi");
+    var give=el("button","btn","Beri efek terpilih"),take=el("button","btn ghost","Cabut efek terpilih"),vfb=el("button","btn ghost","Beri centang biru");
     c.appendChild(give);c.appendChild(take);c.appendChild(vfb);m.appendChild(c);
     function lookup(){
       var n=un.value.trim().replace(/^@/,"");if(!n){toast("Isi username dulu");return Promise.reject(new Error("401"))}
@@ -355,7 +354,7 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
     take.onclick=function(){if(!chosen().length){toast("Pilih efek dulu");return}
       lookup().then(function(u){var set=u.effects.filter(function(k){return chosen().indexOf(k)<0});
         return api("/admin/api/user",{username:u.username,effects:set}).then(function(){toast("Efek dicabut dari @"+u.username)})}).catch(fail)};
-    vfb.onclick=function(){lookup().then(function(u){return api("/admin/api/user",{username:u.username,verified:true,official:true}).then(function(){toast("@"+u.username+" kini terverifikasi")})}).catch(fail)};
+    vfb.onclick=function(){lookup().then(function(u){return api("/admin/api/user",{username:u.username,verified:true}).then(function(){toast("@"+u.username+" kini terverifikasi")})}).catch(fail)};
   }
 
   /* ============ SIARAN ============ */
@@ -432,7 +431,7 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
       box.appendChild(el("h2",null,"Aktivitas (30 hari)"));bars(box,d.features.filter(function(r){return r.k.indexOf("flag_")!==0}),label);
       box.appendChild(el("h2",null,"Versi aplikasi"));bars(box,d.versions);
       box.appendChild(el("h2",null,"Versi Android"));bars(box,d.sdks,function(k){return k?"API "+k:"?"});
-      box.appendChild(el("h2",null,"Perangkat"));bars(box,d.devices);
+      box.appendChild(el("h2",null,"Perangkat aktif (30 hari)"));bars(box,d.devices);
       box.appendChild(el("h2",null,"Negara"));bars(box,d.countries);
       box.appendChild(el("h2",null,"Bahasa"));bars(box,d.langs);
       box.appendChild(el("h2",null,"Crash dikelompokkan (30 hari)"));bars(box,d.crash_groups);

@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit
 /** Satu pengguna VIBELYS di hasil pencarian / daftar teman. [relation]: none, sent, incoming, friends. */
 data class FriendUser(
     val username: String,
+    val bv: Long = 0L,
     val verified: Boolean,
     val official: Boolean,
     val badges: List<String>,
@@ -36,7 +37,11 @@ data class FriendProfile(
     val stats: FriendStats? = null, val listenerNo: Int? = null, val rank: Int? = null, val created: String = "",
     val bio: String = "", val banner: Int = 0, val effect: String = "", val fx: String = "",
     val pinned: List<String> = emptyList(), val favorites: List<FriendFav> = emptyList(),
+    val nowPlaying: FriendNowPlaying? = null,
 )
+
+/** Lagu yang sedang didengar teman (kosong kalau tidak sedang memutar). */
+data class FriendNowPlaying(val title: String, val artist: String, val paused: Boolean)
 
 data class FriendLists(val friends: List<FriendUser>, val incoming: List<FriendUser>, val sent: List<FriendUser>)
 
@@ -47,6 +52,13 @@ object FriendsApi {
         val base = com.zann.music.BuildConfig.ANALYTICS_URL
         if (av <= 0L || base.isBlank()) return null
         return base.trimEnd('/') + "/v1/avatar/" + username.lowercase() + "?v=" + av
+    }
+
+    /** Alamat foto sampul publik. null = pengguna belum mengunggah sampul. */
+    fun bannerUrl(username: String, bv: Long): String? {
+        val base = com.zann.music.BuildConfig.ANALYTICS_URL
+        if (bv <= 0L || base.isBlank()) return null
+        return base.trimEnd('/') + "/v1/banner/" + username.lowercase() + "?v=" + bv
     }
 
     private val JSON = "application/json; charset=utf-8".toMediaType()
@@ -75,6 +87,7 @@ object FriendsApi {
             val e = o.optJSONArray("effects")
             FriendUser(
                 username = o.optString("username"),
+                bv = o.optLong("bv"),
                 verified = o.optBoolean("verified"),
                 official = o.optBoolean("official"),
                 badges = (0 until (b?.length() ?: 0)).map { b!!.optString(it) },
@@ -115,6 +128,7 @@ object FriendsApi {
             bio = pub.optString("bio"), banner = pub.optInt("banner"), effect = pub.optString("effect"), fx = pub.optString("fx"),
             pinned = (0 until (pins?.length() ?: 0)).map { i -> pins!!.optString(i) },
             favorites = (0 until (favs?.length() ?: 0)).mapNotNull { i -> favs!!.optJSONObject(i)?.let { f -> FriendFav(f.optString("id"), f.optString("title"), f.optString("artist"), f.optString("thumbnail")) } },
+            nowPlaying = it.optJSONObject("presence")?.let { x -> FriendNowPlaying(x.optString("title"), x.optString("artist"), x.optBoolean("paused")) },
         )
     }
 }

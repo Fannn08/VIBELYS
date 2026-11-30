@@ -148,7 +148,13 @@ export async function friendsProfile(request, env) {
   } catch {}
   const prof = { ...card(target), listener_no: target.listener_no, rank: target.rank, created: target.created, last_seen: target.last_seen };
   await decorate(env, [prof]); await decorate(env, friends);
-  return json({ ok: true, profile: prof, pub, friends, friend_count: friends.length });
+  let presence = null;
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_presence (username_lc TEXT PRIMARY KEY, title TEXT, artist TEXT, paused INTEGER NOT NULL DEFAULT 0, ts INTEGER NOT NULL)").run();
+    const pr = (await all(env, "SELECT title, artist, paused, ts FROM account_presence WHERE username_lc=?", to))[0];
+    if (pr && Date.now() - pr.ts < 10 * 60 * 1000) presence = { title: pr.title, artist: pr.artist, paused: !!pr.paused };
+  } catch {}
+  return json({ ok: true, profile: prof, pub, friends, friend_count: friends.length, presence });
 }
 
 /** POST /v1/avatar/set {u,s,img (base64 JPEG <= ~60 KB) | clear:true} -> simpan foto profil agar terlihat pengguna lain. */
@@ -184,4 +190,60 @@ export async function avatarGet(request, env, name) {
   if (!r) return new Response("Not found", { status: 404 });
   const bin = Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0));
   return new Response(bin, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400, immutable", "x-content-type-options": "nosniff" } });
+}
+
+/** POST /v1/banner/set {u,s,img (base64 JPEG 960x320) | clear:true} -> simpan foto sampul agar terlihat pengguna lain. */
+export async function bannerSet(request, env) {
+  if (!authIngest(request, env)) return json({ error: "unauthorized" }, 401);
+  let b;
+  try { b = await readBody(request, 200000); } catch { return json({ error: "bad request" }, 400); }
+  if (!b || typeof b.u !== "string" || !USERNAME_RE.test(b.u) || typeof b.s !== "string" || !SECRET_RE.test(b.s)) return json({ error: "bad request" }, 400);
+  const lc = b.u.toLowerCase();
+  const row = (await all(env, "SELECT secret_hash, banned FROM accounts WHERE username_lc=?", lc))[0];
+  if (!row || row.secret_hash !== (await sha256(b.s))) return json({ error: "not registered" }, 403);
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_banner (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL, ver INTEGER NOT NULL)").run();
+  if (b.clear) {
+    await env.DB.prepare("DELETE FROM account_banner WHERE username_lc=?").bind(lc).run();
+    return json({ ok: true, ver: 0 });
+  }
+  const img = clip(b.img, 180000);
+  if (!img || !/^[A-Za-z0-9+/=]{100,}$/.test(img)) return json({ error: "bad image" }, 400);
+  const ver = Date.now();
+  await env.DB.prepare("INSERT INTO account_banner (username_lc, data, ver) VALUES (?1,?2,?3) ON CONFLICT(username_lc) DO UPDATE SET data=?2, ver=?3").bind(lc, img, ver).run();
+  return json({ ok: true, ver });
+}
+
+/** GET /v1/banner/<username>?v=<versi> -> gambar JPEG sampul (publik). */
+export async function bannerGet(request, env, name) {
+  const lc = decodeURIComponent(name || "").toLowerCase();
+  if (!USERNAME_RE.test(lc)) return new Response("Not found", { status: 404 });
+  let r;
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_banner (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL, ver INTEGER NOT NULL)").run();
+    r = (await all(env, "SELECT data FROM account_banner WHERE username_lc=?", lc))[0];
+  } catch { r = null; }
+  if (!r) return new Response("Not found", { status: 404 });
+  const bin = Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0));
+  return new Response(bin, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400, immutable", "x-content-type-options": "nosniff" } });
+}
+
+/** POST /v1/presence/set {u,s,title,artist,paused | clear:true} -> lagu yang sedang diputar, tampil di profil. */
+export async function presenceSet(request, env) {
+  if (!authIngest(request, env)) return json({ error: "unauthorized" }, 401);
+  let b;
+  try { b = await readBody(request, 4000); } catch { return json({ error: "bad request" }, 400); }
+  if (!b || typeof b.u !== "string" || !USERNAME_RE.test(b.u) || typeof b.s !== "string" || !SECRET_RE.test(b.s)) return json({ error: "bad request" }, 400);
+  const lc = b.u.toLowerCase();
+  const row = (await all(env, "SELECT secret_hash FROM accounts WHERE username_lc=?", lc))[0];
+  if (!row || row.secret_hash !== (await sha256(b.s))) return json({ error: "not registered" }, 403);
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_presence (username_lc TEXT PRIMARY KEY, title TEXT, artist TEXT, paused INTEGER NOT NULL DEFAULT 0, ts INTEGER NOT NULL)").run();
+  if (b.clear) {
+    await env.DB.prepare("DELETE FROM account_presence WHERE username_lc=?").bind(lc).run();
+    return json({ ok: true });
+  }
+  const title = clip(b.title, 120) || "";
+  if (!title) return json({ error: "bad request" }, 400);
+  await env.DB.prepare("INSERT INTO account_presence (username_lc, title, artist, paused, ts) VALUES (?1,?2,?3,?4,?5) ON CONFLICT(username_lc) DO UPDATE SET title=?2, artist=?3, paused=?4, ts=?5")
+    .bind(lc, title, clip(b.artist, 120) || "", b.paused ? 1 : 0, Date.now()).run();
+  return json({ ok: true });
 }

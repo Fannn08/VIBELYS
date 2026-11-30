@@ -465,10 +465,12 @@ class PlaybackService : MediaLibraryService() {
             presenceLyrics = null
             presenceLyricLine = null
             DiscordPresence.update(null)
+            com.zann.music.data.profile.NowPlaying.push(null, null, false)
             return
         }
         syncPresenceLyrics(p)
         val md = item.mediaMetadata
+        com.zann.music.data.profile.NowPlaying.push(md.title?.toString().orEmpty().ifBlank { item.mediaId }, md.artist?.toString().orEmpty(), paused)
         val now = System.currentTimeMillis()
         val started = now - p.currentPosition.coerceAtLeast(0L)
         val duration = p.duration.takeIf { it != C.TIME_UNSET && it > 0 }

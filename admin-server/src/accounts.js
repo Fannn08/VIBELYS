@@ -74,10 +74,11 @@ export async function decorate(env, list) {
   const lcs = list.map((x) => String(x.username).toLowerCase());
   const m = await tagMap(env, lcs);
   const av = await avatarVersions(env, lcs);
+  const bv = await bannerVersions(env, lcs);
   for (const x of list) {
     const k = String(x.username).toLowerCase();
     const t = m[k] || { tags: [], checks: 0 };
-    x.tags = t.tags; x.checks = t.checks; x.av = av[k] || 0;
+    x.tags = t.tags; x.checks = t.checks; x.av = av[k] || 0; x.bv = bv[k] || 0;
   }
   return list;
 }
@@ -90,6 +91,18 @@ export async function avatarVersions(env, lcs) {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_avatar (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL, ver INTEGER NOT NULL)").run();
     const ph = lcs.map(() => "?").join(",");
     for (const r of await all(env, `SELECT username_lc, ver FROM account_avatar WHERE username_lc IN (${ph})`, ...lcs)) map[r.username_lc] = r.ver;
+  } catch {}
+  return map;
+}
+
+/** Versi foto sampul per username (0 = belum ada). Dipakai app untuk memuat /v1/banner/<username>?v=<versi>. */
+export async function bannerVersions(env, lcs) {
+  const map = {};
+  if (!lcs.length) return map;
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_banner (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL, ver INTEGER NOT NULL)").run();
+    const ph = lcs.map(() => "?").join(",");
+    for (const r of await all(env, `SELECT username_lc, ver FROM account_banner WHERE username_lc IN (${ph})`, ...lcs)) map[r.username_lc] = r.ver;
   } catch {}
   return map;
 }

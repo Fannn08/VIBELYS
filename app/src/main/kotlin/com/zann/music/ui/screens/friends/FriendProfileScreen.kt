@@ -83,7 +83,15 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
             // Sampul + avatar, sama seperti profil sendiri.
             item {
                 Box(Modifier.fillMaxWidth()) {
-                    Box(Modifier.fillMaxWidth().height(230.dp).background(bannerBrush(p?.banner ?: 2)))
+                    val friendBannerUrl = p?.user?.let { com.zann.music.data.friends.FriendsApi.bannerUrl(it.username, it.bv) }
+                    Box(Modifier.fillMaxWidth().height(230.dp).background(bannerBrush(p?.banner ?: 2))) {
+                        if (friendBannerUrl != null) {
+                            coil.compose.AsyncImage(
+                                model = friendBannerUrl, contentDescription = null,
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
                     Box(Modifier.fillMaxWidth().height(230.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(0.55f to Color.Transparent, 1f to bg)))
                     Box(
                         Modifier.align(Alignment.BottomStart).padding(start = 20.dp).offset(y = 52.dp).size(104.dp)
@@ -131,6 +139,13 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                         ).joinToString("  ·  ")
                         if (meta.isNotBlank()) Text(meta, color = muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
                         if (p.bio.isNotBlank()) Text(p.bio, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, modifier = Modifier.padding(top = 12.dp))
+                        p.nowPlaying?.let { np ->
+                            Text(
+                                (if (np.paused) "Dijeda: " else "Sedang mendengarkan: ") + np.title + (if (np.artist.isNotBlank()) " · " + np.artist else ""),
+                                color = MaterialTheme.colorScheme.primary, fontSize = 14.sp, maxLines = 2,
+                                modifier = Modifier.padding(top = 10.dp),
+                            )
+                        }
                         val badges = (p.pinned.filter { it in p.user.badges }.ifEmpty { p.user.badges }).mapNotNull { BadgeKind.fromKey(it) }
                         if (badges.isNotEmpty()) Row(Modifier.padding(top = 16.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             badges.forEach { BadgeCircle(it, earned = true, size = 46.dp) }

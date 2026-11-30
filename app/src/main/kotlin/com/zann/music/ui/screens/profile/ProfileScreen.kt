@@ -134,11 +134,12 @@ internal fun ProfileAvatar(
     val context = LocalContext.current
     val bg = MaterialTheme.colorScheme.background
     val ring = fxColors(fx)
+    val viewerOpen = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val spin = androidx.compose.animation.core.rememberInfiniteTransition(label = "ring").animateFloat(
         0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(3600, easing = androidx.compose.animation.core.LinearEasing)), label = "spin",
     )
     Box(
-        modifier.size(size).let {
+        modifier.size(size).then(if (data.hasAvatar) Modifier.clickable { viewerOpen.value = true } else Modifier).let {
             if (ring.isEmpty()) it else it.drawBehind {
                 // Cincin warna berputar + cahaya di sekeliling avatar sesuai efek.
                 rotate(spin.value) {
@@ -154,6 +155,19 @@ internal fun ProfileAvatar(
                 model = profileImage(context, ProfileExtras.avatarFile(context), "avatar${ProfileStore.loadedSuffix}", data.imageVersion),
                 contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
             )
+            if (viewerOpen.value) {
+                androidx.compose.ui.window.Dialog(onDismissRequest = { viewerOpen.value = false }) {
+                    Box(
+                        Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).clickable { viewerOpen.value = false },
+                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                    ) {
+                        AsyncImage(
+                            model = profileImage(context, ProfileExtras.avatarFile(context), "avatar${ProfileStore.loadedSuffix}", data.imageVersion),
+                            contentDescription = username, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
         } else {
             Text(username.take(1).uppercase(), color = Color.White, fontSize = (size.value * 0.4f).sp, fontWeight = FontWeight.Bold)
         }

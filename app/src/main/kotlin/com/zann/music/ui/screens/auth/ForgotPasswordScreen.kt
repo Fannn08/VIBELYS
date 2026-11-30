@@ -72,6 +72,10 @@ fun ForgotPasswordScreen(initialUsername: String, onBack: () -> Unit) {
             val r = RecoveryApi.request(username)
             busy = false
             if (r.error == "offline") { error = "Tidak tersambung ke server. Cek internet."; return@launch }
+            if (r.error == "mail_failed" || r.error == "mail_not_configured") {
+                error = "Kode belum bisa dikirim ke email pemulihan. Coba lagi beberapa menit lagi, atau minta kode ke admin VIBELYS."
+                return@launch
+            }
             info = "Kalau akun ini punya email pemulihan, kode 6 digit sudah dikirim (berlaku 15 menit). Cek juga folder Spam."
             step = 1
         }
