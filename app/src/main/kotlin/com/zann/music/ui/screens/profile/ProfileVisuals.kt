@@ -8,6 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -93,21 +94,67 @@ fun VerifiedBadges(count: Int, size: Dp = 22.dp) {
     }
 }
 
-/** Tag kustom di bawah nama (DEVELOPER, OWNER, ADMIN, STAFF, atau nama bebas). */
+/** Gaya tag: warna dasar + efek gerak. Tag bernama khusus (DEVELOPER, OWNER, PRINCESS, ...) punya tema sendiri; tag bebas otomatis berkilau mengikuti warnanya. */
+private enum class TagStyle { DEV, OWNER, PRINCESS, ROYAL, CUSTOM }
+
+private fun tagStyle(name: String): TagStyle = when (name.trim().uppercase()) {
+    "DEVELOPER", "DEV" -> TagStyle.DEV
+    "OWNER" -> TagStyle.OWNER
+    "PRINCESS", "PRINCE", "LOVE", "CUTE" -> TagStyle.PRINCESS
+    "QUEEN", "KING", "VIP", "ROYAL" -> TagStyle.ROYAL
+    else -> TagStyle.CUSTOM
+}
+
+/** Tag kustom di bawah nama (DEVELOPER, OWNER, PRINCESS, atau nama bebas) dengan efek berkilau yang bergerak. */
 @Composable
 fun TagChips(tags: List<com.zann.music.data.profile.ProfileTag>, modifier: Modifier = Modifier) {
     if (tags.isEmpty()) return
     androidx.compose.foundation.layout.Row(modifier, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
-        tags.forEach { t ->
-            val c = runCatching { Color(android.graphics.Color.parseColor(t.color)) }.getOrDefault(Color(0xFF8E8E93))
-            Text(
-                t.name, color = c, fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = 0.6.sp,
-                modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
-                    .background(c.copy(alpha = 0.14f))
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-            )
-        }
+        tags.forEach { t -> AnimatedTagChip(t) }
     }
+}
+
+@Composable
+private fun AnimatedTagChip(t: com.zann.music.data.profile.ProfileTag) {
+    val base = runCatching { Color(android.graphics.Color.parseColor(t.color)) }.getOrDefault(Color(0xFF8E8E93))
+    val style = tagStyle(t.name)
+    val transition = rememberInfiniteTransition(label = "tag")
+    val p by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart), label = "p")
+    val pulse by transition.animateFloat(0.35f, 1f, infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Reverse), label = "pulse")
+    val a = lighten(base, 0.35f)
+    val b = base
+    val c = darken(base, 0.15f)
+    // Warna kilau tiap gaya.
+    val colors: List<Color> = when (style) {
+        TagStyle.DEV -> listOf(Color(0xFF7C5CFF), Color(0xFF3FA9FF), Color(0xFFB39DFF), Color(0xFF7C5CFF))
+        TagStyle.OWNER -> listOf(Color(0xFFB8860B), Color(0xFFFFF1A8), Color(0xFFFFB020), Color(0xFFB8860B))
+        TagStyle.PRINCESS -> listOf(Color(0xFFFF7EB6), Color(0xFFFFD1E8), Color(0xFFC59BFF), Color(0xFFFF7EB6))
+        TagStyle.ROYAL -> listOf(Color(0xFFE040FB), Color(0xFFFFE082), Color(0xFFFFC107), Color(0xFFE040FB))
+        TagStyle.CUSTOM -> listOf(c, a, b, c)
+    }
+    val label = when (style) {
+        TagStyle.PRINCESS -> "\u2726 " + t.name + " \u2726"
+        TagStyle.ROYAL -> "\u2655 " + t.name
+        else -> t.name
+    }
+    val span = 160f
+    val sweep = Brush.linearGradient(colors, start = Offset(p * span * 2 - span, 0f), end = Offset(p * span * 2, 0f), tileMode = TileMode.Mirror)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    Text(
+        label, fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, letterSpacing = 0.6.sp,
+        style = TextStyle(brush = sweep, shadow = Shadow(colors[1].copy(alpha = 0.55f * pulse), Offset.Zero, 6f + 8f * pulse)),
+        modifier = Modifier
+            .clip(shape)
+            .background(colors[0].copy(alpha = 0.14f))
+            .border(1.dp, Brush.linearGradient(colors, start = Offset(p * span * 2 - span, 0f), end = Offset(p * span * 2, span), tileMode = TileMode.Mirror), shape)
+            .drawBehind {
+                // Kilau kecil berkedip di tepi tag.
+                val r = size.height * 0.09f
+                drawCircle(Color.White.copy(alpha = 0.9f * pulse), r, Offset(size.width * (0.12f + 0.76f * p), size.height * 0.2f))
+                drawCircle(Color.White.copy(alpha = 0.7f * (1.35f - pulse)), r * 0.75f, Offset(size.width * (0.88f - 0.76f * p), size.height * 0.82f))
+            }
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    )
 }
 
 /** Centang biru ala akun terverifikasi. Hanya admin yang bisa memberinya. */

@@ -139,6 +139,14 @@ private object NoHaptics : HapticFeedback {
 fun VyoraAppRoot(settings: AppSettings) {
     val context = LocalContext.current
     val navController = rememberNavController()
+    // Ketuk notifikasi permintaan pertemanan -> langsung buka halaman Teman.
+    val openFriends by com.zann.music.data.profile.AccountSync.openFriends.collectAsState()
+    LaunchedEffect(openFriends) {
+        if (openFriends) {
+            com.zann.music.data.profile.AccountSync.consumeOpenFriends()
+            runCatching { navController.navigate("settings/friends") }
+        }
+    }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
@@ -574,6 +582,7 @@ fun VyoraAppRoot(settings: AppSettings) {
                     onBack = { navController.popBackStack() },
                     onEdit = { navController.navigate("profile/edit") },
                     onOpenStreak = { navController.navigate("settings/streak") },
+                    onOpenFriends = { navController.navigate("settings/friends") },
                 )
             }
             screen("profile/edit") {

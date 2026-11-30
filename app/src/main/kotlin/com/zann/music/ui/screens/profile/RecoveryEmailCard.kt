@@ -76,7 +76,10 @@ fun RecoveryEmailCard() {
                         "bad_email" -> "Format email tidak valid"
                         "too_soon" -> "Tunggu satu menit sebelum kirim ulang"
                         "mail_not_configured" -> "Pengiriman email belum diaktifkan di server"
-                        "mail_failed" -> "Email gagal dikirim, coba lagi"
+                        "mail_failed" -> "Email gagal dikirim" + (r.json?.optString("detail").orEmpty().takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ", coba lagi")
+                        "not registered" -> "Akunmu belum tersinkron ke server. Buka ulang app dengan internet aktif, lalu coba lagi."
+                        "unauthorized" -> "Kunci server tidak cocok (ANALYTICS_KEY harus sama dengan INGEST_KEY)."
+                        "banned" -> "Akun ini diblokir."
                         else -> "Tidak tersambung ke server"
                     }
                 }

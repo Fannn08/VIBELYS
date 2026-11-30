@@ -36,6 +36,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -158,7 +161,7 @@ internal fun ProfileAvatar(
 }
 
 @Composable
-fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Unit) {
+fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Unit, onOpenFriends: () -> Unit = {}) {
     val data by ProfileExtras.data.collectAsState()
     val snapshot by ListeningStats.snapshot.collectAsState()
     val profiles by ProfileStore.profiles.collectAsState()
@@ -172,6 +175,8 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
     val joined = remember(me?.createdAt, locale) {
         me?.let { Instant.ofEpochMilli(it.createdAt).atZone(ZoneId.systemDefault()).toLocalDate().format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)) }
     }
+    var friendCount by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(me?.id) { friendCount = com.zann.music.data.friends.FriendsApi.list()?.friends?.size }
     val tier = FlameTier.of(info.current)
     val tierColor = if (tier == FlameTier.RAINBOW) Color(0xFFFFC21A) else tier.colors().main
     val muted = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -197,15 +202,17 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
                             Spacer(Modifier.width(8.dp))
                             VerifiedBadges(n, 24.dp)
                         }
+                        // Daftar teman tepat di samping nama; ketuk untuk membuka semua teman.
+                        Spacer(Modifier.width(10.dp))
+                        Row(
+                            Modifier.clip(RoundedCornerShape(50)).background(card).clickable(onClick = onOpenFriends).padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(friendCount?.toString() ?: "–", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(" teman ›", color = muted, fontSize = 13.sp)
+                        }
                     }
                     TagChips(data.tags, Modifier.padding(top = 8.dp))
-                    if (data.official) {
-                        Text(
-                            stringResource(R.string.profile_official), color = Color(0xFF4DA3FF), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(50)).border(1.dp, Color(0xFF4DA3FF).copy(alpha = 0.6f), RoundedCornerShape(50))
-                                .background(Color(0xFF4DA3FF).copy(alpha = 0.10f)).padding(horizontal = 12.dp, vertical = 5.dp),
-                        )
-                    }
                     val listenerTxt = data.listenerNo?.let { stringResource(R.string.profile_listener_no, it) }
                     val joinedTxt = joined?.let { stringResource(R.string.profile_joined, it) }
                     val meta = listOfNotNull(listenerTxt, joinedTxt).joinToString("  ·  ")

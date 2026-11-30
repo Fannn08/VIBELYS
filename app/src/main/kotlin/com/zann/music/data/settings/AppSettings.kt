@@ -217,7 +217,7 @@ data class AppSettings(
     val lyricsAutoScroll: Boolean = true,
     val lyricsTapSeek: Boolean = true,
     val lyricsHideStatusBar: Boolean = false,
-    val lockScreenLyrics: Boolean = false,
+    val lockScreenLyrics: Boolean = true,
     /** Kirim statistik pemakaian anonim ke panel admin (tidak ada efek jika ANALYTICS_URL kosong). */
     val analytics: Boolean = true,
     val downloadWifiOnly: Boolean = false,

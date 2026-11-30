@@ -31,6 +31,7 @@ import com.zann.music.ui.components.VyoraTextField
 import com.zann.music.ui.screens.profile.VerifiedBadge
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.width
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -50,7 +51,7 @@ fun FriendsScreen(onBack: () -> Unit) {
         FriendsApi.list()?.let { lists = it; offline = false } ?: run { offline = true }
         if (query.trim().length >= 2) FriendsApi.search(query.trim())?.let { results = it }
     }
-    LaunchedEffect(Unit) { reload() }
+    LaunchedEffect(Unit) { while (true) { reload(); delay(8_000) } }
     LaunchedEffect(query) {
         if (query.trim().length < 2) { results = emptyList(); return@LaunchedEffect }
         delay(350)
@@ -65,6 +66,14 @@ fun FriendsScreen(onBack: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onBack) { Text("‹ Kembali") }
                 Text("Teman", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                if (lists.incoming.isNotEmpty()) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "${lists.incoming.size} permintaan baru", color = androidx.compose.ui.graphics.Color.White,
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
+                    )
+                }
             }
         }
         item { VyoraTextField(value = query, onValueChange = { query = it.take(20) }, label = "Cari username", placeholder = "contoh: zann") }
@@ -91,17 +100,23 @@ fun FriendsScreen(onBack: () -> Unit) {
 
 @Composable
 internal fun UserRow(u: FriendUser, scope: kotlinx.coroutines.CoroutineScope, reload: suspend () -> Unit, onOpen: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable { onOpen(u.username) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(
+        Modifier.fillMaxWidth().clickable { onOpen(u.username) }.padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        UserAvatar(u.username, u.av, 48.dp)
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(u.username, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Text(u.username, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 val n = com.zann.music.ui.screens.profile.checkCount(u.verified, u.checks)
                 if (n > 0) { Spacer(Modifier.width(6.dp)); com.zann.music.ui.screens.profile.VerifiedBadges(n, 18.dp) }
             }
             com.zann.music.ui.screens.profile.TagChips(u.tags, Modifier.padding(top = 4.dp))
-            if (u.official) Text("Akun resmi", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
         }
+        Spacer(Modifier.width(8.dp))
         when (u.relation) {
+            "self" -> Text("kamu", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
             "none" -> Button(onClick = { scope.launch { FriendsApi.add(u.username); reload() } }) { Text("Tambah") }
             "sent" -> FilledTonalButton(onClick = { scope.launch { FriendsApi.remove(u.username); reload() } }) { Text("Batalkan") }
             "incoming" -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -110,5 +125,32 @@ internal fun UserRow(u: FriendUser, scope: kotlinx.coroutines.CoroutineScope, re
             }
             else -> FilledTonalButton(onClick = { scope.launch { FriendsApi.remove(u.username); reload() } }) { Text("Hapus") }
         }
+    }
+}
+
+/** Seluruh daftar teman milik [username]. Dibuka dengan mengetuk jumlah teman di sebelah namanya di profil. */
+@Composable
+fun FriendListScreen(username: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
+    androidx.activity.compose.BackHandler(onBack = onBack)
+    val scope = rememberCoroutineScope()
+    var friends by remember(username) { mutableStateOf<List<FriendUser>?>(null) }
+    var failed by remember(username) { mutableStateOf(false) }
+    suspend fun load() { FriendsApi.profile(username)?.let { friends = it.friends; failed = false } ?: run { failed = true } }
+    LaunchedEffect(username) { load() }
+    LazyColumn(
+        Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp + com.zann.music.ui.components.LocalBottomBarInset.current),
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onBack) { Text("‹ Kembali") }
+                Text("Teman @$username" + (friends?.let { " (${it.size})" } ?: ""), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+        if (failed) item { Text("Daftar teman tidak bisa dimuat. Pastikan internet aktif.", color = MaterialTheme.colorScheme.error) }
+        else if (friends == null) item { Text("Memuat…", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)) }
+        else if (friends!!.isEmpty()) item { Text("Belum punya teman.", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)) }
+        items(friends.orEmpty(), key = { "fl_" + it.username }) { u -> UserRow(u, scope, { load() }, onOpen) }
     }
 }

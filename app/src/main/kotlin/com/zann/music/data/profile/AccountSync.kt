@@ -40,6 +40,9 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import com.zann.music.data.stats.activeDates
+import com.zann.music.data.stats.songsPlayed
+import com.zann.music.data.stats.totalMs
 import org.json.JSONObject
 
 /** Akun ini diblokir admin. */
@@ -78,6 +81,16 @@ object AccountSync {
     val ban: StateFlow<BanInfo?> = _ban.asStateFlow()
 
     private val configured get() = BuildConfig.ANALYTICS_URL.isNotBlank()
+
+    private val _friendRequests = MutableStateFlow<List<String>>(emptyList())
+    /** Username yang sedang mengirim permintaan pertemanan ke akun aktif (untuk lencana di menu Teman). */
+    val friendRequests: StateFlow<List<String>> = _friendRequests.asStateFlow()
+
+    private val _openFriends = MutableStateFlow(false)
+    /** true = notifikasi permintaan teman diketuk; layar utama membuka halaman Teman lalu memanggil [consumeOpenFriends]. */
+    val openFriends: StateFlow<Boolean> = _openFriends.asStateFlow()
+    fun requestOpenFriends() { _openFriends.value = true }
+    fun consumeOpenFriends() { _openFriends.value = false }
 
     private val _state = MutableStateFlow(SyncState(if (BuildConfig.ANALYTICS_URL.isBlank()) "off" else "wait"))
     /** Status sinkron terakhir. */
@@ -209,6 +222,8 @@ object AccountSync {
                     _ban.value = null
                     applyGrants(json.optJSONObject("grants"))
                     showNotifications(ctx, p, id, since, json)
+                    handleFriendRequests(ctx, p, id, json)
+                    runCatching { syncAvatar(ctx, p, id, profile.username) }
                     setState("ok")
                 }
                 // "taken": username ini sudah dimiliki akun lain di HP lain; tidak ada hak khusus.
@@ -224,9 +239,20 @@ object AccountSync {
         val d = ProfileExtras.data.value
         return JSONObject()
             .put("bio", d.bio).put("banner", d.bannerPreset).put("effect", d.effect.key).put("fx", d.fx.key)
+            .put("stats", publicStats())
             .put("pinned", org.json.JSONArray(d.pinned))
             .put("favorites", org.json.JSONArray().also { a -> d.favorites.forEach { f -> a.put(JSONObject().put("id", f.id).put("title", f.title).put("artist", f.artist).put("thumbnail", f.thumbnail ?: "")) } })
     }
+
+    /** Ringkasan statistik dengar yang tampil di profil publik (tanpa judul lagu). */
+    private fun publicStats(): JSONObject = runCatching {
+        val snap = com.zann.music.data.stats.ListeningStats.snapshot.value
+        val today = java.time.LocalDate.now()
+        val info = com.zann.music.data.stats.StreakCalculator.compute(snap.activeDates(), today)
+        val month = snap.days.filter { it.key.month == today.month && it.key.year == today.year }.values.sumOf { it.ms }
+        JSONObject().put("time_ms", snap.totalMs(null)).put("songs", snap.songsPlayed(null))
+            .put("streak", info.current).put("best", info.longest).put("month_ms", month)
+    }.getOrDefault(JSONObject())
 
     private fun parseTags(a: org.json.JSONArray?): List<ProfileTag> =
         if (a == null) emptyList() else (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { t -> ProfileTag(t.optString("n"), t.optString("c", "#8E8E93")).takeIf { it.name.isNotBlank() } } }
@@ -281,6 +307,84 @@ object AccountSync {
             }
         }
         p.edit().putLong("since_$id", last).apply()
+    }
+
+    /** Notifikasi saat ada pengguna yang mengirim permintaan pertemanan. Tiap permintaan hanya diberitahukan sekali. */
+    @SuppressLint("MissingPermission")
+    private fun handleFriendRequests(ctx: Context, p: SharedPreferences, id: String, json: JSONObject) {
+        val arr = json.optJSONArray("friend_requests") ?: return
+        val names = (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("username")?.takeIf { n -> n.isNotBlank() } }
+        _friendRequests.value = names
+        val seenKey = "friend_seen_$id"
+        val firstRun = !p.contains(seenKey)
+        val seen = p.getStringSet(seenKey, emptySet()).orEmpty()
+        val fresh = names.filter { it !in seen }
+        // Simpan juga yang sudah tidak menunggu lagi dibuang dari daftar, supaya permintaan ulang nanti tetap diberitahukan.
+        p.edit().putStringSet(seenKey, names.toSet()).apply()
+        if (fresh.isEmpty()) return
+        val canPost = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (!canPost) return
+        ensureChannel(ctx)
+        val open = Intent(ctx, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra("open_friends", true)
+        val pending = PendingIntent.getActivity(ctx, 7002, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val (title, body) = when {
+            firstRun || fresh.size > 1 -> "Permintaan pertemanan" to "${names.size} orang ingin berteman denganmu. Ketuk untuk melihat."
+            else -> "Permintaan pertemanan" to "@${fresh.first()} ingin berteman denganmu."
+        }
+        val notif = NotificationCompat.Builder(ctx, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_update)
+            .setContentTitle(title).setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(pending).setSound(soundUri(ctx))
+            .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true)
+            .build()
+        runCatching { NotificationManagerCompat.from(ctx).notify(9_900, notif) }
+    }
+
+    /** Unggah foto profil (kecil) ke server supaya pengguna lain bisa melihatnya. Hanya saat fotonya berubah. */
+    private fun syncAvatar(ctx: Context, p: SharedPreferences, id: String, username: String) {
+        val d = ProfileExtras.data.value
+        val marker = if (d.hasAvatar) "v${d.imageVersion}" else "none"
+        val sentKey = "avatar_sent_$id"
+        val prev = p.getString(sentKey, null)
+        if (prev == marker) return
+        val cred = credentials() ?: return
+        val body = JSONObject().put("u", cred.username).put("s", cred.secret)
+        if (d.hasAvatar) {
+            val file = ProfileExtras.avatarFile(ctx)
+            if (!file.isFile) return
+            val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(file.path, opts)
+            var sample = 1
+            while (opts.outWidth / sample > 512) sample *= 2
+            val bmp = android.graphics.BitmapFactory.decodeFile(file.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) ?: return
+            val side = minOf(bmp.width, bmp.height)
+            val square = android.graphics.Bitmap.createBitmap(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side)
+            val small = android.graphics.Bitmap.createScaledBitmap(square, 192, 192, true)
+            var q = 78
+            var b64: String
+            do {
+                val out = java.io.ByteArrayOutputStream()
+                small.compress(android.graphics.Bitmap.CompressFormat.JPEG, q, out)
+                b64 = android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+                q -= 12
+            } while (b64.length > 88_000 && q > 20)
+            if (b64.length > 88_000) return
+            body.put("img", b64)
+        } else {
+            // Tidak pernah mengunggah apa pun: tidak perlu menghubungi server.
+            if (prev == null) { p.edit().putString(sentKey, marker).apply(); return }
+            body.put("clear", true)
+        }
+        val ok = runCatching {
+            val req = Request.Builder().url(BuildConfig.ANALYTICS_URL.trimEnd('/') + "/v1/avatar/set")
+                .header("x-zann-key", BuildConfig.ANALYTICS_KEY).post(body.toString().toRequestBody(JSON)).build()
+            client.newCall(req).execute().use { it.isSuccessful }
+        }.getOrDefault(false)
+        if (ok) p.edit().putString(sentKey, marker).apply()
     }
 
     private fun soundUri(ctx: Context): android.net.Uri =

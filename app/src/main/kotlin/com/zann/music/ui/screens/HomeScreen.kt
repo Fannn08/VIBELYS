@@ -173,11 +173,8 @@ fun HomeScreen(
                     .statusBarsPadding()
                     .padding(start = Spacing.ScreenH, end = Spacing.ScreenH, top = 14.dp),
                 trailing = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        GlassIconButton(Icons.Default.Refresh, stringResource(R.string.refresh), { if (!refreshing) { refreshing = true; attempt++ } }, size = 44.dp, iconSize = 22.dp)
-                        GlassIconButton(Icons.Default.Search, stringResource(R.string.search), onOpenSearch, size = 44.dp, iconSize = 22.dp)
-                        AccountButton(onClick = onOpenSettings)
-                    }
+                    // Tombol Cari & Segarkan dihapus: pencarian ada di bilah bawah, segarkan lewat tarik ke bawah.
+                    AccountButton(onClick = onOpenSettings)
                 },
             )
         }

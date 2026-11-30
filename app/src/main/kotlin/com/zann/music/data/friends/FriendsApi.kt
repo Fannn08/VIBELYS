@@ -22,12 +22,18 @@ data class FriendUser(
     val relation: String = "none",
     val tags: List<ProfileTag> = emptyList(),
     val checks: Int = 0,
+    /** Versi foto profil di server (0 = belum punya foto). */
+    val av: Long = 0L,
 )
 
 /** Profil publik pengguna + daftar temannya. Terbuka untuk semua pengguna yang sudah login. */
 data class FriendFav(val id: String, val title: String, val artist: String, val thumbnail: String)
+/** Statistik dengar yang dibagikan pemilik profil. */
+data class FriendStats(val timeMs: Long = 0L, val songs: Int = 0, val streak: Int = 0, val best: Int = 0, val monthMs: Long = 0L)
+
 data class FriendProfile(
     val user: FriendUser, val friends: List<FriendUser>,
+    val stats: FriendStats? = null, val listenerNo: Int? = null, val rank: Int? = null, val created: String = "",
     val bio: String = "", val banner: Int = 0, val effect: String = "", val fx: String = "",
     val pinned: List<String> = emptyList(), val favorites: List<FriendFav> = emptyList(),
 )
@@ -36,6 +42,13 @@ data class FriendLists(val friends: List<FriendUser>, val incoming: List<FriendU
 
 /** Cari username dan berteman lewat server panel admin (admin-server). Butuh ANALYTICS_URL terisi saat build. */
 object FriendsApi {
+    /** Alamat foto profil publik. null = pengguna belum mengunggah foto. */
+    fun avatarUrl(username: String, av: Long): String? {
+        val base = com.zann.music.BuildConfig.ANALYTICS_URL
+        if (av <= 0L || base.isBlank()) return null
+        return base.trimEnd('/') + "/v1/avatar/" + username.lowercase() + "?v=" + av
+    }
+
     private val JSON = "application/json; charset=utf-8".toMediaType()
     private val client by lazy { OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).build() }
 
@@ -69,6 +82,7 @@ object FriendsApi {
                 relation = relation ?: o.optString("relation", "none"),
                 tags = o.optJSONArray("tags")?.let { ta -> (0 until ta.length()).mapNotNull { j -> ta.optJSONObject(j)?.let { t -> ProfileTag(t.optString("n"), t.optString("c", "#8E8E93")).takeIf { it.name.isNotBlank() } } } } ?: emptyList(),
                 checks = o.optInt("checks", 0),
+                av = o.optLong("av", 0L),
             )
         }
 
@@ -90,8 +104,14 @@ object FriendsApi {
         val p = parse(JSONArray().put(it.optJSONObject("profile")), "friends").firstOrNull() ?: return@let null
         val pub = it.optJSONObject("pub") ?: JSONObject()
         val pins = pub.optJSONArray("pinned"); val favs = pub.optJSONArray("favorites")
+        val st = pub.optJSONObject("stats")
+        val prof = it.optJSONObject("profile")
         FriendProfile(
             p, parse(it.optJSONArray("friends")),
+            stats = st?.let { x -> FriendStats(x.optLong("time_ms"), x.optInt("songs"), x.optInt("streak"), x.optInt("best"), x.optLong("month_ms")) },
+            listenerNo = prof?.takeIf { x -> !x.isNull("listener_no") }?.optInt("listener_no", -1)?.takeIf { n -> n > 0 },
+            rank = prof?.takeIf { x -> !x.isNull("rank") }?.optInt("rank", -1)?.takeIf { n -> n > 0 },
+            created = prof?.optString("created").orEmpty(),
             bio = pub.optString("bio"), banner = pub.optInt("banner"), effect = pub.optString("effect"), fx = pub.optString("fx"),
             pinned = (0 until (pins?.length() ?: 0)).map { i -> pins!!.optString(i) },
             favorites = (0 until (favs?.length() ?: 0)).mapNotNull { i -> favs!!.optJSONObject(i)?.let { f -> FriendFav(f.optString("id"), f.optString("title"), f.optString("artist"), f.optString("thumbnail")) } },

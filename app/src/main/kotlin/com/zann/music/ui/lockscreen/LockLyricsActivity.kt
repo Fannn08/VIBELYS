@@ -12,6 +12,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -175,22 +176,29 @@ private fun LockLyricsScreen(onClose: () -> Unit, onUnlock: () -> Unit) {
                     Text(artist.orEmpty(), color = Color.White.copy(alpha = 0.65f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
-                if (active >= 0) {
-                    for (offset in -1..3) {
-                        val line = lines.getOrNull(active + offset)?.text?.ifBlank { "♪" } ?: continue
-                        val target = when (offset) { 0 -> 1f; -1 -> 0.32f; else -> (0.5f - 0.1f * offset).coerceAtLeast(0.18f) }
-                        val alpha by animateFloatAsState(target, tween(350), label = "lockLine")
-                        val blurDp by animateFloatAsState(if (offset == 0) 0f else (offset.coerceAtLeast(1) * 1.2f).coerceAtMost(3.5f), tween(350), label = "lockBlur")
-                        Text(
-                            line, color = Color.White, fontSize = if (offset == 0) 32.sp else 28.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold,
-                            textAlign = TextAlign.Start,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp).blur(blurDp.dp).alpha(alpha),
-                        )
+            // Lirik berjalan: daftar bergulir mulus mengikuti lagu, baris aktif menyala per kata (karaoke), baris lain memudar dan mengabur.
+            if (lines.isNotEmpty()) {
+                val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+                LaunchedEffect(active, lines.size) {
+                    if (active >= 0) {
+                        val offset = -(listState.layoutInfo.viewportSize.height / 5)
+                        runCatching { listState.animateScrollToItem(active, offset) }
                     }
-                } else {
+                }
+                androidx.compose.foundation.lazy.LazyColumn(
+                    state = listState,
+                    userScrollEnabled = false,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 8.dp, bottom = 200.dp),
+                ) {
+                    itemsIndexed(lines) { i, line ->
+                        LockLyricLine(line, lines.getOrNull(i + 1), if (active < 0) 1 + i else i - active, clock)
+                    }
+                }
+            } else {
+                Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
                     Text(
-                        if (lines.isEmpty() && lyrics != null) "Lirik tidak tersedia" else if (lines.isEmpty()) "Memuat lirik…" else "♪",
+                        if (lyrics != null) "Lirik tidak tersedia" else "Memuat lirik…",
                         color = Color.White.copy(alpha = 0.7f), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -210,4 +218,44 @@ private fun LockLyricsScreen(onClose: () -> Unit, onUnlock: () -> Unit) {
             Spacer(Modifier.height(10.dp))
         }
     }
+}
+
+/** Satu baris lirik di layar kunci. [distance]: 0 = sedang dinyanyikan, negatif = sudah lewat, positif = akan datang. */
+@Composable
+private fun LockLyricLine(line: com.zann.music.data.lyrics.LyricLine, next: com.zann.music.data.lyrics.LyricLine?, distance: Int, clock: androidx.compose.runtime.LongState) {
+    val isActive = distance == 0
+    val target = when {
+        isActive -> 1f
+        distance == -1 -> 0.42f
+        distance in 1..4 -> 0.62f - 0.1f * distance
+        else -> 0.16f
+    }
+    val alpha by animateFloatAsState(target, tween(450), label = "lockLineAlpha")
+    val scale by animateFloatAsState(if (isActive) 1f else 0.92f, tween(450), label = "lockLineScale")
+    val blurDp by animateFloatAsState(if (isActive) 0f else (kotlin.math.abs(distance) * 1.3f).coerceAtMost(4f), tween(450), label = "lockLineBlur")
+    val text = line.text.ifBlank { "♪" }
+    val sung = if (isActive) {
+        val pos = clock.longValue
+        if (line.hasWords) line.revealedChars(pos)
+        else {
+            val end = if (line.endMs > line.timeMs) line.endMs else (next?.timeMs ?: (line.timeMs + 4000L))
+            text.length * ((pos - line.timeMs).toFloat() / (end - line.timeMs).coerceAtLeast(1L)).coerceIn(0f, 1f)
+        }
+    } else text.length.toFloat()
+    val cut = sung.toInt().coerceIn(0, text.length)
+    val styled = androidx.compose.ui.text.buildAnnotatedString {
+        if (isActive && cut < text.length) {
+            androidx.compose.ui.text.withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White)) { append(text.substring(0, cut)) }
+            androidx.compose.ui.text.withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White.copy(alpha = 0.38f))) { append(text.substring(cut)) }
+        } else append(text)
+    }
+    Text(
+        styled, color = Color.White, fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Start,
+        style = androidx.compose.ui.text.TextStyle(
+            shadow = if (isActive) androidx.compose.ui.graphics.Shadow(Color.White.copy(alpha = 0.35f), androidx.compose.ui.geometry.Offset.Zero, 22f) else null,
+        ),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f); this.alpha = alpha }
+            .blur(blurDp.dp),
+    )
 }

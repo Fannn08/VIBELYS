@@ -88,6 +88,7 @@ class MainActivity : ComponentActivity() {
         }
         UpdateManager.handleIntent(this, intent)
         handleVoiceSearch(intent)
+        handleOpenFriends(intent)
         askForNotifications()
     }
 
@@ -142,9 +143,16 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         UpdateManager.handleIntent(this, intent)
         handleVoiceSearch(intent)
+        handleOpenFriends(intent)
     }
 
     /** Assistant voice search ("play … on VYORA"): play the best YouTube Music match, or resume if no query. */
+    private fun handleOpenFriends(intent: Intent?) {
+        if (intent?.getBooleanExtra("open_friends", false) != true) return
+        intent.removeExtra("open_friends")
+        com.zann.music.data.profile.AccountSync.requestOpenFriends()
+    }
+
     private fun handleVoiceSearch(intent: Intent?) {
         if (intent?.action != android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) return
         val query = intent.getStringExtra(android.app.SearchManager.QUERY).orEmpty().trim()

@@ -111,6 +111,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
     val settings by SettingsRepository.settings.collectAsState()
+    val pendingFriendRequests by com.zann.music.data.profile.AccountSync.friendRequests.collectAsState()
     val context = LocalContext.current
     var confirmReset by remember { mutableStateOf(false) }
     val clearedText = stringResource(R.string.cleared)
@@ -161,6 +162,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                     title = "Teman",
                     icon = Icons.Default.Leaderboard, iconTint = SystemColors.Purple,
                     onClick = { onOpen("friends") },
+                    badge = pendingFriendRequests.size.takeIf { it > 0 }?.toString(),
                     divider = false,
                 )
             }

@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.drawBehind
@@ -62,6 +63,8 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
     val scope = rememberCoroutineScope()
     var state by remember(username) { mutableStateOf<FriendProfile?>(null) }
     var failed by remember(username) { mutableStateOf(false) }
+    var showFriends by remember(username) { mutableStateOf(false) }
+    if (showFriends) { FriendListScreen(username, onBack = { showFriends = false }, onOpen = onOpen); return }
     suspend fun load() { FriendsApi.profile(username)?.let { state = it; failed = false } ?: run { failed = true } }
     LaunchedEffect(username) { load() }
     val muted = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -76,7 +79,7 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
         label = "spin",
     )
     Box(Modifier.fillMaxSize().background(bg)) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 140.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 40.dp + com.zann.music.ui.components.LocalBottomBarInset.current)) {
             // Sampul + avatar, sama seperti profil sendiri.
             item {
                 Box(Modifier.fillMaxWidth()) {
@@ -95,7 +98,7 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                             .padding(4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primary),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text((p?.user?.username ?: username).take(1).uppercase(), color = Color.White, fontSize = 42.sp, fontWeight = FontWeight.Bold)
+                        UserAvatar(p?.user?.username ?: username, p?.user?.av ?: 0L, 96.dp)
                     }
                 }
                 Spacer(Modifier.height(62.dp))
@@ -110,20 +113,34 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                             EffectName("@" + p.user.username, effect, 28.sp, Modifier.weight(1f, fill = false))
                             val n = com.zann.music.ui.screens.profile.checkCount(p.user.verified, p.user.checks)
                             if (n > 0) { Spacer(Modifier.width(8.dp)); com.zann.music.ui.screens.profile.VerifiedBadges(n, 24.dp) }
+                            Spacer(Modifier.width(10.dp))
+                            // Daftar teman tepat di samping nama; ketuk untuk melihat semuanya.
+                            Row(
+                                Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(card)
+                                    .clickable { showFriends = true }.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text("${p.friends.size}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text(" teman ›", color = muted, fontSize = 13.sp)
+                            }
                         }
                         com.zann.music.ui.screens.profile.TagChips(p.user.tags, Modifier.padding(top = 8.dp))
-                        if (p.user.official) {
-                            Text(
-                                "Akun resmi", color = Color(0xFF4DA3FF), fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(top = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
-                                    .border(1.dp, Color(0xFF4DA3FF).copy(alpha = 0.6f), androidx.compose.foundation.shape.RoundedCornerShape(50))
-                                    .background(Color(0xFF4DA3FF).copy(alpha = 0.10f)).padding(horizontal = 12.dp, vertical = 5.dp),
-                            )
-                        }
+                        val meta = listOfNotNull(
+                            p.listenerNo?.let { "Pendengar #$it" },
+                            p.created.takeIf { it.length >= 10 }?.let { "Bergabung ${it.take(10)}" },
+                        ).joinToString("  ·  ")
+                        if (meta.isNotBlank()) Text(meta, color = muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
                         if (p.bio.isNotBlank()) Text(p.bio, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, modifier = Modifier.padding(top = 12.dp))
                         val badges = (p.pinned.filter { it in p.user.badges }.ifEmpty { p.user.badges }).mapNotNull { BadgeKind.fromKey(it) }
                         if (badges.isNotEmpty()) Row(Modifier.padding(top = 16.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             badges.forEach { BadgeCircle(it, earned = true, size = 46.dp) }
+                        }
+                        p.stats?.let { st ->
+                            Row(Modifier.padding(top = 20.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                FriendStatTile(Modifier.weight(1f), listenTime(st.timeMs), "Waktu dengar", card, muted)
+                                FriendStatTile(Modifier.weight(1f), st.songs.toString(), "Lagu diputar", card, muted)
+                                FriendStatTile(Modifier.weight(1f), "${st.streak} hari", "Streak (terbaik ${st.best})", card, muted)
+                            }
                         }
                         Text(
                             "LAGU FAVORIT", color = muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp,
@@ -146,23 +163,24 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                         }
                     }
                 }
-                item {
-                    Text(
-                        "BERTEMAN DENGAN (${p.friends.size})", color = muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp,
-                        modifier = Modifier.padding(start = 20.dp, top = 24.dp, bottom = 8.dp),
-                    )
-                }
-                if (p.friends.isEmpty()) item { Text("Belum punya teman.", color = muted, modifier = Modifier.padding(horizontal = 20.dp)) }
-                items(p.friends, key = { "pf_" + it.username }) { u ->
-                    Box(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-                        if (u.relation == "self") Text(u.username + " (kamu)", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium)
-                        else UserRow(u, scope, { load() }, onOpen)
-                    }
-                }
             }
         }
         // Efek profil menutupi seluruh halaman, seperti Discord.
         ProfileFxOverlay(fx, Modifier.fillMaxSize())
         Row(Modifier.statusBarsPadding().padding(horizontal = 8.dp)) { TextButton(onClick = onBack) { Text("‹ Kembali", color = Color.White) } }
+    }
+}
+
+private fun listenTime(ms: Long): String {
+    val h = ms / 3_600_000L
+    val m = (ms / 60_000L) % 60L
+    return if (h > 0) "${h}j ${m}m" else "${m}m"
+}
+
+@Composable
+private fun FriendStatTile(modifier: Modifier, value: String, label: String, card: Color, muted: Color) {
+    Column(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(card).padding(horizontal = 14.dp, vertical = 14.dp)) {
+        Text(value, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+        Text(label, color = muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp), maxLines = 1)
     }
 }
