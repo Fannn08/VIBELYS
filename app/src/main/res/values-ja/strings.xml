@@ -513,7 +513,7 @@
     <string name="discord_activity_type">アクティビティ</string>
     <string name="discord_browser_hint">ブラウザで Discord を開いて VIBELYS を承認します</string>
     <string name="discord_buttons">ボタン</string>
-    <string name="discord_buttons_sub">Get VIBELYS</string>
+    <string name="discord_buttons_sub">Listen on YouTube Music · Get VIBELYS</string>
     <string name="discord_connect_body">聴いている曲をカバーアート、残り時間、ボタン付きで Discord プロフィールに表示します。</string>
     <string name="discord_connect_title">Discord を接続</string>
     <string name="discord_dnd">取り込み中</string>

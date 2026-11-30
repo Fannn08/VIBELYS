@@ -459,18 +459,25 @@ class PlaybackService : MediaLibraryService() {
         val playing = p.playWhenReady &&
             (p.playbackState == Player.STATE_READY || p.playbackState == Player.STATE_BUFFERING)
         val paused = !p.playWhenReady && p.playbackState != Player.STATE_IDLE && p.playbackState != Player.STATE_ENDED
+        // Status "sedang mendengarkan" untuk profil (sendiri dan teman).
+        val meta = item?.mediaMetadata
+        val hasTrack = item != null && (playing || paused)
+        com.zann.music.data.profile.ListeningPresence.update(
+            title = if (hasTrack) meta?.title?.toString() else null,
+            artist = if (hasTrack) meta?.artist?.toString() else null,
+            artwork = if (hasTrack) meta?.artworkUri?.toString() else null,
+            playing = playing,
+        )
         if (item == null || (!playing && !paused)) {
             presenceLyricJob?.cancel()
             presenceLyricsFor = null
             presenceLyrics = null
             presenceLyricLine = null
             DiscordPresence.update(null)
-            com.zann.music.data.profile.NowPlaying.push(null, null, false)
             return
         }
         syncPresenceLyrics(p)
         val md = item.mediaMetadata
-        com.zann.music.data.profile.NowPlaying.push(md.title?.toString().orEmpty().ifBlank { item.mediaId }, md.artist?.toString().orEmpty(), paused)
         val now = System.currentTimeMillis()
         val started = now - p.currentPosition.coerceAtLeast(0L)
         val duration = p.duration.takeIf { it != C.TIME_UNSET && it > 0 }
@@ -648,10 +655,18 @@ class PlaybackService : MediaLibraryService() {
             val existing = (0 until player.mediaItemCount).mapNotNull { MediaItems.toSimpleItem(player.getMediaItemAt(it)) }
             val inQueue = existing.mapTo(HashSet()) { it.id }
             val exclude = if (s.dontRepeatSuggestions) inQueue + autoplayed else inQueue
+            // Hanya lagu yang memang dikenal pengguna (antrean, favorit, riwayat, playlist) yang boleh masuk otomatis.
+            // Lagu radio asing tidak lagi dipakai sebagai cadangan.
+            val known = buildSet {
+                existing.forEach { add(it.id) }
+                LibraryManager.likedSongs.value.forEach { add(it.id) }
+                LibraryManager.recentSongs.value.forEach { add(it.id) }
+                LibraryManager.playlists.value.forEach { pl -> pl.songs.forEach { add(it.id) } }
+            }
             var picks = emptyList<SimpleItem>()
             // An exhausted or failing station falls through to the next seed instead of ending playback.
             for (candidate in seeds) {
-                val songs = YouTubeClient.radio(candidate.id).getOrNull().orEmpty()
+                val songs = YouTubeClient.radio(candidate.id).getOrNull().orEmpty().filter { it.id in known }
                 if (songs.isEmpty()) continue
                 val orderedExisting = existing.filter { it.id != candidate.id } + candidate
                 picks = com.zann.music.data.library.Recommend.extend(
@@ -661,9 +676,6 @@ class PlaybackService : MediaLibraryService() {
                     songsOnly = s.preferSongsOverVideos,
                     exclude = exclude,
                 )
-                if (picks.isEmpty() && !s.dontRepeatSuggestions) {
-                    picks = songs.filter { it.id !in inQueue }.take(AUTOPLAY_BATCH)
-                }
                 if (picks.isNotEmpty()) break
             }
             if (picks.isEmpty()) {

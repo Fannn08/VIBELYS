@@ -521,7 +521,7 @@
     <string name="discord_activity_type">Actividad</string>
     <string name="discord_browser_hint">Abre Discord en tu navegador para autorizar a VIBELYS</string>
     <string name="discord_buttons">Botones</string>
-    <string name="discord_buttons_sub">Get VIBELYS</string>
+    <string name="discord_buttons_sub">Listen on YouTube Music · Get VIBELYS</string>
     <string name="discord_connect_body">Muestra lo que escuchas en tu perfil de Discord, con portada, tiempo restante y botones.</string>
     <string name="discord_connect_title">Conectar Discord</string>
     <string name="discord_dnd">No molestar</string>

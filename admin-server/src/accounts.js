@@ -74,13 +74,20 @@ export async function decorate(env, list) {
   const lcs = list.map((x) => String(x.username).toLowerCase());
   const m = await tagMap(env, lcs);
   const av = await avatarVersions(env, lcs);
-  const bv = await bannerVersions(env, lcs);
   for (const x of list) {
     const k = String(x.username).toLowerCase();
     const t = m[k] || { tags: [], checks: 0 };
-    x.tags = t.tags; x.checks = t.checks; x.av = av[k] || 0; x.bv = bv[k] || 0;
+    x.tags = t.tags; x.checks = t.checks; x.av = av[k] || 0;
   }
   return list;
+}
+
+/** Kolom pengirim siaran ditambah sekali saja (SQLite tidak punya ADD COLUMN IF NOT EXISTS). */
+let notifSenderReady = false;
+export async function ensureNotifSender(env) {
+  if (notifSenderReady) return;
+  try { await env.DB.prepare("ALTER TABLE notifications ADD COLUMN sender TEXT").run(); } catch {}
+  notifSenderReady = true;
 }
 
 /** Versi foto profil per username (0 = belum ada). Dipakai app untuk memuat /v1/avatar/<username>?v=<versi>. */
@@ -91,18 +98,6 @@ export async function avatarVersions(env, lcs) {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_avatar (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL, ver INTEGER NOT NULL)").run();
     const ph = lcs.map(() => "?").join(",");
     for (const r of await all(env, `SELECT username_lc, ver FROM account_avatar WHERE username_lc IN (${ph})`, ...lcs)) map[r.username_lc] = r.ver;
-  } catch {}
-  return map;
-}
-
-/** Versi foto sampul per username (0 = belum ada). Dipakai app untuk memuat /v1/banner/<username>?v=<versi>. */
-export async function bannerVersions(env, lcs) {
-  const map = {};
-  if (!lcs.length) return map;
-  try {
-    await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_banner (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL, ver INTEGER NOT NULL)").run();
-    const ph = lcs.map(() => "?").join(",");
-    for (const r of await all(env, `SELECT username_lc, ver FROM account_banner WHERE username_lc IN (${ph})`, ...lcs)) map[r.username_lc] = r.ver;
   } catch {}
   return map;
 }
@@ -196,15 +191,26 @@ export async function handleSync(request, env) {
     )).map((r) => ({ username: r.username, ts: r.ts }));
   } catch {}
   const since = Math.max(0, int(b.since) || 0);
-  const notifs = await all(
+  await ensureNotifSender(env);
+  const rawNotifs = await all(
     env,
-    `SELECT id, ts, title, body FROM notifications
+    `SELECT id, ts, title, body, sender FROM notifications
      WHERE id > ?1 AND (
        (target='user' AND username_lc=?2) OR
        (ts >= ?3 AND (target='all' OR (target='staff' AND ?4=1) OR (target='verified' AND ?5=1)))
      ) ORDER BY id LIMIT ${MAX_SYNC_NOTIFS}`,
     since, lc, row.created, row.staff ? 1 : 0, row.verified ? 1 : 0
   );
+  // Pengirim siaran: username + versi foto profilnya, supaya app bisa menampilkan foto pengirim di notifikasi.
+  const senderLcs = [...new Set(rawNotifs.map((n) => (n.sender || "").toLowerCase()).filter(Boolean))];
+  const senderAv = await avatarVersions(env, senderLcs);
+  const notifs = rawNotifs.map((n) => {
+    const from = n.sender ? String(n.sender) : null;
+    return {
+      id: n.id, ts: n.ts, title: n.title, body: n.body,
+      from, from_av: from ? (senderAv[from.toLowerCase()] || 0) : 0,
+    };
+  });
 
   return json({
     ok: true,
@@ -243,14 +249,18 @@ export async function adminOverview(env) {
      FROM accounts`,
     today, d7, online
   );
-  const [inst] = await all(env, "SELECT COUNT(*) AS n FROM users");
+  // Perangkat aktif = instalasi yang membuka app dalam 30 hari terakhir. Instalasi lama (instal ulang, hapus data)
+  // tetap ada di tabel users, jadi jumlah totalnya dilaporkan terpisah dan tidak dipakai sebagai "perangkat".
+  const since30 = new Date(now - 30 * 86400000).toISOString();
+  const [inst] = await all(env, "SELECT COUNT(*) AS n FROM users WHERE last_seen>=?1", since30);
+  const [instAll] = await all(env, "SELECT COUNT(*) AS n FROM users");
   const [notif] = await all(env, "SELECT COUNT(*) AS n FROM notifications");
   const recent = await all(env, "SELECT * FROM accounts ORDER BY created DESC LIMIT 5");
   const n = (v) => v || 0;
   return {
     accounts: n(a.total), staff: n(a.staff), verified: n(a.verified), banned: n(a.banned), official: n(a.official),
     active_today: n(a.active_today), active_7d: n(a.active_7d), online: n(a.online), new_today: n(a.new_today),
-    installs: inst.n, notifications: notif.n,
+    installs: inst.n, installs_total: instAll.n, notifications: notif.n,
     sync_ready: true,
     recent: recent.map(publicUser),
   };
@@ -311,7 +321,8 @@ export async function adminUserPatch(request, env) {
     await ensureTags(env);
     const cur = (await tagMap(env, [lc]))[lc] || { tags: [], checks: 0 };
     const tags = hasTags ? cleanTags(b.tags) : cur.tags;
-    const checks = hasChecks ? Math.max(0, Math.min(5, int(Number(b.checks)) || 0)) : cur.checks;
+    // Hanya satu centang verifikasi standar (0 atau 1). Pilihan 2-5 sudah dihapus.
+    const checks = hasChecks ? Math.max(0, Math.min(1, int(Number(b.checks)) || 0)) : cur.checks;
     await env.DB.prepare("INSERT INTO account_tags (username_lc, tags, checks) VALUES (?1,?2,?3) ON CONFLICT(username_lc) DO UPDATE SET tags=?2, checks=?3").bind(lc, JSON.stringify(tags), checks).run();
   }
   if (!set.length) {
@@ -351,8 +362,11 @@ export async function adminNotify(request, env) {
     const row = (await all(env, "SELECT username_lc FROM accounts WHERE username_lc=?", lc))[0];
     if (!row) return json({ error: "Akun tidak ditemukan" }, 404);
   }
-  const r = await env.DB.prepare("INSERT INTO notifications (ts, target, username_lc, title, body) VALUES (?,?,?,?,?)")
-    .bind(new Date().toISOString(), target, lc, title, body).run();
+  // Pengirim: owner (OWNER_USERNAME) secara default, supaya notifikasi "dari ZANN" memakai foto akun ZANN.
+  await ensureNotifSender(env);
+  const sender = String(b.from || env.OWNER_USERNAME || "").trim().replace(/^@/, "").slice(0, 20) || null;
+  const r = await env.DB.prepare("INSERT INTO notifications (ts, target, username_lc, title, body, sender) VALUES (?,?,?,?,?,?)")
+    .bind(new Date().toISOString(), target, lc, title, body, sender).run();
   // simpan maksimal 300 siaran terakhir
   await env.DB.prepare("DELETE FROM notifications WHERE id NOT IN (SELECT id FROM notifications ORDER BY id DESC LIMIT 300)").run();
   return json({ ok: true, id: r.meta && r.meta.last_row_id });

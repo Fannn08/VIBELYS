@@ -124,6 +124,11 @@ fun AuthScreen() {
     var busy by remember { mutableStateOf(false) }
     var forgot by remember { mutableStateOf(false) }
 
+    // Tombol kembali saat "Tambah akun": kembali ke akun sebelumnya tanpa login ulang.
+    androidx.activity.compose.BackHandler(enabled = ProfileStore.canCancelAddAccount()) {
+        if (ProfileStore.cancelAddAccount() && ProfileStore.needsRestart()) AppRestart.restart(context)
+    }
+
     val canSubmit = !busy && username.isNotBlank() && password.isNotEmpty() && (!register || confirm.isNotEmpty())
 
     fun submit() {

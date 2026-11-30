@@ -134,19 +134,20 @@ internal fun ProfileAvatar(
     val context = LocalContext.current
     val bg = MaterialTheme.colorScheme.background
     val ring = fxColors(fx)
-    val viewerOpen = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val spin = androidx.compose.animation.core.rememberInfiniteTransition(label = "ring").animateFloat(
         0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(3600, easing = androidx.compose.animation.core.LinearEasing)), label = "spin",
     )
+    var viewing by remember { mutableStateOf(false) }
     Box(
-        modifier.size(size).then(if (data.hasAvatar) Modifier.clickable { viewerOpen.value = true } else Modifier).let {
+        modifier.size(size).let {
             if (ring.isEmpty()) it else it.drawBehind {
                 // Cincin warna berputar + cahaya di sekeliling avatar sesuai efek.
                 rotate(spin.value) {
                     drawCircle(androidx.compose.ui.graphics.Brush.sweepGradient(ring + ring.first()), radius = this.size.minDimension / 2f)
                 }
             }
-        }.clip(CircleShape).background(if (ring.isEmpty()) bg else Color.Transparent).padding(4.dp).clip(CircleShape)
+        }.clip(CircleShape).clickable(enabled = data.hasAvatar) { viewing = true }
+            .background(if (ring.isEmpty()) bg else Color.Transparent).padding(4.dp).clip(CircleShape)
             .background(MaterialTheme.colorScheme.primary),
         contentAlignment = Alignment.Center,
     ) {
@@ -155,22 +156,15 @@ internal fun ProfileAvatar(
                 model = profileImage(context, ProfileExtras.avatarFile(context), "avatar${ProfileStore.loadedSuffix}", data.imageVersion),
                 contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
             )
-            if (viewerOpen.value) {
-                androidx.compose.ui.window.Dialog(onDismissRequest = { viewerOpen.value = false }) {
-                    Box(
-                        Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).clickable { viewerOpen.value = false },
-                        contentAlignment = androidx.compose.ui.Alignment.Center,
-                    ) {
-                        AsyncImage(
-                            model = profileImage(context, ProfileExtras.avatarFile(context), "avatar${ProfileStore.loadedSuffix}", data.imageVersion),
-                            contentDescription = username, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-            }
         } else {
             Text(username.take(1).uppercase(), color = Color.White, fontSize = (size.value * 0.4f).sp, fontWeight = FontWeight.Bold)
         }
+    }
+    if (viewing && data.hasAvatar) {
+        com.zann.music.ui.components.PhotoViewer(
+            model = profileImage(context, ProfileExtras.avatarFile(context), "avatar${ProfileStore.loadedSuffix}", data.imageVersion),
+            onDismiss = { viewing = false },
+        )
     }
 }
 
@@ -204,9 +198,24 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
             item(key = "head") {
                 Box(Modifier.fillMaxWidth()) {
                     ProfileHeader(data, username, 230.dp)
+                    // Aura efek profil di sekeliling avatar (pusatnya tepat di tengah foto profil).
+                    com.zann.music.ui.components.AuraGlow(
+                        data.activeFx,
+                        Modifier.align(Alignment.TopStart).offset(x = (-58).dp, y = 100.dp).size(260.dp),
+                    )
                     ProfileAvatar(data, username, 104.dp, fx = data.activeFx, modifier = Modifier.align(Alignment.BottomStart).padding(start = 20.dp).offset(y = 52.dp))
                 }
                 Spacer(Modifier.height(62.dp))
+            }
+            item(key = "listening") {
+                // Lagu yang sedang kamu putar, tampil seperti Rich Presence Discord.
+                val np by com.zann.music.data.profile.ListeningPresence.now.collectAsState()
+                np?.let { n ->
+                    com.zann.music.ui.components.ListeningCard(
+                        n.title, n.artist, n.artwork, n.playing,
+                        Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    )
+                }
             }
             item(key = "name") {
                 Column(Modifier.padding(horizontal = 20.dp)) {

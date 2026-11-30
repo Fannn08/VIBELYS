@@ -15,7 +15,6 @@ import java.util.concurrent.TimeUnit
 /** Satu pengguna VIBELYS di hasil pencarian / daftar teman. [relation]: none, sent, incoming, friends. */
 data class FriendUser(
     val username: String,
-    val bv: Long = 0L,
     val verified: Boolean,
     val official: Boolean,
     val badges: List<String>,
@@ -37,28 +36,29 @@ data class FriendProfile(
     val stats: FriendStats? = null, val listenerNo: Int? = null, val rank: Int? = null, val created: String = "",
     val bio: String = "", val banner: Int = 0, val effect: String = "", val fx: String = "",
     val pinned: List<String> = emptyList(), val favorites: List<FriendFav> = emptyList(),
-    val nowPlaying: FriendNowPlaying? = null,
+    val listening: FriendListening? = null,
+    val bannerVer: Long = 0L,
 )
 
-/** Lagu yang sedang didengar teman (kosong kalau tidak sedang memutar). */
-data class FriendNowPlaying(val title: String, val artist: String, val paused: Boolean)
+/** Lagu yang sedang diputar teman (ditampilkan di profilnya seperti Rich Presence). */
+data class FriendListening(val title: String, val artist: String, val artwork: String?, val playing: Boolean)
 
 data class FriendLists(val friends: List<FriendUser>, val incoming: List<FriendUser>, val sent: List<FriendUser>)
 
 /** Cari username dan berteman lewat server panel admin (admin-server). Butuh ANALYTICS_URL terisi saat build. */
 object FriendsApi {
+    /** Alamat sampul kustom publik. null = pengguna belum memakai sampul foto (tampil preset). */
+    fun bannerUrl(username: String, ver: Long): String? {
+        val base = com.zann.music.BuildConfig.ANALYTICS_URL
+        if (ver <= 0L || base.isBlank()) return null
+        return base.trimEnd('/') + "/v1/banner/" + username.lowercase() + "?v=" + ver
+    }
+
     /** Alamat foto profil publik. null = pengguna belum mengunggah foto. */
     fun avatarUrl(username: String, av: Long): String? {
         val base = com.zann.music.BuildConfig.ANALYTICS_URL
         if (av <= 0L || base.isBlank()) return null
         return base.trimEnd('/') + "/v1/avatar/" + username.lowercase() + "?v=" + av
-    }
-
-    /** Alamat foto sampul publik. null = pengguna belum mengunggah sampul. */
-    fun bannerUrl(username: String, bv: Long): String? {
-        val base = com.zann.music.BuildConfig.ANALYTICS_URL
-        if (bv <= 0L || base.isBlank()) return null
-        return base.trimEnd('/') + "/v1/banner/" + username.lowercase() + "?v=" + bv
     }
 
     private val JSON = "application/json; charset=utf-8".toMediaType()
@@ -87,7 +87,6 @@ object FriendsApi {
             val e = o.optJSONArray("effects")
             FriendUser(
                 username = o.optString("username"),
-                bv = o.optLong("bv"),
                 verified = o.optBoolean("verified"),
                 official = o.optBoolean("official"),
                 badges = (0 until (b?.length() ?: 0)).map { b!!.optString(it) },
@@ -107,6 +106,18 @@ object FriendsApi {
     suspend fun respond(username: String, accept: Boolean): Boolean = call("respond") { put("from", username); put("accept", accept) } != null
 
     suspend fun remove(username: String): Boolean = call("remove") { put("to", username) } != null
+
+    /** Lapor lagu yang sedang diputar (now != null), atau hapus status (now == null). */
+    suspend fun setListening(now: com.zann.music.data.profile.ListeningPresence.Now?): Boolean = call("presence") {
+        if (now == null) {
+            put("clear", true)
+        } else {
+            put("title", now.title)
+            put("artist", now.artist)
+            put("artwork", now.artwork ?: "")
+            put("playing", now.playing)
+        }
+    } != null
 
     suspend fun list(): FriendLists? = call("list")?.let {
         FriendLists(parse(it.optJSONArray("friends"), "friends"), parse(it.optJSONArray("incoming"), "incoming"), parse(it.optJSONArray("sent"), "sent"))
@@ -128,7 +139,14 @@ object FriendsApi {
             bio = pub.optString("bio"), banner = pub.optInt("banner"), effect = pub.optString("effect"), fx = pub.optString("fx"),
             pinned = (0 until (pins?.length() ?: 0)).map { i -> pins!!.optString(i) },
             favorites = (0 until (favs?.length() ?: 0)).mapNotNull { i -> favs!!.optJSONObject(i)?.let { f -> FriendFav(f.optString("id"), f.optString("title"), f.optString("artist"), f.optString("thumbnail")) } },
-            nowPlaying = it.optJSONObject("presence")?.let { x -> FriendNowPlaying(x.optString("title"), x.optString("artist"), x.optBoolean("paused")) },
+            listening = it.optJSONObject("listening")?.let { l ->
+                FriendListening(
+                    l.optString("title"), l.optString("artist"),
+                    l.optString("artwork").takeIf { s -> s.isNotBlank() && s != "null" },
+                    l.optBoolean("playing"),
+                )
+            },
+            bannerVer = it.optLong("banner_ver"),
         )
     }
 }
