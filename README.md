@@ -1,0 +1,128 @@
+<div align="center">
+
+<img src="playstore-icon.png" width="120" alt="VIBELYS" />
+
+# VIBELYS
+
+**Pemutar musik Android yang bersih, cepat, dan cantik, dengan desain bergaya iOS 26 Liquid Glass.**
+
+Dengarkan jutaan lagu dari katalog YouTube Music, simpan favoritmu, dan sinkronkan dengan akun YouTube Music kamu.
+
+[![License](https://img.shields.io/badge/License-GPL--3.0-30D158?style=for-the-badge)](LICENSE)
+
+![Android](https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
+![Media3](https://img.shields.io/badge/Media3-ExoPlayer-FF6F00)
+
+</div>
+
+---
+
+## Tampilan
+
+<p align="center">
+  <img src="docs/screenshots/home.png" width="23%" alt="Home" />
+  <img src="docs/screenshots/now_playing.png" width="23%" alt="Now Playing" />
+  <img src="docs/screenshots/queue.png" width="23%" alt="Antrean" />
+  <img src="docs/screenshots/player_menu.png" width="23%" alt="Menu lagu" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/library.png" width="23%" alt="Library" />
+  <img src="docs/screenshots/search.png" width="23%" alt="Cari" />
+  <img src="docs/screenshots/artist.png" width="23%" alt="Artis" />
+  <img src="docs/screenshots/account.png" width="23%" alt="Akun YouTube Music" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/settings.png" width="23%" alt="Pengaturan" />
+  <img src="docs/screenshots/settings_2.png" width="23%" alt="Pengaturan audio" />
+  <img src="docs/screenshots/lyrics_card.png" width="23%" alt="Pilih lirik untuk kartu lirik" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/lossless.png" width="23%" alt="Lossless" />
+  <img src="docs/screenshots/audio_format.png" width="23%" alt="Detail format audio" />
+  <img src="docs/screenshots/recap.png" width="23%" alt="Rekap" />
+</p>
+
+## Fitur
+
+### Musik
+- Cari lagu, album, artis, dan playlist dari katalog YouTube Music
+- **Lossless:** putar file FLAC, ALAC, WAV, dan AIFF dari perangkat dalam kualitas penuh, hingga Hi-Res (24-bit / 192 kHz)
+- Lencana kualitas di Now Playing yang menunjukkan codec, bit depth, dan sample rate
+- **Rekap:** statistik mendengarkan berisi total menit, lagu dan artis teratas, serta grafik harian
+- Lirik yang berjalan mengikuti lagu
+- **Kartu lirik:** pilih beberapa baris lirik dan bagikan sebagai gambar dengan latar artwork
+- **Unduh lagu** untuk diputar offline, termasuk unduh semua isi playlist
+- **Cast** ke Chromecast dan speaker Google Cast
+- Autoplay: lagu serupa terus diputar setelah antrean habis
+- Antrean lengkap: putar berikutnya, putar terakhir, acak, ulangi
+- Sleep timer, crossfade antar lagu, dan lewati bagian hening
+
+### Tampilan
+- Desain bergaya iOS 26 dengan efek **Liquid Glass** yang bisa diatur sesukamu
+- **Latar ambient** yang ikut warna lagu yang sedang diputar
+- **Now Playing** dengan latar artwork yang bergerak pelan
+- **Video musik** langsung tampil sebagai artwork, dan warna latarnya ikut warna video
+- Tema terang, gelap, atau ikut sistem, dengan 8 pilihan warna aksen
+
+### Suara
+- Equalizer 10 band dengan berbagai preset
+- Bass, surround, dan loudness
+- Limiter bawaan agar suara tetap jernih, tidak pecah atau teredam
+- Tiga pilihan kualitas streaming, termasuk mode hemat data
+
+### Library & Akun
+- Simpan lagu favorit, buat playlist, dan simpan album
+- Masuk dengan akun YouTube Music untuk sinkron dua arah: lagu yang disukai, playlist, dan album
+- Perubahan saat offline otomatis dikirim begitu online
+- Sesi akun disimpan terenkripsi di perangkat, dan cookie login dihapus dari WebView setelah masuk
+
+### Lainnya
+- **Discord Rich Presence:** tampilkan lagu yang sedang diputar di profil Discord
+- Lagu yang pernah diputar disimpan di cache, jadi lebih hemat kuota
+- Tersedia dalam 5 bahasa: Indonesia, Inggris, Melayu, Spanyol, dan Jepang
+
+## Download
+
+Unduh APK dari tab **Actions** di repo ini (artifact `VIBELYS-debug-apk`) atau dari halaman
+[Releases](https://github.com/Fannn08/VIBELYS/releases) bila sudah tersedia.
+
+**Kebutuhan:** Android 10 atau lebih baru. Efek Liquid Glass penuh butuh Android 12 ke atas.
+Di perangkat yang lebih lama, tampilannya otomatis menyesuaikan.
+
+Saat pertama kali memasang, Android akan meminta izin "Instal aplikasi tidak dikenal".
+
+> Build ini masih tahap uji coba dan belum tersedia di Play Store.
+
+## Build dari source
+
+```bash
+git clone https://github.com/Fannn08/VIBELYS.git
+cd VIBELYS
+./gradlew assembleDebug
+```
+
+Butuh JDK 17 dan Android SDK 36. Detail struktur project, penyimpanan data, dan signing ada
+di [Panduan Developer](docs/DEVELOPMENT.md).
+
+## Dibangun dengan
+
+- [Jetpack Compose](https://developer.android.com/jetpack/compose) dan Material 3
+- [AndroidX Media3](https://github.com/androidx/media) (ExoPlayer, MediaSession)
+- [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor)
+- [Room](https://developer.android.com/training/data-storage/room)
+- [Coil](https://github.com/coil-kt/coil)
+- [Google Cast SDK](https://developers.google.com/cast) lewat Media3 Cast
+- [LRCLIB](https://lrclib.net) untuk lirik
+- Efek glass dari [Kyant0/backdrop](https://github.com/Kyant0/backdrop) dan [Kyant0/Capsule](https://github.com/Kyant0/Capsule), tab bar dari [compose-floating-tab-bar](https://github.com/elyesmansour/compose-floating-tab-bar). Daftar lengkap ada di `NOTICE.md`
+
+## Lisensi
+
+VIBELYS dirilis di bawah lisensi [GPL-3.0](LICENSE). Daftar komponen pihak ketiga ada di [NOTICE.md](NOTICE.md).
+
+VIBELYS adalah karya turunan dari proyek open source berlisensi GPL-3.0. Atribusi lengkap ada di [NOTICE.md](NOTICE.md).
+
+## Disclaimer
+
+VIBELYS adalah proyek independen dan tidak berafiliasi dengan, didukung, atau disponsori oleh
+YouTube maupun Google. Semua merek dagang adalah milik pemiliknya masing-masing.
