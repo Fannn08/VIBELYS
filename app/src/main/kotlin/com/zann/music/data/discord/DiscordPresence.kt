@@ -260,10 +260,7 @@ object DiscordPresence {
         if (settings.discordButtons) {
             val labels = JSONArray()
             val urls = JSONArray()
-            track.youtubeId?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{11}")) }?.let {
-                labels.put("Listen on YouTube Music")
-                urls.put("https://music.youtube.com/watch?v=$it")
-            }
+            // Hanya tombol VIBELYS, tombol YouTube Music dihapus.
             labels.put("Get VIBELYS")
             urls.put(GET_VYORA_URL)
             json.put("buttons", labels)
