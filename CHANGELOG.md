@@ -1,4 +1,7 @@
 # Changelog
+## 2.0.6
+- Email pemulihan akun kini dikirim lewat relay Gmail dan panel admin diperbarui
+
 ## 2.0.3
 - APK jauh lebih kecil: pustaka ML Kit bekas fitur Poster dibuang, dan hanya prosesor arm64 dan armv7 yang disertakan
 
