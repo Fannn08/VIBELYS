@@ -50,6 +50,7 @@ import com.zann.music.data.profile.ProfileFx
 import com.zann.music.ui.screens.profile.BadgeCircle
 import com.zann.music.ui.screens.profile.EffectName
 import com.zann.music.ui.screens.profile.ProfileFxOverlay
+import androidx.compose.foundation.layout.matchParentSize
 import com.zann.music.ui.screens.profile.VerifiedBadge
 import com.zann.music.ui.screens.profile.bannerBrush
 
@@ -73,14 +74,13 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
     val bg = MaterialTheme.colorScheme.background
     val p = state
     val fx = ProfileFx.entries.firstOrNull { f -> f != ProfileFx.NONE && p != null && f.key == p.fx && f.grantKey in p.user.effects } ?: ProfileFx.NONE
+    val cfx = ProfileFx.entries.firstOrNull { f -> f != ProfileFx.NONE && p != null && f.key == p.cfx && f.grantKey in p.user.effects } ?: ProfileFx.NONE
     val ring = fxColors(fx)
-    val spin = androidx.compose.animation.core.rememberInfiniteTransition(label = "ring").animateFloat(
-        0f, 360f,
-        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(3600, easing = androidx.compose.animation.core.LinearEasing)),
-        label = "spin",
-    )
     Box(Modifier.fillMaxSize().background(bg)) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 40.dp + com.zann.music.ui.components.LocalBottomBarInset.current)) {
+            if (p?.hidden == true) item(key = "private") {
+                Text("Profil ini privat. Pemiliknya menyembunyikan detail profilnya.", color = muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
+            }
             // Sampul + avatar, sama seperti profil sendiri.
             item {
                 Box(Modifier.fillMaxWidth()) {
@@ -96,21 +96,22 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                             modifier = Modifier.fillMaxWidth().height(230.dp),
                         )
                     }
+                    // Efek sampul: animasi di atas foto sampul saja (terpisah dari efek profil).
+                    ProfileFxOverlay(cfx, Modifier.matchParentSize())
                     Box(Modifier.fillMaxWidth().height(230.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(0.55f to Color.Transparent, 1f to bg)))
-                    Box(
-                        Modifier.align(Alignment.BottomStart).padding(start = 20.dp).offset(y = 52.dp).size(104.dp)
-                            .let { m ->
-                                if (ring.isEmpty()) m else m.drawBehind {
-                                    rotate(spin.value) {
-                                        drawCircle(androidx.compose.ui.graphics.Brush.sweepGradient(ring + ring.first()), radius = this.size.minDimension / 2f)
-                                    }
-                                }
-                            }
-                            .clip(androidx.compose.foundation.shape.CircleShape).background(if (ring.isEmpty()) bg else Color.Transparent)
-                            .padding(4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center,
+                    // Cincin animasi efek profil memancar dari foto, sama seperti profil sendiri.
+                    com.zann.music.ui.components.AvatarFx(
+                        fx, 104.dp,
+                        Modifier.align(Alignment.BottomStart).padding(start = 20.dp).offset(y = 52.dp),
                     ) {
-                        UserAvatar(p?.user?.username ?: username, p?.user?.av ?: 0L, 96.dp, zoomable = true)
+                        Box(
+                            Modifier.size(104.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape).background(if (ring.isEmpty()) bg else Color.Transparent)
+                                .padding(4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primary),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            UserAvatar(p?.user?.username ?: username, p?.user?.av ?: 0L, 96.dp, zoomable = true)
+                        }
                     }
                 }
                 Spacer(Modifier.height(62.dp))
@@ -120,7 +121,8 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                 p?.listening?.let { lis ->
                     com.zann.music.ui.components.ListeningCard(
                         lis.title, lis.artist, lis.artwork, lis.playing,
-                        Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 6.dp),
+                        compact = true,
                     )
                 }
             }
@@ -186,8 +188,6 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                 }
             }
         }
-        // Efek profil menutupi seluruh halaman, seperti Discord.
-        ProfileFxOverlay(fx, Modifier.fillMaxSize())
         Row(Modifier.statusBarsPadding().padding(horizontal = 8.dp)) { TextButton(onClick = onBack) { Text("‹ Kembali", color = Color.White) } }
     }
 }

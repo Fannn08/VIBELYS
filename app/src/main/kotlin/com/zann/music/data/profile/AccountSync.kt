@@ -239,7 +239,7 @@ object AccountSync {
     private fun publicProfile(): JSONObject {
         val d = ProfileExtras.data.value
         return JSONObject()
-            .put("bio", d.bio).put("banner", d.bannerPreset).put("effect", d.effect.key).put("fx", d.fx.key)
+            .put("bio", d.bio).put("banner", d.bannerPreset).put("effect", d.effect.key).put("fx", d.fx.key).put("cfx", d.cfx.key).put("public", d.publicProfile)
             .put("stats", publicStats())
             .put("pinned", org.json.JSONArray(d.pinned))
             .put("favorites", org.json.JSONArray().also { a -> d.favorites.forEach { f -> a.put(JSONObject().put("id", f.id).put("title", f.title).put("artist", f.artist).put("thumbnail", f.thumbnail ?: "")) } })
@@ -375,13 +375,14 @@ object AccountSync {
     /** Unggah foto profil (kecil) ke server supaya pengguna lain bisa melihatnya. Hanya saat fotonya berubah. */
     private fun syncAvatar(ctx: Context, p: SharedPreferences, id: String, username: String) {
         val d = ProfileExtras.data.value
-        val marker = if (d.hasAvatar) "v${d.imageVersion}" else "none"
+        val shown = d.hasAvatar && d.publicProfile
+        val marker = if (shown) "v${d.imageVersion}" else "none"
         val sentKey = "avatar_sent_$id"
         val prev = p.getString(sentKey, null)
         if (prev == marker) return
         val cred = credentials() ?: return
         val body = JSONObject().put("u", cred.username).put("s", cred.secret)
-        if (d.hasAvatar) {
+        if (shown) {
             val file = ProfileExtras.avatarFile(ctx)
             if (!file.isFile) return
             val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -421,13 +422,14 @@ object AccountSync {
      */
     private fun syncBanner(ctx: Context, p: SharedPreferences, id: String, username: String) {
         val d = ProfileExtras.data.value
-        val marker = if (d.hasBanner) "v${d.imageVersion}" else "none"
+        val shown = d.hasBanner && d.publicProfile
+        val marker = if (shown) "v${d.imageVersion}" else "none"
         val sentKey = "banner_sent_$id"
         val prev = p.getString(sentKey, null)
         if (prev == marker) return
         val cred = credentials() ?: return
         val body = JSONObject().put("u", cred.username).put("s", cred.secret)
-        if (d.hasBanner) {
+        if (shown) {
             val file = ProfileExtras.bannerFile(ctx)
             if (!file.isFile) return
             val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }

@@ -198,6 +198,8 @@ fun VerifiedBadge(size: Dp = 22.dp, modifier: Modifier = Modifier) {
 fun SecureScreen() {
     val activity = androidx.compose.ui.platform.LocalContext.current.findActivity()
     androidx.compose.runtime.DisposableEffect(activity) {
+        // Proteksi screenshot dimatikan: halaman profil boleh difoto dan direkam.
+        if (true) return@DisposableEffect onDispose { }
         val window = activity?.window
         window?.setFlags(
             android.view.WindowManager.LayoutParams.FLAG_SECURE,

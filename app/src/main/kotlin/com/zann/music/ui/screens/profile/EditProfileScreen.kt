@@ -137,6 +137,25 @@ fun EditProfileScreen(onBack: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
             }
 
+            item(key = "priv_label") { Label("Privasi", muted) }
+            item(key = "priv_pub") {
+                PrivacyRow(
+                    "Profil terlihat orang lain",
+                    "Kalau dimatikan, teman hanya melihat nama. Sampul, bio, favorit, dan foto disembunyikan.",
+                    data.publicProfile, card, line,
+                ) { ProfileExtras.setPublicProfile(it) }
+            }
+            item(key = "priv_listen") {
+                PrivacyRow(
+                    "Tampilkan lagu yang diputar",
+                    "Teman bisa melihat lagu yang sedang kamu dengarkan. Kamu tetap melihat kartumu sendiri.",
+                    data.showListening, card, line,
+                ) { on ->
+                    ProfileExtras.setShowListening(on)
+                    if (!on) com.zann.music.data.profile.ListeningPresence.clearRemote()
+                }
+            }
+
             item(key = "bg_label") { Label(stringResource(R.string.edit_bg), muted) }
             item(key = "bg") {
                 LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -235,7 +254,7 @@ fun EditProfileScreen(onBack: () -> Unit) {
             }
 
             item(key = "pfx_label") { Label("Efek profil", muted) }
-            item(key = "pfx_hint") { Hint("Animasi di sampul dan cincin foto profil. Terpisah dari efek nama.", muted) }
+            item(key = "pfx_hint") { Hint("Cincin animasi di foto profil dan cahaya yang memancar sampai ke beranda.", muted) }
             items(com.zann.music.data.profile.ProfileFx.entries.toList(), key = { "pfx_${it.key}" }) { f ->
                 val unlocked = f == com.zann.music.data.profile.ProfileFx.NONE || f.grantKey in data.grantedEffects
                 val selected = data.fx == f
@@ -243,6 +262,22 @@ fun EditProfileScreen(onBack: () -> Unit) {
                     Modifier.padding(horizontal = 20.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(card)
                         .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else line, RoundedCornerShape(18.dp))
                         .clickable(enabled = unlocked) { ProfileExtras.setFx(f) }.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(f.label, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                    if (!unlocked) Icon(Icons.Filled.Lock, stringResource(R.string.edit_locked), tint = muted, modifier = Modifier.size(18.dp))
+                }
+            }
+
+            item(key = "cfx_label") { Label("Efek sampul", muted) }
+            item(key = "cfx_hint") { Hint("Animasi di atas foto sampul profil. Bisa dipilih berbeda dari efek profil.", muted) }
+            items(com.zann.music.data.profile.ProfileFx.entries.toList(), key = { "cfx_${it.key}" }) { f ->
+                val unlocked = f == com.zann.music.data.profile.ProfileFx.NONE || f.grantKey in data.grantedEffects
+                val selected = data.cfx == f
+                Row(
+                    Modifier.padding(horizontal = 20.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(card)
+                        .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else line, RoundedCornerShape(18.dp))
+                        .clickable(enabled = unlocked) { ProfileExtras.setCfx(f) }.padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(f.label, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, modifier = Modifier.weight(1f))
@@ -317,4 +352,22 @@ private fun Label(text: String, muted: Color) {
 @Composable
 private fun Hint(text: String, muted: Color) {
     Text(text, color = muted, fontSize = 13.sp, modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp))
+}
+
+@Composable
+private fun PrivacyRow(
+    title: String, hint: String, checked: Boolean, card: Color, line: Color,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(
+        Modifier.padding(horizontal = 20.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(card)
+            .border(1.dp, line, RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp)
+            Text(hint, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+        }
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChange)
+    }
 }

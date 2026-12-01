@@ -159,8 +159,8 @@ export async function handleSync(request, env) {
 
   // Profil publik (bio, sampul, favorit) agar teman bisa melihatnya. Hanya disimpan, tidak pernah memberi hak khusus.
   if (b.p && typeof b.p === "object") {
-    const pub = JSON.stringify({
-      bio: clip(b.p.bio, 160) || "", banner: Number(b.p.banner) | 0, effect: clip(b.p.effect, 20) || "", fx: clip(b.p.fx, 20) || "",
+    const pub = JSON.stringify(b.p.public === false ? { hidden: true } : {
+      bio: clip(b.p.bio, 160) || "", banner: Number(b.p.banner) | 0, effect: clip(b.p.effect, 20) || "", fx: clip(b.p.fx, 20) || "", cfx: clip(b.p.cfx, 20) || "",
       pinned: (Array.isArray(b.p.pinned) ? b.p.pinned : []).slice(0, 6).map((x) => clip(x, 20) || ""),
       stats: b.p.stats && typeof b.p.stats === "object" ? {
         time_ms: Math.max(0, Number(b.p.stats.time_ms) || 0), songs: Math.max(0, Number(b.p.stats.songs) | 0),

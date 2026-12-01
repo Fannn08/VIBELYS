@@ -148,9 +148,10 @@ export async function friendsProfile(request, env) {
   } catch {}
   const prof = { ...card(target), listener_no: target.listener_no, rank: target.rank, created: target.created, last_seen: target.last_seen };
   await decorate(env, [prof]); await decorate(env, friends);
-  const listening = await listeningOf(env, to);
+  const hidden = !!(pub && pub.hidden);
+  const listening = hidden ? null : await listeningOf(env, to);
   let bannerVer = 0;
-  try {
+  if (!hidden) try {
     await ensureBanner(env);
     const br = (await all(env, "SELECT ver FROM account_banner WHERE username_lc=?", to))[0];
     if (br) bannerVer = br.ver | 0;
