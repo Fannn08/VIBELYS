@@ -3,6 +3,21 @@ package com.zann.music.ui.components
 import android.content.Intent
 import android.net.Uri
 import android.text.format.Formatter
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,7 +76,32 @@ fun UpdateDialogHost() {
                     color = VyoraText,
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                if (release.notes.isNotBlank()) {
+                val whatsNew = remember(release.notes) { parseWhatsNew(release.notes) }
+                if (whatsNew.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                            .background(Brush.linearGradient(listOf(VyoraAccent.copy(alpha = 0.20f), Color.White.copy(alpha = 0.04f))))
+                            .border(1.dp, VyoraAccent.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+                            .padding(14.dp),
+                    ) {
+                        Text("✨ Yang baru di v${release.version}", color = VyoraText, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.height(8.dp))
+                        Column(Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            whatsNew.forEach { line ->
+                                if (line.startsWith("• ")) {
+                                    Row(verticalAlignment = Alignment.Top) {
+                                        Box(Modifier.padding(top = 6.dp).size(6.dp).clip(CircleShape).background(VyoraAccent))
+                                        Spacer(Modifier.width(9.dp))
+                                        Text(line.removePrefix("• "), color = VyoraText, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                } else {
+                                    Text(line, color = VyoraAccent, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
+                                }
+                            }
+                        }
+                    }
+                } else if (release.notes.isNotBlank()) {
                     Spacer(Modifier.height(10.dp))
                     Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
                         Text(release.notes, style = MaterialTheme.typography.bodySmall)
@@ -130,6 +170,19 @@ fun UpdateDialogHost() {
             }
         },
     )
+}
+
+/**
+ * Ambil bagian "Yang baru" dari catatan rilis (tanpa bagian cara pasang dll) sebagai daftar baris:
+ * baris berawalan "• " = poin, baris lain = judul kelompok.
+ */
+internal fun parseWhatsNew(notes: String): List<String> {
+    if (notes.isBlank()) return emptyList()
+    val lines = notes.lines().map { it.trim() }
+    val start = lines.indexOfFirst { it.contains("Yang baru", ignoreCase = true) || it.contains("What's new", ignoreCase = true) }
+    val body = if (start >= 0) lines.drop(start + 1) else lines
+    val end = body.indexOfFirst { it.contains("Cara pasang", ignoreCase = true) || it.contains("Riwayat lengkap", ignoreCase = true) }
+    return (if (end >= 0) body.take(end) else body).filter { it.isNotBlank() }
 }
 
 @Composable

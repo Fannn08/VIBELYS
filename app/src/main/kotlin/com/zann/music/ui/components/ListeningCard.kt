@@ -41,54 +41,59 @@ import androidx.compose.ui.draw.clip
  * saat lagu diputar. Dipakai di profil sendiri dan di profil teman.
  */
 @Composable
-fun ListeningCard(title: String, artist: String, artwork: String?, playing: Boolean, modifier: Modifier = Modifier) {
+fun ListeningCard(
+    title: String, artist: String, artwork: String?, playing: Boolean,
+    modifier: Modifier = Modifier, compact: Boolean = false,
+) {
     val accent = MaterialTheme.colorScheme.primary
     val surface = MaterialTheme.colorScheme.surfaceVariant
+    val art = if (compact) 40.dp else 56.dp
     Row(
         modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(if (compact) 14.dp else 18.dp))
             .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.28f), surface.copy(alpha = 0.9f))))
-            .padding(12.dp),
+            .padding(if (compact) 8.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(surface),
+            Modifier.size(art).clip(RoundedCornerShape(if (compact) 9.dp else 12.dp)).background(surface),
             contentAlignment = Alignment.Center,
         ) {
             if (artwork != null) {
                 AsyncImage(model = artwork, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(if (compact) 10.dp else 12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 "SEDANG MENDENGARKAN",
-                color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
+                color = accent, fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
             )
             Text(
                 title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold,
+                fontSize = if (compact) 14.sp else 16.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             if (artist.isNotBlank()) {
                 Text(
                     artist, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = if (compact) 12.sp else 14.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        Spacer(Modifier.width(10.dp))
-        Equalizer(playing = playing, color = accent)
+        Spacer(Modifier.width(8.dp))
+        Equalizer(playing = playing, color = accent, compact = compact)
     }
 }
 
 @Composable
-private fun Equalizer(playing: Boolean, color: Color) {
+private fun Equalizer(playing: Boolean, color: Color, compact: Boolean = false) {
     val t = rememberInfiniteTransition(label = "equalizer")
     Row(
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.Bottom,
-        modifier = Modifier.height(20.dp),
+        modifier = Modifier.height(if (compact) 14.dp else 20.dp),
     ) {
         listOf(620, 470, 780).forEach { dur ->
             val h by t.animateFloat(
@@ -98,7 +103,7 @@ private fun Equalizer(playing: Boolean, color: Color) {
             )
             Box(
                 Modifier
-                    .width(4.dp)
+                    .width(if (compact) 3.dp else 4.dp)
                     .fillMaxHeight(if (playing) h else 0.25f)
                     .clip(RoundedCornerShape(2.dp))
                     .background(color),

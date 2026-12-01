@@ -198,6 +198,8 @@ fun VerifiedBadge(size: Dp = 22.dp, modifier: Modifier = Modifier) {
 fun SecureScreen() {
     val activity = androidx.compose.ui.platform.LocalContext.current.findActivity()
     androidx.compose.runtime.DisposableEffect(activity) {
+        // Proteksi screenshot dimatikan: halaman profil boleh difoto dan direkam.
+        if (true) return@DisposableEffect onDispose { }
         val window = activity?.window
         window?.setFlags(
             android.view.WindowManager.LayoutParams.FLAG_SECURE,
@@ -336,79 +338,27 @@ internal fun fxColors(fx: com.zann.music.data.profile.ProfileFx): List<Color> = 
     com.zann.music.data.profile.ProfileFx.CONFETTI -> listOf(Color(0xFFFF5C8A), Color(0xFFFFD24D), Color(0xFF4DD0FF), Color(0xFF8CFF7A))
     com.zann.music.data.profile.ProfileFx.NEONRAIN -> listOf(Color(0xFF00F0FF), Color(0xFFFF2BD6))
     com.zann.music.data.profile.ProfileFx.SNOW -> listOf(Color(0xFFFFFFFF), Color(0xFF9FD8FF))
+    com.zann.music.data.profile.ProfileFx.STARDUST -> listOf(Color(0xFFFFFFFF), Color(0xFF7FE9FF), Color(0xFFFF9BE0), Color(0xFFFFF3A0))
+    com.zann.music.data.profile.ProfileFx.FIREFLY -> listOf(Color(0xFFE6FF6A), Color(0xFFB6FF3C), Color(0xFFFFF59D))
+    com.zann.music.data.profile.ProfileFx.HEARTS -> listOf(Color(0xFFFF5C8A), Color(0xFFFF2D6F), Color(0xFFFFB3C7))
+    com.zann.music.data.profile.ProfileFx.BUBBLES -> listOf(Color(0xFF8FE3FF), Color(0xFFB69CFF), Color(0xFFFFFFFF))
+    com.zann.music.data.profile.ProfileFx.LIGHTNING -> listOf(Color(0xFFBFE4FF), Color(0xFF5CC8FF), Color(0xFFFFFFFF))
+    com.zann.music.data.profile.ProfileFx.MATRIX -> listOf(Color(0xFF00FF66), Color(0xFF7CFFB0), Color(0xFF00C853))
+    com.zann.music.data.profile.ProfileFx.LAVA -> listOf(Color(0xFFFF3D00), Color(0xFFFF9100), Color(0xFFFFD180))
+    com.zann.music.data.profile.ProfileFx.COMET -> listOf(Color(0xFFFFFFFF), Color(0xFF9FD8FF), Color(0xFFFFE08A))
+    com.zann.music.data.profile.ProfileFx.LEAVES -> listOf(Color(0xFFFF8F00), Color(0xFFD84315), Color(0xFFFFCA28), Color(0xFF8D6E63))
+    com.zann.music.data.profile.ProfileFx.DREAM -> listOf(Color(0xFFFFB3F0), Color(0xFFB39DFF), Color(0xFF9FE3FF))
+    com.zann.music.data.profile.ProfileFx.NOTES -> listOf(Color(0xFFFF6AD5), Color(0xFF7CFFE6), Color(0xFFFFE066))
 }
 
 /**
- * Efek profil ala Discord: partikel yang digambar di atas sampul (kelopak sakura, aurora, bintang, bara, konfeti,
- * hujan neon, salju). Tidak menangkap sentuhan.
+ * Efek sampul ala Discord: partikel bergerak di atas sampul (tiap efek punya gerak sendiri: kelopak jatuh, bara naik,
+ * bintang berkelip, petir, dll). Saat dibuka partikel membanjir dulu lalu mereda. Tidak menangkap sentuhan.
  */
 @Composable
-fun ProfileFxOverlay(fx: com.zann.music.data.profile.ProfileFx, modifier: Modifier = Modifier) {
+fun ProfileFxOverlay(fx: com.zann.music.data.profile.ProfileFx, modifier: Modifier = Modifier, strength: Float = 1f) {
     if (fx == com.zann.music.data.profile.ProfileFx.NONE) return
-    // Ledakan pembuka ala Discord: saat profil dibuka partikel membanjiri seluruh layar, lalu mereda jadi hujan tipis.
-    val intro = androidx.compose.runtime.remember(fx) { androidx.compose.animation.core.Animatable(1f) }
-    androidx.compose.runtime.LaunchedEffect(fx) { intro.snapTo(1f); intro.animateTo(0f, tween(3200, delayMillis = 400, easing = LinearEasing)) }
-    val boost = 1f + 2.4f * intro.value
-    val t by rememberInfiniteTransition(label = "pfx").animateFloat(
-        0f, 1f, infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart), label = "t",
-    )
-    val colors = fxColors(fx)
-    Canvas(modifier.fillMaxSize()) {
-        val w = size.width; val h = size.height
-        fun fr(i: Int, k: Int) = ((i * 0.6180339f * (k + 1)) % 1f)
-        when (fx) {
-            com.zann.music.data.profile.ProfileFx.AURORA -> {
-                for (b in 0 until 3) {
-                    val ph = (t + b / 3f) % 1f
-                    val y = h * (0.15f + 0.25f * b) + sin(ph * tau) * h * 0.06f
-                    drawRect(
-                        Brush.horizontalGradient(listOf(Color.Transparent, colors[b % colors.size].copy(alpha = 0.38f), Color.Transparent), startX = -w * 0.3f + ph * w * 0.6f, endX = w * 0.7f + ph * w * 0.6f),
-                        topLeft = Offset(0f, y), size = Size(w, h * 0.22f),
-                    )
-                }
-            }
-            com.zann.music.data.profile.ProfileFx.GALAXY, com.zann.music.data.profile.ProfileFx.SPARKLE -> {
-                if (fx == com.zann.music.data.profile.ProfileFx.GALAXY) drawRect(Brush.radialGradient(listOf(colors[0].copy(alpha = 0.28f), Color.Transparent), Offset(w * 0.7f, h * 0.3f), w * 0.8f))
-                for (i in 0 until (26 * boost).toInt()) {
-                    val tw = sin((t * 2f + fr(i, 3)) * tau).coerceAtLeast(0f)
-                    val r = (3f + 9f * fr(i, 5)) * (0.4f + tw) * (1f + 0.6f * intro.value)
-                    sparkle(Offset(w * fr(i, 1), h * fr(i, 2)), r, colors[i % colors.size], 0.3f + 0.7f * tw)
-                }
-            }
-            com.zann.music.data.profile.ProfileFx.NEONRAIN -> {
-                for (i in 0 until (22 * boost).toInt()) {
-                    val ph = (t * (1 + i % 3) + fr(i, 4)) % 1f
-                    val x = w * fr(i, 1); val y = h * ph
-                    drawLine(colors[i % colors.size].copy(alpha = 0.75f * (1f - ph * 0.5f)), Offset(x, y - 26f), Offset(x - 5f, y), strokeWidth = 3f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                }
-            }
-            else -> {
-                val rising = fx == com.zann.music.data.profile.ProfileFx.EMBER
-                val n = if (fx == com.zann.music.data.profile.ProfileFx.SNOW) 34 else 24
-                for (i in 0 until (n * boost).toInt()) {
-                    val loops = 1 + i % 2
-                    val ph = (t * loops + fr(i, 4)) % 1f
-                    val y = if (rising) h * (1f - ph) else h * ph
-                    val x = w * fr(i, 1) + sin((ph * 2f + i) * tau) * 18f
-                    val col = colors[i % colors.size]
-                    val a = sin(ph * PI.toFloat()).coerceIn(0f, 1f)
-                    when (fx) {
-                        com.zann.music.data.profile.ProfileFx.SAKURA -> rotate(ph * 360f * (1 + i % 3), Offset(x, y)) {
-                            drawOval(col.copy(alpha = 0.85f * a), Offset(x - 7f, y - 4f), Size(14f + 6f * fr(i, 6), 8f))
-                        }
-                        com.zann.music.data.profile.ProfileFx.CONFETTI -> rotate(ph * 540f, Offset(x, y)) {
-                            drawRect(col.copy(alpha = 0.9f * a), Offset(x - 5f, y - 3f), Size(10f, 6f))
-                        }
-                        com.zann.music.data.profile.ProfileFx.EMBER -> {
-                            drawCircle(col.copy(alpha = 0.25f * a), 10f, Offset(x, y))
-                            drawCircle(col.copy(alpha = 0.95f * a), 3.5f, Offset(x, y))
-                        }
-                        else -> drawCircle(Color.White.copy(alpha = 0.85f * a), 2.5f + 3f * fr(i, 6), Offset(x, y))
-                    }
-                }
-            }
-        }
-    }
+    com.zann.music.ui.components.FxField(fx, modifier, strength = strength)
 }
 
 /** Warna tema untuk cincin avatar dan cahaya profil. */

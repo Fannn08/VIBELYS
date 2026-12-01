@@ -2,6 +2,7 @@ package com.zann.music.ui.screens.settings
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.zann.music.R
 import com.zann.music.core.AppRestart
 import com.zann.music.data.profile.AuthError
@@ -68,18 +70,28 @@ fun ProfileSettingsRow(onClick: () -> Unit) {
     val profiles by ProfileStore.profiles.collectAsState()
     val data by com.zann.music.data.profile.ProfileExtras.data.collectAsState()
     val name = profiles.firstOrNull { it.id == activeId }?.username ?: "—"
-    SettingsGroup {
-        Row(
-            Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            com.zann.music.ui.screens.profile.ProfileAvatar(data, name, 56.dp, fx = data.activeFx)
-            Spacer(Modifier.width(14.dp))
+    val fxCols = com.zann.music.ui.screens.profile.fxColors(data.activeFx)
+    val tintA = fxCols.firstOrNull() ?: VyoraAccent
+    val tintB = fxCols.getOrNull(1) ?: Color(0xFFB36BFF)
+    val shape = RoundedCornerShape(28.dp)
+    androidx.compose.foundation.layout.Box(
+        Modifier.padding(top = 26.dp).fillMaxWidth().clip(shape)
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(tintA.copy(alpha = 0.30f), VyoraGroupedCell, tintB.copy(alpha = 0.26f))))
+            .border(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(tintA.copy(alpha = 0.55f), Color.White.copy(alpha = 0.06f), tintB.copy(alpha = 0.45f))), shape)
+            .clickable(onClick = onClick),
+    ) {
+        // Efek profil hidup di dalam kartu: partikel bergerak di belakang foto dan nama.
+        com.zann.music.ui.components.FxField(data.activeFx, Modifier.matchParentSize(), strength = 0.7f, intro = false)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.zann.music.ui.screens.profile.ProfileAvatar(data, name, 64.dp, fx = data.activeFx)
+            Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text(name, color = VyoraText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                com.zann.music.ui.screens.profile.EffectName("@$name", data.activeEffect, 22.sp)
                 Text("Lihat dan atur profil", color = VyoraTextMuted, style = MaterialTheme.typography.bodySmall)
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = VyoraTextMuted)
+            Box(Modifier.size(34.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = VyoraText)
+            }
         }
     }
 }

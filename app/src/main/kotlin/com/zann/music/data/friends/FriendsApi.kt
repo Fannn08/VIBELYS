@@ -34,10 +34,12 @@ data class FriendStats(val timeMs: Long = 0L, val songs: Int = 0, val streak: In
 data class FriendProfile(
     val user: FriendUser, val friends: List<FriendUser>,
     val stats: FriendStats? = null, val listenerNo: Int? = null, val rank: Int? = null, val created: String = "",
-    val bio: String = "", val banner: Int = 0, val effect: String = "", val fx: String = "",
+    val bio: String = "", val banner: Int = 0, val effect: String = "", val fx: String = "", val cfx: String = "",
     val pinned: List<String> = emptyList(), val favorites: List<FriendFav> = emptyList(),
     val listening: FriendListening? = null,
     val bannerVer: Long = 0L,
+    /** Profil dibuat privat oleh pemiliknya. */
+    val hidden: Boolean = false,
 )
 
 /** Lagu yang sedang diputar teman (ditampilkan di profilnya seperti Rich Presence). */
@@ -136,7 +138,8 @@ object FriendsApi {
             listenerNo = prof?.takeIf { x -> !x.isNull("listener_no") }?.optInt("listener_no", -1)?.takeIf { n -> n > 0 },
             rank = prof?.takeIf { x -> !x.isNull("rank") }?.optInt("rank", -1)?.takeIf { n -> n > 0 },
             created = prof?.optString("created").orEmpty(),
-            bio = pub.optString("bio"), banner = pub.optInt("banner"), effect = pub.optString("effect"), fx = pub.optString("fx"),
+            hidden = pub.optBoolean("hidden", false),
+            bio = pub.optString("bio"), banner = pub.optInt("banner"), effect = pub.optString("effect"), fx = pub.optString("fx"), cfx = pub.optString("cfx"),
             pinned = (0 until (pins?.length() ?: 0)).map { i -> pins!!.optString(i) },
             favorites = (0 until (favs?.length() ?: 0)).mapNotNull { i -> favs!!.optJSONObject(i)?.let { f -> FriendFav(f.optString("id"), f.optString("title"), f.optString("artist"), f.optString("thumbnail")) } },
             listening = it.optJSONObject("listening")?.let { l ->

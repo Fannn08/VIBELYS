@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -134,30 +135,23 @@ internal fun ProfileAvatar(
     val context = LocalContext.current
     val bg = MaterialTheme.colorScheme.background
     val ring = fxColors(fx)
-    val spin = androidx.compose.animation.core.rememberInfiniteTransition(label = "ring").animateFloat(
-        0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(3600, easing = androidx.compose.animation.core.LinearEasing)), label = "spin",
-    )
     var viewing by remember { mutableStateOf(false) }
-    Box(
-        modifier.size(size).let {
-            if (ring.isEmpty()) it else it.drawBehind {
-                // Cincin warna berputar + cahaya di sekeliling avatar sesuai efek.
-                rotate(spin.value) {
-                    drawCircle(androidx.compose.ui.graphics.Brush.sweepGradient(ring + ring.first()), radius = this.size.minDimension / 2f)
-                }
+    // Cincin animasi efek profil memancar keluar dari foto (gaya Discord), foto tetap di tengah.
+    com.zann.music.ui.components.AvatarFx(fx, size, modifier) {
+        Box(
+            Modifier.size(size).clip(CircleShape).clickable(enabled = data.hasAvatar) { viewing = true }
+                .background(if (ring.isEmpty()) bg else Color.Transparent).padding(4.dp).clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (data.hasAvatar) {
+                AsyncImage(
+                    model = profileImage(context, ProfileExtras.avatarFile(context), "avatar${ProfileStore.loadedSuffix}", data.imageVersion),
+                    contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Text(username.take(1).uppercase(), color = Color.White, fontSize = (size.value * 0.4f).sp, fontWeight = FontWeight.Bold)
             }
-        }.clip(CircleShape).clickable(enabled = data.hasAvatar) { viewing = true }
-            .background(if (ring.isEmpty()) bg else Color.Transparent).padding(4.dp).clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primary),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (data.hasAvatar) {
-            AsyncImage(
-                model = profileImage(context, ProfileExtras.avatarFile(context), "avatar${ProfileStore.loadedSuffix}", data.imageVersion),
-                contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            Text(username.take(1).uppercase(), color = Color.White, fontSize = (size.value * 0.4f).sp, fontWeight = FontWeight.Bold)
         }
     }
     if (viewing && data.hasAvatar) {
@@ -198,6 +192,8 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
             item(key = "head") {
                 Box(Modifier.fillMaxWidth()) {
                     ProfileHeader(data, username, 230.dp)
+                    // Efek sampul: animasi di atas foto sampul saja (terpisah dari efek profil).
+                    ProfileFxOverlay(data.activeCfx, Modifier.matchParentSize())
                     // Aura efek profil di sekeliling avatar (pusatnya tepat di tengah foto profil).
                     com.zann.music.ui.components.AuraGlow(
                         data.activeFx,
@@ -206,16 +202,6 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
                     ProfileAvatar(data, username, 104.dp, fx = data.activeFx, modifier = Modifier.align(Alignment.BottomStart).padding(start = 20.dp).offset(y = 52.dp))
                 }
                 Spacer(Modifier.height(62.dp))
-            }
-            item(key = "listening") {
-                // Lagu yang sedang kamu putar, tampil seperti Rich Presence Discord.
-                val np by com.zann.music.data.profile.ListeningPresence.now.collectAsState()
-                np?.let { n ->
-                    com.zann.music.ui.components.ListeningCard(
-                        n.title, n.artist, n.artwork, n.playing,
-                        Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                    )
-                }
             }
             item(key = "name") {
                 Column(Modifier.padding(horizontal = 20.dp)) {
@@ -322,6 +308,17 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
                     }
                 }
             }
+            item(key = "listening") {
+                // Lagu yang sedang kamu putar, tampil seperti Rich Presence Discord, di atas lagu favorit.
+                val np by com.zann.music.data.profile.ListeningPresence.now.collectAsState()
+                np?.let { n ->
+                    com.zann.music.ui.components.ListeningCard(
+                        n.title, n.artist, n.artwork, n.playing,
+                        Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 6.dp),
+                        compact = true,
+                    )
+                }
+            }
             item(key = "favlabel") {
                 Text(
                     stringResource(R.string.profile_favs), color = muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
@@ -351,8 +348,8 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
                 }
             }
         }
-        // Efek profil menutupi seluruh halaman (bukan hanya sampul), seperti efek profil Discord.
-        ProfileFxOverlay(data.activeFx, Modifier.fillMaxSize())
+        // Efek profil memenuhi SELURUH halaman (bukan hanya sampul), seperti profil Discord: partikel terus berjalan melintasi layar.
+        com.zann.music.ui.components.FxField(data.activeFx, Modifier.fillMaxSize(), strength = 0.85f)
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,

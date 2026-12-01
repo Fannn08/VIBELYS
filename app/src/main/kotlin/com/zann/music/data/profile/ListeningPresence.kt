@@ -38,7 +38,13 @@ object ListeningPresence {
         lastKey = key
         lastSentAt = nowMs
         scope.launch {
-            if (n == null) FriendsApi.setListening(null) else FriendsApi.setListening(n)
+            val share = ProfileExtras.data.value.showListening
+            if (n == null || !share) FriendsApi.setListening(null) else FriendsApi.setListening(n)
         }
+    }
+
+    /** Dipanggil saat pengguna mematikan 'tampilkan lagu': status di server langsung dihapus. */
+    fun clearRemote() {
+        scope.launch { FriendsApi.setListening(null) }
     }
 }

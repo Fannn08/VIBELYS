@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -167,21 +168,16 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(Spacing.Section),
     ) {
         item(key = "header") {
-            // Kabut aura profil di belakang header: warna efek profil "tembus" ke beranda.
-            val homeAuraFx = com.zann.music.data.profile.ProfileExtras.data.collectAsState().value.activeFx
-            Box {
-                com.zann.music.ui.components.AuraWash(homeAuraFx, Modifier.matchParentSize())
-                LargeTitleHeader(
-                    title = homeGreeting(),
-                    modifier = Modifier
-                        .statusBarsPadding()
-                        .padding(start = Spacing.ScreenH, end = Spacing.ScreenH, top = 14.dp),
-                    trailing = {
-                        // Tombol Cari & Segarkan dihapus: pencarian ada di bilah bawah, segarkan lewat tarik ke bawah.
-                        AccountButton(onClick = onOpenSettings)
-                    },
-                )
-            }
+            LargeTitleHeader(
+                title = homeGreeting(),
+                modifier = Modifier
+                    .statusBarsPadding()
+                    .padding(start = Spacing.ScreenH, end = Spacing.ScreenH, top = 14.dp),
+                trailing = {
+                    // Tombol Cari & Segarkan dihapus: pencarian ada di bilah bawah, segarkan lewat tarik ke bawah.
+                    AccountButton(onClick = onOpenSettings)
+                },
+            )
         }
 
         if (homeSettings.showHomeStreak) {
@@ -416,6 +412,14 @@ fun HomeScreen(
                 )
             }
         }
+    }
+    // Efek profil "tembus" ke beranda: memancar dari foto profil di kanan atas lalu partikelnya berjalan melintasi
+    // seluruh layar sesuai gaya efek. Digambar di atas isi, tidak menangkap sentuhan.
+    run {
+        val homeFx = com.zann.music.data.profile.ProfileExtras.data.collectAsState().value.activeFx
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val topDp = with(density) { androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(density).toDp().value } + 14f + 22f
+        com.zann.music.ui.components.AuraWash(homeFx, Modifier.fillMaxSize(), strength = 0.8f, topDp = topDp)
     }
     }
 }

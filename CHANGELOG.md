@@ -1,4 +1,39 @@
 # Changelog
+## 2.1.0
+### 🌠 Efek profil dirombak total (gaya Discord)
+- ✨ Cincin yang cuma berputar diganti: partikel kini MENGORBIT foto profil dengan jarak bergelombang dan ukuran berdenyut
+- 💫 Partikel memancar keluar dari foto lalu hanyut sesuai karakter efek (kelopak jatuh, bara naik, bintang berkelip, petir menyambar, dll)
+- 🌟 Cahaya lembut berdenyut di belakang foto dan busur warna tipis yang berputar
+- 🎆 11 efek baru: Debu Bintang, Kunang-kunang, Hati Melayang, Gelembung Sabun, Sambaran Petir, Kode Hijau, Lava Cair, Ekor Komet, Daun Musim Gugur, Kabut Mimpi, Nada Menari (total 19 efek)
+- 🎨 Tiap efek punya bentuk partikel dan gerak sendiri: kelopak, bintang 4 sudut, hati, kepingan salju, gelembung, garis neon, nada musik, dan lainnya
+
+### 🖼️ Efek sampul
+- 🏷️ Efek profil dan efek sampul kini punya nama dan gaya masing-masing (contoh: "Cincin Sakura" untuk profil, "Hujan Kelopak" untuk sampul)
+- 👀 Layar Edit profil menampilkan pratinjau bergerak di setiap pilihan efek, jadi bisa dilihat dulu sebelum dipakai
+- 🌫️ Efek tertentu menambah kabut warna di latar (Aurora, Galaksi, Lava, Mimpi, Petir)
+
+### 🏠 Efek tembus ke Beranda dan seluruh halaman
+- 🚀 Di Beranda, efek memancar dari foto profil di kanan atas lalu partikelnya berjalan melintasi seluruh layar sesuai gaya efek
+- 📄 Di profil sendiri dan profil teman, efek memenuhi seluruh halaman (bukan hanya sampul) dan terus bergerak
+- 🎇 Ledakan partikel saat profil dibuka, lalu mereda jadi hujan tipis
+- 🖐️ Efek tidak menghalangi sentuhan, tombol dan daftar tetap bisa dipakai
+
+### ⚙️ Pengaturan didesain ulang
+- 👤 Kartu profil di bagian atas jadi hero card bergradien dengan efek profilmu bergerak di dalamnya, plus nama dengan efek nama
+- 🔷 Ikon pengaturan bergradien dan bercahaya dengan bingkai tipis
+- 🪟 Tiap grup pengaturan berbingkai kaca dengan gradasi halus
+- 📌 Judul grup bergaya baru dengan penanda warna aksen
+- 🌌 Cahaya latar yang bergerak pelan di belakang daftar
+- 🎴 Kartu YouTube Music dan Spotify bergradien dengan bingkai warna masing-masing
+
+### 🔔 Pembaruan aplikasi
+- 📋 Dialog pembaruan menampilkan kotak "Yang baru di versi ini" berisi poin-poin rapi dari catatan rilis, sebelum kamu menekan Update
+- 🧹 Bagian cara pasang dan tautan riwayat tidak ikut ditampilkan, hanya daftar perubahan
+
+### 🛠️ Untuk admin
+- 🔑 Server admin dan panel admin mendapat 11 kunci efek baru (pfx_stardust, pfx_firefly, pfx_hearts, pfx_bubbles, pfx_lightning, pfx_matrix, pfx_lava, pfx_comet, pfx_leaves, pfx_dream, pfx_notes)
+- ⚠️ Server admin perlu di-deploy ulang agar efek baru bisa diberikan lewat panel admin
+
 ## 2.0.6
 - Email pemulihan akun kini dikirim lewat relay Gmail dan panel admin diperbarui
 

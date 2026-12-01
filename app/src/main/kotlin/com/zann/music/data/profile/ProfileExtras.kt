@@ -33,10 +33,27 @@ enum class NameEffect(val key: String) {
  * Efek profil ala Discord: animasi di sampul + cincin avatar. TERPISAH dari efek nama ([NameEffect]).
  * Diberikan admin lewat kunci "pfx_<key>" di daftar efek.
  */
-enum class ProfileFx(val key: String, val label: String) {
-    NONE("", "Tanpa efek"), SAKURA("sakura", "Sakura"), AURORA("aurora", "Aurora"), GALAXY("galaxy", "Galaksi"),
-    SPARKLE("sparkle", "Kilau emas"), EMBER("ember", "Bara api"), CONFETTI("confetti", "Konfeti"),
-    NEONRAIN("neonrain", "Hujan neon"), SNOW("snow", "Salju");
+enum class ProfileFx(val key: String, val label: String, val coverLabel: String) {
+    NONE("", "Tanpa efek", "Tanpa efek"),
+    SAKURA("sakura", "Cincin Sakura", "Hujan Kelopak"),
+    AURORA("aurora", "Aura Aurora", "Tirai Aurora"),
+    GALAXY("galaxy", "Aura Galaksi", "Langit Galaksi"),
+    SPARKLE("sparkle", "Mahkota Kilau", "Taburan Emas"),
+    EMBER("ember", "Cincin Bara", "Percikan Api"),
+    CONFETTI("confetti", "Pesta Konfeti", "Ledakan Konfeti"),
+    NEONRAIN("neonrain", "Garis Neon", "Hujan Neon"),
+    SNOW("snow", "Embun Beku", "Salju Turun"),
+    STARDUST("stardust", "Debu Bintang", "Bintang Berkelip"),
+    FIREFLY("firefly", "Kunang-kunang", "Malam Kunang-kunang"),
+    HEARTS("hearts", "Hati Melayang", "Hujan Hati"),
+    BUBBLES("bubbles", "Gelembung Sabun", "Dasar Laut"),
+    LIGHTNING("lightning", "Sambaran Petir", "Badai Petir"),
+    MATRIX("matrix", "Kode Hijau", "Hujan Kode"),
+    LAVA("lava", "Lava Cair", "Gunung Api"),
+    COMET("comet", "Ekor Komet", "Hujan Meteor"),
+    LEAVES("leaves", "Daun Musim Gugur", "Daun Berguguran"),
+    DREAM("dream", "Kabut Mimpi", "Awan Mimpi"),
+    NOTES("notes", "Nada Menari", "Alunan Musik");
 
     val grantKey: String get() = "pfx_$key"
 
@@ -75,7 +92,14 @@ data class ProfileData(
     val favorites: List<FavSong> = emptyList(),
     val pinned: List<String> = emptyList(),
     val effect: NameEffect = NameEffect.NONE,
+    /** Efek profil: cincin animasi di foto profil dan aura yang memancar ke beranda. */
     val fx: ProfileFx = ProfileFx.NONE,
+    /** Efek sampul: animasi di atas foto sampul, terpisah dari efek profil. */
+    val cfx: ProfileFx = ProfileFx.NONE,
+    /** Privasi: profil terlihat orang lain. Kalau mati, orang lain tidak melihat bio, sampul, foto, favorit, dan statistik. */
+    val publicProfile: Boolean = true,
+    /** Privasi: teman boleh melihat lagu yang sedang kamu putar. */
+    val showListening: Boolean = true,
     val verified: Boolean = false,
     val official: Boolean = false,
     val tags: List<ProfileTag> = emptyList(),
@@ -89,6 +113,9 @@ data class ProfileData(
 ) {
     /** Efek profil yang benar-benar dipakai (sampul + avatar): hanya kalau sudah diberikan admin. */
     val activeFx: ProfileFx get() = if (fx != ProfileFx.NONE && fx.grantKey in grantedEffects) fx else ProfileFx.NONE
+
+    /** Efek sampul yang dipakai: hanya kalau sudah diberikan admin. */
+    val activeCfx: ProfileFx get() = if (cfx != ProfileFx.NONE && cfx.grantKey in grantedEffects) cfx else ProfileFx.NONE
 
     /** Efek nama yang benar-benar dipakai: hanya kalau sudah diberikan admin. */
     val activeEffect: NameEffect get() = if (effect != NameEffect.NONE && effect.key in grantedEffects) effect else NameEffect.NONE
@@ -137,6 +164,14 @@ object ProfileExtras {
 
     fun setFx(fx: ProfileFx) = update {
         if (fx == ProfileFx.NONE || fx.grantKey in it.grantedEffects) it.copy(fx = fx) else it
+    }
+
+    fun setPublicProfile(on: Boolean) = update { it.copy(publicProfile = on) }
+
+    fun setShowListening(on: Boolean) = update { it.copy(showListening = on) }
+
+    fun setCfx(fx: ProfileFx) = update {
+        if (fx == ProfileFx.NONE || fx.grantKey in it.grantedEffects) it.copy(cfx = fx) else it
     }
 
     /** Menyalin foto pilihan ke penyimpanan aplikasi (diperkecil). Mengembalikan true bila berhasil. */
@@ -220,7 +255,7 @@ object ProfileExtras {
         d.favorites.forEach { favs.put(JSONObject().put("i", it.id).put("t", it.title).put("a", it.artist).put("p", it.thumbnail ?: "")) }
         return JSONObject()
             .put("bio", d.bio).put("preset", d.bannerPreset).put("av", d.hasAvatar).put("bn", d.hasBanner)
-            .put("favs", favs).put("pinned", JSONArray(d.pinned)).put("fx", d.effect.key).put("pfx", d.fx.key)
+            .put("favs", favs).put("pinned", JSONArray(d.pinned)).put("fx", d.effect.key).put("pfx", d.fx.key).put("cfx", d.cfx.key).put("pubp", d.publicProfile).put("showl", d.showListening)
             .put("verified", d.verified).put("official", d.official).put("checks", d.checks)
             .put("tags", JSONArray().also { a -> d.tags.forEach { t -> a.put(JSONObject().put("n", t.name).put("c", t.color)) } })
             .put("gb", JSONArray(d.grantedBadges.toList())).put("ge", JSONArray(d.grantedEffects.toList()))
@@ -250,6 +285,9 @@ object ProfileExtras {
             pinned = strings("pinned").take(MAX_PINNED),
             effect = NameEffect.fromKey(o.optString("fx")),
             fx = ProfileFx.fromKey(o.optString("pfx")),
+            cfx = ProfileFx.fromKey(o.optString("cfx")),
+            publicProfile = o.optBoolean("pubp", true),
+            showListening = o.optBoolean("showl", true),
             verified = o.optBoolean("verified"),
             official = o.optBoolean("official"),
             checks = o.optInt("checks", 0),

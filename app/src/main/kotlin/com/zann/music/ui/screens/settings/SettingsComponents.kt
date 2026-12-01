@@ -55,6 +55,15 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -65,6 +74,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.zann.music.R
 import com.zann.music.ui.components.LocalBottomBarInset
 import com.zann.music.ui.design.GlassIconButton
@@ -115,6 +125,30 @@ fun SettingsPage(
             }
         },
     ) {
+        // Cahaya latar bergerak pelan di belakang daftar: halaman terasa hidup, bukan sekadar daftar hitam.
+        val accent = VyoraAccent
+        val glowT by rememberInfiniteTransition(label = "settingsGlow").animateFloat(
+            0f, 6.2831855f, infiniteRepeatable(tween(18000, easing = LinearEasing)), label = "settingsGlowT",
+        )
+        Box(
+            Modifier.fillMaxSize().drawBehind {
+                val w = size.width
+                drawCircle(
+                    Brush.radialGradient(
+                        listOf(accent.copy(alpha = 0.22f), Color.Transparent),
+                        Offset(w * (0.25f + 0.2f * cos(glowT)), 120.dp.toPx() + 30.dp.toPx() * sin(glowT)), w * 0.75f,
+                    ),
+                    radius = w * 0.75f, center = Offset(w * (0.25f + 0.2f * cos(glowT)), 120.dp.toPx() + 30.dp.toPx() * sin(glowT)),
+                )
+                drawCircle(
+                    Brush.radialGradient(
+                        listOf(Color(0xFFB36BFF).copy(alpha = 0.16f), Color.Transparent),
+                        Offset(w * (0.85f - 0.2f * sin(glowT)), 260.dp.toPx() + 40.dp.toPx() * cos(glowT)), w * 0.6f,
+                    ),
+                    radius = w * 0.6f, center = Offset(w * (0.85f - 0.2f * sin(glowT)), 260.dp.toPx() + 40.dp.toPx() * cos(glowT)),
+                )
+            },
+        )
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 36.dp + bottomInset),
@@ -139,18 +173,27 @@ fun SettingsGroup(
 ) {
     Column(modifier.fillMaxWidth().padding(top = if (header != null) 22.dp else 26.dp)) {
         if (header != null) {
-            Text(
-                header.uppercase(),
-                color = VyoraTextMuted,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(start = RowHorizontal, end = RowHorizontal, bottom = 7.dp),
-            )
+            Row(
+                Modifier.padding(start = RowHorizontal, end = RowHorizontal, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(width = 3.dp, height = 12.dp).clip(RoundedCornerShape(2.dp)).background(VyoraAccent))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    header.uppercase(),
+                    color = VyoraTextMuted,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    letterSpacing = 1.1.sp,
+                )
+            }
         }
         Column(
             Modifier
                 .fillMaxWidth()
                 .clip(CellShape)
-                .background(VyoraGroupedCell),
+                .background(Brush.verticalGradient(listOf(VyoraGroupedCell, VyoraGroupedCell.copy(alpha = 0.86f))))
+                .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.03f))), CellShape),
             content = content,
         )
         if (footer != null) {
@@ -167,10 +210,15 @@ fun SettingsGroup(
 @Composable
 fun SettingsIcon(icon: ImageVector, tint: Color) {
     Box(
-        Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(tint),
+        Modifier
+            .size(34.dp)
+            .shadow(8.dp, RoundedCornerShape(10.dp), ambientColor = tint, spotColor = tint)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Brush.linearGradient(listOf(tint.copy(alpha = 1f), tint.copy(alpha = 0.62f))))
+            .border(0.8.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(10.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(19.dp))
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -233,7 +281,7 @@ fun SettingsRow(
             }
         }
         if (divider) {
-            Hairline(Modifier.align(Alignment.BottomStart), startIndent = if (icon != null) 60.dp else RowHorizontal)
+            Hairline(Modifier.align(Alignment.BottomStart), startIndent = if (icon != null) 64.dp else RowHorizontal)
         }
     }
 }

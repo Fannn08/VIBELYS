@@ -964,7 +964,9 @@ private fun IntegrationCard(
     title: String, subtitle: String, button: String, onClick: () -> Unit,
 ) {
     androidx.compose.foundation.layout.Column(
-        modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).background(bg).padding(18.dp),
+        modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp))
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(tint.copy(alpha = 0.34f), bg, bg)))
+            .border(1.dp, tint.copy(alpha = 0.35f), androidx.compose.foundation.shape.RoundedCornerShape(26.dp)).padding(18.dp),
     ) {
         androidx.compose.foundation.layout.Box(
             Modifier.size(52.dp).clip(androidx.compose.foundation.shape.CircleShape).background(tint),
