@@ -52,6 +52,7 @@ import com.zann.music.data.stats.StatsSnapshot
 import com.zann.music.data.stats.dailySeries
 import com.zann.music.data.stats.songsPlayed
 import com.zann.music.data.stats.topArtists
+import com.zann.music.data.stats.activeDates
 import com.zann.music.data.stats.topSongs
 import com.zann.music.data.stats.totalMs
 import com.zann.music.playback.PlayerManager
@@ -67,9 +68,11 @@ private val Bronze = Color(0xFFD68A59)
 private enum class Period(val days: Int?) { WEEK(7), MONTH(30), ALL(null) }
 
 @Composable
-fun TopListenerScreen(onBack: () -> Unit) {
+fun TopListenerScreen(onBack: () -> Unit, embedded: Boolean = false, section: Int? = null) {
     val snapshot by ListeningStats.snapshot.collectAsState()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tabState by rememberSaveable { mutableIntStateOf(0) }
+    // section: 0 = Statistik, 1 = Top Listener (dipakai hub). null = layar lama dengan dua tab sendiri.
+    val tab = section ?: tabState
     var periodIndex by rememberSaveable { mutableIntStateOf(1) }
     val period = Period.entries[periodIndex]
     val songs = remember(snapshot, period) { snapshot.topSongs(period.days, 50) }
@@ -77,9 +80,10 @@ fun TopListenerScreen(onBack: () -> Unit) {
     StatsPage(
         title = stringResource(R.string.top_title),
         onBack = onBack,
+        embedded = embedded,
         header = {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                TabsRow(tab) { tab = it }
+                if (section == null) TabsRow(tab) { tabState = it }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Pill(stringResource(R.string.period_7), periodIndex == 0) { periodIndex = 0 }
                     Pill(stringResource(R.string.period_30), periodIndex == 1) { periodIndex = 1 }
@@ -92,8 +96,15 @@ fun TopListenerScreen(onBack: () -> Unit) {
             item(key = "empty") { EmptyState() }
         } else if (tab == 0) {
             item(key = "time_hero") { TimeHero(snapshot, period) }
+            item(key = "summary") { StatSummary(snapshot, period) }
             item(key = "artists_label") { SectionLabel(stringResource(R.string.top_artists).uppercase()) }
             item(key = "artists") { ArtistsCard(snapshot, period) }
+            if (section == 0 && songs.isNotEmpty()) {
+                item(key = "top5_label") { SectionLabel("LAGU TERATAS") }
+                itemsIndexed(songs.take(5), key = { _, s -> "stat_song_" + s.id }) { i, song ->
+                    SongRow(rank = i + 1, song = song) { PlayerManager.setQueue(songs.map { it.toSimpleItem() }, i) }
+                }
+            }
         } else {
             if (songs.isEmpty()) {
                 item(key = "empty_songs") { EmptyState() }
@@ -105,6 +116,31 @@ fun TopListenerScreen(onBack: () -> Unit) {
                     SongRow(rank = i + 2, song = song) { PlayerManager.setQueue(songs.map { it.toSimpleItem() }, i + 1) }
                 }
             }
+        }
+    }
+}
+
+/** Ringkasan angka: hari aktif, streak sekarang, dan streak terbaik untuk periode yang dipilih. */
+@Composable
+private fun StatSummary(snapshot: StatsSnapshot, period: Period) {
+    val today = remember { LocalDate.now() }
+    val activeDays = remember(snapshot, period) {
+        snapshot.days.count { (d, st) -> st.ms > 0L && (period.days == null || !d.isBefore(today.minusDays(period.days.toLong() - 1))) }
+    }
+    val info = remember(snapshot) { com.zann.music.data.stats.StreakCalculator.compute(snapshot.activeDates(), today) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        SummaryTile(Modifier.weight(1f), activeDays.toString(), "Hari aktif")
+        SummaryTile(Modifier.weight(1f), info.current.toString(), "Streak sekarang")
+        SummaryTile(Modifier.weight(1f), info.longest.toString(), "Streak terbaik")
+    }
+}
+
+@Composable
+private fun SummaryTile(modifier: Modifier, value: String, label: String) {
+    StatsCard(modifier) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 14.dp)) {
+            Text(value, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
+            Text(label, fontSize = 12.sp, color = mutedColor(), modifier = Modifier.padding(top = 2.dp))
         }
     }
 }

@@ -87,6 +87,7 @@ fun ProfileSettingsRow(onClick: () -> Unit) {
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 com.zann.music.ui.screens.profile.EffectName("@$name", data.activeEffect, 22.sp)
+                if (data.tags.isNotEmpty()) com.zann.music.ui.screens.profile.TagChips(data.tags, Modifier.padding(top = 4.dp, bottom = 2.dp))
                 Text("Lihat dan atur profil", color = VyoraTextMuted, style = MaterialTheme.typography.bodySmall)
             }
             Box(Modifier.size(34.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {

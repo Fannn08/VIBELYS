@@ -53,7 +53,16 @@ enum class ProfileFx(val key: String, val label: String, val coverLabel: String)
     COMET("comet", "Ekor Komet", "Hujan Meteor"),
     LEAVES("leaves", "Daun Musim Gugur", "Daun Berguguran"),
     DREAM("dream", "Kabut Mimpi", "Awan Mimpi"),
-    NOTES("notes", "Nada Menari", "Alunan Musik");
+    NOTES("notes", "Nada Menari", "Alunan Musik"),
+    // Efek baru yang lebih ramai dan dinamis ala Discord.
+    FIREWORK("firework", "Kembang Api", "Pesta Kembang Api"),
+    PRISM("prism", "Prisma Pelangi", "Prisma Pelangi"),
+    VAPOR("vapor", "Vaporwave", "Senja Vaporwave"),
+    CRYSTAL("crystal", "Kristal Es", "Hujan Kristal"),
+    BLUEFLAME("blueflame", "Api Biru", "Api Biru Arwah"),
+    DISCO("disco", "Disko Neon", "Lantai Disko"),
+    MAGIC("magic", "Sihir Ungu", "Taburan Sihir"),
+    GLITTER("glitter", "Glitter Emas", "Hujan Glitter");
 
     val grantKey: String get() = "pfx_$key"
 

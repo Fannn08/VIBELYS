@@ -5,7 +5,7 @@ import { isOwner } from "./admins.js";
 
 const USERNAME_RE = /^[A-Za-z0-9_.]{3,20}$/;
 const SECRET_RE = /^[0-9a-f]{32,64}$/;
-export const EFFECTS = ["gradient", "glow", "shimmer", "rainbow", "fire", "neon", "glitch", "blood", "ghost", "toxic", "ice", "gold", "jelly", "candy", "alien", "pumpkin", "pfx_sakura", "pfx_aurora", "pfx_galaxy", "pfx_sparkle", "pfx_ember", "pfx_confetti", "pfx_neonrain", "pfx_snow", "pfx_stardust", "pfx_firefly", "pfx_hearts", "pfx_bubbles", "pfx_lightning", "pfx_matrix", "pfx_lava", "pfx_comet", "pfx_leaves", "pfx_dream", "pfx_notes", "frm_rosegold", "frm_sakurabloom", "frm_stormring", "frm_cutebubble", "frm_gothicbat", "frm_ghostwisp", "cvr_sakura", "cvr_thunder", "cvr_cute", "cvr_gothic", "cvr_ghostfog"];
+export const EFFECTS = ["gradient", "glow", "shimmer", "rainbow", "fire", "neon", "glitch", "blood", "ghost", "toxic", "ice", "gold", "jelly", "candy", "alien", "pumpkin", "pfx_sakura", "pfx_aurora", "pfx_galaxy", "pfx_sparkle", "pfx_ember", "pfx_confetti", "pfx_neonrain", "pfx_snow", "pfx_stardust", "pfx_firefly", "pfx_hearts", "pfx_bubbles", "pfx_lightning", "pfx_matrix", "pfx_lava", "pfx_comet", "pfx_leaves", "pfx_dream", "pfx_notes", "pfx_firework", "pfx_prism", "pfx_vapor", "pfx_crystal", "pfx_blueflame", "pfx_disco", "pfx_magic", "pfx_glitter", "frm_rosegold", "frm_sakurabloom", "frm_stormring", "frm_cutebubble", "frm_gothicbat", "frm_ghostwisp", "cvr_sakura", "cvr_thunder", "cvr_cute", "cvr_gothic", "cvr_ghostfog"];
 export const BADGES = ["early", "streak7", "streak30", "streak100", "listen10h", "songs100", "crown", "diamond", "skull", "ghost", "devil", "bolt", "heart", "cat", "alien", "dev", "dragon", "clown"];
 const TARGETS = ["user", "all", "staff", "verified"];
 const ONLINE_MS = 30 * 60 * 1000;

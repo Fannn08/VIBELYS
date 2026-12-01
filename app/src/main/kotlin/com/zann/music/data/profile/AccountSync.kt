@@ -422,33 +422,47 @@ object AccountSync {
      */
     private fun syncBanner(ctx: Context, p: SharedPreferences, id: String, username: String) {
         val d = ProfileExtras.data.value
-        // Sampul video hanya tersimpan di HP ini; server menerima foto saja, jadi teman melihat sampul preset.
-        val shown = d.hasBanner && d.publicProfile && !d.bannerVideo
-        val marker = if (shown) "v${d.imageVersion}" else "none"
+        // Sampul foto maupun video ikut diunggah supaya terlihat oleh semua orang (bukan hanya akun sendiri).
+        // Video: server hanya menerima gambar, jadi yang diunggah adalah bingkai pertama video sebagai poster.
+        val shown = d.hasBanner
+        val marker = if (shown) "v${d.imageVersion}${if (d.bannerVideo) "v" else ""}" else "none"
         val sentKey = "banner_sent_$id"
         val prev = p.getString(sentKey, null)
         if (prev == marker) return
         val cred = credentials() ?: return
         val body = JSONObject().put("u", cred.username).put("s", cred.secret)
         if (shown) {
-            val file = ProfileExtras.bannerFile(ctx)
-            if (!file.isFile) return
-            val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            android.graphics.BitmapFactory.decodeFile(file.path, opts)
-            var sample = 1
-            while (opts.outWidth / sample > 1440) sample *= 2
-            val bmp = android.graphics.BitmapFactory.decodeFile(file.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) ?: return
-            val w = 720
-            val h = (bmp.height.toLong() * w / bmp.width.coerceAtLeast(1)).toInt().coerceAtLeast(1)
-            val small = android.graphics.Bitmap.createScaledBitmap(bmp, w, h, true)
-            var q = 80
-            var b64: String
-            do {
+            val bytes: ByteArray = if (d.bannerVideo) {
+                val vf = ProfileExtras.bannerVideoFile(ctx)
+                if (!vf.isFile) return
+                com.zann.music.ui.components.SafeBannerVideo.posterJpeg(vf, 720) ?: return
+            } else {
+                val file = ProfileExtras.bannerFile(ctx)
+                if (!file.isFile) return
+                val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeFile(file.path, opts)
+                var sample = 1
+                while (opts.outWidth / sample > 1440) sample *= 2
+                val bmp = android.graphics.BitmapFactory.decodeFile(file.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) ?: return
+                val w = 720
+                val h = (bmp.height.toLong() * w / bmp.width.coerceAtLeast(1)).toInt().coerceAtLeast(1)
+                val small = android.graphics.Bitmap.createScaledBitmap(bmp, w, h, true)
                 val out = java.io.ByteArrayOutputStream()
-                small.compress(android.graphics.Bitmap.CompressFormat.JPEG, q, out)
-                b64 = android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
-                q -= 12
-            } while (b64.length > 150_000 && q > 20)
+                small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, out)
+                out.toByteArray()
+            }
+            var q = 80
+            var b64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+            if (b64.length > 150_000) {
+                // Terlalu besar: kompres ulang dengan kualitas menurun.
+                val src = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return
+                do {
+                    q -= 12
+                    val out = java.io.ByteArrayOutputStream()
+                    src.compress(android.graphics.Bitmap.CompressFormat.JPEG, q, out)
+                    b64 = android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+                } while (b64.length > 150_000 && q > 20)
+            }
             if (b64.length > 150_000) return
             body.put("img", b64)
         } else {

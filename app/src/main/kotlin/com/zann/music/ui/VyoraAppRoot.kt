@@ -567,11 +567,30 @@ fun VyoraAppRoot(settings: AppSettings) {
                     onOpenSearch = { navigateToTab(searchTab) },
                 )
             }
+            // "Kamu": halaman akun dengan urutan menu tetap. Semua menu lain ada di Pengaturan ("settings/main").
             screen("settings") {
+                com.zann.music.ui.screens.settings.YouScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpen = { page -> navController.navigate("settings/$page") },
+                    onOpenProfile = { navController.navigate("profile") },
+                )
+            }
+            screen("settings/main") {
                 SettingsScreen(
                     onBack = { navController.popBackStack() },
                     onOpen = { page -> navController.navigate("settings/$page") },
                     onOpenProfile = { navController.navigate("profile") },
+                )
+            }
+            screen(
+                route = "settings/section/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) { entry ->
+                SettingsScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpen = { page -> navController.navigate("settings/$page") },
+                    onOpenProfile = { navController.navigate("profile") },
+                    section = entry.arguments?.getString("id"),
                 )
             }
             screen("settings/listen_together") {
@@ -614,11 +633,27 @@ fun VyoraAppRoot(settings: AppSettings) {
             }
             screen("settings/streak") { StreakScreen(onBack = { navController.popBackStack() }) }
             screen("settings/island") { com.zann.music.ui.screens.settings.IslandSettingsScreen(onBack = { navController.popBackStack() }) }
-            screen("settings/top_listener") { TopListenerScreen(onBack = { navController.popBackStack() }) }
-            screen("settings/recap") { com.zann.music.ui.screens.stats.RecapScreen(
-                onBack = { navController.popBackStack() },
-                onPlay = { songs -> PlayerManager.setQueue(songs.map { it.toSimpleItem() }, 0) },
-            ) }
+            // Statistik + Recap + Top Listener digabung jadi satu hub bertab.
+            screen("settings/stats") {
+                com.zann.music.ui.screens.stats.StatsHubScreen(
+                    onBack = { navController.popBackStack() },
+                    onPlayRecap = { songs -> PlayerManager.setQueue(songs.map { it.toSimpleItem() }, 0) },
+                )
+            }
+            screen("settings/top_listener") {
+                com.zann.music.ui.screens.stats.StatsHubScreen(
+                    onBack = { navController.popBackStack() },
+                    onPlayRecap = { songs -> PlayerManager.setQueue(songs.map { it.toSimpleItem() }, 0) },
+                    initialTab = com.zann.music.ui.screens.stats.StatsTab.TOP,
+                )
+            }
+            screen("settings/recap") {
+                com.zann.music.ui.screens.stats.StatsHubScreen(
+                    onBack = { navController.popBackStack() },
+                    onPlayRecap = { songs -> PlayerManager.setQueue(songs.map { it.toSimpleItem() }, 0) },
+                    initialTab = com.zann.music.ui.screens.stats.StatsTab.RECAP,
+                )
+            }
             screen("settings/friends") { com.zann.music.ui.screens.friends.FriendsScreen(onBack = { navController.popBackStack() }) }
             screen("settings/appearance") { com.zann.music.ui.screens.settings.AppearanceSettingsScreen(onBack = { navController.popBackStack() }) }
             screen("settings/lyrics") { com.zann.music.ui.screens.settings.LyricsSettingsScreen(onBack = { navController.popBackStack() }) }

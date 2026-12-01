@@ -60,6 +60,8 @@ internal fun StatsPage(
     subtitle: String? = null,
     onBack: () -> Unit,
     header: (@Composable () -> Unit)? = null,
+    /** Dipakai di dalam [StatsHubScreen]: judul/tombol kembali digambar oleh hub, jadi di sini dilewati. */
+    embedded: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
     Box(
@@ -83,12 +85,12 @@ internal fun StatsPage(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .then(if (embedded) Modifier else Modifier.statusBarsPadding())
                 .navigationBarsPadding(),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 140.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            item(key = "header") {
+            if (!embedded) item(key = "header") {
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.stats_back))

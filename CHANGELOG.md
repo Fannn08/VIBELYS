@@ -1,12 +1,29 @@
-## 2.1.4
-- Efek profil dan sampul baru: Cincin Petir, Gelembung Imut, Kelelawar Gotik, Asap Hantu. Efek horor dihapus.
-- Sampul bisa foto atau video.
-- Pengaturan dirapikan: kartu streak, Riwayat, Statistik, Dengar bersama, Kenali lagu, Ekualiser.
-- Dengar bersama: dengarkan lagu bersama teman.
-- Kenali lagu: putar lagu dengan suara.
-- Pencarian dirapikan: Terakhir diputar, Paling sering diputar, Artis favorit.
-
 # Changelog
+## 2.1.5
+### 🛠️ Perbaikan crash
+- 🎬 Aplikasi tidak lagi keluar sendiri (force close) saat membuka profil yang sampulnya video. Pemutar video sampul ditulis ulang: lebih stabil, tidak bocor memori, dan kalau videonya bermasalah yang tampil gambar bingkai pertamanya
+
+### ✨ Efek eksklusif tembus ke Beranda
+- 🏠 Semua bingkai dan sampul eksklusif kini ikut memancar di Beranda, bukan hanya sakura dan rose gold: badai (hujan dan kilat), imut (gelembung dan hati), gotik (kabut dan kelelawar), serta hantu (kabut dan mata berkedip)
+- 🌠 Efek sampul sekarang memenuhi seluruh Beranda
+- 🎆 8 efek eksklusif baru yang lebih ramai: Kembang Api, Prisma Pelangi, Vaporwave, Kristal Es, Api Biru, Disko Neon, Sihir Ungu, dan Glitter Emas
+- 🔑 Kunci admin: `pfx_firework`, `pfx_prism`, `pfx_vapor`, `pfx_crystal`, `pfx_blueflame`, `pfx_disco`, `pfx_magic`, `pfx_glitter` (sudah ada di panel admin; admin-server perlu di-deploy ulang)
+
+### 👀 Sampul terlihat semua orang
+- 🖼️ Foto sampul profil kini terlihat oleh teman dan orang lain, tidak lagi bergantung pada pengaturan profil publik
+- 🎞️ Sampul video ikut diunggah sebagai gambar poster (bingkai pertama video) supaya orang lain tidak melihat sampul kosong
+
+### 🕘 Riwayat
+- 🎵 Daftar riwayat sekarang menampilkan thumbnail sampul lagu beserta judul dan artisnya
+
+### 📊 Statistik dan recap
+- 🧩 Statistik, Recap, dan Top Listener digabung jadi satu halaman bertab
+- 📈 Tab Statistik kini lengkap: waktu dengar, grafik harian, hari aktif, streak, artis dan lagu teratas
+
+### 🧭 Menu dirapikan
+- 👤 Halaman Kamu disusun ulang: akun utama dengan tag, streak, kelola akun, riwayat, statistik dan recap, dengar bersama + kenali lagu + teman, equalizer, akun YouTube Music dan Spotify berdampingan, lalu pengaturan dan tentang
+- ⚙️ Menu lainnya dipindah ke halaman Pengaturan dan dikelompokkan: Suara dan pemutaran, Efek tampilan, Bahasa dan konten, Penyimpanan, Integrasi, serta Privasi dan riwayat (termasuk sakelar profil publik)
+
 ## 2.1.3
 ### 🌸 Sakura Bloom dibuat 3D seperti Discord
 - 💗 Bingkai **Sakura Bloom** dirombak: cincin pink mengkilap dengan pantulan cahaya, pendar pink berdenyut, bunga sakura 3D (kelopak berbayang, putik emas), hati 3D mengkilap, gelembung kaca bening, dan kilau bintang berkedip

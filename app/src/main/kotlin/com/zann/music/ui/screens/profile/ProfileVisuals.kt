@@ -349,6 +349,14 @@ internal fun fxColors(fx: com.zann.music.data.profile.ProfileFx): List<Color> = 
     com.zann.music.data.profile.ProfileFx.LEAVES -> listOf(Color(0xFFFF8F00), Color(0xFFD84315), Color(0xFFFFCA28), Color(0xFF8D6E63))
     com.zann.music.data.profile.ProfileFx.DREAM -> listOf(Color(0xFFFFB3F0), Color(0xFFB39DFF), Color(0xFF9FE3FF))
     com.zann.music.data.profile.ProfileFx.NOTES -> listOf(Color(0xFFFF6AD5), Color(0xFF7CFFE6), Color(0xFFFFE066))
+    com.zann.music.data.profile.ProfileFx.FIREWORK -> listOf(Color(0xFFFF4D6D), Color(0xFFFFD24D), Color(0xFF4DD0FF), Color(0xFF8CFF7A), Color(0xFFB388FF))
+    com.zann.music.data.profile.ProfileFx.PRISM -> List(6) { Color.hsv(it * 60f, 0.65f, 1f) }
+    com.zann.music.data.profile.ProfileFx.VAPOR -> listOf(Color(0xFFFF71CE), Color(0xFF01CDFE), Color(0xFFB967FF), Color(0xFFFFFB96))
+    com.zann.music.data.profile.ProfileFx.CRYSTAL -> listOf(Color(0xFFFFFFFF), Color(0xFFB3E5FC), Color(0xFF80D8FF), Color(0xFFE1BEE7))
+    com.zann.music.data.profile.ProfileFx.BLUEFLAME -> listOf(Color(0xFF00E5FF), Color(0xFF2979FF), Color(0xFFE0F7FF))
+    com.zann.music.data.profile.ProfileFx.DISCO -> listOf(Color(0xFFFF2BD6), Color(0xFF00F0FF), Color(0xFFFFE600), Color(0xFF7CFF00))
+    com.zann.music.data.profile.ProfileFx.MAGIC -> listOf(Color(0xFFC77DFF), Color(0xFF9D4EDD), Color(0xFFF3C4FB), Color(0xFF7B2CBF))
+    com.zann.music.data.profile.ProfileFx.GLITTER -> listOf(Color(0xFFFFE9A0), Color(0xFFFFD54F), Color(0xFFFFFFFF), Color(0xFFF8BBD0))
 }
 
 /**

@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -113,7 +114,7 @@ import kotlinx.coroutines.withContext
  * (Appearance, Audio Quality, Song Transitions, Downloads, Storage, Backup).
  */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onOpenProfile: () -> Unit = {}) {
+fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onOpenProfile: () -> Unit = {}, section: String? = null) {
     val settings by SettingsRepository.settings.collectAsState()
     val pendingFriendRequests by com.zann.music.data.profile.AccountSync.friendRequests.collectAsState()
     val context = LocalContext.current
@@ -130,332 +131,338 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onOpenProfile: 
     val activeId by com.zann.music.data.profile.ProfileStore.activeId.collectAsState()
     val accountName = profiles.firstOrNull { it.id == activeId }?.username
 
-    SettingsPage(title = accountName ?: stringResource(R.string.settings), onBack = onBack) {
-        item(key = "settings_search") {
+    val sectionTitle = when (section) {
+        "audio" -> "Suara dan pemutaran"
+        "display" -> "Efek tampilan"
+        "language" -> "Bahasa dan konten"
+        "storage" -> "Penyimpanan"
+        "integrations" -> "Integrasi"
+        "privacy" -> "Privasi dan riwayat"
+        else -> "Pengaturan"
+    }
+    SettingsPage(title = sectionTitle, onBack = onBack) {
+        if (section == null) item(key = "settings_search") {
             SettingsSearchBar(settingsQuery) { settingsQuery = it }
         }
-        if (settingsQuery.isNotBlank()) {
+        if (section == null && settingsQuery.isNotBlank()) {
             item(key = "settings_search_results") {
                 SettingsSearchResults(settingsQuery, onOpen)
             }
         } else {
-        // Kartu profil di atas: ketuk untuk membuka profil.
-        item(key = "profiles") {
-            ProfileSettingsRow(onClick = onOpenProfile)
-        }
-        item(key = "manage_accounts") {
-            SettingsGroup {
-                SettingsNavRow(
-                    title = "Kelola akun",
-                    icon = Icons.Default.SwapHoriz, iconTint = SystemColors.Green,
-                    onClick = { onOpen("profiles") }, divider = false,
-                )
-            }
-        }
-        // Gaya halaman "Kamu": streak di atas, lalu grup menu berbaris.
-        item(key = "streak") {
-            com.zann.music.ui.screens.HomeStreakCard(
-                onClick = { onOpen("streak") },
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-        }
-        item(key = "riwayat_stat") {
-            SettingsGroup {
-                SettingsNavRow(
-                    title = "Riwayat",
-                    icon = Icons.Default.History, iconTint = SystemColors.Orange,
-                    onClick = { onOpen("riwayat") },
-                )
-                SettingsNavRow(
-                    title = "Statistik dan recap",
-                    icon = Icons.Default.Insights, iconTint = SystemColors.Blue,
-                    onClick = { onOpen("recap") }, divider = false,
-                )
-            }
-        }
-        item(key = "teman_eq") {
-            SettingsGroup {
-                SettingsNavRow(
-                    title = "Dengar bersama",
-                    icon = Icons.Default.Groups, iconTint = SystemColors.Green,
-                    onClick = { onOpen("listen_together") },
-                )
-                SettingsNavRow(
-                    title = "Kenali lagu",
-                    icon = Icons.Default.Mic, iconTint = SystemColors.Red,
-                    onClick = { onOpen("voice_search") },
-                )
-                SettingsNavRow(
-                    title = stringResource(R.string.settings_equalizer),
-                    icon = Icons.Default.Equalizer, iconTint = SystemColors.Pink,
-                    value = stringResource(if (settings.equalizer.enabled) R.string.vyora_on else R.string.vyora_off),
-                    onClick = { onOpen("equalizer") }, divider = false,
-                )
-            }
-        }
-        item(key = "account") {
-            IntegrationCards(
-                spotifyName = spotify?.name,
-                onYouTube = { onOpen("account") },
-                onSpotify = { onOpen("spotify") },
-            )
-        }
-        item(key = "stats") {
-            SettingsGroup(header = "Teman dan statistik") {
-                SettingsNavRow(
-                    title = "Top listener",
-                    icon = Icons.Default.Leaderboard, iconTint = SystemColors.Purple,
-                    onClick = { onOpen("top_listener") },
-                )
-                SettingsNavRow(
-                    title = "Teman",
-                    icon = Icons.Default.Person, iconTint = SystemColors.Purple,
-                    onClick = { onOpen("friends") },
-                    badge = pendingFriendRequests.size.takeIf { it > 0 }?.toString(),
-                    divider = false,
-                )
-            }
-        }
-        item(key = "general") {
-            SettingsGroup(header = "Tampilan") {
-                SettingsNavRow(
-                    title = stringResource(R.string.settings_appearance),
-                    icon = Icons.Default.Palette, iconTint = SystemColors.Indigo,
-                    value = themeLabel(settings.themeMode),
-                    onClick = { onOpen("appearance") },
-                )
-                SettingsNavRow(
-                    title = stringResource(R.string.island_title),
-                    icon = Icons.Default.PhoneAndroid, iconTint = SystemColors.Purple,
-                    value = if (islandSettings.enabled) stringResource(R.string.island_on) else stringResource(R.string.vyora_off),
-                    onClick = { onOpen("island") },
-                )
-                SettingsNavRow(
-                    title = stringResource(R.string.settings_liquid_glass),
-                    icon = Icons.Default.WaterDrop, iconTint = SystemColors.Teal,
-                    value = if (!settings.glass.enabled) stringResource(R.string.vyora_off) else glassLookLabel(settings.glass.style),
-                    onClick = { onOpen("glass") },
-                )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_haptics),
-                    icon = Icons.Default.Vibration, iconTint = SystemColors.Gray,
-                    checked = settings.haptics,
-                    onCheckedChange = { v -> SettingsRepository.update { it.copy(haptics = v) } },
-                    divider = false,
-                )
-            }
-        }
-        item(key = "language") {
-            SettingsGroup(header = "Bahasa dan konten") {
-                SettingsNavRow(
-                    title = stringResource(R.string.settings_language),
-                    icon = Icons.Default.Language, iconTint = SystemColors.Blue,
-                    value = languageLabel(settings.language),
-                    onClick = { onOpen("language") },
-                    divider = false,
-                )
-            }
-        }
-        item(key = "audio") {
-            SettingsGroup(header = "Suara dan pemutaran") {
-                SettingsNavRow(
-                    title = stringResource(R.string.audio_quality),
-                    icon = Icons.Default.HighQuality, iconTint = SystemColors.Red,
-                    value = qualityLabel(settings.audioQuality),
-                    onClick = { onOpen("audio_quality") },
-                )
-                SettingsNavRow(
-                    title = stringResource(R.string.settings_output),
-                    icon = Icons.Default.SettingsInputComponent, iconTint = SystemColors.Teal,
-                    value = outputModeLabel(settings.outputPcmMode),
-                    onClick = { onOpen("output") },
-                )
-                SettingsNavRow(
-                    title = stringResource(R.string.settings_transitions),
-                    icon = Icons.Default.Tune, iconTint = SystemColors.Orange,
-                    value = if (settings.crossfade) stringResource(R.string.seconds_short, settings.crossfadeSeconds.roundToInt())
-                    else stringResource(R.string.vyora_off),
-                    onClick = { onOpen("transitions") },
-                )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.sound_check),
-                    icon = Icons.AutoMirrored.Filled.VolumeUp, iconTint = SystemColors.Purple,
-                    checked = settings.loudnessNormalization,
-                    onCheckedChange = { v -> SettingsRepository.update { it.copy(loudnessNormalization = v) } },
-                    divider = false,
-                )
-            }
-        }
-        item(key = "playback") {
-            SettingsGroup(
-                header = stringResource(R.string.settings_playback),
-                footer = stringResource(R.string.autoplay_footer),
-            ) {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.autoplay),
-                    icon = Icons.Default.AllInclusive, iconTint = SystemColors.Purple,
-                    checked = settings.autoplay,
-                    onCheckedChange = { v -> SettingsRepository.update { it.copy(autoplay = v) } },
-                )
-                if (settings.autoplay) {
-                    SettingsSwitchRow(
-                        title = stringResource(R.string.dont_repeat_suggestions),
-                        icon = Icons.Default.Repeat, iconTint = SystemColors.Indigo,
-                        checked = settings.dontRepeatSuggestions,
-                        onCheckedChange = { v -> SettingsRepository.update { it.copy(dontRepeatSuggestions = v) } },
+        if (section == null) {
+        item(key = "root_groups") {
+            Column {
+                SettingsGroup(header = "Umum") {
+                    SettingsNavRow(
+                        title = "Suara dan pemutaran", icon = Icons.Default.PlayArrow, iconTint = SystemColors.Red,
+                        subtitle = "Kualitas, output, transisi, putar otomatis",
+                        onClick = { onOpen("section/audio") },
                     )
-                    SettingsSwitchRow(
-                        title = stringResource(R.string.prefer_songs),
-                        icon = Icons.Default.MusicNote, iconTint = SystemColors.Red,
-                        checked = settings.preferSongsOverVideos,
-                        onCheckedChange = { v -> SettingsRepository.update { it.copy(preferSongsOverVideos = v) } },
+                    SettingsNavRow(
+                        title = stringResource(R.string.settings_appearance), icon = Icons.Default.Palette, iconTint = SystemColors.Indigo,
+                        value = themeLabel(settings.themeMode),
+                        onClick = { onOpen("appearance") },
+                    )
+                    SettingsNavRow(
+                        title = "Efek tampilan", icon = Icons.Default.WaterDrop, iconTint = SystemColors.Teal,
+                        subtitle = "Pulau dinamis, kaca cair, getar",
+                        onClick = { onOpen("section/display") },
+                    )
+                    SettingsNavRow(
+                        title = "Bahasa dan konten", icon = Icons.Default.Language, iconTint = SystemColors.Blue,
+                        value = languageLabel(settings.language),
+                        onClick = { onOpen("section/language") },
+                    )
+                    SettingsNavRow(
+                        title = "Lirik dan terjemahan", icon = Icons.Default.Lyrics, iconTint = SystemColors.Pink,
+                        onClick = { onOpen("lyrics") }, divider = false,
                     )
                 }
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_background_playback),
-                    subtitle = stringResource(R.string.settings_background_playback_desc),
-                    icon = Icons.Default.PlayCircle, iconTint = SystemColors.Green,
-                    checked = settings.backgroundPlayback,
-                    onCheckedChange = { v -> SettingsRepository.update { it.copy(backgroundPlayback = v) } },
-                )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.pause_on_disconnect),
-                    icon = Icons.Default.Headphones, iconTint = SystemColors.Blue,
-                    checked = settings.pauseOnDisconnect,
-                    onCheckedChange = { v -> SettingsRepository.update { it.copy(pauseOnDisconnect = v) } },
-                )
-                SettingsSwitchRow(
-                    title = stringResource(R.string.skip_unavailable),
-                    icon = Icons.Default.SkipNext, iconTint = SystemColors.Indigo,
-                    checked = settings.skipUnavailable,
-                    onCheckedChange = { v -> SettingsRepository.update { it.copy(skipUnavailable = v) } },
-                )
-                SettingsSwitchRow(
-                    title = "Cegah lagu yang sama di antrean",
-                    subtitle = "Lagu yang sudah ada di antrean tidak ditambahkan lagi.",
-                    icon = Icons.Default.MusicNote, iconTint = SystemColors.Orange,
-                    checked = settings.preventDuplicateQueue,
-                    onCheckedChange = { v -> SettingsRepository.update { it.copy(preventDuplicateQueue = v) } },
-                )
-                SettingsSwitchRow(
-                    title = "Jeda musik saat media dibisukan",
-                    subtitle = "Musik berhenti saat volume media diturunkan sampai 0.",
-                    icon = Icons.Default.Headphones, iconTint = SystemColors.Red,
-                    checked = settings.pauseOnMute,
-                    onCheckedChange = { v -> SettingsRepository.update { it.copy(pauseOnMute = v) } },
-                )
-                SettingsSwitchRow(
-                    title = "Lanjutkan saat Bluetooth tersambung",
-                    subtitle = "Musik otomatis diputar saat headset atau speaker Bluetooth tersambung.",
-                    icon = Icons.Default.PlayCircle, iconTint = SystemColors.Blue,
-                    checked = settings.resumeOnBluetooth,
-                    onCheckedChange = { v -> SettingsRepository.update { it.copy(resumeOnBluetooth = v) } },
-                )
-                SettingsSwitchRow(
-                    title = "Tetap putar saat bermain game",
-                    subtitle = "Musik tidak berhenti saat game atau aplikasi lain meminta fokus suara.",
-                    icon = Icons.Default.PlayCircle, iconTint = SystemColors.Green,
-                    checked = settings.playDuringGames,
-                    onCheckedChange = { v -> SettingsRepository.update { it.copy(playDuringGames = v) } },
-                )
-                SettingsSwitchRow(
-                    title = "Hentikan musik saat aplikasi ditutup",
-                    subtitle = "Musik berhenti saat aplikasi digeser dari daftar aplikasi terbuka.",
-                    icon = Icons.Default.SkipNext, iconTint = SystemColors.Red,
-                    checked = settings.stopOnClose,
-                    onCheckedChange = { v -> SettingsRepository.update { it.copy(stopOnClose = v) } },
-                    divider = false,
-                )
-            }
-        }
-        item(key = "lyrics") {
-            SettingsGroup {
-                SettingsNavRow(
-                    title = stringResource(R.string.lyrics),
-                    subtitle = stringResource(R.string.lyrics_settings_summary),
-                    icon = Icons.Default.Lyrics, iconTint = SystemColors.Purple,
-                    value = stringResource(lyricsProviderTitleRes(settings.lyricsProvider)),
-                    onClick = { onOpen("lyrics") },
-                    divider = false,
-                )
-            }
-        }
-        item(key = "library") {
-            SettingsGroup(header = "Penyimpanan") {
-                SettingsNavRow(
-                    title = stringResource(R.string.downloads),
-                    icon = Icons.Default.Download, iconTint = SystemColors.Blue,
-                    value = downloads.size.takeIf { it > 0 }?.toString(),
-                    onClick = { onOpen("downloads") },
-                )
-                SettingsNavRow(
-                    title = stringResource(R.string.settings_storage),
-                    icon = Icons.Default.Storage, iconTint = SystemColors.Gray,
-                    value = cacheSizeLabel(settings.mediaCache),
-                    onClick = { onOpen("storage") },
-                )
-                SettingsNavRow(
-                    title = stringResource(R.string.server_title),
-                    icon = Icons.Default.Dns, iconTint = SystemColors.Indigo,
-                    value = stringResource(if (server != null) R.string.on else R.string.off),
-                    onClick = { onOpen("server") },
-                    divider = false,
-                )
-            }
-        }
-        item(key = "integrations") {
-            SettingsGroup(header = stringResource(R.string.settings_integrations)) {
-                SettingsNavRow(
-                    title = "VIBELYS Tube",
-                    icon = Icons.Default.PlayArrow, iconTint = Color(0xFFFF0033),
-                    onClick = { onOpen("zanntube") },
-                )
-                SettingsNavRow(
-                    title = stringResource(R.string.discord_title),
-                    icon = Icons.Default.Gamepad, iconTint = Color(0xFF5865F2),
-                    value = stringResource(if (settings.discordPresence) R.string.on else R.string.off),
-                    onClick = { onOpen("discord") },
-                )
-                SettingsNavRow(
-                    title = stringResource(R.string.scrobble_title),
-                    icon = Icons.Default.GraphicEq, iconTint = Color(0xFFD51007),
-                    value = stringResource(if (settings.scrobbleLastFm || settings.scrobbleListenBrainz) R.string.on else R.string.off),
-                    onClick = { onOpen("scrobble") },
-                    divider = false,
-                )
-            }
-        }
-        item(key = "about") {
-            SettingsGroup(footer = if (com.zann.music.BuildConfig.ANALYTICS_URL.isNotBlank()) stringResource(R.string.analytics_footer) else null) {
-                if (com.zann.music.BuildConfig.ANALYTICS_URL.isNotBlank()) {
-                    SettingsSwitchRow(
-                        title = stringResource(R.string.settings_analytics),
-                        icon = Icons.Default.Insights, iconTint = SystemColors.Blue,
-                        checked = settings.analytics,
-                        onCheckedChange = { v -> SettingsRepository.update { it.copy(analytics = v) } },
+                SettingsGroup(header = "Data") {
+                    SettingsNavRow(
+                        title = "Privasi dan riwayat", icon = Icons.Default.Info, iconTint = SystemColors.Green,
+                        onClick = { onOpen("section/privacy") },
+                    )
+                    SettingsNavRow(
+                        title = "Penyimpanan", icon = Icons.Default.Storage, iconTint = SystemColors.Gray,
+                        subtitle = "Unduhan, cache, server musik",
+                        onClick = { onOpen("section/storage") },
+                    )
+                    SettingsNavRow(
+                        title = "Cadangan dan impor", icon = Icons.Default.Backup, iconTint = SystemColors.Blue,
+                        onClick = { onOpen("backup") }, divider = false,
                     )
                 }
-                SettingsNavRow(
-                    title = stringResource(R.string.backup_header),
-                    icon = Icons.Default.Backup, iconTint = SystemColors.Green,
-                    onClick = { onOpen("backup") },
-                )
-                SettingsNavRow(
-                    title = stringResource(R.string.settings_about),
-                    icon = Icons.Default.Info, iconTint = SystemColors.Gray,
-                    onClick = { onOpen("about") },
-                    divider = false,
-                )
+                SettingsGroup(header = "Layanan") {
+                    SettingsNavRow(
+                        title = "Integrasi", icon = Icons.Default.Gamepad, iconTint = SystemColors.Indigo,
+                        subtitle = "VIBELYS Tube, Discord, Scrobble",
+                        onClick = { onOpen("section/integrations") }, divider = false,
+                    )
+                }
+                SettingsGroup {
+                    SettingsNavRow(
+                        title = "Tentang VIBELYS", icon = Icons.Default.Info, iconTint = SystemColors.Gray,
+                        onClick = { onOpen("about") }, divider = false,
+                    )
+                }
+                SettingsGroup {
+                    SettingsActionRow(
+                        title = stringResource(R.string.reset_settings),
+                        destructive = true,
+                        onClick = { confirmReset = true },
+                        divider = false,
+                    )
+                }
             }
         }
-        item(key = "reset") {
-            SettingsGroup {
-                SettingsActionRow(
-                    title = stringResource(R.string.reset_settings),
-                    destructive = true,
-                    onClick = { confirmReset = true },
-                    divider = false,
-                )
+        }
+        if (section == "audio") {
+            item(key = "audio") {
+                SettingsGroup(header = "Suara dan pemutaran") {
+                    SettingsNavRow(
+                        title = stringResource(R.string.audio_quality),
+                        icon = Icons.Default.HighQuality, iconTint = SystemColors.Red,
+                        value = qualityLabel(settings.audioQuality),
+                        onClick = { onOpen("audio_quality") },
+                    )
+                    SettingsNavRow(
+                        title = stringResource(R.string.settings_output),
+                        icon = Icons.Default.SettingsInputComponent, iconTint = SystemColors.Teal,
+                        value = outputModeLabel(settings.outputPcmMode),
+                        onClick = { onOpen("output") },
+                    )
+                    SettingsNavRow(
+                        title = stringResource(R.string.settings_transitions),
+                        icon = Icons.Default.Tune, iconTint = SystemColors.Orange,
+                        value = if (settings.crossfade) stringResource(R.string.seconds_short, settings.crossfadeSeconds.roundToInt())
+                        else stringResource(R.string.vyora_off),
+                        onClick = { onOpen("transitions") },
+                    )
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.sound_check),
+                        icon = Icons.AutoMirrored.Filled.VolumeUp, iconTint = SystemColors.Purple,
+                        checked = settings.loudnessNormalization,
+                        onCheckedChange = { v -> SettingsRepository.update { it.copy(loudnessNormalization = v) } },
+                        divider = false,
+                    )
+                }
+            }
+            item(key = "playback") {
+                SettingsGroup(
+                    header = stringResource(R.string.settings_playback),
+                    footer = stringResource(R.string.autoplay_footer),
+                ) {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.autoplay),
+                        icon = Icons.Default.AllInclusive, iconTint = SystemColors.Purple,
+                        checked = settings.autoplay,
+                        onCheckedChange = { v -> SettingsRepository.update { it.copy(autoplay = v) } },
+                    )
+                    if (settings.autoplay) {
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.dont_repeat_suggestions),
+                            icon = Icons.Default.Repeat, iconTint = SystemColors.Indigo,
+                            checked = settings.dontRepeatSuggestions,
+                            onCheckedChange = { v -> SettingsRepository.update { it.copy(dontRepeatSuggestions = v) } },
+                        )
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.prefer_songs),
+                            icon = Icons.Default.MusicNote, iconTint = SystemColors.Red,
+                            checked = settings.preferSongsOverVideos,
+                            onCheckedChange = { v -> SettingsRepository.update { it.copy(preferSongsOverVideos = v) } },
+                        )
+                    }
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_background_playback),
+                        subtitle = stringResource(R.string.settings_background_playback_desc),
+                        icon = Icons.Default.PlayCircle, iconTint = SystemColors.Green,
+                        checked = settings.backgroundPlayback,
+                        onCheckedChange = { v -> SettingsRepository.update { it.copy(backgroundPlayback = v) } },
+                    )
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.pause_on_disconnect),
+                        icon = Icons.Default.Headphones, iconTint = SystemColors.Blue,
+                        checked = settings.pauseOnDisconnect,
+                        onCheckedChange = { v -> SettingsRepository.update { it.copy(pauseOnDisconnect = v) } },
+                    )
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.skip_unavailable),
+                        icon = Icons.Default.SkipNext, iconTint = SystemColors.Indigo,
+                        checked = settings.skipUnavailable,
+                        onCheckedChange = { v -> SettingsRepository.update { it.copy(skipUnavailable = v) } },
+                    )
+                    SettingsSwitchRow(
+                        title = "Cegah lagu yang sama di antrean",
+                        subtitle = "Lagu yang sudah ada di antrean tidak ditambahkan lagi.",
+                        icon = Icons.Default.MusicNote, iconTint = SystemColors.Orange,
+                        checked = settings.preventDuplicateQueue,
+                        onCheckedChange = { v -> SettingsRepository.update { it.copy(preventDuplicateQueue = v) } },
+                    )
+                    SettingsSwitchRow(
+                        title = "Jeda musik saat media dibisukan",
+                        subtitle = "Musik berhenti saat volume media diturunkan sampai 0.",
+                        icon = Icons.Default.Headphones, iconTint = SystemColors.Red,
+                        checked = settings.pauseOnMute,
+                        onCheckedChange = { v -> SettingsRepository.update { it.copy(pauseOnMute = v) } },
+                    )
+                    SettingsSwitchRow(
+                        title = "Lanjutkan saat Bluetooth tersambung",
+                        subtitle = "Musik otomatis diputar saat headset atau speaker Bluetooth tersambung.",
+                        icon = Icons.Default.PlayCircle, iconTint = SystemColors.Blue,
+                        checked = settings.resumeOnBluetooth,
+                        onCheckedChange = { v -> SettingsRepository.update { it.copy(resumeOnBluetooth = v) } },
+                    )
+                    SettingsSwitchRow(
+                        title = "Tetap putar saat bermain game",
+                        subtitle = "Musik tidak berhenti saat game atau aplikasi lain meminta fokus suara.",
+                        icon = Icons.Default.PlayCircle, iconTint = SystemColors.Green,
+                        checked = settings.playDuringGames,
+                        onCheckedChange = { v -> SettingsRepository.update { it.copy(playDuringGames = v) } },
+                    )
+                    SettingsSwitchRow(
+                        title = "Hentikan musik saat aplikasi ditutup",
+                        subtitle = "Musik berhenti saat aplikasi digeser dari daftar aplikasi terbuka.",
+                        icon = Icons.Default.SkipNext, iconTint = SystemColors.Red,
+                        checked = settings.stopOnClose,
+                        onCheckedChange = { v -> SettingsRepository.update { it.copy(stopOnClose = v) } },
+                        divider = false,
+                    )
+                }
+            }
+        }
+        if (section == "display") {
+            item(key = "general") {
+                SettingsGroup(header = "Tampilan") {
+                    SettingsNavRow(
+                        title = stringResource(R.string.settings_appearance),
+                        icon = Icons.Default.Palette, iconTint = SystemColors.Indigo,
+                        value = themeLabel(settings.themeMode),
+                        onClick = { onOpen("appearance") },
+                    )
+                    SettingsNavRow(
+                        title = stringResource(R.string.island_title),
+                        icon = Icons.Default.PhoneAndroid, iconTint = SystemColors.Purple,
+                        value = if (islandSettings.enabled) stringResource(R.string.island_on) else stringResource(R.string.vyora_off),
+                        onClick = { onOpen("island") },
+                    )
+                    SettingsNavRow(
+                        title = stringResource(R.string.settings_liquid_glass),
+                        icon = Icons.Default.WaterDrop, iconTint = SystemColors.Teal,
+                        value = if (!settings.glass.enabled) stringResource(R.string.vyora_off) else glassLookLabel(settings.glass.style),
+                        onClick = { onOpen("glass") },
+                    )
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.settings_haptics),
+                        icon = Icons.Default.Vibration, iconTint = SystemColors.Gray,
+                        checked = settings.haptics,
+                        onCheckedChange = { v -> SettingsRepository.update { it.copy(haptics = v) } },
+                        divider = false,
+                    )
+                }
+            }
+        }
+        if (section == "language") {
+            item(key = "language") {
+                SettingsGroup(header = "Bahasa dan konten") {
+                    SettingsNavRow(
+                        title = stringResource(R.string.settings_language),
+                        icon = Icons.Default.Language, iconTint = SystemColors.Blue,
+                        value = languageLabel(settings.language),
+                        onClick = { onOpen("language") },
+                        divider = false,
+                    )
+                }
+            }
+        }
+        if (section == "storage") {
+            item(key = "library") {
+                SettingsGroup(header = "Penyimpanan") {
+                    SettingsNavRow(
+                        title = stringResource(R.string.downloads),
+                        icon = Icons.Default.Download, iconTint = SystemColors.Blue,
+                        value = downloads.size.takeIf { it > 0 }?.toString(),
+                        onClick = { onOpen("downloads") },
+                    )
+                    SettingsNavRow(
+                        title = stringResource(R.string.settings_storage),
+                        icon = Icons.Default.Storage, iconTint = SystemColors.Gray,
+                        value = cacheSizeLabel(settings.mediaCache),
+                        onClick = { onOpen("storage") },
+                    )
+                    SettingsNavRow(
+                        title = stringResource(R.string.server_title),
+                        icon = Icons.Default.Dns, iconTint = SystemColors.Indigo,
+                        value = stringResource(if (server != null) R.string.on else R.string.off),
+                        onClick = { onOpen("server") },
+                        divider = false,
+                    )
+                }
+            }
+        }
+        if (section == "integrations") {
+            item(key = "integrations") {
+                SettingsGroup(header = stringResource(R.string.settings_integrations)) {
+                    SettingsNavRow(
+                        title = "VIBELYS Tube",
+                        icon = Icons.Default.PlayArrow, iconTint = Color(0xFFFF0033),
+                        onClick = { onOpen("zanntube") },
+                    )
+                    SettingsNavRow(
+                        title = stringResource(R.string.discord_title),
+                        icon = Icons.Default.Gamepad, iconTint = Color(0xFF5865F2),
+                        value = stringResource(if (settings.discordPresence) R.string.on else R.string.off),
+                        onClick = { onOpen("discord") },
+                    )
+                    SettingsNavRow(
+                        title = stringResource(R.string.scrobble_title),
+                        icon = Icons.Default.GraphicEq, iconTint = Color(0xFFD51007),
+                        value = stringResource(if (settings.scrobbleLastFm || settings.scrobbleListenBrainz) R.string.on else R.string.off),
+                        onClick = { onOpen("scrobble") },
+                        divider = false,
+                    )
+                }
+            }
+        }
+        if (section == "privacy") {
+            item(key = "privacy_profile") {
+                val pd by com.zann.music.data.profile.ProfileExtras.data.collectAsState()
+                SettingsGroup(
+                    header = "Profil",
+                    footer = "Profil publik: orang lain bisa melihat bio, sampul, foto, favorit, dan statistikmu.",
+                ) {
+                    SettingsSwitchRow(
+                        title = "Profil publik", icon = Icons.Default.Person, iconTint = SystemColors.Purple,
+                        checked = pd.publicProfile,
+                        onCheckedChange = { v -> com.zann.music.data.profile.ProfileExtras.setPublicProfile(v) },
+                    )
+                    SettingsSwitchRow(
+                        title = "Tampilkan lagu yang sedang diputar", icon = Icons.Default.Headphones, iconTint = SystemColors.Green,
+                        checked = pd.showListening,
+                        onCheckedChange = { v -> com.zann.music.data.profile.ProfileExtras.setShowListening(v) },
+                        divider = false,
+                    )
+                }
+            }
+            item(key = "privacy_data") {
+                SettingsGroup(
+                    header = "Riwayat dan data",
+                    footer = if (com.zann.music.BuildConfig.ANALYTICS_URL.isNotBlank()) stringResource(R.string.analytics_footer) else null,
+                ) {
+                    if (com.zann.music.BuildConfig.ANALYTICS_URL.isNotBlank()) {
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.settings_analytics),
+                            icon = Icons.Default.Insights, iconTint = SystemColors.Blue,
+                            checked = settings.analytics,
+                            onCheckedChange = { v -> SettingsRepository.update { it.copy(analytics = v) } },
+                        )
+                    }
+                    SettingsNavRow(
+                        title = "Hapus riwayat dan cache", icon = Icons.Default.DeleteSweep, iconTint = SystemColors.Red,
+                        subtitle = "Riwayat dengar, riwayat pencarian, cache media",
+                        onClick = { onOpen("storage") }, divider = false,
+                    )
+                }
             }
         }
         }
@@ -987,10 +994,10 @@ fun languageLabel(language: AppLanguage) =
 
 /** Dua kartu berdampingan: akun YouTube Music dan Spotify. */
 @Composable
-private fun IntegrationCards(spotifyName: String?, onYouTube: () -> Unit, onSpotify: () -> Unit) {
+internal fun IntegrationCards(spotifyName: String?, onYouTube: () -> Unit, onSpotify: () -> Unit) {
     val ytAccount by com.zann.music.data.account.AccountStore.account.collectAsState()
     androidx.compose.foundation.layout.Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth(),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
     ) {
         IntegrationCard(

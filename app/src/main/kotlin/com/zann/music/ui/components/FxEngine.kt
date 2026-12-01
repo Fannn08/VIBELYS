@@ -70,6 +70,15 @@ internal fun fxStyle(fx: ProfileFx): FxStyle = when (fx) {
     ProfileFx.LEAVES -> FxStyle(PShape.PETAL, 24, 0.5f, 1f, 34f, 8f, 2, spin = true)
     ProfileFx.DREAM -> FxStyle(PShape.GLOW, 14, 0.2f, -0.2f, 30f, 32f, 1, twinkle = true, wash = 0.20f)
     ProfileFx.NOTES -> FxStyle(PShape.NOTE, 18, 0.15f, -1f, 24f, 14f, 2)
+    // Efek baru: lebih padat (partikel lebih banyak), lebih cepat, dan berkabut warna.
+    ProfileFx.FIREWORK -> FxStyle(PShape.STAR, 46, 0.04f, -0.05f, 10f, 8f, 3, twinkle = true, spin = true, wash = 0.14f)
+    ProfileFx.PRISM -> FxStyle(PShape.GLOW, 24, 0.30f, -0.15f, 44f, 60f, 1, twinkle = true, wash = 0.32f)
+    ProfileFx.VAPOR -> FxStyle(PShape.STAR, 28, -0.20f, 0.20f, 14f, 7f, 2, twinkle = true, wash = 0.34f)
+    ProfileFx.CRYSTAL -> FxStyle(PShape.FLAKE, 44, -0.12f, 1f, 22f, 6f, 3, twinkle = true, spin = true, wash = 0.12f)
+    ProfileFx.BLUEFLAME -> FxStyle(PShape.DOT, 42, 0.10f, -1f, 26f, 4f, 3, wash = 0.20f)
+    ProfileFx.DISCO -> FxStyle(PShape.STAR, 42, 0.20f, 0.08f, 14f, 7f, 4, twinkle = true, spin = true, wash = 0.26f)
+    ProfileFx.MAGIC -> FxStyle(PShape.STAR, 38, 0.08f, -0.5f, 20f, 6f, 2, twinkle = true, wash = 0.22f)
+    ProfileFx.GLITTER -> FxStyle(PShape.RECT, 52, 0.10f, 1f, 16f, 3.5f, 4, twinkle = true, spin = true)
 }
 
 /** Waktu animasi 0..1 yang berulang tiap 24 detik. Dibaca di fase gambar supaya tidak memicu recomposition. */

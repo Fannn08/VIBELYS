@@ -75,7 +75,7 @@ private enum class RecapRange(val label: String) { YEAR("Tahun ini"), D30("30 ha
  * daftar lagu & artis teratas, lalu "Bagikan Recap" sebagai gambar 9:16.
  */
 @Composable
-fun RecapScreen(onBack: () -> Unit, onPlay: (List<SongStat>) -> Unit = {}) {
+fun RecapScreen(onBack: () -> Unit, onPlay: (List<SongStat>) -> Unit = {}, embedded: Boolean = false, onStoryChange: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val snapshot by ListeningStats.snapshot.collectAsState()
     var range by remember { mutableStateOf(RecapRange.YEAR) }
@@ -98,13 +98,16 @@ fun RecapScreen(onBack: () -> Unit, onPlay: (List<SongStat>) -> Unit = {}) {
         image = withContext(Dispatchers.Default) { PosterRenderer.renderRecap(today.year, minutes, songCount, covers, artists, title, artistCovers) }
     }
 
+    // Beri tahu hub supaya judul/tab disembunyikan saat cerita layar penuh terbuka.
+    LaunchedEffect(story) { onStoryChange(story) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onStoryChange(false) } }
     if (story) {
         BackHandler { story = false }
         RecapStory(title, minutes, songCount, songs, artists, image, onClose = { story = false })
         return
     }
 
-    StatsPage(title = "Recap", subtitle = null, onBack = onBack) {
+    StatsPage(title = "Recap", subtitle = null, onBack = onBack, embedded = embedded) {
         item(key = "hero") {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)).padding(20.dp)) {
                 Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
