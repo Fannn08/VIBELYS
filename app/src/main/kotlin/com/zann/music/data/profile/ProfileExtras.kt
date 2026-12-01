@@ -75,6 +75,35 @@ enum class BadgeKind(val key: String) {
 }
 
 /**
+ * Bingkai foto profil (cincin logam di sekeliling foto). TERPISAH dari efek profil [ProfileFx].
+ * [exclusive] = hanya bisa dipakai kalau diberikan admin lewat kunci "frm_<key>" di daftar efek.
+ */
+enum class AvatarFrame(val key: String, val label: String, val exclusive: Boolean, val ring: Boolean) {
+    NONE("", "Tanpa bingkai", false, true),
+    ROSEGOLD("rosegold", "Tembaga Rose Gold", true, true),
+    SAKURA_BLOOM("sakurabloom", "Sakura Bloom", true, false),
+    INK_HORROR("inkhorror", "Horor Tinta (Manga)", true, false);
+
+    val grantKey: String get() = "frm_$key"
+
+    companion object {
+        fun fromKey(k: String?): AvatarFrame = entries.firstOrNull { it.key == k && it != NONE } ?: NONE
+    }
+}
+
+/** Sampul eksklusif beranimasi (menggantikan foto sampul). Hanya dipakai kalau diberikan admin lewat kunci "cvr_<key>". */
+enum class ProfileCover(val key: String, val label: String) {
+    NONE("", "Sampul biasa"),
+    INK_GRIN("inkgrin", "Horor Tinta: Seringai");
+
+    val grantKey: String get() = "cvr_$key"
+
+    companion object {
+        fun fromKey(k: String?): ProfileCover = entries.firstOrNull { it.key == k && it != NONE } ?: NONE
+    }
+}
+
+/**
  * Data profil publik satu akun VIBELYS.
  *
  * Bagian yang diatur pengguna: [bio], [bannerPreset], foto, [favorites], [pinned], [effect].
@@ -96,6 +125,10 @@ data class ProfileData(
     val fx: ProfileFx = ProfileFx.NONE,
     /** Efek sampul: animasi di atas foto sampul, terpisah dari efek profil. */
     val cfx: ProfileFx = ProfileFx.NONE,
+    /** Bingkai foto profil (cincin logam). Eksklusif: hanya dipakai kalau sudah diberikan admin. */
+    val frame: AvatarFrame = AvatarFrame.NONE,
+    /** Sampul eksklusif beranimasi. Hanya dipakai kalau sudah diberikan admin. */
+    val cover: ProfileCover = ProfileCover.NONE,
     /** Privasi: profil terlihat orang lain. Kalau mati, orang lain tidak melihat bio, sampul, foto, favorit, dan statistik. */
     val publicProfile: Boolean = true,
     /** Privasi: teman boleh melihat lagu yang sedang kamu putar. */
@@ -116,6 +149,12 @@ data class ProfileData(
 
     /** Efek sampul yang dipakai: hanya kalau sudah diberikan admin. */
     val activeCfx: ProfileFx get() = if (cfx != ProfileFx.NONE && cfx.grantKey in grantedEffects) cfx else ProfileFx.NONE
+
+    /** Bingkai yang benar-benar dipakai: hanya kalau sudah diberikan admin. */
+    val activeFrame: AvatarFrame get() = if (frame != AvatarFrame.NONE && frame.grantKey in grantedEffects) frame else AvatarFrame.NONE
+
+    /** Sampul eksklusif yang benar-benar dipakai: hanya kalau sudah diberikan admin. */
+    val activeCover: ProfileCover get() = if (cover != ProfileCover.NONE && cover.grantKey in grantedEffects) cover else ProfileCover.NONE
 
     /** Efek nama yang benar-benar dipakai: hanya kalau sudah diberikan admin. */
     val activeEffect: NameEffect get() = if (effect != NameEffect.NONE && effect.key in grantedEffects) effect else NameEffect.NONE
@@ -166,6 +205,14 @@ object ProfileExtras {
         if (fx == ProfileFx.NONE || fx.grantKey in it.grantedEffects) it.copy(fx = fx) else it
     }
 
+    fun setFrame(frame: AvatarFrame) = update {
+        if (frame == AvatarFrame.NONE || frame.grantKey in it.grantedEffects) it.copy(frame = frame) else it
+    }
+
+    fun setCover(cover: ProfileCover) = update {
+        if (cover == ProfileCover.NONE || cover.grantKey in it.grantedEffects) it.copy(cover = cover) else it
+    }
+
     fun setPublicProfile(on: Boolean) = update { it.copy(publicProfile = on) }
 
     fun setShowListening(on: Boolean) = update { it.copy(showListening = on) }
@@ -205,12 +252,17 @@ object ProfileExtras {
         // Efek yang baru diberi admin langsung dipakai, supaya langsung "keluar" di profil.
         val fresh = effects - it.grantedEffects
         if (fresh.isNotEmpty()) keptEffect = NameEffect.entries.firstOrNull { e -> e.key in fresh } ?: keptEffect
+        // Bingkai eksklusif: cabut kalau tidak lagi diberikan, pakai langsung kalau baru diberikan.
+        var keptFrame = if (it.frame == AvatarFrame.NONE || it.frame.grantKey in effects) it.frame else AvatarFrame.NONE
+        AvatarFrame.entries.firstOrNull { f -> f != AvatarFrame.NONE && f.grantKey in fresh }?.let { f -> keptFrame = f }
+        var keptCover = if (it.cover == ProfileCover.NONE || it.cover.grantKey in effects) it.cover else ProfileCover.NONE
+        ProfileCover.entries.firstOrNull { c -> c != ProfileCover.NONE && c.grantKey in fresh }?.let { c -> keptCover = c }
         // Badge baru dari admin langsung disematkan di profil.
         val freshBadges = (badges - it.grantedBadges).filter { k -> BadgeKind.fromKey(k) != null }
         val pinned = (it.pinned + freshBadges).distinct().take(MAX_PINNED)
         it.copy(
             verified = verified, official = official, grantedBadges = badges, grantedEffects = effects,
-            listenerNo = listenerNo, rank = rank, effect = keptEffect, pinned = pinned, tags = tags, checks = checks,
+            listenerNo = listenerNo, rank = rank, effect = keptEffect, frame = keptFrame, cover = keptCover, pinned = pinned, tags = tags, checks = checks,
         )
     }
 
@@ -255,7 +307,7 @@ object ProfileExtras {
         d.favorites.forEach { favs.put(JSONObject().put("i", it.id).put("t", it.title).put("a", it.artist).put("p", it.thumbnail ?: "")) }
         return JSONObject()
             .put("bio", d.bio).put("preset", d.bannerPreset).put("av", d.hasAvatar).put("bn", d.hasBanner)
-            .put("favs", favs).put("pinned", JSONArray(d.pinned)).put("fx", d.effect.key).put("pfx", d.fx.key).put("cfx", d.cfx.key).put("pubp", d.publicProfile).put("showl", d.showListening)
+            .put("favs", favs).put("pinned", JSONArray(d.pinned)).put("fx", d.effect.key).put("pfx", d.fx.key).put("cfx", d.cfx.key).put("frm", d.frame.key).put("cvr", d.cover.key).put("pubp", d.publicProfile).put("showl", d.showListening)
             .put("verified", d.verified).put("official", d.official).put("checks", d.checks)
             .put("tags", JSONArray().also { a -> d.tags.forEach { t -> a.put(JSONObject().put("n", t.name).put("c", t.color)) } })
             .put("gb", JSONArray(d.grantedBadges.toList())).put("ge", JSONArray(d.grantedEffects.toList()))
@@ -286,6 +338,8 @@ object ProfileExtras {
             effect = NameEffect.fromKey(o.optString("fx")),
             fx = ProfileFx.fromKey(o.optString("pfx")),
             cfx = ProfileFx.fromKey(o.optString("cfx")),
+            frame = AvatarFrame.fromKey(o.optString("frm")),
+            cover = ProfileCover.fromKey(o.optString("cvr")),
             publicProfile = o.optBoolean("pubp", true),
             showListening = o.optBoolean("showl", true),
             verified = o.optBoolean("verified"),

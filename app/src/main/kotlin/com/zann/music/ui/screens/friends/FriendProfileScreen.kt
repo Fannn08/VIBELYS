@@ -74,6 +74,10 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
     val p = state
     val fx = ProfileFx.entries.firstOrNull { f -> f != ProfileFx.NONE && p != null && f.key == p.fx && f.grantKey in p.user.effects } ?: ProfileFx.NONE
     val cfx = ProfileFx.entries.firstOrNull { f -> f != ProfileFx.NONE && p != null && f.key == p.cfx && f.grantKey in p.user.effects } ?: ProfileFx.NONE
+    val frame = com.zann.music.data.profile.AvatarFrame.entries.firstOrNull { f -> f != com.zann.music.data.profile.AvatarFrame.NONE && p != null && f.key == p.frm && f.grantKey in p.user.effects }
+        ?: com.zann.music.data.profile.AvatarFrame.NONE
+    val cover = com.zann.music.data.profile.ProfileCover.entries.firstOrNull { c -> c != com.zann.music.data.profile.ProfileCover.NONE && p != null && c.key == p.cvr && c.grantKey in p.user.effects }
+        ?: com.zann.music.data.profile.ProfileCover.NONE
     val ring = fxColors(fx)
     Box(Modifier.fillMaxSize().background(bg)) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 40.dp + com.zann.music.ui.components.LocalBottomBarInset.current)) {
@@ -95,6 +99,10 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                             modifier = Modifier.fillMaxWidth().height(230.dp),
                         )
                     }
+                    // Sampul eksklusif beranimasi menggantikan sampul biasa, terlihat oleh semua orang.
+                    if (cover == com.zann.music.data.profile.ProfileCover.INK_GRIN) {
+                        com.zann.music.ui.components.InkCover(Modifier.fillMaxWidth().height(230.dp))
+                    }
                     // Efek sampul: animasi di atas foto sampul saja (terpisah dari efek profil).
                     ProfileFxOverlay(cfx, Modifier.matchParentSize())
                     Box(Modifier.fillMaxWidth().height(230.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(0.55f to Color.Transparent, 1f to bg)))
@@ -103,13 +111,18 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                         fx, 104.dp,
                         Modifier.align(Alignment.BottomStart).padding(start = 20.dp).offset(y = 52.dp),
                     ) {
-                        Box(
-                            Modifier.size(104.dp)
-                                .clip(androidx.compose.foundation.shape.CircleShape).background(if (ring.isEmpty()) bg else Color.Transparent)
-                                .padding(4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primary),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            UserAvatar(p?.user?.username ?: username, p?.user?.av ?: 0L, 96.dp, zoomable = true)
+                        val framed = frame != com.zann.music.data.profile.AvatarFrame.NONE
+                        val inset = if (framed) com.zann.music.ui.components.avatarFrameInset(frame, 104.dp) else 4.dp
+                        Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
+                            Box(
+                                Modifier.size(104.dp)
+                                    .clip(androidx.compose.foundation.shape.CircleShape).background(if (ring.isEmpty() && !framed) bg else Color.Transparent)
+                                    .padding(inset).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primary),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                UserAvatar(p?.user?.username ?: username, p?.user?.av ?: 0L, 104.dp - inset * 2, zoomable = true)
+                            }
+                            com.zann.music.ui.components.AvatarFrameRing(frame, Modifier.size(104.dp))
                         }
                     }
                 }
@@ -189,6 +202,13 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
         }
         // Efek profil teman juga memenuhi seluruh halaman, sama seperti profil sendiri.
         com.zann.music.ui.components.FxField(fx, Modifier.fillMaxSize(), strength = 0.85f)
+        // Animasi layar penuh dari bingkai/sampul eksklusif teman: diputar sekali saat profilnya dibuka.
+        com.zann.music.ui.components.ProfileOpenFx(
+            if (frame != com.zann.music.data.profile.AvatarFrame.NONE) frame
+            else if (cover == com.zann.music.data.profile.ProfileCover.INK_GRIN) com.zann.music.data.profile.AvatarFrame.INK_HORROR
+            else com.zann.music.data.profile.AvatarFrame.NONE,
+            Modifier.fillMaxSize(),
+        )
         Row(Modifier.statusBarsPadding().padding(horizontal = 8.dp)) { TextButton(onClick = onBack) { Text("‹ Kembali", color = Color.White) } }
     }
 }

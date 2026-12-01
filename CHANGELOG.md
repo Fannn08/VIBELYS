@@ -1,5 +1,14 @@
 # Changelog
-## 2.1.0
+## 2.1.1
+### 💎 Bingkai & sampul eksklusif (baru)
+- 🪙 Bingkai **Tembaga Rose Gold**: cincin logam dengan kilau berputar
+- 🌸 Bingkai **Sakura Bloom**: gelembung, bunga sakura, hati, dan kilau di tepi foto profil
+- 💀 Bingkai **Horor Tinta (Manga)**: jari tulang merayap dan hantu menjerit di foto profil
+- 🖤 Sampul eksklusif **Horor Tinta: Seringai**: mulut manga menyeringai, tangan tulang, hantu mengintip
+- 🎬 Animasi layar penuh diputar sekali setiap profil dibuka
+- 🏠 Bingkai dan sampul eksklusif tembus ke Beranda dan tampil di tombol profil kanan atas
+- 👀 Bingkai dan sampul terlihat oleh semua orang di profilmu (diberikan admin lewat panel)
+
 ### 🌠 Efek profil dirombak total (gaya Discord)
 - ✨ Cincin yang cuma berputar diganti: partikel kini MENGORBIT foto profil dengan jarak bergelombang dan ukuran berdenyut
 - 💫 Partikel memancar keluar dari foto lalu hanyut sesuai karakter efek (kelopak jatuh, bara naik, bintang berkelip, petir menyambar, dll)

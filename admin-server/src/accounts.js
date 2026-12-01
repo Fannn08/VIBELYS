@@ -5,7 +5,7 @@ import { isOwner } from "./admins.js";
 
 const USERNAME_RE = /^[A-Za-z0-9_.]{3,20}$/;
 const SECRET_RE = /^[0-9a-f]{32,64}$/;
-export const EFFECTS = ["gradient", "glow", "shimmer", "rainbow", "fire", "neon", "glitch", "blood", "ghost", "toxic", "ice", "gold", "jelly", "candy", "alien", "pumpkin", "pfx_sakura", "pfx_aurora", "pfx_galaxy", "pfx_sparkle", "pfx_ember", "pfx_confetti", "pfx_neonrain", "pfx_snow", "pfx_stardust", "pfx_firefly", "pfx_hearts", "pfx_bubbles", "pfx_lightning", "pfx_matrix", "pfx_lava", "pfx_comet", "pfx_leaves", "pfx_dream", "pfx_notes"];
+export const EFFECTS = ["gradient", "glow", "shimmer", "rainbow", "fire", "neon", "glitch", "blood", "ghost", "toxic", "ice", "gold", "jelly", "candy", "alien", "pumpkin", "pfx_sakura", "pfx_aurora", "pfx_galaxy", "pfx_sparkle", "pfx_ember", "pfx_confetti", "pfx_neonrain", "pfx_snow", "pfx_stardust", "pfx_firefly", "pfx_hearts", "pfx_bubbles", "pfx_lightning", "pfx_matrix", "pfx_lava", "pfx_comet", "pfx_leaves", "pfx_dream", "pfx_notes", "frm_rosegold", "frm_sakurabloom", "frm_inkhorror", "cvr_inkgrin"];
 export const BADGES = ["early", "streak7", "streak30", "streak100", "listen10h", "songs100", "crown", "diamond", "skull", "ghost", "devil", "bolt", "heart", "cat", "alien", "dev", "dragon", "clown"];
 const TARGETS = ["user", "all", "staff", "verified"];
 const ONLINE_MS = 30 * 60 * 1000;
@@ -160,7 +160,7 @@ export async function handleSync(request, env) {
   // Profil publik (bio, sampul, favorit) agar teman bisa melihatnya. Hanya disimpan, tidak pernah memberi hak khusus.
   if (b.p && typeof b.p === "object") {
     const pub = JSON.stringify(b.p.public === false ? { hidden: true } : {
-      bio: clip(b.p.bio, 160) || "", banner: Number(b.p.banner) | 0, effect: clip(b.p.effect, 20) || "", fx: clip(b.p.fx, 20) || "", cfx: clip(b.p.cfx, 20) || "",
+      bio: clip(b.p.bio, 160) || "", banner: Number(b.p.banner) | 0, effect: clip(b.p.effect, 20) || "", fx: clip(b.p.fx, 20) || "", cfx: clip(b.p.cfx, 20) || "", frm: clip(b.p.frm, 20) || "", cvr: clip(b.p.cvr, 20) || "",
       pinned: (Array.isArray(b.p.pinned) ? b.p.pinned : []).slice(0, 6).map((x) => clip(x, 20) || ""),
       stats: b.p.stats && typeof b.p.stats === "object" ? {
         time_ms: Math.max(0, Number(b.p.stats.time_ms) || 0), songs: Math.max(0, Number(b.p.stats.songs) | 0),

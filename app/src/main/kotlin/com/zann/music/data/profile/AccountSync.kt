@@ -239,7 +239,7 @@ object AccountSync {
     private fun publicProfile(): JSONObject {
         val d = ProfileExtras.data.value
         return JSONObject()
-            .put("bio", d.bio).put("banner", d.bannerPreset).put("effect", d.effect.key).put("fx", d.fx.key).put("cfx", d.cfx.key).put("public", d.publicProfile)
+            .put("bio", d.bio).put("banner", d.bannerPreset).put("effect", d.effect.key).put("fx", d.fx.key).put("cfx", d.cfx.key).put("frm", d.frame.key).put("cvr", d.cover.key).put("public", d.publicProfile)
             .put("stats", publicStats())
             .put("pinned", org.json.JSONArray(d.pinned))
             .put("favorites", org.json.JSONArray().also { a -> d.favorites.forEach { f -> a.put(JSONObject().put("id", f.id).put("title", f.title).put("artist", f.artist).put("thumbnail", f.thumbnail ?: "")) } })

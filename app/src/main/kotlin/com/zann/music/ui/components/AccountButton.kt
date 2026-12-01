@@ -2,6 +2,7 @@ package com.zann.music.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -57,6 +58,9 @@ fun AccountButton(onClick: () -> Unit, size: Dp = 44.dp) {
     ) {
         // Aura efek profil ikut tampil di tombol ini dan memancar ke sekitarnya (beranda).
         AuraGlow(profile.activeFx, Modifier.requiredSize(size * 3f).align(Alignment.Center), strength = 0.9f)
+        val frame = profile.activeFrame
+        val photo = if (frame != com.zann.music.data.profile.AvatarFrame.NONE) size else size - 6.dp
+        val photoInset = if (frame != com.zann.music.data.profile.AvatarFrame.NONE) avatarFrameInset(frame, size) else 0.dp
         if (profile.hasAvatar) {
             AsyncImage(
                 model = ImageRequest.Builder(context)
@@ -66,12 +70,14 @@ fun AccountButton(onClick: () -> Unit, size: Dp = 44.dp) {
                     .build(),
                 contentDescription = stringResource(R.string.settings),
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(size - 6.dp).clip(CircleShape),
+                modifier = Modifier.size(photo).padding(photoInset).clip(CircleShape),
             )
         } else {
-            Box(Modifier.size(size - 6.dp).clip(CircleShape).glassClickable(pressedScale = 1f, onClick = onClick), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(photo).padding(photoInset).clip(CircleShape).glassClickable(pressedScale = 1f, onClick = onClick), contentAlignment = Alignment.Center) {
                 Text(me.username.take(1).uppercase(), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.42f).sp)
             }
         }
+        // Bingkai eksklusif tampil juga di tombol profil beranda (kanan atas).
+        AvatarFrameRing(frame, Modifier.size(size))
     }
 }

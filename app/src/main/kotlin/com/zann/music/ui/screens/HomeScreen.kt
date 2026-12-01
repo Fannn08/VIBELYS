@@ -421,6 +421,9 @@ fun HomeScreen(
         val density = androidx.compose.ui.platform.LocalDensity.current
         val topDp = WindowInsets.statusBars.getTop(density) / density.density + 36f
         com.zann.music.ui.components.AuraWash(homeFx, Modifier.fillMaxSize(), strength = 0.8f, topDp = topDp)
+        // Bingkai/sampul eksklusif ikut tembus ke beranda (tangan tinta, hujan sakura, kilau emas).
+        val homeProfile = com.zann.music.data.profile.ProfileExtras.data.collectAsState().value
+        com.zann.music.ui.components.FrameWash(homeProfile.activeFrame, homeProfile.activeCover, Modifier.fillMaxSize(), strength = 0.8f)
     }
     }
 }

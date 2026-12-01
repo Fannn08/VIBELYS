@@ -113,7 +113,10 @@ internal fun ProfileHeader(data: ProfileData, username: String, bannerHeight: an
     val context = LocalContext.current
     val bg = MaterialTheme.colorScheme.background
     Box(modifier.fillMaxWidth().height(bannerHeight)) {
-        if (data.hasBanner) {
+        if (data.activeCover == com.zann.music.data.profile.ProfileCover.INK_GRIN) {
+            // Sampul eksklusif beranimasi menggantikan foto sampul.
+            com.zann.music.ui.components.InkCover(Modifier.fillMaxSize())
+        } else if (data.hasBanner) {
             AsyncImage(
                 model = profileImage(context, ProfileExtras.bannerFile(context), "banner${ProfileStore.loadedSuffix}", data.imageVersion),
                 contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
@@ -130,6 +133,7 @@ internal fun ProfileHeader(data: ProfileData, username: String, bannerHeight: an
 internal fun ProfileAvatar(
     data: ProfileData, username: String, size: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier, fx: com.zann.music.data.profile.ProfileFx = com.zann.music.data.profile.ProfileFx.NONE,
+    frame: com.zann.music.data.profile.AvatarFrame = data.activeFrame,
 ) {
     val context = LocalContext.current
     val bg = MaterialTheme.colorScheme.background
@@ -137,9 +141,13 @@ internal fun ProfileAvatar(
     var viewing by remember { mutableStateOf(false) }
     // Cincin animasi efek profil memancar keluar dari foto (gaya Discord), foto tetap di tengah.
     com.zann.music.ui.components.AvatarFx(fx, size, modifier) {
+        // Bingkai eksklusif (cincin logam): foto digeser ke dalam cincin; tanpa bingkai tampilan lama dipakai.
+        val framed = frame != com.zann.music.data.profile.AvatarFrame.NONE
+        Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Box(
             Modifier.size(size).clip(CircleShape).clickable(enabled = data.hasAvatar) { viewing = true }
-                .background(if (ring.isEmpty()) bg else Color.Transparent).padding(4.dp).clip(CircleShape)
+                .background(if (framed || ring.isNotEmpty()) Color.Transparent else bg)
+                .padding(if (framed) com.zann.music.ui.components.avatarFrameInset(frame, size) else 4.dp).clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primary),
             contentAlignment = Alignment.Center,
         ) {
@@ -151,6 +159,8 @@ internal fun ProfileAvatar(
             } else {
                 Text(username.take(1).uppercase(), color = Color.White, fontSize = (size.value * 0.4f).sp, fontWeight = FontWeight.Bold)
             }
+        }
+        com.zann.music.ui.components.AvatarFrameRing(frame, Modifier.size(size))
         }
     }
     if (viewing && data.hasAvatar) {
@@ -349,6 +359,13 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
         }
         // Efek profil memenuhi SELURUH halaman (bukan hanya sampul), seperti profil Discord: partikel terus berjalan melintasi layar.
         com.zann.music.ui.components.FxField(data.activeFx, Modifier.fillMaxSize(), strength = 0.85f)
+        // Animasi layar penuh dari bingkai eksklusif: diputar sekali setiap profil dibuka (tangan tinta, hujan sakura, kilau emas).
+        com.zann.music.ui.components.ProfileOpenFx(
+            if (data.activeFrame != com.zann.music.data.profile.AvatarFrame.NONE) data.activeFrame
+            else if (data.activeCover == com.zann.music.data.profile.ProfileCover.INK_GRIN) com.zann.music.data.profile.AvatarFrame.INK_HORROR
+            else com.zann.music.data.profile.AvatarFrame.NONE,
+            Modifier.fillMaxSize(),
+        )
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
