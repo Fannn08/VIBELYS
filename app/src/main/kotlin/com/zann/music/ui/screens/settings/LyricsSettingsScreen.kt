@@ -92,6 +92,21 @@ fun LyricsSettingsScreen(onBack: () -> Unit) {
                 }
             }
         }
+        item(key = "lyrics_mode") {
+            SettingsGroup(
+                header = "Mode lirik",
+                footer = "Real-Time: lirik mengikuti lagu otomatis dengan sorotan per kata (gaya karaoke). Standar: lirik statis tanpa gulir otomatis, kamu bebas menggulir sendiri.",
+            ) {
+                listOf("realtime" to "Real-Time (karaoke)", "standard" to "Standar (statis)").forEachIndexed { index, (key, label) ->
+                    SettingsChoiceRow(
+                        title = label,
+                        selected = settings.lyricsMode == key,
+                        divider = index < 1,
+                        onClick = { SettingsRepository.update { it.copy(lyricsMode = key) } },
+                    )
+                }
+            }
+        }
         item(key = "lyrics_look") {
             SettingsGroup(header = "Tampilan lirik") {
                 listOf("left" to "Kiri", "center" to "Tengah", "right" to "Kanan").forEach { (key, label) ->

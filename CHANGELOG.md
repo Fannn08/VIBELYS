@@ -1,4 +1,27 @@
 # Changelog
+
+## 2.1.6
+### 🎭 Animasi profil baru (26 animasi)
+- ✨ Pengganti Sampul Efek dan Profil Efek: 26 animasi, dipakai di semua tempat (profil, Beranda, avatar teman)
+- 👻 Animasi seram: Hujan Darah, Kawanan Kelelawar, Kabut Hantu Seram, Api Neraka, Mata Iblis, Arwah Biru
+- 🌸 Animasi lucu pink: Hati Pink Manis, Kelopak Sakura Pink, Gelembung Permen Pink, Bintang Pink Glitter, Jejak Kucing Pink
+- 🎆 Partikel lebih padat dan efek di seluruh halaman aplikasi
+- 🏷️ Di Edit Profil, label "Sampul efek" diganti "Animasi"
+
+### 🎬 Sampul video terlihat teman
+- 📹 Video sampul profil kini bisa dilihat teman (maks. sekitar 6 MB; video lebih besar tetap tampil sebagai poster)
+
+### 🎤 Mode lirik
+- 📝 Pilihan baru Mode lirik: Realtime (dengan sapuan karaoke, gulir otomatis, dan efek) atau Standar (tanpa efek tersebut)
+
+### 🎮 Discord lebih stabil
+- 🟢 Status Discord tidak lagi sering putus saat lirik berganti cepat
+- 💤 Setelah lagu berhenti atau dijeda, status tetap online 10 menit (aktivitas dikosongkan) sehingga tidak offline di antara lagu
+- 🔄 Sambung ulang Discord lebih cepat (jeda maksimal 30 detik)
+
+### 🛠️ Perbaikan
+- 🖼️ Sampul foto teman yang sebelumnya tidak tampil kini tampil kembali
+
 ## 2.1.5
 ### 🛠️ Perbaikan crash
 - 🎬 Aplikasi tidak lagi keluar sendiri (force close) saat membuka profil yang sampulnya video. Pemutar video sampul ditulis ulang: lebih stabil, tidak bocor memori, dan kalau videonya bermasalah yang tampil gambar bingkai pertamanya

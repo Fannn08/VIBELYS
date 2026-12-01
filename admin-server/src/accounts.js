@@ -5,7 +5,7 @@ import { isOwner } from "./admins.js";
 
 const USERNAME_RE = /^[A-Za-z0-9_.]{3,20}$/;
 const SECRET_RE = /^[0-9a-f]{32,64}$/;
-export const EFFECTS = ["gradient", "glow", "shimmer", "rainbow", "fire", "neon", "glitch", "blood", "ghost", "toxic", "ice", "gold", "jelly", "candy", "alien", "pumpkin", "pfx_sakura", "pfx_aurora", "pfx_galaxy", "pfx_sparkle", "pfx_ember", "pfx_confetti", "pfx_neonrain", "pfx_snow", "pfx_stardust", "pfx_firefly", "pfx_hearts", "pfx_bubbles", "pfx_lightning", "pfx_matrix", "pfx_lava", "pfx_comet", "pfx_leaves", "pfx_dream", "pfx_notes", "pfx_firework", "pfx_prism", "pfx_vapor", "pfx_crystal", "pfx_blueflame", "pfx_disco", "pfx_magic", "pfx_glitter", "frm_rosegold", "frm_sakurabloom", "frm_stormring", "frm_cutebubble", "frm_gothicbat", "frm_ghostwisp", "cvr_sakura", "cvr_thunder", "cvr_cute", "cvr_gothic", "cvr_ghostfog"];
+export const EFFECTS = ["gradient", "glow", "shimmer", "rainbow", "fire", "neon", "glitch", "blood", "ghost", "toxic", "ice", "gold", "jelly", "candy", "alien", "pumpkin", "pfx_liquidglass", "pfx_glitchspark", "pfx_velvetsmoke", "pfx_golddust", "pfx_circuit", "pfx_crimsonflame", "pfx_frostshards", "pfx_voidshadow", "pfx_neonpulse", "pfx_starfield", "pfx_indigostorm", "pfx_raindrop", "pfx_warp", "pfx_solarflare", "pfx_signature", "pfx_bloodrain", "pfx_batswarm", "pfx_ghostfog", "pfx_hellfire", "pfx_demoneyes", "pfx_souls", "pfx_pinkhearts", "pfx_sakurapink", "pfx_candybubble", "pfx_pinksparkle", "pfx_catpaws", "frm_rosegold", "frm_sakurabloom", "frm_stormring", "frm_cutebubble", "frm_gothicbat", "frm_ghostwisp", "cvr_sakura", "cvr_thunder", "cvr_cute", "cvr_gothic", "cvr_ghostfog"];
 export const BADGES = ["early", "streak7", "streak30", "streak100", "listen10h", "songs100", "crown", "diamond", "skull", "ghost", "devil", "bolt", "heart", "cat", "alien", "dev", "dragon", "clown"];
 const TARGETS = ["user", "all", "staff", "verified"];
 const ONLINE_MS = 30 * 60 * 1000;
@@ -74,12 +74,34 @@ export async function decorate(env, list) {
   const lcs = list.map((x) => String(x.username).toLowerCase());
   const m = await tagMap(env, lcs);
   const av = await avatarVersions(env, lcs);
+  const fx = await animationKeys(env, lcs);
   for (const x of list) {
     const k = String(x.username).toLowerCase();
     const t = m[k] || { tags: [], checks: 0 };
-    x.tags = t.tags; x.checks = t.checks; x.av = av[k] || 0;
+    x.tags = t.tags; x.checks = t.checks; x.av = av[k] || 0; x.fx = fx[k] || "";
   }
   return list;
+}
+
+/** Animasi (kunci "fx") yang dipilih tiap pengguna, supaya avatarnya bisa ikut beraura di daftar/pencarian. Profil privat = kosong. */
+export async function animationKeys(env, lcs) {
+  const map = {};
+  const uniq = [...new Set(lcs)];
+  if (!uniq.length) return map;
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_pub (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL)").run();
+    for (let i = 0; i < uniq.length; i += 50) {
+      const part = uniq.slice(i, i + 50);
+      const rows = await all(env, `SELECT username_lc, data FROM account_pub WHERE username_lc IN (${part.map(() => "?").join(",")})`, ...part);
+      for (const r of rows) {
+        try {
+          const d = JSON.parse(r.data);
+          if (d && !d.hidden && typeof d.fx === "string" && /^[a-z]{1,20}$/.test(d.fx)) map[r.username_lc] = d.fx;
+        } catch {}
+      }
+    }
+  } catch {}
+  return map;
 }
 
 /** Kolom pengirim siaran ditambah sekali saja (SQLite tidak punya ADD COLUMN IF NOT EXISTS). */
@@ -116,6 +138,13 @@ async function grantOwner(env, lc, row) {
     if (!row.verified || !row.staff) {
       await env.DB.prepare("UPDATE accounts SET verified=1, staff=1 WHERE username_lc=?").bind(lc).run();
       row.verified = 1; row.staff = 1;
+    }
+    // Owner otomatis memegang semua animasi aura (bisa langsung dipakai tanpa diberikan manual).
+    const have = csv(row.effects);
+    const merged = [...new Set([...have, ...EFFECTS.filter((e) => e.startsWith("pfx_"))])];
+    if (merged.length !== have.length) {
+      await env.DB.prepare("UPDATE accounts SET effects=?1 WHERE username_lc=?2").bind(merged.join(","), lc).run();
+      row.effects = merged.join(",");
     }
   } catch {}
 }

@@ -215,6 +215,8 @@ data class AppSettings(
     val lyricsAlign: String = "left",
     val lyricsBlurOthers: Boolean = false,
     val lyricsAutoScroll: Boolean = true,
+    /** "realtime" = karaoke sweep + auto-scroll; "standard" = static lyrics, manual scroll. */
+    val lyricsMode: String = "realtime",
     val lyricsTapSeek: Boolean = true,
     val lyricsHideStatusBar: Boolean = false,
     val lockScreenLyrics: Boolean = true,
@@ -428,6 +430,7 @@ object SettingsRepository {
             lyricsAlign = p.getString("lyrics_align", d.lyricsAlign) ?: d.lyricsAlign,
             lyricsBlurOthers = p.getBoolean("lyrics_blur", d.lyricsBlurOthers),
             lyricsAutoScroll = p.getBoolean("lyrics_autoscroll", d.lyricsAutoScroll),
+            lyricsMode = p.getString("lyrics_mode", d.lyricsMode) ?: d.lyricsMode,
             lyricsTapSeek = p.getBoolean("lyrics_tapseek", d.lyricsTapSeek),
             lyricsHideStatusBar = p.getBoolean("lyrics_hide_status", d.lyricsHideStatusBar),
             lockScreenLyrics = p.getBoolean("lock_lyrics", d.lockScreenLyrics),
@@ -526,6 +529,7 @@ object SettingsRepository {
         putString("lyrics_align", s.lyricsAlign)
         putBoolean("lyrics_blur", s.lyricsBlurOthers)
         putBoolean("lyrics_autoscroll", s.lyricsAutoScroll)
+        putString("lyrics_mode", s.lyricsMode)
         putBoolean("lyrics_tapseek", s.lyricsTapSeek)
         putBoolean("lyrics_hide_status", s.lyricsHideStatusBar)
         putBoolean("lock_lyrics", s.lockScreenLyrics)

@@ -425,15 +425,12 @@ fun HomeScreen(
         // Bingkai/sampul eksklusif ikut tembus ke beranda (tangan tinta, hujan sakura, kilau emas).
         val homeProfile = com.zann.music.data.profile.ProfileExtras.data.collectAsState().value
         com.zann.music.ui.components.FrameWash(homeProfile.activeFrame, homeProfile.activeCover, Modifier.fillMaxSize(), strength = 0.8f)
-        // Efek sampul juga memenuhi seluruh beranda (bukan hanya pita di atas), dan semua sampul/bingkai eksklusif ikut tembus.
-        com.zann.music.ui.components.FxField(homeProfile.activeCfx, Modifier.fillMaxSize(), strength = 0.7f, intro = false)
         // Sampul dan efek sampul ikut tampil di beranda: pita di bagian atas, setengah transparan, tidak menangkap sentuhan.
-        if (homeProfile.activeCover != com.zann.music.data.profile.ProfileCover.NONE || homeProfile.activeCfx != com.zann.music.data.profile.ProfileFx.NONE) {
+        if (homeProfile.activeCover != com.zann.music.data.profile.ProfileCover.NONE) {
             Box(Modifier.fillMaxWidth().height(topDp.dp).alpha(0.5f)) {
                 if (homeProfile.activeCover != com.zann.music.data.profile.ProfileCover.NONE) {
                     com.zann.music.ui.components.ExclusiveCover(homeProfile.activeCover, Modifier.fillMaxSize(), overPhoto = true)
                 }
-                com.zann.music.ui.screens.profile.ProfileFxOverlay(homeProfile.activeCfx, Modifier.fillMaxSize())
             }
         }
     }

@@ -1370,6 +1370,7 @@ private fun SyncedLyrics(
         }
     }
     val selecting = selection != null
+    val realtimeLyrics = lyricPrefs.lyricsMode != "standard"
     val listState = rememberLazyListState()
     var userScrolling by remember { mutableStateOf(false) }
     LaunchedEffect(listState.isScrollInProgress) {
@@ -1377,7 +1378,7 @@ private fun SyncedLyrics(
         else { kotlinx.coroutines.delay(2500); userScrolling = false }
     }
     LaunchedEffect(active, selecting) {
-        if (lyricPrefs.lyricsAutoScroll && !userScrolling && !selecting) listState.animateScrollToItem(active, scrollOffset = -120)
+        if (realtimeLyrics && lyricPrefs.lyricsAutoScroll && !userScrolling && !selecting) listState.animateScrollToItem(active, scrollOffset = -120)
     }
     LazyColumn(
         state = listState,
@@ -1388,15 +1389,16 @@ private fun SyncedLyrics(
             val chosen = selection?.contains(i) == true
             val target = when {
                 selecting -> if (chosen) 1f else 0.38f
+                !realtimeLyrics -> 0.92f
                 i == active -> 1f
                 else -> (0.5f - 0.07f * kotlin.math.abs(i - active)).coerceAtLeast(0.2f)
             }
             val alpha by animateFloatAsState(target, tween(300), label = "lineAlpha")
-            val lineScale by animateFloatAsState(if (!selecting && i == active) 1f else 0.97f, tween(300), label = "lineScale")
+            val lineScale by animateFloatAsState(if (!realtimeLyrics || (!selecting && i == active)) 1f else 0.97f, tween(300), label = "lineScale")
             val lineStyle = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp, lineHeight = 38.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textAlign = lyricAlign)
             val lineModifier = Modifier
                     .fillMaxWidth()
-                    .then(if (lyricPrefs.lyricsBlurOthers && !selecting && i != active) Modifier.blur((0.8f + 1.1f * kotlin.math.abs(i - active).coerceAtMost(4)).dp) else Modifier)
+                    .then(if (realtimeLyrics && lyricPrefs.lyricsBlurOthers && !selecting && i != active) Modifier.blur((0.8f + 1.1f * kotlin.math.abs(i - active).coerceAtMost(4)).dp) else Modifier)
                     .graphicsLayer {
                         this.alpha = alpha
                         scaleX = lineScale; scaleY = lineScale
@@ -1404,7 +1406,7 @@ private fun SyncedLyrics(
                     }
                     .lyricGestures(i, selecting, onTap = { if (lyricPrefs.lyricsTapSeek) PlayerManager.seekTo(line.timeMs) }, onLongPress = onLongPress, onToggle = onToggle)
             Column(Modifier.fillMaxWidth()) {
-                if (line.hasWords && i == active && !selecting) {
+                if (realtimeLyrics && line.hasWords && i == active && !selecting) {
                     BitChordSweptLyricLine(
                         line = line,
                         clock = lyricClock,

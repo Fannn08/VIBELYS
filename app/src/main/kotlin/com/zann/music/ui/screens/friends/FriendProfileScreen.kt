@@ -73,7 +73,8 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
     val bg = MaterialTheme.colorScheme.background
     val p = state
     val fx = ProfileFx.entries.firstOrNull { f -> f != ProfileFx.NONE && p != null && f.key == p.fx && f.grantKey in p.user.effects } ?: ProfileFx.NONE
-    val cfx = ProfileFx.entries.firstOrNull { f -> f != ProfileFx.NONE && p != null && f.key == p.cfx && f.grantKey in p.user.effects } ?: ProfileFx.NONE
+    // Satu animasi untuk semuanya (sampul, avatar, seluruh halaman); kunci cfx lama tidak dipakai lagi.
+    val cfx = fx
     val frame = com.zann.music.data.profile.AvatarFrame.entries.firstOrNull { f -> f != com.zann.music.data.profile.AvatarFrame.NONE && p != null && f.key == p.frm && f.grantKey in p.user.effects }
         ?: com.zann.music.data.profile.AvatarFrame.NONE
     val cover = com.zann.music.data.profile.ProfileCover.entries.firstOrNull { c -> c != com.zann.music.data.profile.ProfileCover.NONE && p != null && c.key == p.cvr && c.grantKey in p.user.effects }
@@ -99,12 +100,21 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                             modifier = Modifier.fillMaxWidth().height(230.dp),
                         )
                     }
+                    // Video sampul: bergerak otomatis juga di akun orang lain (foto di atas jadi poster saat video dimuat).
+                    val bannerVid = if (p != null && p.bannerVideoVer > 0L) {
+                        com.zann.music.data.friends.FriendsApi.bannerVideoUrl(p.user.username, p.bannerVideoVer)
+                    } else null
+                    if (bannerVid != null && p != null) {
+                        com.zann.music.ui.components.RemoteVideoBanner(
+                            bannerVid, p.user.username, p.bannerVideoVer,
+                            Modifier.fillMaxWidth().height(230.dp),
+                        )
+                    }
                     // Sampul eksklusif beranimasi menggantikan sampul biasa, terlihat oleh semua orang.
                     if (cover != com.zann.music.data.profile.ProfileCover.NONE) {
                         com.zann.music.ui.components.ExclusiveCover(cover, Modifier.fillMaxWidth().height(230.dp), overPhoto = true)
                     }
                     // Efek sampul: animasi di atas foto sampul saja (terpisah dari efek profil).
-                    ProfileFxOverlay(cfx, Modifier.matchParentSize())
                     com.zann.music.ui.components.CoverEdgeFx(cfx, Modifier.matchParentSize())
                     Box(Modifier.fillMaxWidth().height(230.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(0.55f to Color.Transparent, 1f to bg)))
                     // Cincin animasi efek profil memancar dari foto, sama seperti profil sendiri.

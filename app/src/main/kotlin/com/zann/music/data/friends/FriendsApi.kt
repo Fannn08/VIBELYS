@@ -24,6 +24,8 @@ data class FriendUser(
     val checks: Int = 0,
     /** Versi foto profil di server (0 = belum punya foto). */
     val av: Long = 0L,
+    /** Animasi (aura) yang dipakai pengguna ini; kosong = tidak ada / profil privat. */
+    val fx: String = "",
 )
 
 /** Profil publik pengguna + daftar temannya. Terbuka untuk semua pengguna yang sudah login. */
@@ -38,6 +40,8 @@ data class FriendProfile(
     val pinned: List<String> = emptyList(), val favorites: List<FriendFav> = emptyList(),
     val listening: FriendListening? = null,
     val bannerVer: Long = 0L,
+    /** Versi video sampul di server (0 = sampul bukan video). */
+    val bannerVideoVer: Long = 0L,
     /** Profil dibuat privat oleh pemiliknya. */
     val hidden: Boolean = false,
 )
@@ -54,6 +58,13 @@ object FriendsApi {
         val base = com.zann.music.BuildConfig.ANALYTICS_URL
         if (ver <= 0L || base.isBlank()) return null
         return base.trimEnd('/') + "/v1/banner/" + username.lowercase() + "?v=" + ver
+    }
+
+    /** Alamat video sampul publik. null = pengguna tidak memakai video sampul. */
+    fun bannerVideoUrl(username: String, ver: Long): String? {
+        val base = com.zann.music.BuildConfig.ANALYTICS_URL
+        if (ver <= 0L || base.isBlank()) return null
+        return base.trimEnd('/') + "/v1/banner/video/" + username.lowercase() + "?v=" + ver
     }
 
     /** Alamat foto profil publik. null = pengguna belum mengunggah foto. */
@@ -97,6 +108,7 @@ object FriendsApi {
                 tags = o.optJSONArray("tags")?.let { ta -> (0 until ta.length()).mapNotNull { j -> ta.optJSONObject(j)?.let { t -> ProfileTag(t.optString("n"), t.optString("c", "#8E8E93")).takeIf { it.name.isNotBlank() } } } } ?: emptyList(),
                 checks = o.optInt("checks", 0),
                 av = o.optLong("av", 0L),
+                fx = o.optString("fx", ""),
             )
         }
 
@@ -150,6 +162,7 @@ object FriendsApi {
                 )
             },
             bannerVer = it.optLong("banner_ver"),
+            bannerVideoVer = it.optLong("banner_video_ver"),
         )
     }
 }

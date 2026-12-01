@@ -254,8 +254,8 @@ fun EditProfileScreen(onBack: () -> Unit) {
                 }
             }
 
-            item(key = "pfx_label") { Label("Profil efek", muted) }
-            item(key = "pfx_hint") { Hint("Dekorasi bergerak di sekeliling foto profil yang memancar keluar ke seluruh halaman profil dan beranda. Efek biasa dan bingkai eksklusif ada di satu daftar ini. Hanya bisa dipakai kalau sudah diberikan admin.", muted) }
+            item(key = "pfx_label") { Label("Animasi", muted) }
+            item(key = "pfx_hint") { Hint("Aura animasi satu paket: memenuhi seluruh halaman profil, menyelimuti sampul dan foto profil, ikut tampil di tombol profil, beranda, pencarian, perpustakaan, dan daftar teman. Hanya bisa dipakai kalau sudah diberikan admin.", muted) }
             items(com.zann.music.data.profile.ProfileFx.entries.toList(), key = { "pfx_${it.key}" }) { f ->
                 EffectRow(
                     selected = data.fx == f && data.frame == com.zann.music.data.profile.AvatarFrame.NONE,
@@ -295,25 +295,8 @@ fun EditProfileScreen(onBack: () -> Unit) {
                 )
             }
 
-            item(key = "cfx_label") { Label("Sampul efek", muted) }
-            item(key = "cfx_hint") { Hint("Animasi di atas foto sampul. Sampul eksklusif 3D (menggelegar, lucu-imut, seram aesthetic) juga ada di daftar ini dan menggantikan foto sampul. Hanya bisa dipakai kalau sudah diberikan admin.", muted) }
-            items(com.zann.music.data.profile.ProfileFx.entries.toList(), key = { "cfx_${it.key}" }) { f ->
-                EffectRow(
-                    selected = data.cfx == f && data.cover == com.zann.music.data.profile.ProfileCover.NONE,
-                    unlocked = f == com.zann.music.data.profile.ProfileFx.NONE || f.grantKey in data.grantedEffects,
-                    card = card, line = line, muted = muted,
-                    title = f.coverLabel, subtitle = null,
-                    onClick = {
-                        ProfileExtras.setCfx(f)
-                        ProfileExtras.setCover(com.zann.music.data.profile.ProfileCover.NONE)
-                    },
-                    preview = {
-                        Box(Modifier.width(88.dp).height(52.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1B26))) {
-                            com.zann.music.ui.screens.profile.ProfileFxOverlay(f, Modifier.matchParentSize(), strength = 1f)
-                        }
-                    },
-                )
-            }
+            item(key = "cfx_label") { Label("Sampul eksklusif", muted) }
+            item(key = "cfx_hint") { Hint("Sampul eksklusif 3D (menggelegar, lucu-imut, seram aesthetic) menggantikan foto sampul. Animasi aura tetap aktif di atasnya. Hanya bisa dipakai kalau sudah diberikan admin.", muted) }
             items(com.zann.music.data.profile.ProfileCover.entries.filter { it != com.zann.music.data.profile.ProfileCover.NONE }, key = { "cvr_${it.key}" }) { cv ->
                 EffectRow(
                     selected = data.cover == cv,
@@ -322,7 +305,6 @@ fun EditProfileScreen(onBack: () -> Unit) {
                     title = cv.label, subtitle = "Eksklusif",
                     onClick = {
                         ProfileExtras.setCover(cv)
-                        ProfileExtras.setCfx(com.zann.music.data.profile.ProfileFx.NONE)
                     },
                     preview = {
                         Box(Modifier.width(88.dp).height(52.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1B26))) {

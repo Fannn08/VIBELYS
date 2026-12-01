@@ -754,6 +754,11 @@ fun VyoraAppRoot(settings: AppSettings) {
         }
         }
 
+            // Animasi profil tembus ke semua halaman (Beranda dan Profil memakai lapisannya sendiri).
+            if (currentRoute != "home" && currentRoute?.contains("profile", ignoreCase = true) != true) {
+                com.zann.music.ui.components.GlobalAnimationAura()
+            }
+
             Box(
                 Modifier
                     .align(Alignment.TopCenter)

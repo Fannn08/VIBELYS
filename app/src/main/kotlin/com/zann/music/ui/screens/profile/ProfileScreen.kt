@@ -209,8 +209,6 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
             item(key = "head") {
                 Box(Modifier.fillMaxWidth()) {
                     ProfileHeader(data, username, 230.dp)
-                    // Efek sampul: animasi di atas foto sampul saja (terpisah dari efek profil).
-                    ProfileFxOverlay(data.activeCfx, Modifier.matchParentSize())
                     // Aura efek profil di sekeliling avatar (pusatnya tepat di tengah foto profil).
                     com.zann.music.ui.components.AuraGlow(
                         data.activeFx,

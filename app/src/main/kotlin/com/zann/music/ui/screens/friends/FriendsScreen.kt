@@ -104,7 +104,7 @@ internal fun UserRow(u: FriendUser, scope: kotlinx.coroutines.CoroutineScope, re
         Modifier.fillMaxWidth().clickable { onOpen(u.username) }.padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        UserAvatar(u.username, u.av, 48.dp)
+        UserAvatar(u.username, u.av, 48.dp, fx = u.fx, effects = u.effects)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

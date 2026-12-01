@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -172,4 +173,16 @@ fun FxField(
 @Composable
 fun AuraWash(fx: ProfileFx, modifier: Modifier = Modifier, strength: Float = 1f, topDp: Float = 60f) {
     FxField(fx, modifier, strength = strength, intro = true, originRightDp = 38f, originTopDp = topDp)
+}
+
+/**
+ * Aura animasi GLOBAL: animasi yang dipakai di profil ikut menyelimuti halaman mana pun (Pencarian, Perpustakaan,
+ * Kamu, dll.), seperti efek profil Discord Nitro. Digambar di atas isi, di bawah bilah navigasi/pemutar, tidak menangkap sentuhan.
+ * Beranda dan profil punya lapisan sendiri yang lebih kuat, jadi root tidak menggambarnya di sana.
+ */
+@Composable
+fun GlobalAnimationAura(modifier: Modifier = Modifier) {
+    val fx = com.zann.music.data.profile.ProfileExtras.data.collectAsState().value.activeFx
+    if (fx == ProfileFx.NONE) return
+    FxField(fx, modifier.fillMaxSize(), strength = 0.6f, intro = false)
 }

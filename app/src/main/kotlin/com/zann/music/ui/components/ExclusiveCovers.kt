@@ -271,6 +271,37 @@ fun LocalVideoBanner(file: File, version: Long, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * Video sampul milik pengguna LAIN (profil teman): diunduh sekali ke cache lalu diputar otomatis dan berulang lewat
+ * [LocalVideoBanner], sama seperti di akun sendiri. Sebelum video siap, atau kalau unduhan gagal, yang tampil
+ * tetap gambar poster di bawahnya (tidak crash, tidak kosong). [version] = versi video di server; cache per versi.
+ */
+@Composable
+fun RemoteVideoBanner(url: String, username: String, version: Long, modifier: Modifier = Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var file by remember(url, version) { mutableStateOf<File?>(null) }
+    androidx.compose.runtime.LaunchedEffect(url, version) {
+        file = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val dir = File(context.cacheDir, "banner_video").apply { mkdirs() }
+                val safe = username.lowercase().filter { it.isLetterOrDigit() || it == '_' }
+                val target = File(dir, "${safe}_$version.mp4")
+                if (target.isFile && target.length() > 0L) return@runCatching target
+                // Buang versi lama milik pengguna yang sama supaya cache tidak menumpuk.
+                dir.listFiles()?.filter { it.name.startsWith("${safe}_") && it != target }?.forEach { it.delete() }
+                val tmp = File(dir, "${safe}_$version.part")
+                val client = okhttp3.OkHttpClient.Builder().callTimeout(60, java.util.concurrent.TimeUnit.SECONDS).build()
+                client.newCall(okhttp3.Request.Builder().url(url).build()).execute().use { r ->
+                    if (!r.isSuccessful) return@runCatching null
+                    r.body?.byteStream()?.use { input -> tmp.outputStream().use { input.copyTo(it) } } ?: return@runCatching null
+                }
+                if (tmp.length() > 0L && tmp.renameTo(target)) target else null
+            }.getOrNull()
+        }
+    }
+    file?.let { LocalVideoBanner(it, version, modifier) }
+}
+
 /** Isi pemutar video sampul. Dipisah supaya semua urusan MediaPlayer ada di satu tempat yang aman. */
 internal object SafeBannerVideo {
     class Holder {

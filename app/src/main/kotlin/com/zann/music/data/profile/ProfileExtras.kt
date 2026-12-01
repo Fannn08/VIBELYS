@@ -34,35 +34,37 @@ enum class NameEffect(val key: String) {
  * Diberikan admin lewat kunci "pfx_<key>" di daftar efek.
  */
 enum class ProfileFx(val key: String, val label: String, val coverLabel: String) {
-    NONE("", "Tanpa efek", "Tanpa efek"),
-    SAKURA("sakura", "Cincin Sakura", "Hujan Kelopak"),
-    AURORA("aurora", "Aura Aurora", "Tirai Aurora"),
-    GALAXY("galaxy", "Aura Galaksi", "Langit Galaksi"),
-    SPARKLE("sparkle", "Mahkota Kilau", "Taburan Emas"),
-    EMBER("ember", "Cincin Bara", "Percikan Api"),
-    CONFETTI("confetti", "Pesta Konfeti", "Ledakan Konfeti"),
-    NEONRAIN("neonrain", "Garis Neon", "Hujan Neon"),
-    SNOW("snow", "Embun Beku", "Salju Turun"),
-    STARDUST("stardust", "Debu Bintang", "Bintang Berkelip"),
-    FIREFLY("firefly", "Kunang-kunang", "Malam Kunang-kunang"),
-    HEARTS("hearts", "Hati Melayang", "Hujan Hati"),
-    BUBBLES("bubbles", "Gelembung Sabun", "Dasar Laut"),
-    LIGHTNING("lightning", "Sambaran Petir", "Badai Petir"),
-    MATRIX("matrix", "Kode Hijau", "Hujan Kode"),
-    LAVA("lava", "Lava Cair", "Gunung Api"),
-    COMET("comet", "Ekor Komet", "Hujan Meteor"),
-    LEAVES("leaves", "Daun Musim Gugur", "Daun Berguguran"),
-    DREAM("dream", "Kabut Mimpi", "Awan Mimpi"),
-    NOTES("notes", "Nada Menari", "Alunan Musik"),
-    // Efek baru yang lebih ramai dan dinamis ala Discord.
-    FIREWORK("firework", "Kembang Api", "Pesta Kembang Api"),
-    PRISM("prism", "Prisma Pelangi", "Prisma Pelangi"),
-    VAPOR("vapor", "Vaporwave", "Senja Vaporwave"),
-    CRYSTAL("crystal", "Kristal Es", "Hujan Kristal"),
-    BLUEFLAME("blueflame", "Api Biru", "Api Biru Arwah"),
-    DISCO("disco", "Disko Neon", "Lantai Disko"),
-    MAGIC("magic", "Sihir Ungu", "Taburan Sihir"),
-    GLITTER("glitter", "Glitter Emas", "Hujan Glitter");
+    NONE("", "Tanpa animasi", "Tanpa animasi"),
+    // 15 animasi aura penuh (menggantikan efek profil & efek sampul lama). Satu animasi dipakai di seluruh app:
+    // sampul, avatar, kartu profil, dan semua halaman.
+    LIQUIDGLASS("liquidglass", "Liquid Glass Neon Aura", "Liquid Glass Neon Aura"),
+    GLITCHSPARK("glitchspark", "Dark Cyberpunk Glitch & Sparks", "Dark Cyberpunk Glitch & Sparks"),
+    VELVETSMOKE("velvetsmoke", "Velvet Midnight Smoke", "Velvet Midnight Smoke"),
+    GOLDDUST("golddust", "Golden Monochrome Dust", "Golden Monochrome Dust"),
+    CIRCUIT("circuit", "Cybernetic Circuit Pulse", "Cybernetic Circuit Pulse"),
+    CRIMSONFLAME("crimsonflame", "Royal Crimson Flame", "Royal Crimson Flame"),
+    FROSTSHARDS("frostshards", "Mystic Frost Shards", "Mystic Frost Shards"),
+    VOIDSHADOW("voidshadow", "Void Shadow Aura", "Void Shadow Aura"),
+    NEONPULSE("neonpulse", "Neon Cyber Pulse", "Neon Cyber Pulse"),
+    STARFIELD("starfield", "Celestial Starfield", "Celestial Starfield"),
+    INDIGOSTORM("indigostorm", "Electric Indigo Storm", "Electric Indigo Storm"),
+    RAINDROP("raindrop", "Monochrome Raindrop", "Monochrome Raindrop"),
+    WARP("warp", "Hyper-Space Warp", "Hyper-Space Warp"),
+    SOLARFLARE("solarflare", "Solar Flare Aura", "Solar Flare Aura"),
+    SIGNATURE("signature", "Ultimate Zann Signature Aura", "Ultimate Zann Signature Aura"),
+    // Seram & garang
+    BLOODRAIN("bloodrain", "Hujan Darah", "Hujan Darah"),
+    BATSWARM("batswarm", "Kawanan Kelelawar", "Kawanan Kelelawar"),
+    GHOSTFOG("ghostfog", "Kabut Hantu Seram", "Kabut Hantu Seram"),
+    HELLFIRE("hellfire", "Api Neraka", "Api Neraka"),
+    DEMONEYES("demoneyes", "Mata Iblis", "Mata Iblis"),
+    SOULS("souls", "Arwah Biru", "Arwah Biru"),
+    // Lucu & pink
+    PINKHEARTS("pinkhearts", "Hati Pink Manis", "Hati Pink Manis"),
+    SAKURAPINK("sakurapink", "Kelopak Sakura Pink", "Kelopak Sakura Pink"),
+    CANDYBUBBLE("candybubble", "Gelembung Permen Pink", "Gelembung Permen Pink"),
+    PINKSPARKLE("pinksparkle", "Bintang Pink Glitter", "Bintang Pink Glitter"),
+    CATPAWS("catpaws", "Jejak Kucing Pink", "Jejak Kucing Pink");
 
     val grantKey: String get() = "pfx_$key"
 
@@ -167,7 +169,7 @@ data class ProfileData(
     val activeFx: ProfileFx get() = if (fx != ProfileFx.NONE && fx.grantKey in grantedEffects) fx else ProfileFx.NONE
 
     /** Efek sampul yang dipakai: hanya kalau sudah diberikan admin. */
-    val activeCfx: ProfileFx get() = if (cfx != ProfileFx.NONE && cfx.grantKey in grantedEffects) cfx else ProfileFx.NONE
+    val activeCfx: ProfileFx get() = activeFx
 
     /** Bingkai yang benar-benar dipakai: hanya kalau sudah diberikan admin. */
     val activeFrame: AvatarFrame get() = if (frame != AvatarFrame.NONE && frame.grantKey in grantedEffects) frame else AvatarFrame.NONE

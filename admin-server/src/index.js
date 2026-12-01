@@ -9,7 +9,7 @@ import {
 } from "./accounts.js";
 import { json, clip, int, dayOf, readBody, authIngest, all } from "./util.js";
 import { authAdmin, can, protectedTarget, adminLogin, adminMe, adminLogout, adminList, adminUpsert, adminRemove } from "./admins.js";
-import { avatarSet, avatarGet, bannerSet, bannerGet } from "./friends.js";
+import { avatarSet, avatarGet, bannerSet, bannerGet, bannerVideoSet, bannerVideoGet } from "./friends.js";
 import { recoverRequest, recoverConfirm, emailStatus, emailSet, emailVerify, adminRecover, adminMailTest } from "./recovery.js";
 import { friendsSearch, friendsAdd, friendsRespond, friendsRemove, friendsList, friendsProfile, friendsPresence } from "./friends.js";
 import { listenInvite, listenJoin, listenState, listenStatus, listenLeave } from "./listen.js";
@@ -149,6 +149,8 @@ export default {
     if (request.method === "POST" && pathname === "/v1/avatar/set") return avatarSet(request, env);
     if (request.method === "GET" && pathname.startsWith("/v1/avatar/")) return avatarGet(request, env, pathname.slice(11));
     if (request.method === "POST" && pathname === "/v1/banner/set") return bannerSet(request, env);
+    if (request.method === "POST" && pathname === "/v1/banner/video") return bannerVideoSet(request, env);
+    if (request.method === "GET" && pathname.startsWith("/v1/banner/video/")) return bannerVideoGet(request, env, pathname.slice(17));
     if (request.method === "GET" && pathname.startsWith("/v1/banner/")) return bannerGet(request, env, pathname.slice(11));
     if (request.method === "POST" && pathname === "/v1/friends/search") return friendsSearch(request, env);
     if (request.method === "POST" && pathname === "/v1/friends/add") return friendsAdd(request, env);

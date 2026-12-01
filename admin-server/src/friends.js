@@ -150,13 +150,18 @@ export async function friendsProfile(request, env) {
   await decorate(env, [prof]); await decorate(env, friends);
   const hidden = !!(pub && pub.hidden);
   const listening = hidden ? null : await listeningOf(env, to);
-  let bannerVer = 0;
+  let bannerVer = 0, bannerVideoVer = 0;
+  if (!hidden) try {
+    await ensureBannerVideo(env);
+    const vr = (await all(env, "SELECT ver FROM account_banner_vmeta WHERE username_lc=?", to))[0];
+    if (vr) bannerVideoVer = Number(vr.ver) || 0;
+  } catch {}
   if (!hidden) try {
     await ensureBanner(env);
     const br = (await all(env, "SELECT ver FROM account_banner WHERE username_lc=?", to))[0];
-    if (br) bannerVer = br.ver | 0;
+    if (br) bannerVer = Number(br.ver) || 0;
   } catch {}
-  return json({ ok: true, profile: prof, pub, friends, friend_count: friends.length, listening, banner_ver: bannerVer });
+  return json({ ok: true, profile: prof, pub, friends, friend_count: friends.length, listening, banner_ver: bannerVer, banner_video_ver: bannerVideoVer });
 }
 
 /** Tabel status "sedang mendengarkan". Dibuat otomatis (tanpa migrasi). */
@@ -229,8 +234,10 @@ export async function bannerSet(request, env) {
   await ensureBanner(env);
   if (b.clear) {
     await env.DB.prepare("DELETE FROM account_banner WHERE username_lc=?").bind(lc).run();
+    await dropBannerVideo(env, lc);
     return json({ ok: true, ver: 0 });
   }
+  if (b.novideo) await dropBannerVideo(env, lc);
   const img = clip(b.img, 160000);
   if (!img || !/^[A-Za-z0-9+/=]{100,}$/.test(img)) return json({ error: "bad image" }, 400);
   const ver = Date.now();
@@ -271,4 +278,70 @@ export async function avatarGet(request, env, name) {
   if (!r) return new Response("Not found", { status: 404 });
   const bin = Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0));
   return new Response(bin, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400, immutable", "x-content-type-options": "nosniff" } });
+}
+
+let bannerVideoReady = false;
+async function ensureBannerVideo(env) {
+  if (bannerVideoReady) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_banner_vid (username_lc TEXT NOT NULL, idx INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (username_lc, idx))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_banner_vmeta (username_lc TEXT PRIMARY KEY, ver INTEGER NOT NULL, chunks INTEGER NOT NULL)").run();
+  bannerVideoReady = true;
+}
+
+async function dropBannerVideo(env, lc) {
+  await ensureBannerVideo(env);
+  await env.DB.prepare("DELETE FROM account_banner_vid WHERE username_lc=?").bind(lc).run();
+  await env.DB.prepare("DELETE FROM account_banner_vmeta WHERE username_lc=?").bind(lc).run();
+}
+
+const VIDEO_MAX_CHUNKS = 14;      // 14 x ~450 KB = sekitar 6 MB per video sampul
+const VIDEO_CHUNK_B64 = 620000;   // panjang base64 maksimum per potongan (di bawah batas baris D1)
+
+/**
+ * POST /v1/banner/video {u,s,ver,idx,total,data(base64 potongan MP4)} | {u,s,clear:true}
+ * Video sampul diunggah berpotong-potong supaya muat di D1. Potongan terakhir (idx = total-1) mengesahkan video:
+ * sebelum itu pengunjung belum melihat versi baru.
+ */
+export async function bannerVideoSet(request, env) {
+  if (!authIngest(request, env)) return json({ error: "unauthorized" }, 401);
+  let b;
+  try { b = await readBody(request, VIDEO_CHUNK_B64 + 2000); } catch { return json({ error: "bad request" }, 400); }
+  if (!b || typeof b.u !== "string" || !USERNAME_RE.test(b.u) || typeof b.s !== "string" || !SECRET_RE.test(b.s)) return json({ error: "bad request" }, 400);
+  const lc = b.u.toLowerCase();
+  const row = (await all(env, "SELECT secret_hash, banned FROM accounts WHERE username_lc=?", lc))[0];
+  if (!row || row.secret_hash !== (await sha256(b.s))) return json({ error: "not registered" }, 403);
+  if (b.clear) { await dropBannerVideo(env, lc); return json({ ok: true, ver: 0 }); }
+  const idx = Number(b.idx), total = Number(b.total), ver = Number(b.ver);
+  if (!Number.isInteger(idx) || !Number.isInteger(total) || !Number.isInteger(ver) || total < 1 || total > VIDEO_MAX_CHUNKS || idx < 0 || idx >= total || ver <= 0) return json({ error: "bad chunk" }, 400);
+  const data = clip(b.data, VIDEO_CHUNK_B64);
+  if (!data || !/^[A-Za-z0-9+/=]{100,}$/.test(data)) return json({ error: "bad data" }, 400);
+  await ensureBannerVideo(env);
+  if (idx === 0) await dropBannerVideo(env, lc);
+  await env.DB.prepare("INSERT INTO account_banner_vid (username_lc, idx, data) VALUES (?1,?2,?3) ON CONFLICT(username_lc, idx) DO UPDATE SET data=?3").bind(lc, idx, data).run();
+  if (idx === total - 1) {
+    const have = (await all(env, "SELECT COUNT(*) AS n FROM account_banner_vid WHERE username_lc=?", lc))[0];
+    if (!have || (have.n | 0) !== total) return json({ error: "incomplete" }, 409);
+    await env.DB.prepare("INSERT INTO account_banner_vmeta (username_lc, ver, chunks) VALUES (?1,?2,?3) ON CONFLICT(username_lc) DO UPDATE SET ver=?2, chunks=?3").bind(lc, ver, total).run();
+  }
+  return json({ ok: true, ver });
+}
+
+/** GET /v1/banner/video/<username>?v=<versi> -> berkas MP4 sampul (publik, seperti sampul foto). */
+export async function bannerVideoGet(request, env, name) {
+  const lc = decodeURIComponent(name || "").toLowerCase();
+  if (!USERNAME_RE.test(lc)) return new Response("Not found", { status: 404 });
+  let parts = [];
+  try {
+    await ensureBannerVideo(env);
+    const meta = (await all(env, "SELECT chunks FROM account_banner_vmeta WHERE username_lc=?", lc))[0];
+    if (!meta) return new Response("Not found", { status: 404 });
+    const rows = await all(env, "SELECT idx, data FROM account_banner_vid WHERE username_lc=? ORDER BY idx", lc);
+    if (rows.length !== (meta.chunks | 0)) return new Response("Not found", { status: 404 });
+    for (const r of rows) parts.push(Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0)));
+  } catch { return new Response("Not found", { status: 404 }); }
+  const size = parts.reduce((n, p) => n + p.length, 0);
+  const out = new Uint8Array(size);
+  let off = 0;
+  for (const p of parts) { out.set(p, off); off += p.length; }
+  return new Response(out, { headers: { "content-type": "video/mp4", "cache-control": "public, max-age=86400, immutable", "x-content-type-options": "nosniff" } });
 }

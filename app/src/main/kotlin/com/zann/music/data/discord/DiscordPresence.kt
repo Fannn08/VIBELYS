@@ -53,7 +53,10 @@ object DiscordPresence {
     private const val GATEWAY = "wss://gateway.discord.gg/?v=9&encoding=json"
     private const val API = "https://discord.com/api/v10"
     private const val SEND_DELAY_MS = 1_200L
-    private const val CLEAR_GRACE_MS = 1_500L
+    /** Discord drops/closes sessions that send more than 5 presence updates per 20 s, so keep a gap between sends. */
+    private const val MIN_SEND_INTERVAL_MS = 4_200L
+    /** After playback stops the session stays online (activity cleared) this long, so Discord never flaps offline between songs or on pause. */
+    private const val IDLE_KEEP_MS = 10 * 60_000L
     private const val GET_VYORA_URL = "https://github.com/Fannn08/VIBELYS"
     private val NON_RESUMABLE = setOf(4004, 4010, 4011, 4012, 4013, 4014)
 
@@ -79,6 +82,8 @@ object DiscordPresence {
     private var wanted: PresenceTrack? = null
     private var lastTrack: PresenceTrack? = null
     private var sentKey: String? = null
+    private var lastSendAt = 0L
+    private var sendPending = false
 
     private val _status = MutableStateFlow(DiscordStatus.OFF)
     val status: StateFlow<DiscordStatus> = _status.asStateFlow()
@@ -112,15 +117,17 @@ object DiscordPresence {
      */
     private fun clearNowLocked() {
         sendJob?.cancel()
+        sendPending = false
         idleJob?.cancel()
         idleJob = null
         if (socket == null || !ready) {
             disconnectLocked()
             return
         }
-        sendJob = scope.launch {
-            sendPresence(force = true)
-            delay(CLEAR_GRACE_MS)
+        // Wipe the activity right away, but keep the session (status stays online) for a while.
+        sendJob = scope.launch { sendPresence(force = true) }
+        idleJob = scope.launch {
+            delay(IDLE_KEEP_MS)
             synchronized(lock) { if (wanted == null) disconnectLocked() }
         }
     }
@@ -165,6 +172,7 @@ object DiscordPresence {
         connectJob?.cancel()
         heartbeatJob?.cancel()
         sendJob?.cancel()
+        sendPending = false
         reconnectJob?.cancel()
         idleJob?.cancel()
         connectJob = null
@@ -181,9 +189,17 @@ object DiscordPresence {
     }
 
     private fun scheduleSendLocked() {
+        // A send already waiting will read the newest track when it fires, so never restart it (lyric lines
+        // change faster than the delay and would otherwise starve the update).
+        if (sendPending) return
+        sendPending = true
         sendJob?.cancel()
         sendJob = scope.launch {
-            delay(SEND_DELAY_MS)
+            val wait = synchronized(lock) {
+                (lastSendAt + MIN_SEND_INTERVAL_MS - System.currentTimeMillis()).coerceAtLeast(SEND_DELAY_MS)
+            }
+            delay(wait)
+            synchronized(lock) { sendPending = false }
             sendPresence()
         }
     }
@@ -213,7 +229,10 @@ object DiscordPresence {
         synchronized(lock) {
             val ws = socket ?: return
             if (!ready) return
-            if (ws.send(payload.toString())) sentKey = key
+            if (ws.send(payload.toString())) {
+                sentKey = key
+                lastSendAt = System.currentTimeMillis()
+            }
         }
     }
 
@@ -319,7 +338,7 @@ object DiscordPresence {
         }
         if (reconnectJob?.isActive == true) return
         _status.value = DiscordStatus.ERROR
-        val wait = (2_000L shl attempts.coerceAtMost(5)).coerceAtMost(60_000L)
+        val wait = (2_000L shl attempts.coerceAtMost(5)).coerceAtMost(30_000L)
         attempts++
         reconnectJob = scope.launch {
             delay(wait)

@@ -432,6 +432,8 @@ object AccountSync {
         val cred = credentials() ?: return
         val body = JSONObject().put("u", cred.username).put("s", cred.secret)
         if (shown) {
+            // Sampul foto/preset menghapus video lama di server; sampul video mengunggah videonya setelah poster.
+            body.put("novideo", !d.bannerVideo)
             val bytes: ByteArray = if (d.bannerVideo) {
                 val vf = ProfileExtras.bannerVideoFile(ctx)
                 if (!vf.isFile) return
@@ -469,12 +471,51 @@ object AccountSync {
             if (prev == null) { p.edit().putString(sentKey, marker).apply(); return }
             body.put("clear", true)
         }
-        val ok = runCatching {
+        var ok = runCatching {
             val req = Request.Builder().url(BuildConfig.ANALYTICS_URL.trimEnd('/') + "/v1/banner/set")
                 .header("x-zann-key", BuildConfig.ANALYTICS_KEY).post(body.toString().toRequestBody(JSON)).build()
             client.newCall(req).execute().use { it.isSuccessful }
         }.getOrDefault(false)
+        if (ok && shown && d.bannerVideo) ok = uploadBannerVideo(ctx, cred.username, cred.secret)
         if (ok) p.edit().putString(sentKey, marker).apply()
+    }
+
+    private const val VIDEO_MAX_BYTES = 6_000_000L
+    private const val VIDEO_CHUNK_BYTES = 450_000
+
+    /**
+     * Mengunggah video sampul berpotong-potong (<= ~6 MB) supaya pengunjung profil melihat video yang bergerak,
+     * bukan hanya poster. Video terlalu besar tetap tampil sebagai poster (dianggap selesai agar tidak diulang terus).
+     * Pengunjung baru melihat video baru setelah potongan terakhir diterima server.
+     */
+    private fun uploadBannerVideo(ctx: Context, username: String, secret: String): Boolean {
+        val file = ProfileExtras.bannerVideoFile(ctx)
+        if (!file.isFile) return false
+        if (file.length() > VIDEO_MAX_BYTES) return true
+        val total = ((file.length() + VIDEO_CHUNK_BYTES - 1) / VIDEO_CHUNK_BYTES).toInt().coerceAtLeast(1)
+        val ver = System.currentTimeMillis()
+        return runCatching {
+            file.inputStream().use { input ->
+                val buf = ByteArray(VIDEO_CHUNK_BYTES)
+                for (idx in 0 until total) {
+                    var read = 0
+                    while (read < VIDEO_CHUNK_BYTES) {
+                        val n = input.read(buf, read, VIDEO_CHUNK_BYTES - read)
+                        if (n < 0) break
+                        read += n
+                    }
+                    if (read <= 0) return@runCatching false
+                    val chunk = JSONObject().put("u", username).put("s", secret)
+                        .put("ver", ver).put("idx", idx).put("total", total)
+                        .put("data", android.util.Base64.encodeToString(buf, 0, read, android.util.Base64.NO_WRAP))
+                    val req = Request.Builder().url(BuildConfig.ANALYTICS_URL.trimEnd('/') + "/v1/banner/video")
+                        .header("x-zann-key", BuildConfig.ANALYTICS_KEY).post(chunk.toString().toRequestBody(JSON)).build()
+                    val sent = client.newCall(req).execute().use { it.isSuccessful }
+                    if (!sent) return@runCatching false
+                }
+                true
+            }
+        }.getOrDefault(false)
     }
 
     private fun soundUri(ctx: Context): android.net.Uri =

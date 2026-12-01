@@ -27,7 +27,14 @@ import kotlin.math.sqrt
 private const val TAU = 6.2831855f
 
 /** Bentuk partikel. Tiap efek profil memakai bentuk dan gerak sendiri. */
-internal enum class PShape { DOT, GLOW, STAR, PETAL, RECT, HEART, FLAKE, STREAK, BUBBLE, NOTE }
+internal enum class PShape {
+    DOT, GLOW, STAR, PETAL, RECT, HEART, FLAKE, STREAK, BUBBLE, NOTE,
+    // Bentuk untuk animasi aura: asap lembut, kaca cair, debu, percikan listrik, sirkuit, api, serpihan es, petir tipis,
+    // riak berdenyut, dan garis kecepatan.
+    SMOKE, GLASS, DUST, SPARK, CIRCUIT, FLAME, SHARD, BOLT, RIPPLE, WARP,
+    // Seram dan lucu: kelelawar, mata iblis, jejak kucing.
+    BAT, EYE, PAW,
+}
 
 /**
  * Gaya gerak satu efek. [dx]/[dy] = jarak tempuh partikel per siklus (pecahan lebar/tinggi layar, + ke kanan/bawah),
@@ -45,40 +52,41 @@ internal class FxStyle(
     val twinkle: Boolean = false,
     val spin: Boolean = false,
     val wash: Float = 0f,
+    /** Bentuk kedua yang dicampur (tiap partikel ke-3) supaya aura tidak monoton. */
+    val alt: PShape? = null,
+    val altScale: Float = 1f,
 )
 
 private val NoFx = FxStyle(PShape.DOT, 0, 0f, 0f, 0f, 0f, 1)
 
 internal fun fxStyle(fx: ProfileFx): FxStyle = when (fx) {
     ProfileFx.NONE -> NoFx
-    ProfileFx.SAKURA -> FxStyle(PShape.PETAL, 26, 0.35f, 1f, 26f, 7f, 3, spin = true)
-    ProfileFx.AURORA -> FxStyle(PShape.GLOW, 9, 0.5f, 0.05f, 40f, 90f, 1, twinkle = true, wash = 0.30f)
-    ProfileFx.GALAXY -> FxStyle(PShape.STAR, 30, 0.10f, -0.05f, 6f, 6f, 2, twinkle = true, wash = 0.25f)
-    ProfileFx.SPARKLE -> FxStyle(PShape.STAR, 28, 0.06f, -0.04f, 5f, 5f, 2, twinkle = true)
-    ProfileFx.EMBER -> FxStyle(PShape.DOT, 32, 0.15f, -1f, 20f, 3.5f, 3, wash = 0.10f)
-    ProfileFx.CONFETTI -> FxStyle(PShape.RECT, 30, -0.2f, 1f, 14f, 5f, 3, spin = true)
-    ProfileFx.NEONRAIN -> FxStyle(PShape.STREAK, 24, -0.08f, 1f, 0f, 14f, 4)
-    ProfileFx.SNOW -> FxStyle(PShape.FLAKE, 36, 0.10f, 1f, 18f, 4.5f, 2, spin = true)
-    ProfileFx.STARDUST -> FxStyle(PShape.STAR, 34, 0.05f, -0.08f, 8f, 6f, 1, twinkle = true)
-    ProfileFx.FIREFLY -> FxStyle(PShape.GLOW, 18, 0.20f, -0.20f, 50f, 15f, 1, twinkle = true)
-    ProfileFx.HEARTS -> FxStyle(PShape.HEART, 20, 0.10f, -1f, 20f, 7f, 2)
-    ProfileFx.BUBBLES -> FxStyle(PShape.BUBBLE, 22, 0.05f, -1f, 16f, 8f, 2)
-    ProfileFx.LIGHTNING -> FxStyle(PShape.STREAK, 14, 0.6f, 1f, 0f, 22f, 5, twinkle = true, wash = 0.12f)
-    ProfileFx.MATRIX -> FxStyle(PShape.STREAK, 30, 0f, 1f, 0f, 18f, 4)
-    ProfileFx.LAVA -> FxStyle(PShape.GLOW, 16, 0.05f, -0.6f, 30f, 28f, 1, wash = 0.25f)
-    ProfileFx.COMET -> FxStyle(PShape.STREAK, 10, -1f, 0.7f, 0f, 40f, 3)
-    ProfileFx.LEAVES -> FxStyle(PShape.PETAL, 24, 0.5f, 1f, 34f, 8f, 2, spin = true)
-    ProfileFx.DREAM -> FxStyle(PShape.GLOW, 14, 0.2f, -0.2f, 30f, 32f, 1, twinkle = true, wash = 0.20f)
-    ProfileFx.NOTES -> FxStyle(PShape.NOTE, 18, 0.15f, -1f, 24f, 14f, 2)
-    // Efek baru: lebih padat (partikel lebih banyak), lebih cepat, dan berkabut warna.
-    ProfileFx.FIREWORK -> FxStyle(PShape.STAR, 46, 0.04f, -0.05f, 10f, 8f, 3, twinkle = true, spin = true, wash = 0.14f)
-    ProfileFx.PRISM -> FxStyle(PShape.GLOW, 24, 0.30f, -0.15f, 44f, 60f, 1, twinkle = true, wash = 0.32f)
-    ProfileFx.VAPOR -> FxStyle(PShape.STAR, 28, -0.20f, 0.20f, 14f, 7f, 2, twinkle = true, wash = 0.34f)
-    ProfileFx.CRYSTAL -> FxStyle(PShape.FLAKE, 44, -0.12f, 1f, 22f, 6f, 3, twinkle = true, spin = true, wash = 0.12f)
-    ProfileFx.BLUEFLAME -> FxStyle(PShape.DOT, 42, 0.10f, -1f, 26f, 4f, 3, wash = 0.20f)
-    ProfileFx.DISCO -> FxStyle(PShape.STAR, 42, 0.20f, 0.08f, 14f, 7f, 4, twinkle = true, spin = true, wash = 0.26f)
-    ProfileFx.MAGIC -> FxStyle(PShape.STAR, 38, 0.08f, -0.5f, 20f, 6f, 2, twinkle = true, wash = 0.22f)
-    ProfileFx.GLITTER -> FxStyle(PShape.RECT, 52, 0.10f, 1f, 16f, 3.5f, 4, twinkle = true, spin = true)
+    ProfileFx.LIQUIDGLASS -> FxStyle(PShape.GLASS, 16, 0.06f, -0.35f, 22f, 46f, 1, wash = 0.22f, alt = PShape.GLOW, altScale = 1.7f)
+    ProfileFx.GLITCHSPARK -> FxStyle(PShape.SPARK, 34, 0.10f, 0.05f, 4f, 16f, 5, twinkle = true, wash = 0.10f, alt = PShape.RECT, altScale = 0.5f)
+    ProfileFx.VELVETSMOKE -> FxStyle(PShape.SMOKE, 10, 0.12f, -0.12f, 40f, 110f, 1, wash = 0.28f)
+    ProfileFx.GOLDDUST -> FxStyle(PShape.DUST, 56, 0.03f, -0.07f, 12f, 3f, 1, twinkle = true, wash = 0.10f)
+    ProfileFx.CIRCUIT -> FxStyle(PShape.CIRCUIT, 26, 0.25f, 0f, 0f, 22f, 2, twinkle = true, wash = 0.12f)
+    ProfileFx.CRIMSONFLAME -> FxStyle(PShape.FLAME, 26, 0.05f, -0.55f, 16f, 20f, 2, wash = 0.26f)
+    ProfileFx.FROSTSHARDS -> FxStyle(PShape.SHARD, 30, -0.06f, 1f, 18f, 9f, 2, twinkle = true, spin = true, wash = 0.10f)
+    ProfileFx.VOIDSHADOW -> FxStyle(PShape.SMOKE, 12, 0.05f, 0.08f, 34f, 130f, 1, wash = 0.40f)
+    ProfileFx.NEONPULSE -> FxStyle(PShape.RIPPLE, 9, 0f, 0f, 0f, 90f, 1, wash = 0.14f)
+    ProfileFx.STARFIELD -> FxStyle(PShape.STAR, 60, 0.015f, -0.01f, 3f, 3.6f, 1, twinkle = true, wash = 0.08f)
+    ProfileFx.INDIGOSTORM -> FxStyle(PShape.BOLT, 7, 0.02f, 0f, 0f, 70f, 3, twinkle = true, wash = 0.34f)
+    ProfileFx.RAINDROP -> FxStyle(PShape.RIPPLE, 26, 0f, 0f, 0f, 26f, 2, wash = 0.06f)
+    ProfileFx.WARP -> FxStyle(PShape.WARP, 44, 0f, -1.2f, 0f, 38f, 5, wash = 0.06f)
+    ProfileFx.SOLARFLARE -> FxStyle(PShape.GLOW, 14, 0.05f, -0.05f, 30f, 95f, 1, wash = 0.36f, alt = PShape.DUST, altScale = 0.05f)
+    ProfileFx.BLOODRAIN -> FxStyle(PShape.STREAK, 40, -0.05f, 1.1f, 0f, 26f, 5, wash = 0.30f)
+    ProfileFx.BATSWARM -> FxStyle(PShape.BAT, 16, 0.55f, -0.12f, 30f, 17f, 2, wash = 0.22f)
+    ProfileFx.GHOSTFOG -> FxStyle(PShape.SMOKE, 12, 0.10f, -0.06f, 40f, 120f, 1, twinkle = true, wash = 0.30f, alt = PShape.EYE, altScale = 0.13f)
+    ProfileFx.HELLFIRE -> FxStyle(PShape.FLAME, 38, 0.04f, -0.7f, 18f, 28f, 3, wash = 0.40f, alt = PShape.DOT, altScale = 0.12f)
+    ProfileFx.DEMONEYES -> FxStyle(PShape.EYE, 12, 0.01f, 0f, 3f, 20f, 1, twinkle = true, wash = 0.35f, alt = PShape.SMOKE, altScale = 4f)
+    ProfileFx.SOULS -> FxStyle(PShape.GLOW, 20, 0.12f, -0.30f, 46f, 20f, 1, twinkle = true, wash = 0.22f, alt = PShape.FLAME, altScale = 0.7f)
+    ProfileFx.PINKHEARTS -> FxStyle(PShape.HEART, 34, 0.08f, -0.9f, 22f, 9f, 2, wash = 0.20f, alt = PShape.STAR, altScale = 0.7f)
+    ProfileFx.SAKURAPINK -> FxStyle(PShape.PETAL, 44, 0.35f, 1f, 28f, 8f, 3, spin = true, wash = 0.16f)
+    ProfileFx.CANDYBUBBLE -> FxStyle(PShape.BUBBLE, 26, 0.05f, -0.7f, 18f, 12f, 2, wash = 0.24f, alt = PShape.HEART, altScale = 0.7f)
+    ProfileFx.PINKSPARKLE -> FxStyle(PShape.STAR, 50, 0.05f, -0.1f, 8f, 7f, 2, twinkle = true, spin = true, wash = 0.28f, alt = PShape.GLOW, altScale = 3f)
+    ProfileFx.CATPAWS -> FxStyle(PShape.PAW, 18, 0.10f, -0.35f, 10f, 13f, 2, wash = 0.16f, alt = PShape.HEART, altScale = 0.6f)
+    ProfileFx.SIGNATURE -> FxStyle(PShape.STAR, 40, 0.06f, -0.22f, 14f, 8f, 3, twinkle = true, spin = true, wash = 0.30f, alt = PShape.GLOW, altScale = 3.2f)
 }
 
 /** Waktu animasi 0..1 yang berulang tiap 24 detik. Dibaca di fase gambar supaya tidak memicu recomposition. */
@@ -102,7 +110,7 @@ private val notePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS
 }
 
 private fun DrawScope.drawShape(
-    shape: PShape, c: Offset, r: Float, col: Color, a: Float, rot: Float, vx: Float, vy: Float, i: Int,
+    shape: PShape, c: Offset, r: Float, col: Color, a: Float, rot: Float, vx: Float, vy: Float, i: Int, ph: Float = 0.5f,
 ) {
     if (a <= 0.01f) return
     val d = density
@@ -165,6 +173,125 @@ private fun DrawScope.drawShape(
             drawCircle(col.copy(alpha = 0.75f * a), r, c, style = Stroke(1.3f * d))
             drawCircle(Color.White.copy(alpha = 0.8f * a), r * 0.2f, Offset(c.x - r * 0.4f, c.y - r * 0.4f))
         }
+        PShape.SMOKE -> {
+            val g = r * (0.85f + 0.5f * ph)
+            val ang = rot * (PI.toFloat() / 180f)
+            val c2 = Offset(c.x + cos(ang) * g * 0.35f, c.y + sin(ang) * g * 0.35f)
+            drawCircle(Brush.radialGradient(listOf(col.copy(alpha = 0.34f * a), col.copy(alpha = 0.12f * a), Color.Transparent), c, g), g, c)
+            drawCircle(Brush.radialGradient(listOf(col.copy(alpha = 0.22f * a), Color.Transparent), c2, g * 0.8f), g * 0.8f, c2)
+        }
+        PShape.GLASS -> {
+            drawCircle(Brush.radialGradient(listOf(col.copy(alpha = 0.04f * a), col.copy(alpha = 0.16f * a)), c, r), r, c)
+            drawCircle(
+                Brush.linearGradient(
+                    listOf(Color.White.copy(alpha = 0.75f * a), col.copy(alpha = 0.35f * a), Color.White.copy(alpha = 0.10f * a)),
+                    Offset(c.x - r, c.y - r), Offset(c.x + r, c.y + r),
+                ),
+                r, c, style = Stroke(1.6f * d),
+            )
+            drawCircle(Color.White.copy(alpha = 0.55f * a), r * 0.12f, Offset(c.x - r * 0.42f, c.y - r * 0.46f))
+        }
+        PShape.DUST -> {
+            drawCircle(col.copy(alpha = 0.20f * a), r * 2.6f, c)
+            drawCircle(col.copy(alpha = a), r * 0.8f, c)
+            drawCircle(Color.White.copy(alpha = 0.7f * a), r * 0.3f, c)
+        }
+        PShape.SPARK -> {
+            val ang = rot * (PI.toFloat() / 180f)
+            val ux = cos(ang); val uy = sin(ang)
+            val p0 = Offset(c.x - ux * r * 0.5f, c.y - uy * r * 0.5f)
+            val p1 = Offset(c.x - uy * r * 0.22f, c.y + ux * r * 0.22f)
+            val p2 = Offset(c.x + ux * r * 0.5f, c.y + uy * r * 0.5f)
+            drawLine(col.copy(alpha = 0.30f * a), p0, p1, 4f * d, StrokeCap.Round)
+            drawLine(col.copy(alpha = 0.30f * a), p1, p2, 4f * d, StrokeCap.Round)
+            drawLine(Color.White.copy(alpha = 0.9f * a), p0, p1, 1.2f * d, StrokeCap.Round)
+            drawLine(Color.White.copy(alpha = 0.9f * a), p1, p2, 1.2f * d, StrokeCap.Round)
+        }
+        PShape.CIRCUIT -> rotate((i % 4) * 90f, c) {
+            val p1 = Offset(c.x + r, c.y)
+            val p2 = Offset(p1.x + r * 0.5f, p1.y + r * 0.5f * (if (i % 2 == 0) 1f else -1f))
+            val p3 = Offset(p2.x + r * 0.8f, p2.y)
+            val line = col.copy(alpha = 0.85f * a)
+            drawLine(line, c, p1, 1.3f * d, StrokeCap.Round)
+            drawLine(line, p1, p2, 1.3f * d, StrokeCap.Round)
+            drawLine(line, p2, p3, 1.3f * d, StrokeCap.Round)
+            drawCircle(col.copy(alpha = a), 2.2f * d, c)
+            drawCircle(col.copy(alpha = 0.25f * a), 5f * d, p3)
+            drawCircle(Color.White.copy(alpha = a), 1.6f * d, p3)
+        }
+        PShape.FLAME -> rotate(sin(rot * 0.05f + i) * 9f, c) {
+            shapePath.reset()
+            shapePath.moveTo(c.x, c.y - r * 1.3f)
+            shapePath.cubicTo(c.x + r * 0.75f, c.y - r * 0.25f, c.x + r * 0.55f, c.y + r * 0.8f, c.x, c.y + r * 0.9f)
+            shapePath.cubicTo(c.x - r * 0.55f, c.y + r * 0.8f, c.x - r * 0.75f, c.y - r * 0.25f, c.x, c.y - r * 1.3f)
+            shapePath.close()
+            drawPath(shapePath, Brush.verticalGradient(listOf(col.copy(alpha = 0.12f * a), col.copy(alpha = 0.78f * a)), c.y - r * 1.3f, c.y + r * 0.9f))
+            drawCircle(Color.White.copy(alpha = 0.25f * a), r * 0.18f, Offset(c.x, c.y + r * 0.35f))
+        }
+        PShape.SHARD -> rotate(rot, c) {
+            shapePath.reset()
+            shapePath.moveTo(c.x, c.y - r * 1.3f)
+            shapePath.lineTo(c.x + r * 0.5f, c.y)
+            shapePath.lineTo(c.x, c.y + r * 1.3f)
+            shapePath.lineTo(c.x - r * 0.5f, c.y)
+            shapePath.close()
+            drawPath(shapePath, col.copy(alpha = 0.28f * a))
+            drawPath(shapePath, Color.White.copy(alpha = 0.75f * a), style = Stroke(1.1f * d))
+            drawLine(Color.White.copy(alpha = 0.5f * a), Offset(c.x, c.y - r * 1.3f), Offset(c.x, c.y + r * 1.3f), 0.8f * d)
+        }
+        PShape.BOLT -> rotate(((i % 5) - 2) * 7f, c) {
+            var px = c.x
+            var py = c.y - r * 1.4f
+            val seg = 5
+            for (k in 1..seg) {
+                val nx = c.x + (if (k % 2 == 0) -1f else 1f) * r * 0.22f * (0.6f + fr(i, k))
+                val ny = c.y - r * 1.4f + k * (r * 2.8f / seg)
+                drawLine(col.copy(alpha = 0.22f * a), Offset(px, py), Offset(nx, ny), 5f * d, StrokeCap.Round)
+                drawLine(Color.White.copy(alpha = 0.85f * a), Offset(px, py), Offset(nx, ny), 1.2f * d, StrokeCap.Round)
+                px = nx; py = ny
+            }
+        }
+        PShape.RIPPLE -> {
+            val rad = r * (0.2f + 1.1f * ph)
+            val fade = (1f - ph).coerceIn(0f, 1f)
+            drawCircle(col.copy(alpha = 0.85f * a * fade), rad, c, style = Stroke(1.4f * d))
+            drawCircle(col.copy(alpha = 0.35f * a * fade), rad * 0.62f, c, style = Stroke(1.0f * d))
+        }
+        PShape.WARP -> {
+            val len = sqrt(vx * vx + vy * vy).coerceAtLeast(0.001f)
+            val ux = vx / len; val uy = vy / len
+            val tail = Offset(c.x - ux * r * 3.6f, c.y - uy * r * 3.6f)
+            drawLine(Brush.linearGradient(listOf(Color.Transparent, col.copy(alpha = 0.8f * a)), tail, c), tail, c, 1.1f * d, StrokeCap.Round)
+        }
+        PShape.BAT -> {
+            val flap = 0.35f + 0.65f * abs(sin(ph * TAU * 5f + i))
+            drawCircle(col.copy(alpha = 0.14f * a), r * 1.7f, c)
+            shapePath.reset()
+            shapePath.moveTo(c.x, c.y)
+            shapePath.quadTo(c.x - r * 0.6f, c.y - r * flap, c.x - r * 1.3f, c.y - r * 0.2f * flap)
+            shapePath.quadTo(c.x - r * 0.8f, c.y + r * 0.1f, c.x - r * 0.5f, c.y + r * 0.35f)
+            shapePath.quadTo(c.x - r * 0.2f, c.y + r * 0.1f, c.x, c.y + r * 0.3f)
+            shapePath.quadTo(c.x + r * 0.2f, c.y + r * 0.1f, c.x + r * 0.5f, c.y + r * 0.35f)
+            shapePath.quadTo(c.x + r * 0.8f, c.y + r * 0.1f, c.x + r * 1.3f, c.y - r * 0.2f * flap)
+            shapePath.quadTo(c.x + r * 0.6f, c.y - r * flap, c.x, c.y)
+            shapePath.close()
+            drawPath(shapePath, col.copy(alpha = 0.92f * a))
+        }
+        PShape.EYE -> {
+            drawCircle(col.copy(alpha = 0.18f * a), r * 2.2f, c)
+            shapePath.reset()
+            shapePath.moveTo(c.x - r, c.y)
+            shapePath.quadTo(c.x, c.y - r * 0.7f, c.x + r, c.y)
+            shapePath.quadTo(c.x, c.y + r * 0.7f, c.x - r, c.y)
+            shapePath.close()
+            drawPath(shapePath, col.copy(alpha = 0.92f * a))
+            drawOval(Color.Black.copy(alpha = 0.9f * a), Offset(c.x - r * 0.1f, c.y - r * 0.31f), Size(r * 0.2f, r * 0.62f))
+        }
+        PShape.PAW -> rotate(((i % 5) - 2) * 12f, c) {
+            drawOval(col.copy(alpha = 0.92f * a), Offset(c.x - r * 0.55f, c.y - r * 0.1f), Size(r * 1.1f, r * 0.9f))
+            val toes = listOf(Offset(-0.8f, -0.55f), Offset(-0.28f, -0.95f), Offset(0.28f, -0.95f), Offset(0.8f, -0.55f))
+            for (t in toes) drawCircle(col.copy(alpha = 0.92f * a), r * 0.24f, Offset(c.x + t.x * r, c.y + t.y * r))
+        }
         PShape.NOTE -> {
             notePaint.textSize = r * 2f
             notePaint.color = col.copy(alpha = a).toArgb32()
@@ -209,7 +336,8 @@ internal fun DrawScope.drawFxField(
             size = Size(w, h),
         )
     }
-    val n = (st.count * boost).toInt()
+    // 1.3x lebih padat supaya aura terasa penuh dan garang.
+    val n = (st.count * boost * 1.3f).toInt()
     val vx = st.dx * w; val vy = st.dy * h
     for (i in 0 until n) {
         val ph = (t * st.cycles + fr(i, 4)) % 1f
@@ -219,9 +347,16 @@ internal fun DrawScope.drawFxField(
         val env = sin(ph * PI.toFloat()).coerceIn(0f, 1f)
         val flick = (sin((t * st.cycles * 4f + fr(i, 3)) * TAU) + 1f) / 2f
         val a = (if (st.twinkle) env * (0.15f + 0.85f * flick) else env) * alphaK
-        val r = st.size * d * (0.6f + 0.8f * fr(i, 6)) * (if (st.twinkle && st.shape == PShape.STAR) 0.55f + 0.7f * flick else 1f)
+        val alt = st.alt
+        val useAlt = alt != null && i % 3 == 0
+        val shp = if (useAlt && alt != null) alt else st.shape
+        val sizeK = if (useAlt) st.altScale else 1f
+        val r = st.size * d * sizeK * (0.6f + 0.8f * fr(i, 6)) * (if (st.twinkle && shp == PShape.STAR) 0.55f + 0.7f * flick else 1f)
         val rot = if (st.spin) ph * 360f * (1 + i % 3) else fr(i, 8) * 90f
-        drawShape(st.shape, Offset(x, y), r, colors[i % colors.size], a.coerceIn(0f, 1f), rot, vx, vy.coerceAtLeast(if (vx == 0f && vy == 0f) 1f else vy), i)
+        // Bentuk campuran selalu memakai warna terakhir (aksen); bentuk utama memakai warna lainnya.
+        val pool = if (alt != null && colors.size > 1) colors.size - 1 else colors.size
+        val pcol = if (useAlt) colors.last() else colors[i % pool]
+        drawShape(shp, Offset(x, y), r, pcol, a.coerceIn(0f, 1f), rot, vx, vy.coerceAtLeast(if (vx == 0f && vy == 0f) 1f else vy), i, ph)
     }
 }
 
@@ -247,7 +382,7 @@ internal fun DrawScope.drawFxBurst(
         val flick = if (st.twinkle) (0.4f + 0.6f * abs(sin((t * 8f + fr(i, 3)) * TAU))) else 1f
         val r = st.size * d * (0.45f + 0.6f * fr(i, 6)) * (1f - 0.4f * ph)
         val rot = if (st.spin) ph * 360f * (1 + i % 3) else fr(i, 8) * 90f
-        drawShape(st.shape, Offset(x, y), r.coerceAtMost(26f * d), colors[i % colors.size], a * flick, rot, st.dx * reach + (x - origin.x), st.dy * reach + (y - origin.y), i)
+        drawShape(st.shape, Offset(x, y), r.coerceAtMost(26f * d), colors[i % colors.size], a * flick, rot, st.dx * reach + (x - origin.x), st.dy * reach + (y - origin.y), i, ph)
     }
 }
 
@@ -260,7 +395,9 @@ internal fun DrawScope.drawFxOrbit(
     val d = density
     // Bentuk garis/kilau panjang tidak enak diputar mengelilingi foto; pakai titik bercahaya untuk itu.
     val shape = when (st.shape) {
-        PShape.STREAK, PShape.GLOW -> PShape.DOT
+        PShape.STREAK, PShape.GLOW, PShape.SMOKE, PShape.WARP, PShape.BOLT, PShape.CIRCUIT, PShape.SPARK, PShape.FLAME,
+        PShape.DUST, PShape.RIPPLE, PShape.EYE -> PShape.DOT
+        PShape.GLASS -> PShape.BUBBLE
         else -> st.shape
     }
     for (i in 0 until count) {
