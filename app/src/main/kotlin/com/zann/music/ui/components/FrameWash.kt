@@ -14,56 +14,70 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import com.zann.music.data.profile.AvatarFrame
 import com.zann.music.data.profile.ProfileCover
 import kotlin.math.PI
-import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.sin
 import kotlin.random.Random
 
 /**
  * Bingkai/sampul eksklusif "tembus" ke Beranda: lapisan tipis di atas isi layar, tidak menangkap sentuhan.
- * - Horor Tinta: pinggir layar menggelap, tangan tulang merayap dari kiri/kanan, hantu mengintip dari bawah.
- * - Sakura Bloom: hujan sakura, hati melayang naik, semburat pink.
+ * - Gagak Bayangan (sampul): pinggir layar menggelap, bulu hitam gugur pelan.
+ * - Sakura Bloom (bingkai) dan Sakura Mekar (sampul): hujan sakura, hati melayang naik, semburat pink.
  * - Rose Gold: kilau emas berkedip pelan.
  */
 @Composable
 fun FrameWash(frame: AvatarFrame, cover: ProfileCover, modifier: Modifier = Modifier, strength: Float = 1f) {
-    val kind = when {
-        frame != AvatarFrame.NONE -> frame
-        cover == ProfileCover.INK_GRIN -> AvatarFrame.INK_HORROR
-        else -> AvatarFrame.NONE
-    }
-    if (kind == AvatarFrame.NONE) return
-    val secs = if (kind == AvatarFrame.SAKURA_BLOOM) 12f else 10f
+    val kind = frame
+    val crows = frame == AvatarFrame.NONE && cover == ProfileCover.CROWS
+    val sakuraCover = frame == AvatarFrame.NONE && cover == ProfileCover.SAKURA
+    val ink = kind == AvatarFrame.INK_GHOUL || (frame == AvatarFrame.NONE && cover == ProfileCover.INK_MAW)
+    if (kind == AvatarFrame.NONE && !crows && !sakuraCover && !ink) return
+    val secs = if (kind == AvatarFrame.SAKURA_BLOOM || sakuraCover) 12f else 10f
     val t by rememberInfiniteTransition(label = "frameWash").animateFloat(
         0f, 1f, infiniteRepeatable(tween((secs * 1000).toInt(), easing = LinearEasing), RepeatMode.Restart), label = "frameWashT",
     )
     Canvas(modifier.alpha(strength.coerceIn(0f, 1f))) {
-        when (kind) {
-            AvatarFrame.INK_HORROR -> drawInkWash(t * secs, size.width, size.height)
-            AvatarFrame.SAKURA_BLOOM -> drawSakuraWash(t, size.width, size.height)
+        when {
+            crows -> drawCrowWash(t, size.width, size.height)
+            ink -> drawInkWash(t, size.width, size.height)
+            kind == AvatarFrame.SAKURA_BLOOM || sakuraCover -> drawSakuraWash(t, size.width, size.height)
             else -> drawGoldWash(t, size.width, size.height)
         }
     }
 }
 
-private fun DrawScope.drawInkWash(sec: Float, w: Float, h: Float) {
-    val tick = floor(sec * 10f)
+private class WashFeather(val x: Float, val y: Float, val r: Float, val sp: Int, val ph: Float)
+
+private val washFeathers: List<WashFeather> = Random(31).let { rnd ->
+    List(12) { WashFeather(rnd.nextFloat(), rnd.nextFloat(), 0.012f + rnd.nextFloat() * 0.016f, 1 + rnd.nextInt(2), rnd.nextFloat() * 6.28f) }
+}
+
+private fun DrawScope.drawCrowWash(t: Float, w: Float, h: Float) {
+    val twoPi = 2f * PI.toFloat()
     drawRect(
         Brush.radialGradient(
-            0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.5f),
+            0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.45f),
             center = Offset(w / 2f, h / 2f), radius = max(w, h) * 0.75f,
         ),
     )
-    val l = smooth01((sec - 1.5f) / 0.8f) * (1f - smooth01((sec - 3.4f) / 0.6f))
-    if (l > 0.01f) drawInkHand(Offset(-w * 0.05f - (1f - l) * w * 0.35f, h * 0.62f), w * 0.55f, 90f, sin(tick * 1.9f) * 8f)
-    val r = smooth01((sec - 5.0f) / 0.8f) * (1f - smooth01((sec - 7.0f) / 0.6f))
-    if (r > 0.01f) drawInkHand(Offset(w * 1.05f + (1f - r) * w * 0.35f, h * 0.34f), w * 0.55f, -90f, sin(tick * 2.2f + 1f) * 8f)
-    val g = smooth01((sec - 8.0f) / 0.3f) * (1f - smooth01((sec - 9.2f) / 0.3f))
-    if (g > 0.5f) drawInkGhost(Offset(w * 0.8f, h * 0.93f + (1f - g) * h * 0.1f), w * 0.34f, sin(tick * 3f) * w * 0.004f)
+    for (f in washFeathers) {
+        val y = ((f.y + t * f.sp) % 1f) * h * 1.1f - h * 0.05f
+        val a = sin(t * twoPi * f.sp + f.ph)
+        val x = f.x * w + a * w * 0.06f
+        val len = w * f.r
+        rotate(a * 40f + f.ph * 10f, Offset(x, y)) {
+            val tl = Offset(x - len * 0.28f, y - len)
+            val sz = Size(len * 0.56f, len * 2f)
+            drawOval(Color(0xFF0B0B0D).copy(alpha = 0.75f), tl, sz)
+            drawOval(Color.White.copy(alpha = 0.22f), tl, sz, style = Stroke(w * 0.0015f))
+        }
+    }
 }
 
 private class WashPetal(val x: Float, val y: Float, val r: Float, val sp: Int, val ph: Float)

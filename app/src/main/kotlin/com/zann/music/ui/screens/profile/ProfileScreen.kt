@@ -113,9 +113,9 @@ internal fun ProfileHeader(data: ProfileData, username: String, bannerHeight: an
     val context = LocalContext.current
     val bg = MaterialTheme.colorScheme.background
     Box(modifier.fillMaxWidth().height(bannerHeight)) {
-        if (data.activeCover == com.zann.music.data.profile.ProfileCover.INK_GRIN) {
+        if (data.activeCover != com.zann.music.data.profile.ProfileCover.NONE) {
             // Sampul eksklusif beranimasi menggantikan foto sampul.
-            com.zann.music.ui.components.InkCover(Modifier.fillMaxSize())
+            com.zann.music.ui.components.ExclusiveCover(data.activeCover, Modifier.fillMaxSize())
         } else if (data.hasBanner) {
             AsyncImage(
                 model = profileImage(context, ProfileExtras.bannerFile(context), "banner${ProfileStore.loadedSuffix}", data.imageVersion),
@@ -359,11 +359,9 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
         }
         // Efek profil memenuhi SELURUH halaman (bukan hanya sampul), seperti profil Discord: partikel terus berjalan melintasi layar.
         com.zann.music.ui.components.FxField(data.activeFx, Modifier.fillMaxSize(), strength = 0.85f)
-        // Animasi layar penuh dari bingkai eksklusif: diputar sekali setiap profil dibuka (tangan tinta, hujan sakura, kilau emas).
+        // Animasi layar penuh dari bingkai eksklusif: diputar sekali setiap profil dibuka (hujan sakura, kilau emas).
         com.zann.music.ui.components.ProfileOpenFx(
-            if (data.activeFrame != com.zann.music.data.profile.AvatarFrame.NONE) data.activeFrame
-            else if (data.activeCover == com.zann.music.data.profile.ProfileCover.INK_GRIN) com.zann.music.data.profile.AvatarFrame.INK_HORROR
-            else com.zann.music.data.profile.AvatarFrame.NONE,
+            data.activeFrame,
             Modifier.fillMaxSize(),
         )
         Row(

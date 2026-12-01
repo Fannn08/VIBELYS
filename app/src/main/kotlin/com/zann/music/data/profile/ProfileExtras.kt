@@ -82,7 +82,7 @@ enum class AvatarFrame(val key: String, val label: String, val exclusive: Boolea
     NONE("", "Tanpa bingkai", false, true),
     ROSEGOLD("rosegold", "Tembaga Rose Gold", true, true),
     SAKURA_BLOOM("sakurabloom", "Sakura Bloom", true, false),
-    INK_HORROR("inkhorror", "Horor Tinta (Manga)", true, false);
+    INK_GHOUL("inkghoul", "Horor Tinta (Hantu)", true, false);
 
     val grantKey: String get() = "frm_$key"
 
@@ -94,7 +94,9 @@ enum class AvatarFrame(val key: String, val label: String, val exclusive: Boolea
 /** Sampul eksklusif beranimasi (menggantikan foto sampul). Hanya dipakai kalau diberikan admin lewat kunci "cvr_<key>". */
 enum class ProfileCover(val key: String, val label: String) {
     NONE("", "Sampul biasa"),
-    INK_GRIN("inkgrin", "Horor Tinta: Seringai");
+    CROWS("crows", "Gagak Bayangan"),
+    SAKURA("sakura", "Sakura Mekar"),
+    INK_MAW("inkmaw", "Horor Tinta: Seringai");
 
     val grantKey: String get() = "cvr_$key"
 

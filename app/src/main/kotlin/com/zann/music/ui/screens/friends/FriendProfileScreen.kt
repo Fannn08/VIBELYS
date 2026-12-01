@@ -100,8 +100,8 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                         )
                     }
                     // Sampul eksklusif beranimasi menggantikan sampul biasa, terlihat oleh semua orang.
-                    if (cover == com.zann.music.data.profile.ProfileCover.INK_GRIN) {
-                        com.zann.music.ui.components.InkCover(Modifier.fillMaxWidth().height(230.dp))
+                    if (cover != com.zann.music.data.profile.ProfileCover.NONE) {
+                        com.zann.music.ui.components.ExclusiveCover(cover, Modifier.fillMaxWidth().height(230.dp))
                     }
                     // Efek sampul: animasi di atas foto sampul saja (terpisah dari efek profil).
                     ProfileFxOverlay(cfx, Modifier.matchParentSize())
@@ -204,9 +204,7 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
         com.zann.music.ui.components.FxField(fx, Modifier.fillMaxSize(), strength = 0.85f)
         // Animasi layar penuh dari bingkai/sampul eksklusif teman: diputar sekali saat profilnya dibuka.
         com.zann.music.ui.components.ProfileOpenFx(
-            if (frame != com.zann.music.data.profile.AvatarFrame.NONE) frame
-            else if (cover == com.zann.music.data.profile.ProfileCover.INK_GRIN) com.zann.music.data.profile.AvatarFrame.INK_HORROR
-            else com.zann.music.data.profile.AvatarFrame.NONE,
+            frame,
             Modifier.fillMaxSize(),
         )
         Row(Modifier.statusBarsPadding().padding(horizontal = 8.dp)) { TextButton(onClick = onBack) { Text("‹ Kembali", color = Color.White) } }

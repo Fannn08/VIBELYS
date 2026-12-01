@@ -24,16 +24,26 @@ class AvatarFrameKindsTest {
     @Test fun allExclusiveFramesHaveUniqueGrantKeys() {
         val keys = AvatarFrame.entries.filter { it != AvatarFrame.NONE }.map { it.grantKey }
         assertEquals(keys.size, keys.toSet().size)
-        assertEquals(AvatarFrame.INK_HORROR, AvatarFrame.fromKey("inkhorror"))
+        assertEquals(AvatarFrame.NONE, AvatarFrame.fromKey("inkhorror"))
         assertEquals(AvatarFrame.SAKURA_BLOOM, AvatarFrame.fromKey("sakurabloom"))
+        assertEquals(AvatarFrame.INK_GHOUL, AvatarFrame.fromKey("inkghoul"))
+        assertEquals(ProfileCover.INK_MAW, ProfileCover.fromKey("inkmaw"))
     }
 }
 
 class ProfileCoverTest {
     @Test fun coverOnlyActiveWhenGranted() {
-        val c = ProfileCover.INK_GRIN
+        val c = ProfileCover.CROWS
         assertEquals(ProfileCover.NONE, ProfileData(cover = c).activeCover)
-        assertEquals(c, ProfileData(cover = c, grantedEffects = setOf("cvr_inkgrin")).activeCover)
+        assertEquals(c, ProfileData(cover = c, grantedEffects = setOf("cvr_crows")).activeCover)
         assertEquals(ProfileCover.NONE, ProfileCover.fromKey("tidak-ada"))
+        assertEquals(ProfileCover.NONE, ProfileCover.fromKey("inkgrin"))
+    }
+
+    @Test fun sakuraCoverNeedsGrant() {
+        val c = ProfileCover.SAKURA
+        assertEquals(ProfileCover.NONE, ProfileData(cover = c).activeCover)
+        assertEquals(c, ProfileData(cover = c, grantedEffects = setOf("cvr_sakura")).activeCover)
+        assertEquals(c, ProfileCover.fromKey("sakura"))
     }
 }

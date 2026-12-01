@@ -1,4 +1,26 @@
 # Changelog
+## 2.1.3
+### 🌸 Sakura Bloom dibuat 3D seperti Discord
+- 💗 Bingkai **Sakura Bloom** dirombak: cincin pink mengkilap dengan pantulan cahaya, pendar pink berdenyut, bunga sakura 3D (kelopak berbayang, putik emas), hati 3D mengkilap, gelembung kaca bening, dan kilau bintang berkedip
+- 🍃 Kelopak sakura 3D berputar mengorbit foto dan berjatuhan di Beranda dan animasi buka profil
+
+### 💀 Horor Tinta kembali, gaya manga Discord
+- 🖤 Bingkai **Horor Tinta (Hantu)**: tengkorak berambut mengintip, jari tulang merayap di tepi, kelabang menyusuri cincin; garis tinta bergetar seperti gambar tangan
+- 😬 Sampul **Horor Tinta: Seringai**: tekstur halftone, tangan pucat merayap dari sisi, seringai bergigi turun dengan air liur menetes
+- 🎬 Animasi buka profil: layar meredup, tangan merayap, seringai turun; di Beranda pinggir layar menggelap dan abu putih jatuh pelan
+- 🔑 Kunci admin: `frm_inkghoul` dan `cvr_inkmaw` (sudah ada di panel admin)
+
+### 🌸 Sampul eksklusif baru: Sakura Mekar
+- 🖼️ Bingkai bunga sakura jadi sampul beranimasi: tiap sudut bergoyang dan bernapas sendiri, ada pendar pink, kilau cahaya menyapu bunga, kelopak 3D berjatuhan, dan bintang berkedip
+- 🏠 Di Beranda, sampul ini menjatuhkan hujan sakura; diberikan admin lewat kunci `cvr_sakura` (sudah ada di daftar panel admin)
+
+### 🐦‍⬛ Sampul eksklusif baru
+- 🖤 Sampul eksklusif **Gagak Bayangan**: gagak hitam putih beterbangan pelan di sampul profil, lengkap dengan vignette gelap dan semburat merah anggur tipis
+- 🪶 Di Beranda, sampul ini menggelapkan pinggir layar dan menjatuhkan bulu hitam pelan-pelan
+
+### 🧹 Dihapus
+- Sampul eksklusif **Horor Tinta: Seringai** dan bingkai **Horor Tinta (Manga)** dihapus
+
 ## 2.1.2
 ### 💎 Bingkai & sampul eksklusif (baru)
 - 🪙 Bingkai **Tembaga Rose Gold**: cincin logam dengan kilau berputar

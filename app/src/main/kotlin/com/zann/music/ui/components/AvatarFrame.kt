@@ -116,7 +116,7 @@ private fun AvatarDeco(frame: AvatarFrame, modifier: Modifier) {
     Canvas(modifier) {
         when (frame) {
             AvatarFrame.SAKURA_BLOOM -> drawSakuraDeco(center, size.minDimension, t)
-            AvatarFrame.INK_HORROR -> drawInkDeco(center, size.minDimension, t)
+            AvatarFrame.INK_GHOUL -> drawInkDeco(center, size.minDimension, t)
             else -> {}
         }
     }

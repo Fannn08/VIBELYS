@@ -303,7 +303,7 @@ fun EditProfileScreen(onBack: () -> Unit) {
             }
 
             item(key = "cvr_label") { Label("Sampul eksklusif", muted) }
-            item(key = "cvr_hint") { Hint("Sampul beranimasi yang menggantikan foto sampul: mulut manga menyeringai, tangan tulang merayap, hantu mengintip. Hanya bisa dipakai kalau sudah diberikan admin.", muted) }
+            item(key = "cvr_hint") { Hint("Sampul beranimasi yang menggantikan foto sampul: gagak bayangan hitam putih atau bingkai Sakura Mekar yang bergoyang dengan kelopak berjatuhan. Hanya bisa dipakai kalau sudah diberikan admin.", muted) }
             items(com.zann.music.data.profile.ProfileCover.entries.toList(), key = { "cvr_${it.key}" }) { cv ->
                 val unlocked = cv == com.zann.music.data.profile.ProfileCover.NONE || cv.grantKey in data.grantedEffects
                 val selected = data.cover == cv
@@ -314,7 +314,7 @@ fun EditProfileScreen(onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.width(88.dp).height(52.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1B26))) {
-                        if (cv == com.zann.music.data.profile.ProfileCover.INK_GRIN) com.zann.music.ui.components.InkCover(Modifier.fillMaxSize())
+                        if (cv != com.zann.music.data.profile.ProfileCover.NONE) com.zann.music.ui.components.ExclusiveCover(cv, Modifier.fillMaxSize())
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
