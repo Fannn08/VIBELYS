@@ -58,7 +58,7 @@ private val washFeathers: List<WashFeather> = Random(31).let { rnd ->
 private fun DrawScope.drawSakuraWash(t: Float, w: Float, h: Float) {
     val twoPi = 2f * PI.toFloat()
     drawRect(Brush.verticalGradient(listOf(Color(0xFFFF8FBF).copy(alpha = 0.14f), Color.Transparent), endY = h * 0.5f))
-    for (p in washPetals) {
+    for (p in washFeathers) {
         val y = ((p.y + t * p.sp) % 1f) * h * 1.1f - h * 0.05f
         val x = p.x * w + sin(t * twoPi * p.sp + p.ph) * w * 0.05f
         drawPetal(Offset(x, y), w * p.r, t * 360f * p.sp + p.ph * 20f)
