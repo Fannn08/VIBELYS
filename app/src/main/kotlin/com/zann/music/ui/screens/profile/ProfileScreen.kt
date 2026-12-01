@@ -113,9 +113,11 @@ internal fun ProfileHeader(data: ProfileData, username: String, bannerHeight: an
     val context = LocalContext.current
     val bg = MaterialTheme.colorScheme.background
     Box(modifier.fillMaxWidth().height(bannerHeight)) {
-        if (data.activeCover != com.zann.music.data.profile.ProfileCover.NONE) {
-            // Sampul eksklusif beranimasi menggantikan foto sampul.
-            com.zann.music.ui.components.ExclusiveCover(data.activeCover, Modifier.fillMaxSize())
+        if (data.hasBanner && data.bannerVideo) {
+            // Sampul video: diputar berulang tanpa suara.
+            com.zann.music.ui.components.LocalVideoBanner(
+                file = ProfileExtras.bannerVideoFile(context), version = data.imageVersion, modifier = Modifier.fillMaxSize(),
+            )
         } else if (data.hasBanner) {
             AsyncImage(
                 model = profileImage(context, ProfileExtras.bannerFile(context), "banner${ProfileStore.loadedSuffix}", data.imageVersion),
@@ -124,7 +126,13 @@ internal fun ProfileHeader(data: ProfileData, username: String, bannerHeight: an
         } else {
             Box(Modifier.fillMaxSize().background(bannerBrush(data.bannerPreset)))
         }
+        // Sampul eksklusif beranimasi digambar DI ATAS foto sampul, jadi foto tetap terlihat.
+        if (data.activeCover != com.zann.music.data.profile.ProfileCover.NONE) {
+            com.zann.music.ui.components.ExclusiveCover(data.activeCover, Modifier.fillMaxSize(), overPhoto = true)
+        }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to bg)))
+        // Efek sampul di tepi atas, bawah, dan kanan sampul.
+        com.zann.music.ui.components.CoverEdgeFx(data.activeCfx, Modifier.fillMaxSize())
         overlay()
     }
 }

@@ -82,7 +82,11 @@ enum class AvatarFrame(val key: String, val label: String, val exclusive: Boolea
     NONE("", "Tanpa bingkai", false, true),
     ROSEGOLD("rosegold", "Tembaga Rose Gold", true, true),
     SAKURA_BLOOM("sakurabloom", "Sakura Bloom", true, false),
-    INK_GHOUL("inkghoul", "Horor Tinta (Hantu)", true, false);
+    // Efek eksklusif 3D: menggelegar, lucu-imut, dan seram-aesthetic.
+    STORM("stormring", "Cincin Petir Menggelegar", true, false),
+    CUTE("cutebubble", "Gelembung Imut 3D", true, false),
+    GOTHIC("gothicbat", "Kelelawar Gotik Aesthetic", true, false),
+    GHOST("ghostwisp", "Asap Hantu Seram", true, false);
 
     val grantKey: String get() = "frm_$key"
 
@@ -94,9 +98,11 @@ enum class AvatarFrame(val key: String, val label: String, val exclusive: Boolea
 /** Sampul eksklusif beranimasi (menggantikan foto sampul). Hanya dipakai kalau diberikan admin lewat kunci "cvr_<key>". */
 enum class ProfileCover(val key: String, val label: String) {
     NONE("", "Sampul biasa"),
-    CROWS("crows", "Gagak Bayangan"),
     SAKURA("sakura", "Sakura Mekar"),
-    INK_MAW("inkmaw", "Horor Tinta: Seringai");
+    THUNDER("thunder", "Badai Menggelegar 3D"),
+    CUTE("cute", "Awan Gula-gula Imut 3D"),
+    GOTHIC("gothic", "Bulan Gotik Aesthetic 3D"),
+    GHOST("ghostfog", "Kabut Hantu Seram");
 
     val grantKey: String get() = "cvr_$key"
 
@@ -120,6 +126,8 @@ data class ProfileData(
     val bannerPreset: Int = 0,
     val hasAvatar: Boolean = false,
     val hasBanner: Boolean = false,
+    /** Sampul kustom berupa video (bukan foto). Berkasnya disimpan sebagai .mp4 di penyimpanan aplikasi. */
+    val bannerVideo: Boolean = false,
     val favorites: List<FavSong> = emptyList(),
     val pinned: List<String> = emptyList(),
     val effect: NameEffect = NameEffect.NONE,
@@ -187,12 +195,13 @@ object ProfileExtras {
 
     fun avatarFile(context: Context): File = File(context.filesDir, "profile_avatar${ProfileStore.loadedSuffix}.jpg")
     fun bannerFile(context: Context): File = File(context.filesDir, "profile_banner${ProfileStore.loadedSuffix}.jpg")
+    fun bannerVideoFile(context: Context): File = File(context.filesDir, "profile_banner${ProfileStore.loadedSuffix}.mp4")
 
     fun setBio(bio: String) = update { it.copy(bio = bio.take(MAX_BIO)) }
 
     fun setBannerPreset(index: Int) = update {
         // Memilih warna menggantikan foto sampul.
-        it.copy(bannerPreset = index.coerceIn(0, PRESET_COUNT - 1), hasBanner = false, imageVersion = it.imageVersion + 1)
+        it.copy(bannerPreset = index.coerceIn(0, PRESET_COUNT - 1), hasBanner = false, bannerVideo = false, imageVersion = it.imageVersion + 1)
     }
 
     fun setFavorites(list: List<FavSong>) = update { it.copy(favorites = list.distinctBy { s -> s.id }.take(MAX_FAVORITES)) }
@@ -230,9 +239,12 @@ object ProfileExtras {
         return ok
     }
 
+    /** Sampul dari foto atau video. Video disalin apa adanya (dibatasi [MAX_VIDEO_BYTES]); foto diperkecil. */
     suspend fun importBanner(context: Context, uri: Uri): Boolean {
-        val ok = importImage(context, uri, bannerFile(context), 1440)
-        if (ok) update { it.copy(hasBanner = true, imageVersion = it.imageVersion + 1) }
+        val isVideo = context.contentResolver.getType(uri)?.startsWith("video/") == true
+        val ok = if (isVideo) importVideo(context, uri, bannerVideoFile(context))
+        else importImage(context, uri, bannerFile(context), 1440)
+        if (ok) update { it.copy(hasBanner = true, bannerVideo = isVideo, imageVersion = it.imageVersion + 1) }
         return ok
     }
 
@@ -272,6 +284,7 @@ object ProfileExtras {
     fun deleteFilesFor(context: Context, suffix: String) {
         File(context.filesDir, "profile_avatar$suffix.jpg").delete()
         File(context.filesDir, "profile_banner$suffix.jpg").delete()
+        File(context.filesDir, "profile_banner$suffix.mp4").delete()
     }
 
     @Synchronized
@@ -281,17 +294,59 @@ object ProfileExtras {
         prefs?.edit()?.putString(KEY, encode(next))?.apply()
     }
 
+    private const val MAX_VIDEO_BYTES = 30L * 1024 * 1024
+
+    private suspend fun importVideo(context: Context, uri: Uri, target: File): Boolean =
+        withContext(Dispatchers.IO) {
+            try {
+                val input = context.contentResolver.openInputStream(uri) ?: return@withContext false
+                input.use { src -> target.outputStream().use { dst -> src.copyTo(dst) } }
+                if (target.length() <= 0L || target.length() > MAX_VIDEO_BYTES) {
+                    target.delete()
+                    return@withContext false
+                }
+                true
+            } catch (_: Throwable) {
+                target.delete()
+                false
+            }
+        }
+
+    /** Dekode foto. BitmapFactory dulu; kalau format tidak dikenalinya (mis. HEIC di sebagian HP), pakai ImageDecoder. */
+    private fun decodeSampled(context: Context, uri: Uri, maxDim: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+            var sample = 1
+            while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxDim) sample *= 2
+            val decoded = context.contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+            }
+            if (decoded != null) return decoded
+        }
+        return decodeWithImageDecoder(context, uri, maxDim)
+    }
+
+    @android.annotation.TargetApi(android.os.Build.VERSION_CODES.P)
+    private fun decodeWithImageDecoder(context: Context, uri: Uri, maxDim: Int): Bitmap? {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P) return null
+        return runCatching {
+            val source = android.graphics.ImageDecoder.createSource(context.contentResolver, uri)
+            android.graphics.ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+                val longest = max(info.size.width, info.size.height)
+                if (longest > maxDim) {
+                    val f = maxDim.toFloat() / longest
+                    decoder.setTargetSize((info.size.width * f).toInt().coerceAtLeast(1), (info.size.height * f).toInt().coerceAtLeast(1))
+                }
+            }
+        }.getOrNull()
+    }
+
     private suspend fun importImage(context: Context, uri: Uri, target: File, maxDim: Int): Boolean =
         withContext(Dispatchers.IO) {
             try {
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext false
-                var sample = 1
-                while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxDim) sample *= 2
-                val decoded = context.contentResolver.openInputStream(uri)?.use {
-                    BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
-                } ?: return@withContext false
+                val decoded = decodeSampled(context, uri, maxDim) ?: return@withContext false
                 val longest = max(decoded.width, decoded.height)
                 val bmp = if (longest > maxDim) {
                     val f = maxDim.toFloat() / longest
@@ -308,7 +363,7 @@ object ProfileExtras {
         val favs = JSONArray()
         d.favorites.forEach { favs.put(JSONObject().put("i", it.id).put("t", it.title).put("a", it.artist).put("p", it.thumbnail ?: "")) }
         return JSONObject()
-            .put("bio", d.bio).put("preset", d.bannerPreset).put("av", d.hasAvatar).put("bn", d.hasBanner)
+            .put("bio", d.bio).put("preset", d.bannerPreset).put("av", d.hasAvatar).put("bn", d.hasBanner).put("bv", d.bannerVideo)
             .put("favs", favs).put("pinned", JSONArray(d.pinned)).put("fx", d.effect.key).put("pfx", d.fx.key).put("cfx", d.cfx.key).put("frm", d.frame.key).put("cvr", d.cover.key).put("pubp", d.publicProfile).put("showl", d.showListening)
             .put("verified", d.verified).put("official", d.official).put("checks", d.checks)
             .put("tags", JSONArray().also { a -> d.tags.forEach { t -> a.put(JSONObject().put("n", t.name).put("c", t.color)) } })
@@ -335,6 +390,7 @@ object ProfileExtras {
             bannerPreset = o.optInt("preset", 0).coerceIn(0, PRESET_COUNT - 1),
             hasAvatar = o.optBoolean("av"),
             hasBanner = o.optBoolean("bn"),
+            bannerVideo = o.optBoolean("bv"),
             favorites = favs.take(MAX_FAVORITES),
             pinned = strings("pinned").take(MAX_PINNED),
             effect = NameEffect.fromKey(o.optString("fx")),

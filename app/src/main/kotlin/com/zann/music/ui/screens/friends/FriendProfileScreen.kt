@@ -101,10 +101,11 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                     }
                     // Sampul eksklusif beranimasi menggantikan sampul biasa, terlihat oleh semua orang.
                     if (cover != com.zann.music.data.profile.ProfileCover.NONE) {
-                        com.zann.music.ui.components.ExclusiveCover(cover, Modifier.fillMaxWidth().height(230.dp))
+                        com.zann.music.ui.components.ExclusiveCover(cover, Modifier.fillMaxWidth().height(230.dp), overPhoto = true)
                     }
                     // Efek sampul: animasi di atas foto sampul saja (terpisah dari efek profil).
                     ProfileFxOverlay(cfx, Modifier.matchParentSize())
+                    com.zann.music.ui.components.CoverEdgeFx(cfx, Modifier.matchParentSize())
                     Box(Modifier.fillMaxWidth().height(230.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(0.55f to Color.Transparent, 1f to bg)))
                     // Cincin animasi efek profil memancar dari foto, sama seperti profil sendiri.
                     com.zann.music.ui.components.AvatarFx(
@@ -127,16 +128,6 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                     }
                 }
                 Spacer(Modifier.height(62.dp))
-            }
-            item {
-                // Lagu yang sedang didengarkan teman (kalau sedang aktif), seperti Rich Presence Discord.
-                p?.listening?.let { lis ->
-                    com.zann.music.ui.components.ListeningCard(
-                        lis.title, lis.artist, lis.artwork, lis.playing,
-                        Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 6.dp),
-                        compact = true,
-                    )
-                }
             }
             item {
                 Column(Modifier.padding(horizontal = 20.dp)) {
@@ -176,6 +167,14 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                                 FriendStatTile(Modifier.weight(1f), st.songs.toString(), "Lagu diputar", card, muted)
                                 FriendStatTile(Modifier.weight(1f), "${st.streak} hari", "Streak (terbaik ${st.best})", card, muted)
                             }
+                        }
+                        // Lagu yang sedang didengarkan teman: di sini (di atas favorit), sama seperti di profil sendiri.
+                        p.listening?.let { lis ->
+                            com.zann.music.ui.components.ListeningCard(
+                                lis.title, lis.artist, lis.artwork, lis.playing,
+                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                                compact = true,
+                            )
                         }
                         Text(
                             "LAGU FAVORIT", color = muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp,

@@ -111,6 +111,13 @@ import com.zann.music.ui.theme.VyoraSurface
 import com.zann.music.ui.theme.VyoraText
 import com.zann.music.ui.theme.VyoraTextFaint
 import com.zann.music.ui.theme.VyoraTextMuted
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.zann.music.data.stats.ListeningStats
+import com.zann.music.data.stats.topSongs
+import com.zann.music.data.stats.topArtists
 
 @Composable
 fun SearchScreen(
@@ -190,7 +197,12 @@ fun SearchScreen(
                     onPick = { viewModel.onQueryChange(it); submit(it) },
                 )
             } else if (!searching) {
-                Discovery(onMood = { submit(it) }, onFocusSearch = { runCatching { fieldFocus.requestFocus() } })
+                Discovery(
+                    onMood = { submit(it) },
+                    onFocusSearch = { runCatching { fieldFocus.requestFocus() } },
+                    onPlay = onPlay,
+                    onArtist = { submit(it, SearchTab.ARTISTS) },
+                )
             } else {
                 key(state.tab) {
                     if (state.tab == SearchTab.ALL) {
@@ -607,20 +619,59 @@ private val Moods = listOf(
 )
 
 @Composable
-private fun Discovery(onMood: (String) -> Unit, onFocusSearch: () -> Unit) {
+private fun Discovery(
+    onMood: (String) -> Unit,
+    onFocusSearch: () -> Unit,
+    onPlay: (List<SimpleItem>, Int) -> Unit,
+    onArtist: (String) -> Unit,
+) {
     val bottomInset = LocalBottomBarInset.current
     val listState = rememberLazyListState()
     OnTabReselect("search") {
         if (listState.isAtTop) onFocusSearch() else listState.scrollToTopSmooth()
     }
+    val recent by com.zann.music.data.library.LibraryManager.recentSongs.collectAsState()
+    val snapshot by com.zann.music.data.stats.ListeningStats.snapshot.collectAsState()
+    val allSongs = remember(snapshot) { snapshot.topSongs(null, 200) }
+    val topSongs = remember(allSongs) { allSongs.filter { it.plays > 0 }.take(6) }
+    val topArtists = remember(snapshot) { snapshot.topArtists(null, 10) }
+    val artistThumbs = remember(allSongs) { allSongs.filter { it.thumbnail != null }.associate { it.artist to it.thumbnail } }
+    val recentList = remember(recent) { recent.take(10) }
+
     LazyColumn(
         state = listState,
         contentPadding = PaddingValues(top = 10.dp, bottom = 24.dp + bottomInset),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item(key = "mood_title") {
-            SectionTitle(title = stringResource(R.string.browse_categories), modifier = Modifier.padding(bottom = 2.dp))
+        if (recentList.isNotEmpty()) {
+            item(key = "recent_title") { SectionTitle(title = "Terakhir diputar") }
+            item(key = "recent_row") {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    itemsIndexed(recentList, key = { _, s -> "recent_" + s.id }) { i, s ->
+                        DiscoverySongCard(s.title, s.artist, s.thumbnail) { onPlay(recentList, i) }
+                    }
+                }
+            }
         }
+        if (topSongs.isNotEmpty()) {
+            item(key = "top_title") { SectionTitle(title = "Paling sering diputar") }
+            itemsIndexed(topSongs, key = { _, s -> "top_" + s.id }) { i, s ->
+                DiscoveryRankRow(i + 1, s.title, s.artist, s.thumbnail) {
+                    onPlay(topSongs.map { it.toSimpleItem() }, i)
+                }
+            }
+        }
+        if (topArtists.isNotEmpty()) {
+            item(key = "artist_title") { SectionTitle(title = "Artis favorit") }
+            item(key = "artist_row") {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    items(topArtists, key = { "artist_" + it.name }) { a ->
+                        DiscoveryArtistCircle(a.name, artistThumbs[a.name]) { onArtist(a.name) }
+                    }
+                }
+            }
+        }
+        item(key = "mood_title") { SectionTitle(title = stringResource(R.string.browse_categories)) }
         items(Moods.chunked(2), key = { it.first().label }) { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { mood ->
@@ -634,25 +685,72 @@ private fun Discovery(onMood: (String) -> Unit, onFocusSearch: () -> Unit) {
     }
 }
 
+/** Kartu lagu persegi untuk "Terakhir diputar". */
+@Composable
+private fun DiscoverySongCard(title: String, artist: String, thumb: String?, onClick: () -> Unit) {
+    Column(Modifier.width(150.dp).glassClickable(onClick = onClick)) {
+        coil.compose.AsyncImage(
+            model = thumb, contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.size(150.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(artist, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Baris bernomor untuk "Paling sering diputar". */
+@Composable
+private fun DiscoveryRankRow(rank: Int, title: String, artist: String, thumb: String?, onClick: () -> Unit) {
+    val muted = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    Row(
+        Modifier.fillMaxWidth().glassClickable(onClick = onClick).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("$rank", color = muted, fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.width(28.dp))
+        coil.compose.AsyncImage(
+            model = thumb, contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(artist, color = muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Lingkaran artis untuk "Artis favorit". Ketuk untuk mencari artis itu. */
+@Composable
+private fun DiscoveryArtistCircle(name: String, thumb: String?, onClick: () -> Unit) {
+    Column(Modifier.width(96.dp).glassClickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        coil.compose.AsyncImage(
+            model = thumb, contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.size(96.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(name, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+    }
+}
+
 @Composable
 private fun MoodTile(label: String, icon: ImageVector, colors: List<Color>, modifier: Modifier, onClick: () -> Unit) {
+    // Kotak genre rapi seperti daftar "Jelajahi semua": warna netral dengan label saja.
     Box(
         modifier
-            .aspectRatio(1.6f)
+            .height(72.dp)
             .glassClickable(onClick = onClick)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-            .background(Brush.linearGradient(colors))
-            .padding(12.dp),
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Icon(
-            icon, null, tint = Color.White.copy(alpha = 0.55f),
-            modifier = Modifier.align(Alignment.TopEnd).size(46.dp).graphicsLayer { rotationZ = 18f; translationX = 18f; translationY = -6f },
-        )
         Text(
-            label, color = Color.White, style = MaterialTheme.typography.titleMedium,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.BottomStart).padding(end = 28.dp),
+            label, color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp,
+            fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
     }
 }

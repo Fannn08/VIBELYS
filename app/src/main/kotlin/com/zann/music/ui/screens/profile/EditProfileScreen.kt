@@ -102,7 +102,8 @@ fun EditProfileScreen(onBack: () -> Unit) {
     val pickAvatar = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) scope.launch { toast(if (ProfileExtras.importAvatar(context, uri)) savedText else failedText) }
     }
-    val pickBanner = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+    // OpenDocument supaya bisa memilih foto maupun video untuk sampul.
+    val pickBanner = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) scope.launch { toast(if (ProfileExtras.importBanner(context, uri)) savedText else failedText) }
     }
 
@@ -119,7 +120,7 @@ fun EditProfileScreen(onBack: () -> Unit) {
                     ProfileHeader(data, username, 150.dp)
                     Row(
                         Modifier.align(Alignment.TopEnd).padding(16.dp).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.5f))
-                            .clickable { pickBanner.launch("image/*") }.padding(horizontal = 16.dp, vertical = 10.dp),
+                            .clickable { pickBanner.launch(arrayOf("image/*", "video/*")) }.padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(Icons.Filled.Edit, null, tint = Color.White, modifier = Modifier.size(16.dp))
@@ -253,97 +254,82 @@ fun EditProfileScreen(onBack: () -> Unit) {
                 }
             }
 
-            item(key = "pfx_label") { Label("Efek profil", muted) }
-            item(key = "pfx_hint") { Hint("Dekorasi bergerak di sekeliling foto profil: partikel mengorbit dan memancar, lalu mengalir ke seluruh halaman profil dan beranda.", muted) }
+            item(key = "pfx_label") { Label("Profil efek", muted) }
+            item(key = "pfx_hint") { Hint("Dekorasi bergerak di sekeliling foto profil yang memancar keluar ke seluruh halaman profil dan beranda. Efek biasa dan bingkai eksklusif ada di satu daftar ini. Hanya bisa dipakai kalau sudah diberikan admin.", muted) }
             items(com.zann.music.data.profile.ProfileFx.entries.toList(), key = { "pfx_${it.key}" }) { f ->
-                val unlocked = f == com.zann.music.data.profile.ProfileFx.NONE || f.grantKey in data.grantedEffects
-                val selected = data.fx == f
-                Row(
-                    Modifier.padding(horizontal = 20.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(card)
-                        .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else line, RoundedCornerShape(18.dp))
-                        .clickable(enabled = unlocked) { ProfileExtras.setFx(f) }.padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // Pratinjau hidup: foto kecil dengan dekorasi efek yang bergerak.
-                    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                        com.zann.music.ui.components.AvatarFx(f, 36.dp) {
-                            Box(Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)))
+                EffectRow(
+                    selected = data.fx == f && data.frame == com.zann.music.data.profile.AvatarFrame.NONE,
+                    unlocked = f == com.zann.music.data.profile.ProfileFx.NONE || f.grantKey in data.grantedEffects,
+                    card = card, line = line, muted = muted,
+                    title = f.label, subtitle = null,
+                    onClick = {
+                        ProfileExtras.setFx(f)
+                        ProfileExtras.setFrame(com.zann.music.data.profile.AvatarFrame.NONE)
+                    },
+                    preview = {
+                        Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                            com.zann.music.ui.components.AvatarFx(f, 36.dp) {
+                                Box(Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)))
+                            }
                         }
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Text(f.label, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                    if (!unlocked) Icon(Icons.Filled.Lock, stringResource(R.string.edit_locked), tint = muted, modifier = Modifier.size(18.dp))
-                }
+                    },
+                )
             }
-
-            item(key = "frm_label") { Label("Bingkai eksklusif", muted) }
-            item(key = "frm_hint") { Hint("Bingkai dan dekorasi bergerak di foto profil. Tampil di halaman profil dan di tombol profil beranda (kanan atas), dan memutar animasi layar penuh saat profilmu dibuka. Hanya bisa dipakai kalau sudah diberikan admin.", muted) }
-            items(com.zann.music.data.profile.AvatarFrame.entries.toList(), key = { "frm_${it.key}" }) { f ->
-                val unlocked = f == com.zann.music.data.profile.AvatarFrame.NONE || f.grantKey in data.grantedEffects
-                val selected = data.frame == f
-                Row(
-                    Modifier.padding(horizontal = 20.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(card)
-                        .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else line, RoundedCornerShape(18.dp))
-                        .clickable(enabled = unlocked) { ProfileExtras.setFrame(f) }.padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // Pratinjau: foto kecil di dalam bingkai.
-                    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                        com.zann.music.ui.components.FramedAvatar(f, 56.dp) {
-                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)))
+            items(com.zann.music.data.profile.AvatarFrame.entries.filter { it != com.zann.music.data.profile.AvatarFrame.NONE }, key = { "frm_${it.key}" }) { f ->
+                EffectRow(
+                    selected = data.frame == f,
+                    unlocked = f.grantKey in data.grantedEffects,
+                    card = card, line = line, muted = muted,
+                    title = f.label, subtitle = "Eksklusif",
+                    onClick = {
+                        ProfileExtras.setFrame(f)
+                        ProfileExtras.setFx(com.zann.music.data.profile.ProfileFx.NONE)
+                    },
+                    preview = {
+                        Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                            com.zann.music.ui.components.FramedAvatar(f, 56.dp) {
+                                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)))
+                            }
                         }
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(f.label, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp)
-                        if (f.exclusive) Text("Eksklusif", color = muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
-                    }
-                    if (!unlocked) Icon(Icons.Filled.Lock, stringResource(R.string.edit_locked), tint = muted, modifier = Modifier.size(18.dp))
-                }
+                    },
+                )
             }
 
-            item(key = "cvr_label") { Label("Sampul eksklusif", muted) }
-            item(key = "cvr_hint") { Hint("Sampul beranimasi yang menggantikan foto sampul: gagak bayangan hitam putih atau bingkai Sakura Mekar yang bergoyang dengan kelopak berjatuhan. Hanya bisa dipakai kalau sudah diberikan admin.", muted) }
-            items(com.zann.music.data.profile.ProfileCover.entries.toList(), key = { "cvr_${it.key}" }) { cv ->
-                val unlocked = cv == com.zann.music.data.profile.ProfileCover.NONE || cv.grantKey in data.grantedEffects
-                val selected = data.cover == cv
-                Row(
-                    Modifier.padding(horizontal = 20.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(card)
-                        .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else line, RoundedCornerShape(18.dp))
-                        .clickable(enabled = unlocked) { ProfileExtras.setCover(cv) }.padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.width(88.dp).height(52.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1B26))) {
-                        if (cv != com.zann.music.data.profile.ProfileCover.NONE) com.zann.music.ui.components.ExclusiveCover(cv, Modifier.fillMaxSize())
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(cv.label, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp)
-                        if (cv != com.zann.music.data.profile.ProfileCover.NONE) Text("Eksklusif", color = muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
-                    }
-                    if (!unlocked) Icon(Icons.Filled.Lock, stringResource(R.string.edit_locked), tint = muted, modifier = Modifier.size(18.dp))
-                }
-            }
-
-            item(key = "cfx_label") { Label("Efek sampul", muted) }
-            item(key = "cfx_hint") { Hint("Animasi di atas foto sampul. Nama dan gayanya berbeda dari efek profil, jadi bisa dipadukan.", muted) }
+            item(key = "cfx_label") { Label("Sampul efek", muted) }
+            item(key = "cfx_hint") { Hint("Animasi di atas foto sampul. Sampul eksklusif 3D (menggelegar, lucu-imut, seram aesthetic) juga ada di daftar ini dan menggantikan foto sampul. Hanya bisa dipakai kalau sudah diberikan admin.", muted) }
             items(com.zann.music.data.profile.ProfileFx.entries.toList(), key = { "cfx_${it.key}" }) { f ->
-                val unlocked = f == com.zann.music.data.profile.ProfileFx.NONE || f.grantKey in data.grantedEffects
-                val selected = data.cfx == f
-                Row(
-                    Modifier.padding(horizontal = 20.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(card)
-                        .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else line, RoundedCornerShape(18.dp))
-                        .clickable(enabled = unlocked) { ProfileExtras.setCfx(f) }.padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // Pratinjau hidup: kotak sampul mini dengan partikel bergerak.
-                    Box(Modifier.width(88.dp).height(52.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1B26))) {
-                        com.zann.music.ui.screens.profile.ProfileFxOverlay(f, Modifier.matchParentSize(), strength = 1f)
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Text(f.coverLabel, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                    if (!unlocked) Icon(Icons.Filled.Lock, stringResource(R.string.edit_locked), tint = muted, modifier = Modifier.size(18.dp))
-                }
+                EffectRow(
+                    selected = data.cfx == f && data.cover == com.zann.music.data.profile.ProfileCover.NONE,
+                    unlocked = f == com.zann.music.data.profile.ProfileFx.NONE || f.grantKey in data.grantedEffects,
+                    card = card, line = line, muted = muted,
+                    title = f.coverLabel, subtitle = null,
+                    onClick = {
+                        ProfileExtras.setCfx(f)
+                        ProfileExtras.setCover(com.zann.music.data.profile.ProfileCover.NONE)
+                    },
+                    preview = {
+                        Box(Modifier.width(88.dp).height(52.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1B26))) {
+                            com.zann.music.ui.screens.profile.ProfileFxOverlay(f, Modifier.matchParentSize(), strength = 1f)
+                        }
+                    },
+                )
+            }
+            items(com.zann.music.data.profile.ProfileCover.entries.filter { it != com.zann.music.data.profile.ProfileCover.NONE }, key = { "cvr_${it.key}" }) { cv ->
+                EffectRow(
+                    selected = data.cover == cv,
+                    unlocked = cv.grantKey in data.grantedEffects,
+                    card = card, line = line, muted = muted,
+                    title = cv.label, subtitle = "Eksklusif",
+                    onClick = {
+                        ProfileExtras.setCover(cv)
+                        ProfileExtras.setCfx(com.zann.music.data.profile.ProfileFx.NONE)
+                    },
+                    preview = {
+                        Box(Modifier.width(88.dp).height(52.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1B26))) {
+                            com.zann.music.ui.components.ExclusiveCover(cv, Modifier.fillMaxSize())
+                        }
+                    },
+                )
             }
 
             item(key = "recovery_email") { RecoveryEmailCard() }
@@ -402,6 +388,35 @@ fun EditProfileScreen(onBack: () -> Unit) {
             },
             confirmButton = { TextButton(onClick = { addSong = false }) { Text(stringResource(R.string.profile_close)) } },
         )
+    }
+}
+
+/** Satu baris pilihan efek: pratinjau di kiri, judul, dan gembok kalau belum diberikan admin. */
+@Composable
+private fun EffectRow(
+    selected: Boolean,
+    unlocked: Boolean,
+    card: Color,
+    line: Color,
+    muted: Color,
+    title: String,
+    subtitle: String?,
+    onClick: () -> Unit,
+    preview: @Composable () -> Unit,
+) {
+    Row(
+        Modifier.padding(horizontal = 20.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(card)
+            .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else line, RoundedCornerShape(18.dp))
+            .clickable(enabled = unlocked, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        preview()
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp)
+            if (subtitle != null) Text(subtitle, color = muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+        }
+        if (!unlocked) Icon(Icons.Filled.Lock, stringResource(R.string.edit_locked), tint = muted, modifier = Modifier.size(18.dp))
     }
 }
 

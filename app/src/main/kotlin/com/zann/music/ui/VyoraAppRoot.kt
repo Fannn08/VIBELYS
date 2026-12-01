@@ -230,6 +230,8 @@ fun VyoraAppRoot(settings: AppSettings) {
     ) { }
 
     LaunchedEffect(Unit) {
+        // Dengar bersama: undangan dan sinkronisasi lagu jalan selama aplikasi terbuka.
+        com.zann.music.data.listen.ListenTogether.start()
         PlayerManager.initialize(context)
         UpdateManager.checkOnLaunch(context)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -569,7 +571,17 @@ fun VyoraAppRoot(settings: AppSettings) {
                 SettingsScreen(
                     onBack = { navController.popBackStack() },
                     onOpen = { page -> navController.navigate("settings/$page") },
+                    onOpenProfile = { navController.navigate("profile") },
                 )
+            }
+            screen("settings/listen_together") {
+                com.zann.music.ui.screens.settings.ListenTogetherScreen(onBack = { navController.popBackStack() })
+            }
+            screen("settings/voice_search") {
+                com.zann.music.ui.screens.settings.VoiceSearchScreen(onBack = { navController.popBackStack() })
+            }
+            screen("settings/riwayat") {
+                com.zann.music.ui.screens.settings.RiwayatScreen(onBack = { navController.popBackStack() })
             }
             screen("settings/profiles") {
                 com.zann.music.ui.screens.settings.ProfilesScreen(

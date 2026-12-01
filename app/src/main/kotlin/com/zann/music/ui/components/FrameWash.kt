@@ -27,25 +27,22 @@ import kotlin.random.Random
 
 /**
  * Bingkai/sampul eksklusif "tembus" ke Beranda: lapisan tipis di atas isi layar, tidak menangkap sentuhan.
- * - Gagak Bayangan (sampul): pinggir layar menggelap, bulu hitam gugur pelan.
  * - Sakura Bloom (bingkai) dan Sakura Mekar (sampul): hujan sakura, hati melayang naik, semburat pink.
  * - Rose Gold: kilau emas berkedip pelan.
  */
 @Composable
 fun FrameWash(frame: AvatarFrame, cover: ProfileCover, modifier: Modifier = Modifier, strength: Float = 1f) {
     val kind = frame
-    val crows = frame == AvatarFrame.NONE && cover == ProfileCover.CROWS
     val sakuraCover = frame == AvatarFrame.NONE && cover == ProfileCover.SAKURA
-    val ink = kind == AvatarFrame.INK_GHOUL || (frame == AvatarFrame.NONE && cover == ProfileCover.INK_MAW)
-    if (kind == AvatarFrame.NONE && !crows && !sakuraCover && !ink) return
+    // Hanya sakura dan rose gold yang tembus ke beranda; efek lain tampil di profil saja.
+    if (kind != AvatarFrame.NONE && kind != AvatarFrame.SAKURA_BLOOM && kind != AvatarFrame.ROSEGOLD) return
+    if (kind == AvatarFrame.NONE && !sakuraCover) return
     val secs = if (kind == AvatarFrame.SAKURA_BLOOM || sakuraCover) 12f else 10f
     val t by rememberInfiniteTransition(label = "frameWash").animateFloat(
         0f, 1f, infiniteRepeatable(tween((secs * 1000).toInt(), easing = LinearEasing), RepeatMode.Restart), label = "frameWashT",
     )
     Canvas(modifier.alpha(strength.coerceIn(0f, 1f))) {
         when {
-            crows -> drawCrowWash(t, size.width, size.height)
-            ink -> drawInkWash(t, size.width, size.height)
             kind == AvatarFrame.SAKURA_BLOOM || sakuraCover -> drawSakuraWash(t, size.width, size.height)
             else -> drawGoldWash(t, size.width, size.height)
         }
@@ -56,34 +53,6 @@ private class WashFeather(val x: Float, val y: Float, val r: Float, val sp: Int,
 
 private val washFeathers: List<WashFeather> = Random(31).let { rnd ->
     List(12) { WashFeather(rnd.nextFloat(), rnd.nextFloat(), 0.012f + rnd.nextFloat() * 0.016f, 1 + rnd.nextInt(2), rnd.nextFloat() * 6.28f) }
-}
-
-private fun DrawScope.drawCrowWash(t: Float, w: Float, h: Float) {
-    val twoPi = 2f * PI.toFloat()
-    drawRect(
-        Brush.radialGradient(
-            0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.45f),
-            center = Offset(w / 2f, h / 2f), radius = max(w, h) * 0.75f,
-        ),
-    )
-    for (f in washFeathers) {
-        val y = ((f.y + t * f.sp) % 1f) * h * 1.1f - h * 0.05f
-        val a = sin(t * twoPi * f.sp + f.ph)
-        val x = f.x * w + a * w * 0.06f
-        val len = w * f.r
-        rotate(a * 40f + f.ph * 10f, Offset(x, y)) {
-            val tl = Offset(x - len * 0.28f, y - len)
-            val sz = Size(len * 0.56f, len * 2f)
-            drawOval(Color(0xFF0B0B0D).copy(alpha = 0.75f), tl, sz)
-            drawOval(Color.White.copy(alpha = 0.22f), tl, sz, style = Stroke(w * 0.0015f))
-        }
-    }
-}
-
-private class WashPetal(val x: Float, val y: Float, val r: Float, val sp: Int, val ph: Float)
-
-private val washPetals: List<WashPetal> = Random(23).let { rnd ->
-    List(22) { WashPetal(rnd.nextFloat(), rnd.nextFloat(), 0.014f + rnd.nextFloat() * 0.02f, 1 + rnd.nextInt(3), rnd.nextFloat() * 6.28f) }
 }
 
 private fun DrawScope.drawSakuraWash(t: Float, w: Float, h: Float) {

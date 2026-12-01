@@ -30,8 +30,11 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Language
@@ -60,6 +63,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -109,7 +113,7 @@ import kotlinx.coroutines.withContext
  * (Appearance, Audio Quality, Song Transitions, Downloads, Storage, Backup).
  */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onOpenProfile: () -> Unit = {}) {
     val settings by SettingsRepository.settings.collectAsState()
     val pendingFriendRequests by com.zann.music.data.profile.AccountSync.friendRequests.collectAsState()
     val context = LocalContext.current
@@ -121,8 +125,12 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
     val islandSettings by com.zann.music.data.island.IslandSettings.config.collectAsState()
 
     var settingsQuery by remember { mutableStateOf("") }
+    // Judul halaman memakai nama akun yang sedang masuk, seperti nama di halaman "Kamu".
+    val profiles by com.zann.music.data.profile.ProfileStore.profiles.collectAsState()
+    val activeId by com.zann.music.data.profile.ProfileStore.activeId.collectAsState()
+    val accountName = profiles.firstOrNull { it.id == activeId }?.username
 
-    SettingsPage(title = stringResource(R.string.settings), onBack = onBack) {
+    SettingsPage(title = accountName ?: stringResource(R.string.settings), onBack = onBack) {
         item(key = "settings_search") {
             SettingsSearchBar(settingsQuery) { settingsQuery = it }
         }
@@ -131,8 +139,59 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                 SettingsSearchResults(settingsQuery, onOpen)
             }
         } else {
+        // Kartu profil di atas: ketuk untuk membuka profil.
         item(key = "profiles") {
-            ProfileSettingsRow(onClick = { onOpen("profiles") })
+            ProfileSettingsRow(onClick = onOpenProfile)
+        }
+        item(key = "manage_accounts") {
+            SettingsGroup {
+                SettingsNavRow(
+                    title = "Kelola akun",
+                    icon = Icons.Default.SwapHoriz, iconTint = SystemColors.Green,
+                    onClick = { onOpen("profiles") }, divider = false,
+                )
+            }
+        }
+        // Gaya halaman "Kamu": streak di atas, lalu grup menu berbaris.
+        item(key = "streak") {
+            com.zann.music.ui.screens.HomeStreakCard(
+                onClick = { onOpen("streak") },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+        item(key = "riwayat_stat") {
+            SettingsGroup {
+                SettingsNavRow(
+                    title = "Riwayat",
+                    icon = Icons.Default.History, iconTint = SystemColors.Orange,
+                    onClick = { onOpen("riwayat") },
+                )
+                SettingsNavRow(
+                    title = "Statistik dan recap",
+                    icon = Icons.Default.Insights, iconTint = SystemColors.Blue,
+                    onClick = { onOpen("recap") }, divider = false,
+                )
+            }
+        }
+        item(key = "teman_eq") {
+            SettingsGroup {
+                SettingsNavRow(
+                    title = "Dengar bersama",
+                    icon = Icons.Default.Groups, iconTint = SystemColors.Green,
+                    onClick = { onOpen("listen_together") },
+                )
+                SettingsNavRow(
+                    title = "Kenali lagu",
+                    icon = Icons.Default.Mic, iconTint = SystemColors.Red,
+                    onClick = { onOpen("voice_search") },
+                )
+                SettingsNavRow(
+                    title = stringResource(R.string.settings_equalizer),
+                    icon = Icons.Default.Equalizer, iconTint = SystemColors.Pink,
+                    value = stringResource(if (settings.equalizer.enabled) R.string.vyora_on else R.string.vyora_off),
+                    onClick = { onOpen("equalizer") }, divider = false,
+                )
+            }
         }
         item(key = "account") {
             IntegrationCards(
@@ -142,25 +201,15 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
             )
         }
         item(key = "stats") {
-            SettingsGroup(header = stringResource(R.string.settings_stats_group)) {
+            SettingsGroup(header = "Teman dan statistik") {
                 SettingsNavRow(
-                    title = stringResource(R.string.streak_title),
-                    icon = Icons.Default.LocalFireDepartment, iconTint = SystemColors.Orange,
-                    onClick = { onOpen("streak") },
-                )
-                SettingsNavRow(
-                    title = stringResource(R.string.top_title),
+                    title = "Top listener",
                     icon = Icons.Default.Leaderboard, iconTint = SystemColors.Purple,
                     onClick = { onOpen("top_listener") },
                 )
                 SettingsNavRow(
-                    title = "Recap",
-                    icon = Icons.Default.Leaderboard, iconTint = SystemColors.Orange,
-                    onClick = { onOpen("recap") },
-                )
-                SettingsNavRow(
                     title = "Teman",
-                    icon = Icons.Default.Leaderboard, iconTint = SystemColors.Purple,
+                    icon = Icons.Default.Person, iconTint = SystemColors.Purple,
                     onClick = { onOpen("friends") },
                     badge = pendingFriendRequests.size.takeIf { it > 0 }?.toString(),
                     divider = false,
@@ -168,7 +217,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
             }
         }
         item(key = "general") {
-            SettingsGroup {
+            SettingsGroup(header = "Tampilan") {
                 SettingsNavRow(
                     title = stringResource(R.string.settings_appearance),
                     icon = Icons.Default.Palette, iconTint = SystemColors.Indigo,
@@ -187,12 +236,6 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                     value = if (!settings.glass.enabled) stringResource(R.string.vyora_off) else glassLookLabel(settings.glass.style),
                     onClick = { onOpen("glass") },
                 )
-                SettingsNavRow(
-                    title = stringResource(R.string.settings_language),
-                    icon = Icons.Default.Language, iconTint = SystemColors.Blue,
-                    value = languageLabel(settings.language),
-                    onClick = { onOpen("language") },
-                )
                 SettingsSwitchRow(
                     title = stringResource(R.string.settings_haptics),
                     icon = Icons.Default.Vibration, iconTint = SystemColors.Gray,
@@ -202,8 +245,19 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                 )
             }
         }
+        item(key = "language") {
+            SettingsGroup(header = "Bahasa dan konten") {
+                SettingsNavRow(
+                    title = stringResource(R.string.settings_language),
+                    icon = Icons.Default.Language, iconTint = SystemColors.Blue,
+                    value = languageLabel(settings.language),
+                    onClick = { onOpen("language") },
+                    divider = false,
+                )
+            }
+        }
         item(key = "audio") {
-            SettingsGroup(header = stringResource(R.string.settings_audio)) {
+            SettingsGroup(header = "Suara dan pemutaran") {
                 SettingsNavRow(
                     title = stringResource(R.string.audio_quality),
                     icon = Icons.Default.HighQuality, iconTint = SystemColors.Red,
@@ -215,12 +269,6 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
                     icon = Icons.Default.SettingsInputComponent, iconTint = SystemColors.Teal,
                     value = outputModeLabel(settings.outputPcmMode),
                     onClick = { onOpen("output") },
-                )
-                SettingsNavRow(
-                    title = stringResource(R.string.settings_equalizer),
-                    icon = Icons.Default.Equalizer, iconTint = SystemColors.Pink,
-                    value = stringResource(if (settings.equalizer.enabled) R.string.vyora_on else R.string.vyora_off),
-                    onClick = { onOpen("equalizer") },
                 )
                 SettingsNavRow(
                     title = stringResource(R.string.settings_transitions),
@@ -333,7 +381,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
             }
         }
         item(key = "library") {
-            SettingsGroup(header = stringResource(R.string.library)) {
+            SettingsGroup(header = "Penyimpanan") {
                 SettingsNavRow(
                     title = stringResource(R.string.downloads),
                     icon = Icons.Default.Download, iconTint = SystemColors.Blue,

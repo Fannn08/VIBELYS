@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -424,6 +425,15 @@ fun HomeScreen(
         // Bingkai/sampul eksklusif ikut tembus ke beranda (tangan tinta, hujan sakura, kilau emas).
         val homeProfile = com.zann.music.data.profile.ProfileExtras.data.collectAsState().value
         com.zann.music.ui.components.FrameWash(homeProfile.activeFrame, homeProfile.activeCover, Modifier.fillMaxSize(), strength = 0.8f)
+        // Sampul dan efek sampul ikut tampil di beranda: pita di bagian atas, setengah transparan, tidak menangkap sentuhan.
+        if (homeProfile.activeCover != com.zann.music.data.profile.ProfileCover.NONE || homeProfile.activeCfx != com.zann.music.data.profile.ProfileFx.NONE) {
+            Box(Modifier.fillMaxWidth().height(topDp.dp).alpha(0.5f)) {
+                if (homeProfile.activeCover != com.zann.music.data.profile.ProfileCover.NONE) {
+                    com.zann.music.ui.components.ExclusiveCover(homeProfile.activeCover, Modifier.fillMaxSize(), overPhoto = true)
+                }
+                com.zann.music.ui.screens.profile.ProfileFxOverlay(homeProfile.activeCfx, Modifier.fillMaxSize())
+            }
+        }
     }
     }
 }

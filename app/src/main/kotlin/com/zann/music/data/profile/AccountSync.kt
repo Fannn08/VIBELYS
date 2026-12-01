@@ -422,7 +422,8 @@ object AccountSync {
      */
     private fun syncBanner(ctx: Context, p: SharedPreferences, id: String, username: String) {
         val d = ProfileExtras.data.value
-        val shown = d.hasBanner && d.publicProfile
+        // Sampul video hanya tersimpan di HP ini; server menerima foto saja, jadi teman melihat sampul preset.
+        val shown = d.hasBanner && d.publicProfile && !d.bannerVideo
         val marker = if (shown) "v${d.imageVersion}" else "none"
         val sentKey = "banner_sent_$id"
         val prev = p.getString(sentKey, null)

@@ -1,3 +1,19 @@
+## 2.1.4
+- Efek profil dan sampul baru: Cincin Petir, Gelembung Imut, Kelelawar Gotik, Asap Hantu. Efek horor dihapus.
+- Sampul bisa foto atau video.
+- Pengaturan dirapikan: kartu streak, Riwayat, Statistik, Dengar bersama, Kenali lagu, Ekualiser.
+- Dengar bersama: dengarkan lagu bersama teman.
+- Kenali lagu: putar lagu dengan suara.
+- Pencarian dirapikan: Terakhir diputar, Paling sering diputar, Artis favorit.
+
+## 2.1.3
+- Efek profil dan sampul baru: Cincin Petir, Gelembung Imut, Kelelawar Gotik, Asap Hantu. Efek horor dihapus.
+- Sampul bisa foto atau video.
+- Pengaturan dirapikan: kartu streak, Riwayat, Statistik, Dengar bersama, Kenali lagu, Ekualiser.
+- Dengar bersama: dengarkan lagu bersama teman.
+- Kenali lagu: putar lagu dengan suara.
+- Pencarian dirapikan: Terakhir diputar, Paling sering diputar, Artis favorit.
+
 # Changelog
 ## 2.1.3
 ### 🌸 Sakura Bloom dibuat 3D seperti Discord

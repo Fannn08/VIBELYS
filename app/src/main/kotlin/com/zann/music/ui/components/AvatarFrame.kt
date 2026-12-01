@@ -113,10 +113,15 @@ private fun AvatarDeco(frame: AvatarFrame, modifier: Modifier) {
     val t by rememberInfiniteTransition(label = "deco").animateFloat(
         0f, 1f, infiniteRepeatable(tween(6000, easing = LinearEasing), RepeatMode.Restart), label = "decoT",
     )
-    Canvas(modifier) {
+    // Efek 3D baru digambar di kanvas 1.6x dari foto supaya partikelnya keluar dari tepi foto.
+    val wide = frame == AvatarFrame.STORM || frame == AvatarFrame.CUTE || frame == AvatarFrame.GOTHIC || frame == AvatarFrame.GHOST
+    Canvas(if (wide) modifier.decoOverflow(1.6f) else modifier) {
         when (frame) {
             AvatarFrame.SAKURA_BLOOM -> drawSakuraDeco(center, size.minDimension, t)
-            AvatarFrame.INK_GHOUL -> drawInkDeco(center, size.minDimension, t)
+            AvatarFrame.STORM -> drawStormDeco(t)
+            AvatarFrame.CUTE -> drawCuteDeco(t)
+            AvatarFrame.GOTHIC -> drawGothicDeco(t)
+            AvatarFrame.GHOST -> drawGhostDeco(t)
             else -> {}
         }
     }

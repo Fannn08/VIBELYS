@@ -28,7 +28,7 @@ import kotlin.random.Random
 @Composable
 fun ProfileOpenFx(frame: AvatarFrame, modifier: Modifier = Modifier) {
     if (frame == AvatarFrame.NONE) return
-    val ms = when (frame) { AvatarFrame.SAKURA_BLOOM -> 4400; AvatarFrame.INK_GHOUL -> 4600; else -> 2600 }
+    val ms = when (frame) { AvatarFrame.SAKURA_BLOOM -> 4400; else -> 2600 }
     val p = remember(frame) { Animatable(0f) }
     var done by remember(frame) { mutableStateOf(false) }
     LaunchedEffect(frame) {
@@ -41,7 +41,6 @@ fun ProfileOpenFx(frame: AvatarFrame, modifier: Modifier = Modifier) {
         when (frame) {
             AvatarFrame.SAKURA_BLOOM -> drawSakuraOpen(p.value, size)
             AvatarFrame.ROSEGOLD -> drawGoldOpen(p.value, size)
-            AvatarFrame.INK_GHOUL -> drawInkOpen(p.value, size)
             else -> {}
         }
     }

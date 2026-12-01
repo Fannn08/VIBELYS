@@ -26,16 +26,21 @@ class AvatarFrameKindsTest {
         assertEquals(keys.size, keys.toSet().size)
         assertEquals(AvatarFrame.NONE, AvatarFrame.fromKey("inkhorror"))
         assertEquals(AvatarFrame.SAKURA_BLOOM, AvatarFrame.fromKey("sakurabloom"))
-        assertEquals(AvatarFrame.INK_GHOUL, AvatarFrame.fromKey("inkghoul"))
-        assertEquals(ProfileCover.INK_MAW, ProfileCover.fromKey("inkmaw"))
+        // Horor dihapus: kuncinya kini tidak dikenali lagi.
+        assertEquals(AvatarFrame.NONE, AvatarFrame.fromKey("inkghoul"))
+        assertEquals(ProfileCover.NONE, ProfileCover.fromKey("inkmaw"))
+        assertEquals(ProfileCover.NONE, ProfileCover.fromKey("crows"))
+        // Efek eksklusif baru terdaftar dengan kunci yang dipakai panel admin.
+        assertEquals(AvatarFrame.GHOST, AvatarFrame.fromKey("ghostwisp"))
+        assertEquals(ProfileCover.THUNDER, ProfileCover.fromKey("thunder"))
     }
 }
 
 class ProfileCoverTest {
     @Test fun coverOnlyActiveWhenGranted() {
-        val c = ProfileCover.CROWS
+        val c = ProfileCover.THUNDER
         assertEquals(ProfileCover.NONE, ProfileData(cover = c).activeCover)
-        assertEquals(c, ProfileData(cover = c, grantedEffects = setOf("cvr_crows")).activeCover)
+        assertEquals(c, ProfileData(cover = c, grantedEffects = setOf("cvr_thunder")).activeCover)
         assertEquals(ProfileCover.NONE, ProfileCover.fromKey("tidak-ada"))
         assertEquals(ProfileCover.NONE, ProfileCover.fromKey("inkgrin"))
     }

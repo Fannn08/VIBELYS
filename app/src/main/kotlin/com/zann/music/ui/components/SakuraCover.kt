@@ -39,11 +39,13 @@ import kotlin.random.Random
 
 /** Memilih sampul eksklusif beranimasi yang sesuai. [ProfileCover.NONE] tidak menggambar apa pun. */
 @Composable
-fun ExclusiveCover(cover: ProfileCover, modifier: Modifier = Modifier) {
+fun ExclusiveCover(cover: ProfileCover, modifier: Modifier = Modifier, overPhoto: Boolean = false) {
     when (cover) {
-        ProfileCover.CROWS -> CrowCover(modifier)
         ProfileCover.SAKURA -> SakuraCover(modifier)
-        ProfileCover.INK_MAW -> InkCover(modifier)
+        ProfileCover.THUNDER -> ThunderCover(modifier, overPhoto)
+        ProfileCover.CUTE -> CuteCover(modifier, overPhoto)
+        ProfileCover.GOTHIC -> GothicCover(modifier, overPhoto)
+        ProfileCover.GHOST -> GhostFogCover(modifier, overPhoto)
         ProfileCover.NONE -> {}
     }
 }

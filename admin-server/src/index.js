@@ -12,6 +12,7 @@ import { authAdmin, can, protectedTarget, adminLogin, adminMe, adminLogout, admi
 import { avatarSet, avatarGet, bannerSet, bannerGet } from "./friends.js";
 import { recoverRequest, recoverConfirm, emailStatus, emailSet, emailVerify, adminRecover, adminMailTest } from "./recovery.js";
 import { friendsSearch, friendsAdd, friendsRespond, friendsRemove, friendsList, friendsProfile, friendsPresence } from "./friends.js";
+import { listenInvite, listenJoin, listenState, listenStatus, listenLeave } from "./listen.js";
 
 const DAY_MS = 86400000;
 const ID_RE = /^[0-9a-f-]{32,40}$/i;
@@ -156,6 +157,11 @@ export default {
     if (request.method === "POST" && pathname === "/v1/friends/list") return friendsList(request, env);
     if (request.method === "POST" && pathname === "/v1/friends/profile") return friendsProfile(request, env);
     if (request.method === "POST" && pathname === "/v1/friends/presence") return friendsPresence(request, env);
+    if (request.method === "POST" && pathname === "/v1/listen/invite") return listenInvite(request, env);
+    if (request.method === "POST" && pathname === "/v1/listen/join") return listenJoin(request, env);
+    if (request.method === "POST" && pathname === "/v1/listen/state") return listenState(request, env);
+    if (request.method === "POST" && pathname === "/v1/listen/status") return listenStatus(request, env);
+    if (request.method === "POST" && pathname === "/v1/listen/leave") return listenLeave(request, env);
 
     if (request.method === "GET" && (pathname === "/admin" || pathname === "/admin/")) {
       return new Response(ADMIN_HTML, {
