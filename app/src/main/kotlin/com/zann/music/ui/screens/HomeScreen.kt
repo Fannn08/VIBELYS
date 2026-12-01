@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -418,7 +419,7 @@ fun HomeScreen(
     run {
         val homeFx = com.zann.music.data.profile.ProfileExtras.data.collectAsState().value.activeFx
         val density = androidx.compose.ui.platform.LocalDensity.current
-        val topDp = with(density) { androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(density).toDp().value } + 14f + 22f
+        val topDp = WindowInsets.statusBars.getTop(density) / density.density + 36f
         com.zann.music.ui.components.AuraWash(homeFx, Modifier.fillMaxSize(), strength = 0.8f, topDp = topDp)
     }
     }

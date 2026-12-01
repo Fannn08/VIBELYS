@@ -50,7 +50,6 @@ import com.zann.music.data.profile.ProfileFx
 import com.zann.music.ui.screens.profile.BadgeCircle
 import com.zann.music.ui.screens.profile.EffectName
 import com.zann.music.ui.screens.profile.ProfileFxOverlay
-import androidx.compose.foundation.layout.matchParentSize
 import com.zann.music.ui.screens.profile.VerifiedBadge
 import com.zann.music.ui.screens.profile.bannerBrush
 
