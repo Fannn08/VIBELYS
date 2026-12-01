@@ -1,0 +1,55 @@
+name: Deploy panel admin
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ['admin-server/**']
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: admin-server
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Buat database D1 (dilewati jika sudah ada)
+        run: npx --yes wrangler@4 d1 create zann-music-db || true
+
+      - name: Tulis database_id ke wrangler.toml
+        run: |
+          ID=$(npx --yes wrangler@4 d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).find(x=>x.name==="zann-music-db");if(!r){console.error("database tidak ditemukan");process.exit(1)}console.log(r.uuid)})')
+          sed -i "s/GANTI_DENGAN_DATABASE_ID/$ID/" wrangler.toml
+
+      - name: Buat tabel (aman diulang)
+        run: npx --yes wrangler@4 d1 execute zann-music-db --remote --file=schema.sql
+
+      - name: Deploy Worker
+        run: npx --yes wrangler@4 deploy
+
+      - name: Pasang secret
+        env:
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          INGEST_KEY: ${{ secrets.INGEST_KEY }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_RELAY_URL: ${{ secrets.MAIL_RELAY_URL }}
+          MAIL_RELAY_KEY: ${{ secrets.MAIL_RELAY_KEY }}
+          OWNER_USERNAME: ${{ secrets.OWNER_USERNAME }}
+        run: |
+          printf '%s' "$ADMIN_TOKEN" | npx --yes wrangler@4 secret put ADMIN_TOKEN
+          printf '%s' "$INGEST_KEY" | npx --yes wrangler@4 secret put INGEST_KEY
+          if [ -n "$BREVO_API_KEY" ]; then printf '%s' "$BREVO_API_KEY" | npx --yes wrangler@4 secret put BREVO_API_KEY; fi
+          if [ -n "$MAIL_FROM" ]; then printf '%s' "$MAIL_FROM" | npx --yes wrangler@4 secret put MAIL_FROM; fi
+          if [ -n "$RESEND_API_KEY" ]; then printf '%s' "$RESEND_API_KEY" | npx --yes wrangler@4 secret put RESEND_API_KEY; fi
+          if [ -n "$MAIL_RELAY_URL" ]; then printf '%s' "$MAIL_RELAY_URL" | npx --yes wrangler@4 secret put MAIL_RELAY_URL; fi
+          if [ -n "$MAIL_RELAY_KEY" ]; then printf '%s' "$MAIL_RELAY_KEY" | npx --yes wrangler@4 secret put MAIL_RELAY_KEY; fi
+          if [ -n "$OWNER_USERNAME" ]; then printf '%s' "$OWNER_USERNAME" | npx --yes wrangler@4 secret put OWNER_USERNAME; fi
