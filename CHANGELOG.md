@@ -1,13 +1,4 @@
-## 2.1.6
-- Perbaikan error kompilasi pada efek sampul dan riwayat.
-- Efek profil dan sampul baru: Cincin Petir, Gelembung Imut, Kelelawar Gotik, Asap Hantu. Efek horor dihapus.
-- Sampul bisa foto atau video.
-- Pengaturan dirapikan: kartu streak, Riwayat, Statistik, Dengar bersama, Kenali lagu, Ekualiser.
-- Dengar bersama: dengarkan lagu bersama teman.
-- Kenali lagu: putar lagu dengan suara.
-- Pencarian dirapikan: Terakhir diputar, Paling sering diputar, Artis favorit.
-
-## 2.1.5
+## 2.1.4
 - Efek profil dan sampul baru: Cincin Petir, Gelembung Imut, Kelelawar Gotik, Asap Hantu. Efek horor dihapus.
 - Sampul bisa foto atau video.
 - Pengaturan dirapikan: kartu streak, Riwayat, Statistik, Dengar bersama, Kenali lagu, Ekualiser.
