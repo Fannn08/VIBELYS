@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.6
+## 2.1.7
 ### 🎭 Animasi profil baru (26 animasi)
 - ✨ Pengganti Sampul Efek dan Profil Efek: 26 animasi, dipakai di semua tempat (profil, Beranda, avatar teman)
 - 👻 Animasi seram: Hujan Darah, Kawanan Kelelawar, Kabut Hantu Seram, Api Neraka, Mata Iblis, Arwah Biru
