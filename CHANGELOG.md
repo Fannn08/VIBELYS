@@ -1,5 +1,5 @@
 # Changelog
-## 2.1.1
+## 2.1.2
 ### 💎 Bingkai & sampul eksklusif (baru)
 - 🪙 Bingkai **Tembaga Rose Gold**: cincin logam dengan kilau berputar
 - 🌸 Bingkai **Sakura Bloom**: gelembung, bunga sakura, hati, dan kilau di tepi foto profil
