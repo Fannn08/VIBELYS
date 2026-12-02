@@ -542,6 +542,18 @@ class MainActivity : ComponentActivity() {
                 if (release != null && isAvailable && getUpdateNotificationsSetting(context)) {
                     // At most three reminders per release (now, +2 weeks, +3 months).
                     com.zann.zlys.ui.screens.update.maybeNotifyUpdate(context, release)
+
+                    // Also open the update sheet right in the app, once per release, so a new
+                    // version is seen without notification permission. Never during setup.
+                    val promptPrefs = context.getSharedPreferences("update_prompt", Context.MODE_PRIVATE)
+                    val promptKey = release.tag.ifBlank { release.version }
+                    if (promptPrefs.getString("prompted_release", null) != promptKey) {
+                        val setupDone = context.dataStore.get(com.zann.zlys.constants.SetupCompletedKey, false)
+                        if (setupDone) {
+                            promptPrefs.edit().putString("prompted_release", promptKey).apply()
+                            openUpdateRequests++
+                        }
+                    }
                 }
             }
         }

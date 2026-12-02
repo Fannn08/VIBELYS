@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.12
+### 🔔 Pembaruan muncul otomatis
+- 🚀 Saat ada versi baru, lembar pembaruan langsung terbuka di dalam aplikasi, cukup sekali untuk tiap versi
+- 📲 Tidak lagi bergantung pada izin notifikasi, jadi pembaruan tetap terlihat
+- 🛡️ Tidak muncul saat pengaturan awal berlangsung
+- ⬇️ Dari lembar itu, unduh dan pasang di atas versi lama tanpa hapus data
+
+### 🧹 Dirapikan
+- 📝 Catatan rilis di GitHub kini menyebut VIBELYS, bukan nama lama
+
 ## 2.1.11
 ### 🥷 Sambutan baru: Itachi
 - 🎬 Layar sambutan kini menampilkan Itachi memegang ponselnya, lengkap dengan animasi GIF yang berkedip dan rambut yang bergerak
