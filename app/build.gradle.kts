@@ -28,8 +28,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.zann.music"
         minSdk = 24
         targetSdk = 37
-        versionCode = 83
-        versionName = "2.1.8"
+        versionCode = 84
+        versionName = "2.1.9"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

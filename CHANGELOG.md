@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.1.9
+### ✨ VIBELYS, wajah baru dari ujung ke ujung
+- 🖤 Tampilan hitam-putih yang bersih dengan font Inter, dari Beranda sampai Pengaturan
+- 🎧 Pemutar, Beranda, Pustaka, Pencarian, dan Pengaturan dibangun ulang di atas mesin baru
+- 🏷️ Nama tampil di seluruh teks aplikasi sekarang VIBELYS
+- 🌟 Logo headphone emas kembali: ikon di layar utama dan logo di dalam aplikasi
+- 🚀 Layar pembuka lebih rapi: satu logo VIBELYS saja, tidak lagi dobel
+
+### 🎭 26 animasi profil kembali
+- 💫 Muncul di foto profil Beranda dan menyebar lembut ke seluruh layar
+- 🎨 Pilih di Pengaturan > Kustomisasi > Animasi profil
+
+### 🔗 Discord dan dukungan
+- 🎮 Login Discord dan Rich Presence siap dipakai, Client ID bawaan sudah terpasang
+- 💝 QRIS hadir di sheet donasi, dengan foto hitam putih yang baru
+
+### 🧹 Dirapikan
+- 🗑️ Module Store dihapus dari Pengaturan
+- 🗑️ Masuk akun dan daftar akun VIBELYS, serta streak, dihapus
+- 📦 Kode VIBELYS lama diarsipkan di folder _arsip-vibelys-2.1.7 dan tidak ikut build
+
+### 🔄 Update
+- 📲 Nama paket tetap sama, jadi bisa langsung diperbarui di atas versi lama tanpa hapus data
+
 ## 2.1.8 (perbaikan)
 - Nama tampilan Zlys diganti menjadi VIBELYS di seluruh teks aplikasi.
 - Logo VIBELYS (headphone emas) dikembalikan: ikon launcher dan logo di dalam aplikasi.
