@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.8
+### 🎨 Tampilan dan mesin baru dari Zlys
+- 🔄 Seluruh aplikasi diganti dengan basis kode Zlys: pemutar, Beranda, Pustaka, Pencarian, dan Pengaturan
+- 🖤 Tema hitam-putih ala Zlys dengan font Inter
+- 🗑️ Masuk akun / daftar akun VIBELYS dan streak dihapus
+- 📦 Kode VIBELYS lama disimpan di folder _arsip-vibelys-2.1.7 (tidak ikut build)
+
 ## 2.1.7
 ### 🎭 Animasi profil baru (26 animasi)
 - ✨ Pengganti Sampul Efek dan Profil Efek: 26 animasi, dipakai di semua tempat (profil, Beranda, avatar teman)

@@ -1,14 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <exclude domain="sharedpref" path="vyora_account.xml" />
-    <exclude domain="sharedpref" path="zann_profiles.xml" />
-    <exclude domain="sharedpref" path="vyora_sync.xml" />
-    <exclude domain="sharedpref" path="vyora_discord.xml" />
-    <exclude domain="sharedpref" path="vyora_discord_oauth.xml" />
-    <exclude domain="sharedpref" path="vyora_spotify.xml" />
-    <exclude domain="sharedpref" path="vyora_secure.xml" />
-    <exclude domain="file" path="offline_audio/" />
-    <exclude domain="file" path="offline_art/" />
-    <exclude domain="database" path="exoplayer_internal.db" />
-    <exclude domain="root" path="app_webview/" />
+    <exclude
+        domain="file"
+        path="./exoplayer" />
+    <exclude
+        domain="file"
+        path="./download" />
+    <exclude
+        domain="file"
+        path="./datastore" />
+    <exclude
+        domain="file"
+        path="./code_modules" />
+    <exclude
+        domain="file"
+        path="./module_files" />
+    <exclude
+        domain="file"
+        path="./module_data" />
+    <exclude
+        domain="root"
+        path="app_webview" />
+    <exclude
+        domain="database"
+        path="exoplayer_internal.db" />
+    <exclude
+        domain="sharedpref"
+        path="module_browser.xml" />
+    <exclude
+        domain="sharedpref"
+        path="zlys_link_tvs.xml" />
+    <exclude
+        domain="sharedpref"
+        path="tv_profiles.xml" />
+    <exclude
+        domain="sharedpref"
+        path="zlys_link.xml" />
+    <exclude
+        domain="sharedpref"
+        path="musixmatch.xml" />
+    <exclude
+        domain="sharedpref"
+        path="source_modules.xml" />
 </full-backup-content>
