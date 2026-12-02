@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="storage_overall">Genel</string>
-    <string name="storage_legend_zlys">Zlys</string>
+    <string name="storage_legend_zlys">VIBELYS</string>
     <string name="storage_legend_yours">Depolaman</string>
     <string name="storage_free">%1$s boş</string>
-    <string name="storage_measuring">Zlys\'nin ne kadar yer kapladığı hesaplanıyor…</string>
-    <string name="storage_uses">Zlys depolamanın %1$s kadarını (%2$s) kullanıyor, bu da şöyle bölünüyor:</string>
-    <string name="storage_uses_drives">Zlys %2$d sürücüde toplam %1$s kullanıyor, bu da şöyle bölünüyor:</string>
-    <string name="storage_breakdown_title">Zlys uygulama verisi kullanımı</string>
+    <string name="storage_measuring">VIBELYS\'nin ne kadar yer kapladığı hesaplanıyor…</string>
+    <string name="storage_uses">VIBELYS depolamanın %1$s kadarını (%2$s) kullanıyor, bu da şöyle bölünüyor:</string>
+    <string name="storage_uses_drives">VIBELYS %2$d sürücüde toplam %1$s kullanıyor, bu da şöyle bölünüyor:</string>
+    <string name="storage_breakdown_title">VIBELYS uygulama verisi kullanımı</string>
     <string name="storage_legend_cache">Önbellek</string>
     <string name="storage_legend_downloads">İndirilen müzik ve yerel</string>
     <string name="storage_legend_database">Veritabanı</string>
@@ -22,7 +22,7 @@
     <string name="storage_cache_off">Kapalı</string>
     <string name="storage_cache_mb">%1$d MB</string>
     <string name="storage_cache_gb">%1$d GB</string>
-    <string name="storage_cache_applies_later">Yeni sınır bir dahaki sefer Zlys\'yi açtığında başlar.</string>
+    <string name="storage_cache_applies_later">Yeni sınır bir dahaki sefer VIBELYS\'yi açtığında başlar.</string>
     <string name="storage_remove_downloads">Tüm indirmeleri kaldır</string>
     <string name="storage_remove_downloads_title">Tüm indirmeler kaldırılsın mı?</string>
     <string name="storage_remove_downloads_message">İndirilen her şarkı bu telefondan silinir. Kütüphanende kalırlar ve çaldığında yeniden akışa geçerler, yani bir bağlantı gerekecek.</string>
@@ -41,14 +41,14 @@
     <string name="storage_place_card">Hafıza kartı</string>
     <string name="storage_place_sheet_downloads">İndirmelerin kaydedildiği yer</string>
     <string name="storage_place_sheet_cache">Önbelleğin kaydedildiği yer</string>
-    <string name="storage_place_note_downloads">İndirilen her şarkı taşınır, şarkı sözleri de onunla kalır. Zlys bitirmek için bir kez yeniden başlar.</string>
-    <string name="storage_place_note_cache">Önbellek yeni yerde sıfırdan başlar. Zlys bitirmek için bir kez yeniden başlar.</string>
-    <string name="storage_place_card_note">Hafıza kartında Zlys kendi klasörüne kaydeder; Zlys kaldırılırsa Android bu klasörü temizler.</string>
+    <string name="storage_place_note_downloads">İndirilen her şarkı taşınır, şarkı sözleri de onunla kalır. VIBELYS bitirmek için bir kez yeniden başlar.</string>
+    <string name="storage_place_note_cache">Önbellek yeni yerde sıfırdan başlar. VIBELYS bitirmek için bir kez yeniden başlar.</string>
+    <string name="storage_place_card_note">Hafıza kartında VIBELYS kendi klasörüne kaydeder; VIBELYS kaldırılırsa Android bu klasörü temizler.</string>
     <string name="storage_place_choose_folder">Bir klasör seç</string>
-    <string name="storage_place_folder_note">Zlys seçtiğin klasörün içindeki bir Zlys klasörüne kaydeder, böylece oradaki başka hiçbir şeye dokunulmaz.</string>
-    <string name="storage_place_access_needed">%1$s konumuna kaydetmek için Zlys\'nin Tüm dosyalara erişim iznine ihtiyacı var. Android bunu Ayarlar\'da ister.</string>
+    <string name="storage_place_folder_note">VIBELYS seçtiğin klasörün içindeki bir VIBELYS klasörüne kaydeder, böylece oradaki başka hiçbir şeye dokunulmaz.</string>
+    <string name="storage_place_access_needed">%1$s konumuna kaydetmek için VIBELYS\'nin Tüm dosyalara erişim iznine ihtiyacı var. Android bunu Ayarlar\'da ister.</string>
     <string name="storage_place_allow_access">Erişime izin ver</string>
-    <string name="storage_place_no_access">Zlys erişim alamadı, bu yüzden oraya kaydedemiyor. İzin ver veya başka bir klasör seç.</string>
+    <string name="storage_place_no_access">VIBELYS erişim alamadı, bu yüzden oraya kaydedemiyor. İzin ver veya başka bir klasör seç.</string>
     <string name="storage_place_folder_unsupported">O klasör kullanılamıyor. Bu telefonda veya bir hafıza kartında bir klasör seç.</string>
     <string name="storage_place_free">%2$s içinden %1$s boş</string>
     <string name="storage_place_here_now">Şimdi buraya kaydediliyor</string>
@@ -56,8 +56,8 @@
     <string name="storage_place_move">Buraya taşı</string>
     <string name="storage_place_move_downloads_title">İndirmeler %1$s konumuna taşınsın mı?</string>
     <string name="storage_place_move_cache_title">Önbellek %1$s konumuna taşınsın mı?</string>
-    <string name="storage_place_move_downloads_message">%1$s konumuna kopyalanırken indirmeler duraklar. Bitince Zlys yeniden başlar ve eski kopya temizlenir.</string>
-    <string name="storage_place_move_cache_message">Şu anki önbelleğin temizlenir ve Zlys yeniden başlar, sonra çaldığın şarkılar yeni yerde tutulur.</string>
+    <string name="storage_place_move_downloads_message">%1$s konumuna kopyalanırken indirmeler duraklar. Bitince VIBELYS yeniden başlar ve eski kopya temizlenir.</string>
+    <string name="storage_place_move_cache_message">Şu anki önbelleğin temizlenir ve VIBELYS yeniden başlar, sonra çaldığın şarkılar yeni yerde tutulur.</string>
     <string name="storage_place_move_action">Taşı ve yeniden başlat</string>
     <string name="storage_export_sheet_title">İndirilen şarkıları dışa aktar</string>
     <string name="storage_export_note">Seçtiğin yerin içindeki bir zlys-preserve klasörüne kopyalanırlar. İndirmelerin olduğu yerde kalır.</string>
@@ -88,11 +88,11 @@
     <string name="storage_import_user_data">Kullanıcı verilerini içe aktar</string>
     <string name="storage_transfer_exporting">Dışa aktarılıyor…</string>
     <string name="storage_transfer_exporting_percent">Dışa aktarılıyor… %1$d%%</string>
-    <string name="storage_transfer_exported">Dışa aktarıldı! .zip dosyasını diğer telefondaki Zlys\'e aktar</string>
+    <string name="storage_transfer_exported">Dışa aktarıldı! .zip dosyasını diğer telefondaki VIBELYS\'e aktar</string>
     <string name="storage_transfer_importing">İçe aktarılıyor…</string>
-    <string name="storage_transfer_importing_percent">İçe aktarılıyor… %1$d%%, bitince Zlys yeniden başlar</string>
+    <string name="storage_transfer_importing_percent">İçe aktarılıyor… %1$d%%, bitince VIBELYS yeniden başlar</string>
     <string name="storage_transfer_restarting">Bitti, yeniden başlatılıyor…</string>
     <string name="storage_import_title">Kütüphanen değiştirilsin mi?</string>
-    <string name="storage_import_message">Şu an Zlys\'deki her şey dışa aktarımın içindekilerle değiştirilir; kütüphanen, geçmişin, indirmelerin ve ayarların dahil. Girişlerin olduğu gibi kalır. Zlys bitirmek için bir kez yeniden başlar.</string>
+    <string name="storage_import_message">Şu an VIBELYS\'deki her şey dışa aktarımın içindekilerle değiştirilir; kütüphanen, geçmişin, indirmelerin ve ayarların dahil. Girişlerin olduğu gibi kalır. VIBELYS bitirmek için bir kez yeniden başlar.</string>
     <string name="storage_import_action">.zip dosyasını seç</string>
 </resources>

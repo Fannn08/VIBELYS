@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.8 (perbaikan)
+- Nama tampilan Zlys diganti menjadi VIBELYS di seluruh teks aplikasi.
+- Logo VIBELYS (headphone emas) dikembalikan: ikon launcher dan logo di dalam aplikasi.
+- QRIS ditambahkan di sheet donasi, foto di sheet donasi diganti foto hitam putih.
+- Animasi profil (26 efek dari 2.1.7) kembali: muncul di foto profil Beranda dan menyebar ke seluruh layar. Pilih di Pengaturan > Kustomisasi > Animasi profil.
+- Discord: Client ID bawaan terpasang, login dan Rich Presence bisa tersambung.
+- Module Store dihapus dari Pengaturan.
+- Logo saat membuka app tidak lagi dobel: hanya logo splash VIBELYS, tanpa logo kedua yang terbang.
+- versionCode 83, applicationId tetap com.zann.music sehingga bisa update dari 2.1.7.
+
 ## 2.1.8
 ### 🎨 Tampilan dan mesin baru dari Zlys
 - 🔄 Seluruh aplikasi diganti dengan basis kode Zlys: pemutar, Beranda, Pustaka, Pencarian, dan Pengaturan

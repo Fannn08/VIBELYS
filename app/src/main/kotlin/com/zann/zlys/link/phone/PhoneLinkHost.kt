@@ -175,7 +175,7 @@ class PhoneLinkHost @Inject constructor(
         advert = LinkAdvert(
             context,
             LinkWire.PhoneServiceType,
-            "Zlys ${LinkIdentity.name(context)}",
+            "VIBELYS ${LinkIdentity.name(context)}",
             port,
             mapOf(
                 LinkWire.AttrId to LinkIdentity.id(context),
@@ -406,7 +406,7 @@ class PhoneLinkHost @Inject constructor(
 
     private fun route(request: LinkRequest): LinkResponse {
         // a device still on the old protocol sends its key in a header; told to update rather than turned away as unpaired, which made it forget this phone
-        if (request.header(LinkWire.OldKeyHeader) != null) return LinkResponse.status(426, "update zlys on that device")
+        if (request.header(LinkWire.OldKeyHeader) != null) return LinkResponse.status(426, "update VIBELYS on that device")
         // the call must be signed by a paired device's key; the key itself is never in the call
         val from = verifier.verify(request) { id -> _devices.value.firstOrNull { it.id == id }?.key }
         val device = from?.let { id -> _devices.value.firstOrNull { it.id == id } }
@@ -472,7 +472,7 @@ class PhoneLinkHost @Inject constructor(
     private fun controlled(request: LinkRequest, device: PairedDevice): LinkResponse {
         if (device.kind.isTv) return LinkResponse.status(404)
         if (!device.remoteControl) return LinkResponse.status(403, "remote control is off on this phone")
-        val connection = LinkPlayer.current() ?: return LinkResponse.status(409, "zlys isn't open on this phone")
+        val connection = LinkPlayer.current() ?: return LinkResponse.status(409, "VIBELYS isn't open on this phone")
         return control.handle(request, connection)
     }
 

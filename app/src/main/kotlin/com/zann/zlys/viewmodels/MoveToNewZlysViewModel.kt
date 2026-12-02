@@ -78,7 +78,7 @@ class MoveToNewZlysViewModel @Inject constructor(
                     }
                 }
                 .onFailure {
-                    Timber.e(it, "Getting the new Zlys failed")
+                    Timber.e(it, "Getting the new VIBELYS failed")
                     _app.value = TransferStep.Failed((it as? NotOutYet)?.message ?: context.getString(R.string.move_app_download_failed))
                 }
         }
@@ -115,7 +115,7 @@ class MoveToNewZlysViewModel @Inject constructor(
     // a copy in downloads, so the new app can be installed again later without this one
     private fun saveToDownloads(apk: File, name: String) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        runCatching { copyIntoDownloads(apk, name) }.onFailure { Timber.w(it, "Couldn't keep a copy of the new Zlys in Downloads") }
+        runCatching { copyIntoDownloads(apk, name) }.onFailure { Timber.w(it, "Couldn't keep a copy of the new VIBELYS in Downloads") }
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)

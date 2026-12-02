@@ -1436,3 +1436,6 @@ val AppFontModeKey = stringPreferencesKey("appFontMode")
 val CustomFontIdKey = stringPreferencesKey("customFontId")
 val CustomFontNameKey = stringPreferencesKey("customFontName")
 val FontCustomizerConfigKey = stringPreferencesKey("fontCustomizerConfig")
+
+/** the profile animation picked in Customise (ui/fx), empty for none */
+val ProfileFxKey = stringPreferencesKey("profileFx")

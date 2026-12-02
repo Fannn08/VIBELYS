@@ -699,7 +699,8 @@ class MainActivity : ComponentActivity() {
 
                 // the intro flies the splash mark into Home's logo, so it plays only when Home is first
                 val launchIntro = remember {
-                    val plays = introRequested && (tabOpenedFromShortcut ?: defaultOpenTab) == NavigationTab.HOME
+                    // the extra flying mark drew a second, different logo after the splash: VIBELYS keeps just the one
+                    val plays = false
                     introPlays = plays
                     if (introRequested && !plays) LaunchGate.skip()
                     // an anime icon's splash shows the icon itself, so the intro bounces out of it; every other launch starts from the bare mark
@@ -1416,6 +1417,9 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    // the picked profile animation, over every screen; it never takes a touch
+                    com.zann.zlys.ui.fx.GlobalProfileFx()
+
                     LaunchIntroOverlay(
                         state = launchIntro,
                         essentialsReady = playerConnection != null && themeSettled && !choosingProfile,
@@ -1589,7 +1593,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             com.zann.zlys.ui.component.TopToaster.show(
-                if (done == 0) "Couldn't import that" else "Imported $done song${if (done != 1) "s" else ""} to Zlys",
+                if (done == 0) "Couldn't import that" else "Imported $done song${if (done != 1) "s" else ""} to VIBELYS",
             )
         }
         return true

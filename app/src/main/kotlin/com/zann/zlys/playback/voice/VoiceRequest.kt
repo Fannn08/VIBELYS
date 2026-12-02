@@ -7,11 +7,11 @@ import android.provider.MediaStore
 import androidx.media3.common.MediaItem
 import java.text.Normalizer
 
-// what "hey google, play … on zlys" asked for, worked out from the words and the hints google sends beside them
+// what "hey google, play … on VIBELYS" asked for, worked out from the words and the hints google sends beside them
 sealed interface VoiceRequest {
     val shuffle: Boolean
 
-    // "play music on zlys": nothing named, so carry on with what was playing
+    // "play music on VIBELYS": nothing named, so carry on with what was playing
     data object Resume : VoiceRequest { override val shuffle = false }
 
     data class Liked(override val shuffle: Boolean = false) : VoiceRequest
@@ -123,7 +123,7 @@ object VoiceSearch {
         }
     }
 
-    // what was heard without a leading "play" or a trailing "on zlys", which google sometimes leaves in
+    // what was heard without a leading "play" or a trailing "on VIBELYS", which google sometimes leaves in
     private fun clean(text: String?): String {
         val trimmed = text?.trim().orEmpty()
         if (trimmed.isEmpty()) return trimmed
@@ -150,7 +150,7 @@ object VoiceSearch {
     private val Accents = Regex("\\p{InCombiningDiacriticalMarks}+")
     private val NotWord = Regex("[^\\p{L}\\p{N}]+")
     private val Spaces = Regex("\\s+")
-    private val OnZlys = Regex("(^|\\s+)(on|in|from|with|using)\\s+zlys(\\s+music)?\\s*$", RegexOption.IGNORE_CASE)
+    private val OnZlys = Regex("(^|\\s+)(on|in|from|with|using)\\s+VIBELYS(\\s+music)?\\s*$", RegexOption.IGNORE_CASE)
     private val PlayWord = Regex("^play\\s+", RegexOption.IGNORE_CASE)
     private val ShuffleWords = Regex("^shuffle\\b\\s*|\\s*\\bon shuffle$|\\s*\\bshuffled$", RegexOption.IGNORE_CASE)
     private val LikedWords = Regex(

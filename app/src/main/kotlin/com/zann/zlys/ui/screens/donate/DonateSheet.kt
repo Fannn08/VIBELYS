@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
@@ -76,7 +78,7 @@ private fun DonateSheetContent() {
         val room = sheetHandleRoom()
 
         VersionRing(
-            text = "ZLYS MUSIC",
+            text = "VIBELYS MUSIC",
             modifier =
                 Modifier
                     .align(Alignment.TopEnd)
@@ -146,6 +148,35 @@ private fun DonateSheetContent() {
                     icon = R.drawable.ic_bmc_logo,
                     iconSize = 20.dp,
                     onClick = { context.openUrl(BuyMeACoffeeUrl) },
+                )
+            }
+
+            Spacer(Modifier.height(18.dp))
+            // QRIS: scan with any e-wallet or banking app
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(MenuRowSurface)
+                    .padding(14.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.donate_qris),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.3).sp,
+                    color = Color.White.copy(alpha = 0.88f),
+                )
+                Spacer(Modifier.height(10.dp))
+                Image(
+                    painter = painterResource(R.drawable.donate_qris),
+                    contentDescription = stringResource(R.string.donate_qris),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth(0.82f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.White),
                 )
             }
 

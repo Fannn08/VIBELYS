@@ -557,6 +557,7 @@ private fun HomeShell() {
                     .height(44.dp),
                 contentAlignment = Alignment.Center
             ) {
+                com.zann.zlys.ui.fx.ProfilePhotoFx(36.dp) {
                 if (profileImageUrl != null) {
                     AsyncImage(
                         model = profileImageUrl,
@@ -583,6 +584,7 @@ private fun HomeShell() {
                             modifier = Modifier.size(20.dp)
                         )
                     }
+                }
                 }
             }
         }

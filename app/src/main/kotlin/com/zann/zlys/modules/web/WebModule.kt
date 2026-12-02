@@ -210,8 +210,8 @@ internal class WebModule(
             asTiered
         }
         if (stream == null) {
-            report(DiagnosticStep("Stream", false, "$siteName gave no stream Zlys can play"))
-            return ResolveResult.Unavailable("$siteName gave no stream Zlys can play")
+            report(DiagnosticStep("Stream", false, "$siteName gave no stream VIBELYS can play"))
+            return ResolveResult.Unavailable("$siteName gave no stream VIBELYS can play")
         }
         report(DiagnosticStep("Stream", true, stream.qualityLabel))
         return ResolveResult.Found(

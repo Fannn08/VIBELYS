@@ -71,7 +71,7 @@ internal data class DevPerson(
 internal val DevPeople = listOf(
     DevPerson(
         name = "ZANN",
-        bio = "Pengembang Zlys",
+        bio = "Pengembang VIBELYS",
         avatar = R.drawable.zlys_logo,
         socials = emptyList(),
     ),

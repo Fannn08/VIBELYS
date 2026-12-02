@@ -1,4 +1,4 @@
-// the "support zlys's development" sheet: the auto prompt, help us! on the version sheet, and support me on about app all open this
+// the "support VIBELYS's development" sheet: the auto prompt, help us! on the version sheet, and support me on about app all open this
 
 package com.zann.zlys.ui.screens.donate
 

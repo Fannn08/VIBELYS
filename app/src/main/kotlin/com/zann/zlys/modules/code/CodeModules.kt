@@ -77,7 +77,7 @@ internal object CodeModules {
         apk.setReadOnly()
         val info = context.packageManager.getPackageArchiveInfo(apk.path, SignatureFlags or PackageManager.GET_META_DATA)
         if (!signedLikeZlys(context, info)) {
-            Timber.tag(Tag).w("Skipping the module in $folder: not signed like Zlys")
+            Timber.tag(Tag).w("Skipping the module in $folder: not signed like VIBELYS")
             return null
         }
         val entry = info?.applicationInfo?.metaData?.getString(ModuleRegistry.EntryMetaKey) ?: return null
