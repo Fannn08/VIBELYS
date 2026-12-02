@@ -70,7 +70,7 @@
     <string name="storage_place_move_action">Mover y reiniciar</string>
 
     <string name="storage_export_sheet_title">Exportar canciones descargadas</string>
-    <string name="storage_export_note">Se copiarán en la carpeta zlys-preserve en la ubicación que elijas.</string>
+    <string name="storage_export_note">Se copiarán en la carpeta VIBELYS-preserve en la ubicación que elijas.</string>
     <string name="storage_export_layout_playlists">Música y listas de reproducción</string>
     <string name="storage_export_layout_playlists_detail">Una carpeta por cada lista y canciones preferidas, el resto va a Música</string>
     <string name="storage_export_layout_albums">Álbumes</string>

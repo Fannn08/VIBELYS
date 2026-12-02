@@ -456,7 +456,7 @@
     <string name="import_error_title">Error Impor</string>
     <string name="error_title">Error</string>
     <string name="error_eq_apply_failed">Gagal menerapkan profil ekualiser: %1$s</string>
-    <string name="zlys_equalizer">zlysEqualizer</string>
+    <string name="zlys_equalizer">VIBELYS Equalizer</string>
     <string name="zlys_equalizer_desc">Pengaturan dan efek audio tingkat profesional</string>
     <string name="eq_simple">Sederhana</string>
     <string name="eq_advanced">Lanjutan</string>
@@ -481,7 +481,7 @@
     <string name="eq_preset_dirac_music">Dirac Music</string>
     <string name="eq_preset_dirac_movie">Dirac Movie</string>
     <string name="eq_preset_dirac_game">Dirac Game</string>
-    <string name="eq_enable_title">zlysEqualizer</string>
+    <string name="eq_enable_title">VIBELYS Equalizer</string>
     <string name="eq_enable_summary">Aktifkan atau nonaktifkan pemrosesan audio profesional</string>
     <string name="eq_label_zlys">VIBELYS Signature</string>
     <string name="eq_label_dolby">Dolby Atmos</string>

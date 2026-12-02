@@ -156,7 +156,7 @@ fun CachePlaylistScreen(
         searchPlaceholder = "Search cached songs",
         onBackClick = { navController.navigateUp() },
         onBackLongClick = { navController.backToMain() },
-        creator = "zlys",
+        creator = "VIBELYS",
         onMoreClick = {
             menuState.show {
                 CachePlaylistMenu(

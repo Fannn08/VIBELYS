@@ -65,17 +65,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zann.zlys.BuildConfig
 import com.zann.zlys.R
+import coil3.compose.AsyncImage
 import com.zann.zlys.ui.component.rememberResourcePainter
 import kotlinx.coroutines.flow.first
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /** bump it when the terms change, so the version people agreed to can be told apart */
 internal const val AppTermsVersion = 1
 
-private val TermsUpdatedOn: LocalDate = LocalDate.of(2026, 11, 27)
+private val TermsUpdatedOn: LocalDate = Instant.ofEpochMilli(BuildConfig.BUILD_WALL_MILLIS).atZone(ZoneId.systemDefault()).toLocalDate()
 // only the top is rounded: the card carries on off the bottom of the screen under the fade
 private val TermsShape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
 private val MascotWidth = 124.dp
@@ -107,7 +111,7 @@ internal fun TermsPage(
                 .padding(horizontal = side)
                 .padding(top = Onb.TopClearance + 4.dp),
         ) {
-            PoppingMascot(R.drawable.zlys_reading, entrance)
+            PoppingMascot(R.drawable.itachi_terms, entrance)
             Spacer(Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.terms_of_use_title),
@@ -178,8 +182,8 @@ internal fun PoppingMascot(
         snapshotFlow { entrance() > 0.3f }.first { it }
         pop.animateTo(1f, tween(640, easing = RiseEasing))
     }
-    Image(
-        painter = rememberResourcePainter(picture),
+    AsyncImage(
+        model = picture,
         contentDescription = null,
         contentScale = ContentScale.Fit,
         modifier = modifier

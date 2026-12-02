@@ -300,7 +300,7 @@ private fun CustomizeSection(
         )
     }
     Spacer(gap)
-    DiscordTextCard(stringResource(R.string.discord_activity_name_title), settings.name, { text -> edit { copy(name = text) } }, hint = "Zlys")
+    DiscordTextCard(stringResource(R.string.discord_activity_name_title), settings.name, { text -> edit { copy(name = text) } }, hint = "VIBELYS")
 
     DiscordSectionTitle(stringResource(R.string.discord_section_strings))
     DiscordNoticeCard(stringResource(R.string.discord_empty_to_hide))

@@ -3,7 +3,7 @@ THIRD-PARTY NOTICES AND CORRESPONDING SOURCE
 Zlys is licensed under the GNU General Public License v3.0 (GPL-3.0).
 The complete text of GPL-3.0 is bundled offline in this app (assets/licenses/gpl-3.0.txt)
 and available with the complete source code at:
-https://github.com/Fannn08/Zlys-Music
+https://github.com/Fannn08/VIBELYS
 
 
 =======================================================================

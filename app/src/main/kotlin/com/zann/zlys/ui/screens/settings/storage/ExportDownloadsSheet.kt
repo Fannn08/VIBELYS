@@ -1,4 +1,4 @@
-// storage → export downloaded songs: copies them as plain files into a zlys-preserve folder, sorted by playlist or by album
+// storage → export downloaded songs: copies them as plain files into a VIBELYS-preserve folder, sorted by playlist or by album
 
 package com.zann.zlys.ui.screens.settings.storage
 

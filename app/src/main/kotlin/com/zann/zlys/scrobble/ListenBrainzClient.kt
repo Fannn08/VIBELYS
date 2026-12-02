@@ -124,7 +124,7 @@ internal class ListenBrainzClient(
     companion object {
         const val DEFAULT_API_ROOT = "https://api.listenbrainz.org"
         const val MAX_BATCH = 100
-        private const val USER_AGENT = "Zlys"
+        private const val USER_AGENT = "VIBELYS"
         private const val MAX_DURATION_MS = 2_073_600_000L
 
         private val json = Json { ignoreUnknownKeys = true }
@@ -170,8 +170,8 @@ internal class ListenBrainzClient(
             put("track_name", track.track)
             track.album?.takeIf { it.isNotBlank() }?.let { put("release_name", it) }
             putJsonObject("additional_info") {
-                put("media_player", "Zlys")
-                put("submission_client", "Zlys")
+                put("media_player", "VIBELYS")
+                put("submission_client", "VIBELYS")
                 val durationMs = track.durationSeconds?.takeIf { it > 0 }?.toLong()?.times(1000L)
                 if (durationMs != null && durationMs <= MAX_DURATION_MS) {
                     put("duration_ms", durationMs)

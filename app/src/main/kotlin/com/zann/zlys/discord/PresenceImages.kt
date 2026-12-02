@@ -39,7 +39,7 @@ object PresenceImages {
     const val StatusSteps = 20
 
     // bump with VERSION in the script: Discord keeps its own copy of each address
-    private const val AssetsBase = "https://raw.githubusercontent.com/$GithubOwner/$GithubRepo/main/assets/discord/v1"
+    private const val AssetsBase = "https://raw.githubusercontent.com/$GithubOwner/$GithubRepo/main/assets/discord/v2"
 
     const val LogoUrl = "$AssetsBase/zlys.png"
 

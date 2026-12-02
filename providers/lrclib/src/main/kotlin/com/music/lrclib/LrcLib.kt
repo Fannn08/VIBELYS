@@ -34,7 +34,7 @@ object LrcLib {
             }
 
             // says who's asking so the server owner can reach us instead of blocking us
-            install(UserAgent) { agent = "Zlys (+https://github.com/Fannn08/Zlys-Music)" }
+            install(UserAgent) { agent = "VIBELYS (+https://github.com/Fannn08/VIBELYS)" }
 
             expectSuccess = true
         }

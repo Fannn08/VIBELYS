@@ -21,7 +21,7 @@ enum class ProfileFx(val key: String, val label: String, val coverLabel: String)
     RAINDROP("raindrop", "Monochrome Raindrop", "Monochrome Raindrop"),
     WARP("warp", "Hyper-Space Warp", "Hyper-Space Warp"),
     SOLARFLARE("solarflare", "Solar Flare Aura", "Solar Flare Aura"),
-    SIGNATURE("signature", "Ultimate Zann Signature Aura", "Ultimate Zann Signature Aura"),
+    SIGNATURE("signature", "Ultimate VIBELYS Signature Aura", "Ultimate VIBELYS Signature Aura"),
     // Seram & garang
     BLOODRAIN("bloodrain", "Hujan Darah", "Hujan Darah"),
     BATSWARM("batswarm", "Kawanan Kelelawar", "Kawanan Kelelawar"),

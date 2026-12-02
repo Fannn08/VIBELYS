@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.10
+### 🏷️ Nama VIBELYS di mana-mana
+- 🌍 Sisa nama lama di teks aplikasi diganti jadi VIBELYS di semua bahasa: layar sambutan, peringatan Discord, dan pesan terima kasih
+- 🎚️ Equalizer sekarang bernama VIBELYS Equalizer
+- 🌟 Aura profil "Signature" sekarang bernama Ultimate VIBELYS Signature Aura
+- 🎶 Pembuat playlist Cache dan Top sekarang tertulis VIBELYS
+- 📄 Judul di toko aplikasi, README modul, dan catatan lisensi ikut memakai nama VIBELYS
+- 📲 Nama paket tetap sama, jadi bisa langsung diperbarui di atas versi lama tanpa hapus data
+
 ## 2.1.9
 ### ✨ VIBELYS, wajah baru dari ujung ke ujung
 - 🖤 Tampilan hitam-putih yang bersih dengan font Inter, dari Beranda sampai Pengaturan

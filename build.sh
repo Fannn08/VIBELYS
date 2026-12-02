@@ -261,7 +261,7 @@ if [ "$PUBLISH_RELEASE" = true ]; then
         else
             gh release create "$TAG" "$OUTPUT_DIR"/Zlys-"$VERSION_LABEL"-*.apk --title "$TITLE" --notes "$CHANGELOG_TEXT" --prerelease
         fi
-        echo "Nightly published to https://github.com/Fannn08/Zlys-Music/releases/tag/$TAG"
+        echo "Nightly published to https://github.com/Fannn08/VIBELYS/releases/tag/$TAG"
         PUBLISH_RELEASE=false
     fi
 fi
@@ -282,7 +282,7 @@ if [ "$PUBLISH_RELEASE" = true ]; then
         gh release create dev "$OUTPUT_DIR"/Zlys-"$BASE_VERSION"-*.apk --title "$TITLE" --notes "$CHANGELOG_TEXT" --prerelease
     fi
 
-    echo "Release successfully published to https://github.com/Fannn08/Zlys-Music/releases/tag/dev"
+    echo "Release successfully published to https://github.com/Fannn08/VIBELYS/releases/tag/dev"
 fi
 
 # install and launch

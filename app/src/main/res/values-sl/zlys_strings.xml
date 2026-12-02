@@ -260,7 +260,7 @@
     <string name="enable_scrobbling">Omogoči beleženje</string>
     <string name="lastfm_now_playing">Pošlji status trenutnega predvajanja</string>
     <string name="last_fm_send_likes">Pošlji všečke/nevšečke</string>
-    <string name="last_fm_send_likes_description">Dodaj/odstrani pesmi med priljubljenimi na Last.fm, ko jih všečkaš/odvšečkaš v zlysu</string>
+    <string name="last_fm_send_likes_description">Dodaj/odstrani pesmi med priljubljenimi na Last.fm, ko jih všečkaš/odvšečkaš v VIBELYSu</string>
     <string name="logging_in">Prijavljanje…</string>
     <string name="scrobbling_configuration">Nastavitve beleženja</string>
     <string name="scrobble_min_track_duration">Beleži pesmi, daljše od</string>

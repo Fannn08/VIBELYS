@@ -374,7 +374,7 @@ fun StatsScreen(navController: NavController) {
             Box(contentAlignment = Alignment.CenterStart) {
                 Icon(
                     painter = painterResource(R.drawable.ic_zlys_mark),
-                    contentDescription = "Zlys",
+                    contentDescription = "VIBELYS",
                     tint = Color.White,
                     modifier =
                         Modifier

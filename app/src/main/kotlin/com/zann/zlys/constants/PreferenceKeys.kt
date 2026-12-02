@@ -57,7 +57,7 @@ val SwipeLeftActionKey = stringPreferencesKey("swipeLeftAction")
 
 // the top layout of the home tab, picked in customisation settings
 enum class HomeStyle(val displayName: String) {
-    ZLYS("Zlys"),
+    ZLYS("VIBELYS"),
     LISTEN_NOW("Listen now"),
     HOP_IN("Hop in"),
 }

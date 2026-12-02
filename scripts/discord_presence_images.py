@@ -1,5 +1,5 @@
 # Draws the pictures Zlys hands to Discord for its Rich Presence: the play/pause badge with a
-# ring that fills as the song goes, and the Zlys logo. Discord fetches them straight from this
+# ring that fills as the song goes, and the VIBELYS logo. Discord fetches them straight from this
 # repo on GitHub, so after changing them, bump VERSION (Discord keeps old copies by URL) and the
 # same number in discord/PresenceImages.kt, then push.
 #
@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-VERSION = "v1"
+VERSION = "v2"
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "discord" / VERSION
 
@@ -68,13 +68,22 @@ def badge(progress: float, playing: bool) -> Image.Image:
 
 
 def logo() -> Image.Image:
-    # the launcher icon's visible middle, on its own background colour
-    res = ROOT / "app" / "src" / "main" / "res"
-    fg = Image.open(res / "mipmap-xxxhdpi" / "ic_launcher_foreground.png").convert("RGBA")
-    out = Image.new("RGBA", fg.size, (0x1A, 0x1A, 0x1A, 255))
-    out.alpha_composite(fg)
-    edge = fg.width // 6
-    return out.crop((edge, edge, fg.width - edge, fg.height - edge))
+    # the whole VIBELYS mark, never cropped, on a dark rounded square with a gold edge so it stays
+    # visible on Discord's dark cards; the mark's own canvas edges used to clip its earcups
+    mark = Image.open(ROOT / "app" / "src" / "main" / "res" / "drawable-nodpi" / "ic_launcher_mark.png").convert("RGBA")
+    size = 288
+    s = size * SUPERSAMPLE
+    bg = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(bg)
+    draw.rounded_rectangle((0, 0, s - 1, s - 1), radius=round(s * 0.17), fill=(0x1A, 0x1A, 0x1A, 255))
+    draw.rounded_rectangle((0, 0, s - 1, s - 1), radius=round(s * 0.17), outline=(0xC9, 0xA2, 0x4A, 255), width=round(s * 0.02))
+    # fit the mark's visible part into the middle, with room around it
+    crop = mark.crop(mark.getbbox())
+    target = s * 0.62
+    scale = target / max(crop.size)
+    crop = crop.resize((round(crop.width * scale), round(crop.height * scale)), Image.LANCZOS)
+    bg.alpha_composite(crop, ((s - crop.width) // 2, (s - crop.height) // 2))
+    return bg.resize((size, size), Image.LANCZOS)
 
 
 def main() -> None:

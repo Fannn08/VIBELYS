@@ -60,7 +60,7 @@ const val ModuleRoutePattern = "module/{id}"
 fun moduleRoute(id: String) = "module/${android.net.Uri.encode(id)}"
 
 /** how to make a module, the guide on zlys's wiki */
-const val ModuleDocsUrl = "https://fannn08.github.io/Zlys-Music/wiki/#modules-types"
+const val ModuleDocsUrl = "https://fannn08.github.io/VIBELYS/wiki/#modules-types"
 
 private val CardShape = RoundedCornerShape(26.dp)
 

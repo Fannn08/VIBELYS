@@ -28,8 +28,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.zann.music"
         minSdk = 24
         targetSdk = 37
-        versionCode = 84
-        versionName = "2.1.9"
+        versionCode = 85
+        versionName = "2.1.10"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -152,6 +152,7 @@ extensions.configure<ApplicationExtension> {
             }.standardOutput.asText.get().trim().toLong() * 1000L
         }.getOrDefault(0L)
         buildConfigField("long", "BUILD_TIME_MILLIS", "${buildTimeMillis}L")
+        buildConfigField("long", "BUILD_WALL_MILLIS", "${System.currentTimeMillis()}L")
     }
     
 
@@ -478,6 +479,7 @@ dependencies {
 
     implementation(libs.coil)
     implementation(libs.coil.svg)
+    implementation(libs.coil.gif)
     implementation(libs.coil.network.okhttp)
 
     implementation(libs.shimmer)

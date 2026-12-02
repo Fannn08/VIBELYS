@@ -66,7 +66,7 @@
     <string name="storage_place_move_action">Mover e reiniciar</string>
 
     <string name="storage_export_sheet_title">Exportar músicas baixadas</string>
-    <string name="storage_export_note">Elas serão copiadas para uma pasta zlys-preserve no local escolhido. Seus downloads permanecerão onde estão.</string>
+    <string name="storage_export_note">Elas serão copiadas para uma pasta VIBELYS-preserve no local escolhido. Seus downloads permanecerão onde estão.</string>
     <string name="storage_export_layout_playlists">Músicas e playlists</string>
     <string name="storage_export_layout_playlists_detail">Uma pasta para cada playlist e para as músicas curtidas; as demais vão para Música</string>
     <string name="storage_export_layout_albums">Álbuns</string>

@@ -36,10 +36,12 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
+import coil3.compose.AsyncImage
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntOffset
@@ -89,9 +91,26 @@ private suspend fun loadGirl(resources: Resources, scale: Float): GirlBitmaps = 
     )
 }
 
-// the girl, sized by the caller to the art frame's shape; screen fills her phone and can be a video later
+// the welcome character: Itachi as an animated GIF (blinks by itself), drawn where the girl was
 @Composable
 internal fun WelcomeGirl(
+    motion: GirlMotion,
+    seconds: FloatState,
+    modifier: Modifier = Modifier,
+    screen: @Composable BoxScope.() -> Unit = {},
+) {
+    AsyncImage(
+        model = R.drawable.itachi_welcome,
+        contentDescription = null,
+        contentScale = ContentScale.Fit,
+        alignment = Alignment.BottomEnd,
+        modifier = modifier,
+    )
+}
+
+// the old layered girl, kept for reference
+@Composable
+private fun WelcomeGirlLayers(
     motion: GirlMotion,
     seconds: FloatState,
     modifier: Modifier = Modifier,

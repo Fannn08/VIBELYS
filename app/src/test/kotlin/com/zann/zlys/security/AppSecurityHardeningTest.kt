@@ -151,7 +151,7 @@ class AppSecurityHardeningTest {
             }
             LanHttpClient.execute("GET", "http://127.0.0.1:$port/chunked", allowLoopback = true).use { res ->
                 assertEquals(200, res.code)
-                assertEquals("zlys-music", res.body.string())
+                assertEquals("VIBELYS", res.body.string())
             }
             worker.join(3000)
         }

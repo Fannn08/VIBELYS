@@ -462,7 +462,7 @@
     <string name="import_error_title">İçe Aktarma Hatası</string>
     <string name="error_title">Hata</string>
     <string name="error_eq_apply_failed">Ekolayzır profilini kaydederken sorun oluştu: %1$s</string>
-    <string name="zlys_equalizer">zlysEqualizer</string>
+    <string name="zlys_equalizer">VIBELYS Equalizer</string>
     <string name="zlys_equalizer_desc">Profesyonel seviye akustik ayar ve efektler</string>
     <string name="eq_simple">Basit</string>
     <string name="eq_advanced">Gelişmiş</string>
@@ -487,7 +487,7 @@
     <string name="eq_preset_dirac_music">Dirac Müzik</string>
     <string name="eq_preset_dirac_movie">Dirac Film</string>
     <string name="eq_preset_dirac_game">Dirac Oyun</string>
-    <string name="eq_enable_title">zlysEqualizer</string>
+    <string name="eq_enable_title">VIBELYS Equalizer</string>
     <string name="eq_enable_summary">Profesyonel ses işlemeyi aç veya kapat</string>
     <string name="eq_label_zlys">VIBELYS İmzası</string>
     <string name="eq_label_dolby">Dolby Atmos</string>
