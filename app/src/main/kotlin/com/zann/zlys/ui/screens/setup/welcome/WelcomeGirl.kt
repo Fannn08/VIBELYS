@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -91,6 +92,12 @@ private suspend fun loadGirl(resources: Resources, scale: Float): GirlBitmaps = 
     )
 }
 
+// the welcome art: Itachi holding his phone, an animated GIF (blinks, hair moves), the size of the file in pixels
+internal object ItachiArt {
+    const val Width = 659f
+    const val Height = 889f
+}
+
 // the welcome character: Itachi as an animated GIF (blinks by itself), drawn where the girl was
 @Composable
 internal fun WelcomeGirl(
@@ -102,8 +109,9 @@ internal fun WelcomeGirl(
     AsyncImage(
         model = R.drawable.itachi_welcome,
         contentDescription = null,
-        contentScale = ContentScale.Fit,
-        alignment = Alignment.BottomEnd,
+        // fills the box: on a tall phone the sides are cropped a little (mostly the left), so the hand and phone stay whole
+        contentScale = ContentScale.Crop,
+        alignment = BiasAlignment(0.4f, -1f),
         modifier = modifier,
     )
 }

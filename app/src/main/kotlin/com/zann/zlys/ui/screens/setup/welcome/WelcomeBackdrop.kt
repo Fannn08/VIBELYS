@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
@@ -40,9 +41,9 @@ import kotlinx.coroutines.withContext
 import kotlin.math.ceil
 
 internal object WelcomeColors {
-    val Page = Color(0xFF1C1C1C)
-    val Dot = Color(0xFF2F2F2F)
-    val Outline = Color(0xFF343434)
+    val Page = Color(0xFF070608)
+    val Dot = Color(0xFF1B1B1E)
+    val Outline = Color(0xFF2A2A2D)
 }
 
 // the dot grid, drawn as one batch of points that never changes
@@ -76,7 +77,13 @@ internal fun WelcomeDots(spacing: Dp, modifier: Modifier = Modifier) {
 
 // rows of giant outlined welcomes in twenty languages, each row drifting the other way to the one above
 @Composable
-internal fun WelcomeWords(seconds: FloatState, fontSize: Dp, firstRowTop: Dp, modifier: Modifier = Modifier) {
+internal fun WelcomeWords(
+    seconds: FloatState,
+    fontSize: Dp,
+    firstRowTop: Dp,
+    modifier: Modifier = Modifier,
+    blendMode: BlendMode = BlendMode.SrcOver,
+) {
     val words = stringArrayResource(R.array.welcome_words).toList()
     val density = LocalDensity.current
     val resolver = LocalFontFamilyResolver.current
@@ -140,7 +147,7 @@ internal fun WelcomeWords(seconds: FloatState, fontSize: Dp, firstRowTop: Dp, mo
                             for (loop in -1..1) {
                                 val x = home + loop * length
                                 if (x > size.width || x + w < 0f) continue
-                                drawText(layout, color = WelcomeColors.Outline, topLeft = Offset(x, y), drawStyle = outline)
+                                drawText(layout, color = WelcomeColors.Outline, topLeft = Offset(x, y), drawStyle = outline, blendMode = blendMode)
                             }
                         }
                     }

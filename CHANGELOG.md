@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.11
+### 🥷 Sambutan baru: Itachi
+- 🎬 Layar sambutan kini menampilkan Itachi memegang ponselnya, lengkap dengan animasi GIF yang berkedip dan rambut yang bergerak
+- 🌑 Latar sambutan dibuat lebih gelap dan dalam agar gambar tampil menonjol
+- ✨ Bagian atas gambar memudar halus, jadi tidak ada tepi yang terlihat di atas halaman
+- 🔤 Tulisan "Welcome" yang melayang kini hanya menyala di area gelap dan tidak menutupi wajahnya
+- 📐 Gambar mengisi layar dengan pas di ponsel tinggi, tangan dan ponsel tetap utuh
+
+### 🔄 Update
+- 📲 Nama paket tetap sama, jadi bisa langsung diperbarui di atas versi lama tanpa hapus data
+
 ## 2.1.10
 ### 🏷️ Nama VIBELYS di mana-mana
 - 🌍 Sisa nama lama di teks aplikasi diganti jadi VIBELYS di semua bahasa: layar sambutan, peringatan Discord, dan pesan terima kasih

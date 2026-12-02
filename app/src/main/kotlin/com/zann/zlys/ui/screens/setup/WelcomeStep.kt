@@ -1,4 +1,4 @@
-// the first onboarding page: the zlys girl showing off her phone over drifting welcomes, a tap anywhere moves on
+// the first onboarding page: Itachi showing off his phone over drifting welcomes, a tap anywhere moves on
 
 package com.zann.zlys.ui.screens.setup
 
@@ -31,8 +31,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,7 +49,7 @@ import com.zann.zlys.LocalAppContentObscured
 import com.zann.zlys.R
 import com.zann.zlys.ui.component.damageBoundary
 import com.zann.zlys.ui.screens.setup.onboarding.OnbTitleTracking
-import com.zann.zlys.ui.screens.setup.welcome.GirlArt
+import com.zann.zlys.ui.screens.setup.welcome.ItachiArt
 import com.zann.zlys.ui.screens.setup.welcome.GirlMotion
 import com.zann.zlys.ui.screens.setup.welcome.WelcomeColors
 import com.zann.zlys.ui.screens.setup.welcome.WelcomeDots
@@ -89,7 +92,6 @@ fun WelcomeStep(isHiding: Boolean, onNext: () -> Unit) {
         val u = layout.unit
 
         WelcomeDots(layout.dots)
-        WelcomeWords(clock.seconds, layout.wordsSize, layout.wordsTop)
 
         WelcomeGirl(
             motion = clock.girl,
@@ -97,9 +99,23 @@ fun WelcomeStep(isHiding: Boolean, onNext: () -> Unit) {
             modifier = Modifier
                 .offset(x = layout.girlLeft, y = layout.girlTop)
                 .size(layout.girlWidth, layout.girlHeight)
-                // she stays put while the curtain sweeps over her
-                .graphicsLayer { alpha = 1f - leave },
+                // he stays put while the curtain sweeps over him
+                .graphicsLayer {
+                    alpha = 1f - leave
+                    compositingStrategy = CompositingStrategy.Offscreen
+                }
+                // the top of the picture fades in, so its edge never shows against the page
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        brush = Brush.verticalGradient(0f to Color.Transparent, 0.1f to Color.Black, 1f to Color.Black),
+                        blendMode = BlendMode.DstIn,
+                    )
+                },
         )
+
+        // the outlined welcomes sit over the art but only lighten it, so they show on the dark parts and never on his face
+        WelcomeWords(clock.seconds, layout.wordsSize, layout.wordsTop, blendMode = BlendMode.Lighten)
 
         // the bottom of the art melts into the page under the closing line
         Box(
@@ -232,22 +248,20 @@ private class WelcomeLayout(
 private fun welcomeLayout(width: Dp, height: Dp): WelcomeLayout {
     val w = width.value
     val h = height.value
-    val shape = GirlArt.FrameWidth / GirlArt.FrameHeight
+    val shape = ItachiArt.Width / ItachiArt.Height
     if (w / h < 0.9f) {
         val u = min(w / 393f, h / 820f).coerceIn(0.8f, 1.9f)
         val titleTop = max(64f, 76f * u)
-        // big like a wallpaper: she spans the width and is cropped at the hips, under the title
-        val girlTop = max(titleTop + 98f * u, h * 0.25f)
-        val girlHeight = min(w * 1.08f / shape, (h - girlTop) * 1.12f)
-        val girlWidth = girlHeight * shape
+        // big like a wallpaper: from just under the title down to the bottom of the screen, and the bottom melts into the page
+        val girlTop = max(titleTop + 98f * u, h * 0.27f)
         return WelcomeLayout(
             unit = u,
             titleStart = max(24f, 36f * u).dp,
             titleTop = titleTop.dp,
-            girlLeft = (w * 0.985f - girlWidth * GirlArt.FingertipsAcross).dp,
+            girlLeft = 0.dp,
             girlTop = girlTop.dp,
-            girlWidth = girlWidth.dp,
-            girlHeight = girlHeight.dp,
+            girlWidth = w.dp,
+            girlHeight = (h - girlTop).dp,
             wordsSize = (128f * u).dp,
             wordsTop = (h * 0.235f).dp,
             dots = (17.5f * u).dp,
@@ -255,15 +269,16 @@ private fun welcomeLayout(width: Dp, height: Dp): WelcomeLayout {
         )
     }
     val u = min(w / 900f, h / 520f).coerceIn(0.7f, 1.8f)
-    val girlWidth = min(h * 1.16f * shape, w * 0.62f)
+    val girlWidth = min(h * 0.98f * shape, w * 0.62f)
+    val girlHeight = girlWidth / shape
     return WelcomeLayout(
         unit = u,
         titleStart = (48f * u).dp,
         titleTop = max(56f, h * 0.16f).dp,
-        girlLeft = (w * 0.975f - girlWidth * GirlArt.FingertipsAcross).coerceAtLeast(w * 0.4f).dp,
-        girlTop = max(8f, h * 0.02f).dp,
+        girlLeft = (w - girlWidth).dp,
+        girlTop = max(0f, h - girlHeight).dp,
         girlWidth = girlWidth.dp,
-        girlHeight = (girlWidth / shape).dp,
+        girlHeight = girlHeight.dp,
         wordsSize = (128f * u).dp,
         wordsTop = (h * 0.06f).dp,
         dots = (17.5f * u).dp,
