@@ -860,6 +860,8 @@ fun ProfileScreen(navController: NavController) {
                         Spacer(Modifier.height(28.dp))
                         Text(stringResource(R.string.profile_settings_title), style = PageTitle.copy(fontSize = 15.sp), modifier = Modifier.padding(start = 2.dp, bottom = 10.dp))
                         OpenSettingsRow(onClick = { navController.navigate("zlys_settings") })
+                        Spacer(Modifier.height(12.dp))
+                        OnlineAccountRow(onClick = { navController.navigate(OnlineAccountRoute) })
                         Spacer(Modifier.height(180.dp))
                     }
                     },
@@ -1322,5 +1324,21 @@ private fun OpenSettingsRow(onClick: () -> Unit) {
             Icon(painterResource(R.drawable.settings), contentDescription = null, tint = Color(0xFF232323), modifier = Modifier.size(18.dp))
         }
         Text(stringResource(R.string.profile_open_settings), style = PageTitle.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
+    }
+}
+
+@Composable
+private fun OnlineAccountRow(onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(64.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(PageCard)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+    ) {
+        Text("Akun online", style = PageTitle.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
     }
 }

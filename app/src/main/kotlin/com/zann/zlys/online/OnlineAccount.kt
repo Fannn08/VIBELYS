@@ -96,12 +96,30 @@ object OnlineAccount {
         return try {
             val user = auth.signInWithEmailAndPassword(emailOf(username), password).await().user
                 ?: return OnlineResult.Err("Gagal masuk.")
-            val profile = fetchProfile(user.uid)
-                ?: OnlineProfile(user.uid, username.trim(), false, null, null)
+            // akun yang dibuat lewat konsol Firebase belum punya dokumen profil, jadi dibuatkan di sini
+            val profile = db.collection("users").document(user.uid).get().await().toProfile(user.uid)
+                ?: createProfile(user.uid, username)
             OnlineResult.Ok(profile)
         } catch (e: Exception) {
             OnlineResult.Err(describe(e))
         }
+    }
+
+    private suspend fun createProfile(uid: String, username: String): OnlineProfile {
+        val name = normalize(username)
+        val nameRef = db.collection("usernames").document(name)
+        val batch = db.batch()
+        if (!nameRef.get().await().exists()) batch.set(nameRef, mapOf("uid" to uid))
+        batch.set(
+            db.collection("users").document(uid),
+            mapOf(
+                "username" to username.trim(),
+                "usernameLower" to name,
+                "createdAt" to FieldValue.serverTimestamp(),
+            ),
+        )
+        batch.commit().await()
+        return OnlineProfile(uid, username.trim(), false, null, null)
     }
 
     fun logout() {

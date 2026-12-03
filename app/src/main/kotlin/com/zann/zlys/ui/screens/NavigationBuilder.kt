@@ -390,6 +390,10 @@ fun NavGraphBuilder.navigationBuilder(
         ProfileScreen(navController = navController)
     }
 
+    composable(com.zann.zlys.ui.screens.settings.OnlineAccountRoute) {
+        com.zann.zlys.ui.screens.settings.OnlineAccountScreen(navController = navController)
+    }
+
     composable("stats") {
         com.zann.zlys.ui.screens.recap.StatsScreen(navController = navController)
     }

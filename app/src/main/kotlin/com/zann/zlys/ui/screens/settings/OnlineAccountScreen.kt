@@ -1,0 +1,144 @@
+// OnlineAccountScreen.kt
+//
+// Daftar, masuk, dan keluar akun online VIBELYS (lihat online/OnlineAccount.kt).
+// Sesi Firebase tersimpan di data aplikasi, jadi tiap profil lokal punya login online sendiri.
+
+package com.zann.zlys.ui.screens.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import com.zann.zlys.LocalPlayerAwareWindowInsets
+import com.zann.zlys.online.OnlineAccount
+import com.zann.zlys.online.OnlineProfile
+import com.zann.zlys.online.OnlineResult
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+const val OnlineAccountRoute = "online_account"
+
+@Composable
+fun OnlineAccountScreen(navController: NavController) {
+    val scope = rememberCoroutineScope()
+    val available = remember { OnlineAccount.isAvailable }
+    var uid by remember { mutableStateOf(OnlineAccount.currentUid) }
+    var profile by remember { mutableStateOf<OnlineProfile?>(null) }
+    var username by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(uid) {
+        val id = uid ?: return@LaunchedEffect
+        OnlineAccount.observeProfile(id).collect { profile = it }
+    }
+
+    fun submit(action: suspend (String, String) -> OnlineResult<OnlineProfile>) {
+        if (busy) return
+        busy = true
+        error = null
+        scope.launch {
+            // pendaftaran tidak boleh terpotong di tengah kalau layar ditutup
+            when (val result = withContext(NonCancellable) { action(username, password) }) {
+                is OnlineResult.Ok -> {
+                    profile = result.value
+                    uid = result.value.uid
+                    password = ""
+                }
+                is OnlineResult.Err -> error = result.message
+            }
+            busy = false
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        TextButton(onClick = { navController.navigateUp() }) { Text("Kembali") }
+        Text("Akun online", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+
+        when {
+            !available -> Text("Build ini tidak menyertakan Firebase.", color = Color.White)
+            uid != null -> {
+                val current = profile
+                Text(current?.username ?: "Memuat profil...", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                current?.badgeTag?.let { Text(it, color = Color.White) }
+                if (current?.verified == true) {
+                    Text("Terverifikasi", color = current.badgeColor?.let { Color(it) } ?: Color(0xFF1D9BF0))
+                }
+                Button(
+                    onClick = {
+                        OnlineAccount.logout()
+                        uid = null
+                        profile = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Keluar") }
+            }
+            else -> {
+                OutlinedTextField(
+                    value = username,
+                    onValueChange = { username = it },
+                    label = { Text("Username") },
+                    singleLine = true,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("Password") },
+                    singleLine = true,
+                    enabled = !busy,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Button(
+                    onClick = { submit(OnlineAccount::login) },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(if (busy) "Tunggu..." else "Masuk") }
+                TextButton(
+                    onClick = { submit(OnlineAccount::register) },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Daftar akun baru") }
+            }
+        }
+    }
+}
