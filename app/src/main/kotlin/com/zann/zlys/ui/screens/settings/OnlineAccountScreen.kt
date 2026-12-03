@@ -30,6 +30,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -38,9 +41,11 @@ import com.zann.zlys.LocalPlayerAwareWindowInsets
 import com.zann.zlys.online.OnlineAccount
 import com.zann.zlys.online.OnlineProfile
 import com.zann.zlys.online.OnlineResult
+import com.zann.zlys.utils.CrashHandler
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 const val OnlineAccountRoute = "online_account"
 
@@ -55,7 +60,14 @@ fun OnlineAccountScreen(navController: NavController) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(uid) {
+    // catatan force close terakhir; profil tidak dimuat dulu selama catatan ini masih tampil
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val crashFile = remember { File(context.filesDir, CrashHandler.LAST_CRASH_FILE) }
+    var crash by remember { mutableStateOf(runCatching { crashFile.readText() }.getOrNull()) }
+
+    LaunchedEffect(uid, crash) {
+        if (crash != null) return@LaunchedEffect
         val id = uid ?: return@LaunchedEffect
         OnlineAccount.observeProfile(id).collect { profile = it }
     }
@@ -91,6 +103,20 @@ fun OnlineAccountScreen(navController: NavController) {
         Text("Akun online", style = MaterialTheme.typography.headlineMedium, color = Color.White)
 
         when {
+            crash != null -> {
+                val log = crash.orEmpty()
+                Button(onClick = { clipboard.setText(AnnotatedString(log)) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Salin catatan error")
+                }
+                TextButton(
+                    onClick = {
+                        crashFile.delete()
+                        crash = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Hapus catatan dan lanjut") }
+                Text(log.take(4000), style = MaterialTheme.typography.bodySmall, color = Color.White)
+            }
             !available -> Text("Build ini tidak menyertakan Firebase.", color = Color.White)
             uid != null -> {
                 val current = profile
