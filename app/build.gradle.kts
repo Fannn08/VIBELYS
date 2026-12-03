@@ -19,6 +19,12 @@ plugins {
     alias(libs.plugins.protobufPlugin)
 }
 
+// Firebase: plugin hanya dipasang kalau app/google-services.json ada (berkas ini tidak masuk git;
+// di CI diisi dari secret GOOGLE_SERVICES_JSON). Tanpa berkas itu build tetap jalan, hanya tanpa Firebase.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 extensions.configure<ApplicationExtension> {
     namespace = "com.zann.zlys"
     compileSdk = 37
@@ -445,6 +451,10 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 }
 
 dependencies {
+    implementation(platform("com.google.firebase:firebase-bom:34.0.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+
     implementation(libs.guava)
     implementation(libs.coroutines.guava)
     implementation(libs.concurrent.futures)

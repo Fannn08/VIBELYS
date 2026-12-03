@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.ksp) apply (false)
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.protobufPlugin) apply false
+    id("com.google.gms.google-services") version "4.4.2" apply false
 }
 
 buildscript {

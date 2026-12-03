@@ -108,3 +108,7 @@ lint/
 
 # kunci tanda tangan rilis (jangan pernah di-commit)
 app/keystore/
+
+# Firebase (jangan di-commit; isi lewat secret GOOGLE_SERVICES_JSON di CI)
+google-services.json
+app/google-services.json
