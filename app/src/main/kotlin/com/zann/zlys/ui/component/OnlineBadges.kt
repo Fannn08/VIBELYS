@@ -5,6 +5,7 @@
 
 package com.zann.zlys.ui.component
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
