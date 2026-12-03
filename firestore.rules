@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function myName() { return request.auth.token.email.split('@')[0]; }
+    // Owner = akun dengan username ZANN. Daftarkan akun ZANN PERTAMA, sebelum APK dibagikan.
+    function isOwner() { return signedIn() && request.auth.token.email == 'zann@vibelys.app'; }
+
+    // Hanya Owner yang boleh mengubah bidang ini.
+    function ownerFields() { return ['verified', 'badgeColor', 'badgeTag', 'role']; }
+
+    // username -> uid (untuk pencarian). Nama harus sama dengan username akun yang membuatnya.
+    match /usernames/{name} {
+      allow read: if signedIn();
+      allow create: if signedIn() && name == myName() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.usernameLower == myName()
+        && !request.resource.data.keys().hasAny(ownerFields());
+      allow update: if isOwner()
+        || (request.auth.uid == uid
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(ownerFields())
+            && request.resource.data.usernameLower == resource.data.usernameLower);
+      allow delete: if false;
+    }
+  }
+}
