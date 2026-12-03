@@ -4,6 +4,10 @@ import java.util.Properties
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.net.URL
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 val localProperties = Properties()
 val localPropertiesFile = rootProject.file("local.properties")
@@ -450,11 +454,49 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
     }
 }
 
+// Firestore butuh kelas di protolite-well-known-types (com.google.type.LatLng, com.google.rpc.Status, dll.),
+// tetapi pustaka itu juga membawa DescriptorProtos yang sudah ada di protobuf-javalite.
+// Jadi pustakanya disalin tanpa DescriptorProtos, bukan dibuang seluruhnya.
+abstract class StripDescriptorProtos : DefaultTask() {
+    @get:InputFiles
+    abstract val aar: ConfigurableFileCollection
+
+    @get:OutputFile
+    abstract val output: RegularFileProperty
+
+    @TaskAction
+    fun strip() {
+        ZipFile(aar.singleFile).use { archive ->
+            ZipInputStream(archive.getInputStream(archive.getEntry("classes.jar"))).use { input ->
+                ZipOutputStream(output.get().asFile.outputStream()).use { out ->
+                    generateSequence { input.nextEntry }
+                        .filterNot { it.name.startsWith("com/google/protobuf/DescriptorProtos") }
+                        .forEach {
+                            out.putNextEntry(ZipEntry(it.name))
+                            input.copyTo(out)
+                            out.closeEntry()
+                        }
+                }
+            }
+        }
+    }
+}
+
+val wellKnownTypes: Configuration by configurations.creating { isTransitive = false }
+
+val stripWellKnownTypes = tasks.register<StripDescriptorProtos>("stripWellKnownTypes") {
+    aar.from(wellKnownTypes)
+    output.set(layout.buildDirectory.file("stripped-libs/protolite-well-known-types.jar"))
+}
+
 dependencies {
+    wellKnownTypes("com.google.firebase:protolite-well-known-types:18.0.1@aar")
+    implementation(files(stripWellKnownTypes.flatMap { it.output }))
+
     implementation(platform("com.google.firebase:firebase-bom:34.0.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore") {
-        // protobuf-javalite sudah ada di proyek; ini mencegah kelas ganda (DescriptorProtos)
+        // versi tanpa DescriptorProtos ditambahkan di atas lewat stripWellKnownTypes
         exclude(group = "com.google.firebase", module = "protolite-well-known-types")
     }
 
