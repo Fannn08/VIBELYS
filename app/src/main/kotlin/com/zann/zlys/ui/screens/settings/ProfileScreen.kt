@@ -278,6 +278,8 @@ fun ProfileScreen(navController: NavController) {
         com.music.innertube.YouTube.accountInfo().onSuccess { liveAccountName = it.name }
     }
     val accountName = localUsername.ifBlank { liveAccountName.orEmpty() }
+    // akun online (kalau sudah masuk): nama, centang, dan tag ikut tampil di ID card
+    val onlineProfile = com.zann.zlys.ui.component.rememberMyOnlineProfile()
     val totalListeningMs by remember(database) { database.totalListeningTimeMs() }.collectAsState(initial = 0L)
 
     // the onboarding writes the card's number and join date; an install from before it gets them once, here
@@ -695,11 +697,14 @@ fun ProfileScreen(navController: NavController) {
                         ) {
                             if (!showBack) {
                                 ProfileIdCard(
-                                    username = accountName,
+                                    username = onlineProfile?.username?.ifBlank { null } ?: accountName,
                                     photo = photo,
                                     cardNumber = cardNumber,
                                     joinedText = joinedText,
                                     showIdCardOf = true,
+                                    onlineVerified = onlineProfile?.verified == true,
+                                    onlineBadgeColor = onlineProfile?.badgeColor,
+                                    onlineTag = onlineProfile?.badgeTag,
                                     anchors = profile.card,
                                     partsAlpha = { if (profile.coversCard) 0f else 1f },
                                     marqueeRunning = { !profile.holdsPage && !profileSheet.isOpen && !obscured.value },

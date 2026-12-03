@@ -394,6 +394,10 @@ fun NavGraphBuilder.navigationBuilder(
         com.zann.zlys.ui.screens.settings.OnlineAccountScreen(navController = navController)
     }
 
+    composable(com.zann.zlys.ui.screens.settings.OnlineChatRoute) {
+        com.zann.zlys.ui.screens.settings.OnlineChatScreen(navController = navController)
+    }
+
     composable("stats") {
         com.zann.zlys.ui.screens.recap.StatsScreen(navController = navController)
     }

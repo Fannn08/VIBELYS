@@ -62,6 +62,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.zann.zlys.R
+import com.zann.zlys.ui.component.OnlineBadgeBlue
+import com.zann.zlys.ui.component.OnlineTagPill
+import com.zann.zlys.ui.component.VerifiedBadge
 import kotlinx.coroutines.flow.first
 
 /** width to height of the card, from the mock (332 x 176) */
@@ -107,6 +110,11 @@ internal fun ProfileIdCard(
     showEditHint: Boolean = false,
     /** true while a finger is down on the card, the whole card lights up a little */
     pressed: () -> Boolean = { false },
+    /** centang akun online di samping nama; warna ARGB, null = biru bawaan */
+    onlineVerified: Boolean = false,
+    onlineBadgeColor: Int? = null,
+    /** tag akun online di bawah nama, misalnya OWNER atau DEVELOPER */
+    onlineTag: String? = null,
 ) {
     val name = idCardName(username)
     val shape = RoundedCornerShape(22.dp)
@@ -201,7 +209,25 @@ internal fun ProfileIdCard(
                                     .weight(1f, fill = false)
                                     .flyingPart(anchors, nameAlpha) { this.name = it },
                             )
+                            if (onlineVerified) {
+                                Spacer(Modifier.width(unit * 6f))
+                                VerifiedBadge(
+                                    color = onlineBadgeColor?.let { Color(it) } ?: OnlineBadgeBlue,
+                                    badgeSize = unit * 20f,
+                                    modifier = Modifier.graphicsLayer { this.alpha = nameAlpha() },
+                                )
+                            }
                             if (showEditHint && !nameCut) EditHint(bodyText.copy(alpha = 0.7f), unit * 12f, nameAlpha)
+                        }
+                        if (!onlineTag.isNullOrBlank()) {
+                            Spacer(Modifier.height(unit * 3f))
+                            OnlineTagPill(
+                                text = onlineTag,
+                                color = onlineBadgeColor?.let { Color(it) } ?: OnlineBadgeBlue,
+                                fontSize = (unit.value * 9f).sp,
+                                modifier = Modifier.graphicsLayer { this.alpha = nameAlpha() },
+                            )
+                            Spacer(Modifier.height(unit * 3f))
                         }
                         Text(
                             text = joinedText,

@@ -11,6 +11,7 @@ package com.zann.zlys.online
 import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
@@ -18,10 +19,18 @@ import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Transaction
 import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import java.time.LocalDate
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -35,6 +44,13 @@ data class OnlineProfile(
     /** Tag di samping nama, misalnya OWNER atau DEVELOPER; null kalau tidak ada. */
     val badgeTag: String?,
 )
+
+data class OnlineFriend(val uid: String, val username: String)
+
+data class ChatMessage(val id: String, val from: String, val text: String, val atMillis: Long)
+
+/** Ringkasan chat dua orang; streak sudah disaring supaya yang putus tampil 0. */
+data class ChatMeta(val streak: Int, val lastCounted: String?)
 
 sealed interface OnlineResult<out T> {
     data class Ok<T>(val value: T) : OnlineResult<T>
@@ -58,12 +74,18 @@ object OnlineAccount {
 
     private fun emailOf(username: String) = "${normalize(username)}@$EmailDomain"
 
-    fun usernameError(username: String): String? =
-        if (UsernameRegex.matches(normalize(username))) null
-        else "Username 3 sampai 20 karakter: huruf, angka, titik, atau garis bawah."
+    fun usernameError(username: String): String? = when {
+        username.isBlank() -> "Isi username dulu."
+        UsernameRegex.matches(normalize(username)) -> null
+        else -> "Username 3 sampai 20 karakter: huruf, angka, titik, atau garis bawah."
+    }
+
+    /** Hanya untuk menampilkan panel Owner; yang menentukan tetap firestore.rules. */
+    fun isOwner(profile: OnlineProfile?): Boolean = profile?.username?.trim()?.lowercase() == "zann"
 
     suspend fun register(username: String, password: String): OnlineResult<OnlineProfile> {
         usernameError(username)?.let { return OnlineResult.Err(it) }
+        if (password.isEmpty()) return OnlineResult.Err("Isi password dulu.")
         if (password.length < 6) return OnlineResult.Err("Password minimal 6 karakter.")
         val name = normalize(username)
         return try {
@@ -93,6 +115,7 @@ object OnlineAccount {
 
     suspend fun login(username: String, password: String): OnlineResult<OnlineProfile> {
         usernameError(username)?.let { return OnlineResult.Err(it) }
+        if (password.isEmpty()) return OnlineResult.Err("Isi password dulu.")
         return try {
             val user = auth.signInWithEmailAndPassword(emailOf(username), password).await().user
                 ?: return OnlineResult.Err("Gagal masuk.")
@@ -137,8 +160,8 @@ object OnlineAccount {
 
     /** Profil yang diperbarui otomatis; dipakai nanti untuk badge/aura yang tampil di chat dan pencarian. */
     fun observeProfile(uid: String): Flow<OnlineProfile?> = callbackFlow {
-        val reg = db.collection("users").document(uid).addSnapshotListener { snap, _ ->
-            trySend(snap?.toProfile(uid))
+        val reg = db.collection("users").document(uid).addSnapshotListener { snap, err ->
+            trySend(if (err != null) null else snap?.toProfile(uid))
         }
         awaitClose { reg.remove() }
     }
@@ -163,7 +186,167 @@ object OnlineAccount {
         OnlineResult.Err(describe(e))
     }
 
-    private fun DocumentSnapshot.toProfile(uid: String): OnlineProfile? {
+    /** Profil akun yang sedang masuk; ikut berubah saat masuk, keluar, atau Owner mengubah centang/tag. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeMyProfile(): Flow<OnlineProfile?> = callbackFlow<String?> {
+        val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser?.uid) }
+        auth.addAuthStateListener(listener)
+        awaitClose { auth.removeAuthStateListener(listener) }
+    }
+        .distinctUntilChanged()
+        .flatMapLatest { uid -> if (uid == null) flowOf(null) else observeProfile(uid) }
+        .catch { emit(null) }
+
+    // ---- teman ------------------------------------------------------------------------------------------------
+
+    /** Cari username berawalan [prefix] (huruf kecil), maksimal 20 hasil. */
+    suspend fun searchUsers(prefix: String): OnlineResult<List<OnlineProfile>> {
+        val q = normalize(prefix)
+        if (q.isEmpty()) return OnlineResult.Ok(emptyList())
+        return try {
+            val snap = db.collection("users")
+                .orderBy("usernameLower")
+                .startAt(q)
+                .endAt(q + "\uf8ff")
+                .limit(20)
+                .get()
+                .await()
+            OnlineResult.Ok(snap.documents.mapNotNull { it.toProfile(it.id) })
+        } catch (e: Exception) {
+            OnlineResult.Err(describe(e))
+        }
+    }
+
+    /** Langsung berteman dua arah (tanpa persetujuan), sekaligus menyiapkan dokumen chat. */
+    suspend fun addFriend(me: OnlineProfile, other: OnlineProfile): OnlineResult<Unit> {
+        if (me.uid == other.uid) return OnlineResult.Err("Tidak bisa menambah diri sendiri.")
+        return try {
+            val batch = db.batch()
+            batch.set(
+                db.collection("users").document(me.uid).collection("friends").document(other.uid),
+                mapOf("username" to other.username, "at" to FieldValue.serverTimestamp()),
+            )
+            batch.set(
+                db.collection("users").document(other.uid).collection("friends").document(me.uid),
+                mapOf("username" to me.username, "at" to FieldValue.serverTimestamp()),
+            )
+            batch.set(chatRef(me.uid, other.uid), mapOf("members" to sortedPair(me.uid, other.uid)), SetOptions.merge())
+            batch.commit().await()
+            OnlineResult.Ok(Unit)
+        } catch (e: Exception) {
+            OnlineResult.Err(describe(e))
+        }
+    }
+
+    fun observeFriends(uid: String): Flow<List<OnlineFriend>> = callbackFlow {
+        val reg = db.collection("users").document(uid).collection("friends").addSnapshotListener { snap, err ->
+            if (err != null || snap == null) {
+                trySend(emptyList())
+            } else {
+                trySend(
+                    snap.documents
+                        .map { OnlineFriend(it.id, it.getString("username").orEmpty()) }
+                        .sortedBy { it.username.lowercase() },
+                )
+            }
+        }
+        awaitClose { reg.remove() }
+    }
+
+    // ---- chat + streak ----------------------------------------------------------------------------------------
+
+    private fun sortedPair(a: String, b: String): List<String> = listOf(a, b).sorted()
+
+    private fun chatRef(a: String, b: String) =
+        db.collection("chats").document(sortedPair(a, b).joinToString("_"))
+
+    /** Dipanggil saat chat dibuka, supaya dokumen chat pasti ada sebelum pesan dibaca. */
+    suspend fun ensureChat(me: String, other: String) {
+        runCatching { chatRef(me, other).set(mapOf("members" to sortedPair(me, other)), SetOptions.merge()).await() }
+    }
+
+    fun observeChatMeta(me: String, other: String): Flow<ChatMeta> = callbackFlow {
+        val reg = chatRef(me, other).addSnapshotListener { snap, err ->
+            if (err != null || snap == null || !snap.exists()) {
+                trySend(ChatMeta(0, null))
+            } else {
+                val counted = snap.getString("lastCounted")
+                val yesterday = LocalDate.now().minusDays(1).toString()
+                val alive = counted != null && counted >= yesterday
+                trySend(ChatMeta(if (alive) (snap.getLong("streak")?.toInt() ?: 0) else 0, counted))
+            }
+        }
+        awaitClose { reg.remove() }
+    }
+
+    fun observeMessages(me: String, other: String): Flow<List<ChatMessage>> = callbackFlow {
+        val reg = chatRef(me, other).collection("messages")
+            .orderBy("at")
+            .limitToLast(150)
+            .addSnapshotListener { snap, err ->
+                if (err != null || snap == null) {
+                    trySend(emptyList())
+                } else {
+                    trySend(
+                        snap.documents.map {
+                            ChatMessage(
+                                id = it.id,
+                                from = it.getString("from").orEmpty(),
+                                text = it.getString("text").orEmpty(),
+                                atMillis = it.getDate("at", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)?.time ?: 0L,
+                            )
+                        },
+                    )
+                }
+            }
+        awaitClose { reg.remove() }
+    }
+
+    /**
+     * Kirim pesan dan hitung streak dalam satu transaksi. Streak naik satu kali per hari, hanya kalau kedua orang
+     * sudah kirim pesan di hari itu; lewat satu hari tanpa itu, streak mulai dari 1 lagi.
+     */
+    suspend fun sendMessage(me: String, other: String, text: String): OnlineResult<Unit> {
+        val body = text.trim()
+        if (body.isEmpty()) return OnlineResult.Err("Pesan kosong.")
+        if (body.length > 1000) return OnlineResult.Err("Pesan maksimal 1000 karakter.")
+        val today = LocalDate.now().toString()
+        val yesterday = LocalDate.now().minusDays(1).toString()
+        val chat = chatRef(me, other)
+        val msg = chat.collection("messages").document()
+        return try {
+            db.runTransaction(
+                Transaction.Function<Any?> { tr ->
+                    val snap = tr.get(chat)
+                    val lastSent = snap.get("lastSent") as? Map<*, *>
+                    val otherDay = lastSent?.get(other) as? String
+                    var counted = snap.getString("lastCounted")
+                    var streak = snap.getLong("streak")?.toInt() ?: 0
+                    if (counted != null && counted < yesterday) streak = 0
+                    if (otherDay == today && counted != today) {
+                        streak = if (counted == yesterday) streak + 1 else 1
+                        counted = today
+                    }
+                    val data = HashMap<String, Any>()
+                    data["members"] = sortedPair(me, other)
+                    data["lastSent"] = mapOf(me to today)
+                    data["lastMessage"] = body.take(80)
+                    data["lastFrom"] = me
+                    data["lastAt"] = FieldValue.serverTimestamp()
+                    data["streak"] = streak
+                    if (counted != null) data["lastCounted"] = counted
+                    tr.set(chat, data, SetOptions.merge())
+                    tr.set(msg, mapOf("from" to me, "text" to body, "at" to FieldValue.serverTimestamp()))
+                    null
+                },
+            ).await()
+            OnlineResult.Ok(Unit)
+        } catch (e: Exception) {
+            OnlineResult.Err(describe(e))
+        }
+    }
+
+    internal fun DocumentSnapshot.toProfile(uid: String): OnlineProfile? {
         if (!exists()) return null
         return OnlineProfile(
             uid = uid,
@@ -180,6 +363,17 @@ object OnlineAccount {
         is FirebaseAuthInvalidUserException,
         is FirebaseAuthInvalidCredentialsException -> "Username atau password salah."
         is FirebaseNetworkException -> "Tidak ada koneksi internet."
+        is FirebaseFirestoreException ->
+            if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                "Ditolak server. Salin isi firestore.rules ke Firebase Console > Firestore > Rules, lalu Publish."
+            } else {
+                "Firestore: ${e.code}"
+            }
+        is FirebaseAuthException -> when (e.errorCode) {
+            "ERROR_OPERATION_NOT_ALLOWED", "CONFIGURATION_NOT_FOUND" ->
+                "Login Email/Password belum diaktifkan di Firebase Authentication."
+            else -> "${e.errorCode}: ${e.message}"
+        }
         else -> e.message ?: "Terjadi kesalahan."
     }
 
