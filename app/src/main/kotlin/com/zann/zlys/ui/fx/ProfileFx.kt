@@ -5,6 +5,27 @@ import androidx.compose.ui.graphics.Color
 /** Animasi profil VIBELYS (dibawa dari versi 2.1.7). */
 enum class ProfileFx(val key: String, val label: String, val coverLabel: String) {
     NONE("", "Tanpa animasi", "Tanpa animasi"),
+    // 20 Aura Aesthetic baru (halus, estetik, memenuhi layar)
+    AURORA("aurora", "Aurora Borealis", "Aurora Borealis"),
+    SUNSETHAZE("sunsethaze", "Sunset Haze", "Sunset Haze"),
+    LAVENDERDREAM("lavenderdream", "Lavender Dream", "Lavender Dream"),
+    MIDNIGHTRAIN("midnightrain", "Midnight Rain", "Midnight Rain"),
+    COSMICDUST("cosmicdust", "Cosmic Dust", "Cosmic Dust"),
+    GOLDRAIN("goldrain", "Golden Rain", "Golden Rain"),
+    EMERALDMIST("emeraldmist", "Emerald Mist", "Emerald Mist"),
+    ROSEPETALS("rosepetals", "Rose Petal Storm", "Rose Petal Storm"),
+    MOONLIGHT("moonlight", "Moonlight Silver", "Moonlight Silver"),
+    FIREFLY("firefly", "Firefly Night", "Firefly Night"),
+    SOFTSNOW("softsnow", "Soft Snowfall", "Soft Snowfall"),
+    CHERRYGLITCH("cherryglitch", "Cherry Glitch", "Cherry Glitch"),
+    OCEANBUBBLE("oceanbubble", "Ocean Bubble", "Ocean Bubble"),
+    PURPLEHAZE("purplehaze", "Purple Haze", "Purple Haze"),
+    ELECTRICARC("electricarc", "Electric Blue Arc", "Electric Blue Arc"),
+    MATCHADRIFT("matchadrift", "Matcha Leaf Drift", "Matcha Leaf Drift"),
+    COTTONCANDY("cottoncandy", "Cotton Candy Clouds", "Cotton Candy Clouds"),
+    NEONGRID("neongrid", "Neon Grid Pulse", "Neon Grid Pulse"),
+    GALAXYSWIRL("galaxyswirl", "Galaxy Swirl", "Galaxy Swirl"),
+    DREAMYPEARL("dreamypearl", "Dreamy Pearl Shimmer", "Dreamy Pearl Shimmer"),
     // 15 animasi aura penuh (menggantikan efek profil & efek sampul lama). Satu animasi dipakai di seluruh app:
     // sampul, avatar, kartu profil, dan semua halaman.
     LIQUIDGLASS("liquidglass", "Liquid Glass Neon Aura", "Liquid Glass Neon Aura"),
@@ -70,4 +91,24 @@ fun fxColors(fx: ProfileFx): List<Color> = when (fx) {
     ProfileFx.CANDYBUBBLE -> listOf(Color(0xFFFF9ACB), Color(0xFFFFD1E8), Color(0xFFB8F0FF), Color(0xFFFF5FA8))
     ProfileFx.PINKSPARKLE -> listOf(Color(0xFFFF8FD0), Color(0xFFFFC2E8), Color(0xFFFFFFFF), Color(0xFFFF5FB8))
     ProfileFx.CATPAWS -> listOf(Color(0xFFFF8FC0), Color(0xFFFFB3D4), Color(0xFFFFD6E8), Color(0xFFFF5FA8))
+    ProfileFx.AURORA -> listOf(Color(0xFF5CFFC6), Color(0xFF3DDCFF), Color(0xFFB07CFF), Color(0xFF9CFFE0))
+    ProfileFx.SUNSETHAZE -> listOf(Color(0xFFFF9A5C), Color(0xFFFF5E8A), Color(0xFFB05CFF), Color(0xFFFFD27A))
+    ProfileFx.LAVENDERDREAM -> listOf(Color(0xFFC9B3FF), Color(0xFFE6D9FF), Color(0xFF9C86FF), Color(0xFFFFFFFF))
+    ProfileFx.MIDNIGHTRAIN -> listOf(Color(0xFF6FA8FF), Color(0xFF3D6BFF), Color(0xFFB9D3FF))
+    ProfileFx.COSMICDUST -> listOf(Color(0xFFB9A6FF), Color(0xFF7CE0FF), Color(0xFFFFC2F2), Color(0xFFFFFFFF))
+    ProfileFx.GOLDRAIN -> listOf(Color(0xFFFFE08A), Color(0xFFFFC857), Color(0xFFFFF3C4))
+    ProfileFx.EMERALDMIST -> listOf(Color(0xFF2CE6A0), Color(0xFF0F9E6E), Color(0xFF8CFFD0), Color(0xFFE0FFF2))
+    ProfileFx.ROSEPETALS -> listOf(Color(0xFFFF4D7A), Color(0xFFE01F56), Color(0xFFFF9AB5))
+    ProfileFx.MOONLIGHT -> listOf(Color(0xFFDCE6FF), Color(0xFFB5C7F0), Color(0xFFFFFFFF), Color(0xFFFFF6D6))
+    ProfileFx.FIREFLY -> listOf(Color(0xFFD6FF5C), Color(0xFFA8FF3D), Color(0xFFFFF59A))
+    ProfileFx.SOFTSNOW -> listOf(Color(0xFFFFFFFF), Color(0xFFDCEBFF), Color(0xFFBFD9FF))
+    ProfileFx.CHERRYGLITCH -> listOf(Color(0xFFFF2D55), Color(0xFFFF7A9C), Color(0xFF1A0008), Color(0xFFFFFFFF))
+    ProfileFx.OCEANBUBBLE -> listOf(Color(0xFF3DE0FF), Color(0xFF3D8BFF), Color(0xFFB8F5FF))
+    ProfileFx.PURPLEHAZE -> listOf(Color(0xFFB05CFF), Color(0xFFFF4DD2), Color(0xFF6A2DFF))
+    ProfileFx.ELECTRICARC -> listOf(Color(0xFF3DB8FF), Color(0xFF7CF0FF), Color(0xFFFFFFFF))
+    ProfileFx.MATCHADRIFT -> listOf(Color(0xFF9CE06A), Color(0xFF5CB84A), Color(0xFFD6F5A8))
+    ProfileFx.COTTONCANDY -> listOf(Color(0xFFFFB3DA), Color(0xFFB3E6FF), Color(0xFFE6C9FF), Color(0xFFFFFFFF))
+    ProfileFx.NEONGRID -> listOf(Color(0xFFFF2BD6), Color(0xFF00F0FF), Color(0xFF7A5CFF))
+    ProfileFx.GALAXYSWIRL -> listOf(Color(0xFF8C7CFF), Color(0xFFFF7CE0), Color(0xFF5CB8FF), Color(0xFFFFFFFF))
+    ProfileFx.DREAMYPEARL -> listOf(Color(0xFFFFFFFF), Color(0xFFFFD6EC), Color(0xFFE0D6FF), Color(0xFFFFF0C2))
 }

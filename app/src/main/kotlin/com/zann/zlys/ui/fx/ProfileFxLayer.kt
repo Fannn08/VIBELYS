@@ -59,6 +59,17 @@ fun ProfilePhotoFx(
     }
 }
 
+/** seperti [ProfilePhotoFx], tapi hanya kalau [enabled]; kalau tidak, foto apa adanya */
+@Composable
+fun ProfilePhotoFxIf(
+    enabled: Boolean,
+    avatar: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    if (enabled) ProfilePhotoFx(avatar, modifier, content) else content()
+}
+
 /** Customise section: pick the profile animation */
 @Composable
 fun ProfileFxSection() {

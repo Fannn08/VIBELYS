@@ -705,6 +705,7 @@ fun ProfileScreen(navController: NavController) {
                                     onlineVerified = onlineProfile?.verified == true,
                                     onlineBadgeColor = onlineProfile?.badgeColor,
                                     onlineTag = onlineProfile?.badgeTag,
+                                    aura = true,
                                     anchors = profile.card,
                                     partsAlpha = { if (profile.coversCard) 0f else 1f },
                                     marqueeRunning = { !profile.holdsPage && !profileSheet.isOpen && !obscured.value },
