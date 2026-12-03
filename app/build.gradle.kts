@@ -453,7 +453,10 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 dependencies {
     implementation(platform("com.google.firebase:firebase-bom:34.0.0"))
     implementation("com.google.firebase:firebase-auth")
-    implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-firestore") {
+        // protobuf-javalite sudah ada di proyek; ini mencegah kelas ganda (DescriptorProtos)
+        exclude(group = "com.google.firebase", module = "protolite-well-known-types")
+    }
 
     implementation(libs.guava)
     implementation(libs.coroutines.guava)
