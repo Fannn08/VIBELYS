@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_style_malam_bg">#0B0B12</color>
+    <color name="ic_style_kaca_bg">#8B5CF6</color>
+    <color name="ic_style_emas_bg">#17120A</color>
+    <color name="ic_style_hutan_bg">#E3E8DA</color>
+    <color name="ic_style_samudra_bg">#0F3B5C</color>
+    <color name="ic_style_senja_bg">#F4476B</color>
+    <color name="ic_style_piringan_bg">#151515</color>
+    <color name="ic_style_neon_bg">#0A0A18</color>
+    <color name="ic_style_gema_bg">#1D3FBF</color>
+    <color name="ic_style_bintang_bg">#1B1B4A</color>
+    <color name="ic_style_aurora_bg">#3FE0C5</color>
+    <color name="ic_style_sakura_bg">#FFE0EA</color>
+    <color name="ic_style_mono_bg">#FFFFFF</color>
+    <color name="ic_style_kopi_bg">#3A2A1E</color>
+    <color name="ic_style_ruby_bg">#8A1038</color>
+</resources>
