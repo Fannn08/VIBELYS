@@ -3,7 +3,6 @@ plugins {
     alias(libs.plugins.kotlin.ksp) apply (false)
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.protobufPlugin) apply false
-    id("com.google.gms.google-services") version "4.4.2" apply false
 }
 
 buildscript {
@@ -16,6 +15,7 @@ buildscript {
     dependencies {
         classpath(libs.gradle)
         classpath(kotlin("gradle-plugin", libs.versions.kotlin.get()))
+        classpath("com.google.gms:google-services:4.4.2")
     }
 }
 
