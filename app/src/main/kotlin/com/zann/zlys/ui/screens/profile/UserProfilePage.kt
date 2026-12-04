@@ -39,6 +39,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -135,7 +136,17 @@ internal fun UserProfilePage(
     val statusBarTop = WindowInsets.stableSystemBars.asPaddingValues().calculateTopPadding()
     val name = idCardName(username)
     val openEditor = { popup.showEditProfileSheet(currentName = username, currentPhoto = photo) }
+    val online = com.zann.zlys.ui.component.rememberMyOnlineProfile()
+    val friendCount by remember(online?.uid) {
+        online?.uid?.let { com.zann.zlys.online.OnlineAccount.observeFriends(it) }
+            ?: kotlinx.coroutines.flow.flowOf(emptyList())
+    }.collectAsState(initial = emptyList())
+    val allTime = viewModel.listens.collectAsState().value?.firstOrNull()
+    val streak by viewModel.streak.collectAsState()
 
+    Box(Modifier.fillMaxSize()) {
+    // sampul foto/video di atas, memudar ke hitam
+    ProfileBanner(height = statusBarTop + 230.dp, online = online)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -165,16 +176,27 @@ internal fun UserProfilePage(
         NameLine(
             modifier = Modifier.padding(horizontal = HomeContentInset),
             name = {
-                Text(
-                    text = name,
-                    style = nameStyle,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    onTextLayout = { state.target.nameLayout = it },
-                    modifier = Modifier
-                        .onPlaced { state.target.name = it }
-                        .landedOnly(state),
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = name,
+                        style = nameStyle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        onTextLayout = { state.target.nameLayout = it },
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .onPlaced { state.target.name = it }
+                            .landedOnly(state),
+                    )
+                    if (online?.verified == true) {
+                        Spacer(Modifier.width(8.dp))
+                        com.zann.zlys.ui.component.VerifiedBadge(
+                            color = online.badgeColor?.let { Color(it) } ?: com.zann.zlys.ui.component.OnlineBadgeBlue,
+                            badgeSize = 24.dp,
+                            modifier = Modifier.landedOnly(state),
+                        )
+                    }
+                }
             },
             tag = {
                 Text(
@@ -206,6 +228,47 @@ internal fun UserProfilePage(
                 .background(DividerGrey),
         )
         Spacer(Modifier.height(24.dp))
+        val myChatStreak by remember(online?.uid) {
+            online?.uid?.let { com.zann.zlys.online.OnlineAccount.observeMyChatStreak(it) } ?: kotlinx.coroutines.flow.flowOf(0)
+        }.collectAsState(initial = 0)
+        ProfileInfoBlock(
+            online = online,
+            friendCount = friendCount.size,
+            allTime = allTime,
+            streakCurrent = streak.first,
+            streakBest = streak.second,
+            chatStreak = myChatStreak,
+            joinedText = online?.createdAt?.let {
+                "Bergabung " + java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+            }.orEmpty(),
+            inset = HomeContentInset,
+        )
+        val localFavorites by viewModel.favorites.collectAsState()
+        val likedAll by viewModel.likedAll.collectAsState()
+        val playerConn = LocalPlayerConnection.current
+        val scope = rememberCoroutineScope()
+        val editingFavs = remember { androidx.compose.runtime.mutableStateOf(false) }
+        // dengan akun online: daftar pilihan sendiri (maks 3) yang juga dilihat orang lain; tanpa akun: 3 lagu suka terbaru
+        val favList = if (online != null) online.favSongs else localFavorites.orEmpty().take(3).map {
+            com.zann.zlys.online.FavSong(it.id, it.title, it.artists.joinToString(", ") { a -> a.name }, it.thumbnailUrl)
+        }
+        FavoriteSongsSection(
+            songs = favList,
+            inset = HomeContentInset,
+            onEdit = if (online != null) ({ editingFavs.value = true }) else null,
+        ) { fav -> playerConn?.playQueue(YouTubeQueue.radio(fav.id)) }
+        if (editingFavs.value) {
+            FavoriteSongsEditor(
+                liked = likedAll,
+                current = favList,
+                onDismiss = { editingFavs.value = false },
+                onSave = { picked ->
+                    editingFavs.value = false
+                    scope.launch { com.zann.zlys.online.OnlineAccount.setFavSongs(picked) }
+                },
+            )
+        }
+        Spacer(Modifier.height(24.dp))
         ListensRow(state, viewModel, onOpenStats = { navController.navigate("stats") })
         Spacer(Modifier.height(30.dp))
         RecentSection(state, viewModel, navController)
@@ -215,6 +278,14 @@ internal fun UserProfilePage(
         ArtistsSection(state, viewModel, navController)
         // room to scroll the last row clear of the mini player and the nav bar
         Spacer(Modifier.height(180.dp))
+    }
+    // di atas kolom gulir, supaya sentuhannya tidak ditelan
+    if (state.isOpen) {
+        ProfileCoverMenu(
+            online = online,
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = statusBarTop + 8.dp, end = 16.dp),
+        )
+    }
     }
 }
 

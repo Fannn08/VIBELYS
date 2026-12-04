@@ -46,6 +46,16 @@ class UserProfileViewModel @Inject constructor(
     val recentSongs: StateFlow<List<Song>?> = database.recentlyPlayedSongs(limit = 20)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Lagu favorit (disukai), yang terbaru di atas. */
+    val favorites: StateFlow<List<Song>?> = database.likedSongsByCreateDateAsc()
+        .map { it.asReversed().take(10) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Semua lagu yang disukai (terbaru di atas): sumber pilihan untuk edit lagu favorit di profil. */
+    val likedAll: StateFlow<List<Song>?> = database.likedSongsByCreateDateAsc()
+        .map { it.asReversed() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     /** Bookmarked playlists, the most recently changed first. */
     val playlists: StateFlow<List<Playlist>?> = database.playlistsByUpdatedDateAsc()
         .map { it.asReversed() }
@@ -64,12 +74,42 @@ class UserProfileViewModel @Inject constructor(
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** (streak sekarang, streak terbaik) dalam hari; hari dihitung aktif kalau ada dengar >= 1 menit. */
+    val streak: StateFlow<Pair<Int, Int>> = database.totalListeningTimeMs()
+        .distinctUntilChanged()
+        .mapLatest { countStreak() }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0 to 0)
+
+    private suspend fun countStreak(): Pair<Int, Int> {
+        val today = LocalDate.now()
+        val zone = java.time.ZoneId.systemDefault()
+        val perDay = HashMap<LocalDate, Long>()
+        for (e in database.recapEvents(0L, today.plusDays(1).toStoredMillis())) {
+            val d = java.time.Instant.ofEpochMilli(e.timestamp).atZone(zone).toLocalDate()
+            perDay[d] = (perDay[d] ?: 0L) + e.playTime.coerceAtLeast(0L)
+        }
+        val days = perDay.filterValues { it >= 60_000L }.keys.sorted()
+        var best = 0
+        var run = 0
+        var prev: LocalDate? = null
+        for (d in days) {
+            run = if (prev != null && prev.plusDays(1) == d) run + 1 else 1
+            if (run > best) best = run
+            prev = d
+        }
+        var cur = 0
+        var d = if ((perDay[today] ?: 0L) >= 60_000L) today else today.minusDays(1)
+        while ((perDay[d] ?: 0L) >= 60_000L) { cur++; d = d.minusDays(1) }
+        return cur to best
+    }
+
     /**
      * Keeps every list above loaded for as long as the caller stays collecting, so the profile page
      * has them the moment it opens instead of filling in while it animates.
      */
     suspend fun keepWarm() {
-        merge(recentSongs, playlists, likedCount, topArtists, listens).collect { }
+        merge(recentSongs, favorites, likedAll, playlists, likedCount, topArtists, listens, streak).collect { }
     }
 
     private suspend fun countListens(): List<ListenTotal> {

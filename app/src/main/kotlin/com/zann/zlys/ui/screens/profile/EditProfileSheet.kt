@@ -86,6 +86,9 @@ private fun EditProfileContent(currentName: String, currentPhoto: Any?, profileI
     var uncropped by remember { mutableStateOf<Uri?>(null) }
     var cropped by remember { mutableStateOf<Uri?>(null) }
     var saving by remember { mutableStateOf(false) }
+    var nameError by remember { mutableStateOf<String?>(null) }
+    val myOnline = com.zann.zlys.ui.component.rememberMyOnlineProfile()
+    var bio by remember(myOnline?.uid) { mutableStateOf(myOnline?.bio.orEmpty()) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked ->
         if (picked != null) uncropped = picked
@@ -121,7 +124,13 @@ private fun EditProfileContent(currentName: String, currentPhoto: Any?, profileI
                     onClick = {
                         saving = true
                         scope.launch {
+                            if (com.zann.zlys.online.OnlineAccount.isNameTakenByOther(name)) {
+                                nameError = "Nama ini sudah dipakai akun lain."
+                                saving = false
+                                return@launch
+                            }
                             // a closed profile's settings aren't open, so the new name and picture wait in the profile list
+                            if (profileId == null && myOnline != null) com.zann.zlys.online.OnlineAccount.setBio(bio)
                             if (profileId == null) ProfileStore.save(context, name.trim(), cropped)
                             else ProfileActions.editClosed(context, profileId, name.trim(), cropped)
                             onSaved()
@@ -132,7 +141,14 @@ private fun EditProfileContent(currentName: String, currentPhoto: Any?, profileI
         ) {
             Text(stringResource(R.string.profile_username_label), color = Onb.Muted, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
-            OnbTextField(value = name, onValueChange = { name = it.take(32) }, placeholder = stringResource(R.string.profile_username_placeholder))
+            nameError?.let { Text(it, color = Color(0xFFFF5A5F), fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+            OnbTextField(value = name, onValueChange = { name = it.take(32); nameError = null }, placeholder = stringResource(R.string.profile_username_placeholder))
+            if (profileId == null && myOnline != null) {
+                Spacer(Modifier.height(24.dp))
+                Text("Bio", color = Onb.Muted, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(10.dp))
+                OnbTextField(value = bio, onValueChange = { bio = it.take(160) }, placeholder = "Ceritakan sedikit tentangmu")
+            }
             Spacer(Modifier.height(24.dp))
             Text(stringResource(R.string.profile_picture_label), color = Onb.Muted, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(12.dp))

@@ -5,6 +5,9 @@
 
 package com.zann.zlys.ui.component
 
+import androidx.datastore.preferences.core.edit
+import com.zann.zlys.constants.UsernameKey
+import com.zann.zlys.utils.dataStore
 import androidx.compose.foundation.layout.padding
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -15,7 +18,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -211,6 +217,44 @@ private fun flamePath(w: Float, h: Float): Path = Path().apply {
     close()
 }
 
+/** Dua streak yang dibedakan: dengar musik dan chat. Api menyala kalau streak-nya hidup. */
+@Composable
+fun StreakPair(music: Int, chat: Int, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        StreakChip("\u266A", "Streak musik", music, Modifier.weight(1f))
+        StreakChip("\u2709", "Streak chat", chat, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun StreakChip(glyph: String, label: String, days: Int, modifier: Modifier = Modifier) {
+    val on = days > 0
+    val c = if (on) streakColor(days) else Color.White.copy(alpha = 0.35f)
+    Row(
+        modifier.clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.07f)).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (on) StreakFlame(days = days, flameSize = 26.dp) else Text(glyph, color = c, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text("$days hari", color = if (on) Color.White else Color.White.copy(alpha = 0.55f), fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text("$glyph $label", color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp, maxLines = 1)
+        }
+    }
+}
+
+/** Streak musik + streak chat milik akun yang sedang dipakai; dipakai di Beranda dan di bawah ID card. */
+@Composable
+fun MyStreakPairRow(modifier: Modifier = Modifier) {
+    val online = rememberMyOnlineProfile()
+    val vm: com.zann.zlys.viewmodels.UserProfileViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    val music by vm.streak.collectAsState()
+    val chat by remember(online?.uid) {
+        online?.uid?.let { OnlineAccount.observeMyChatStreak(it) } ?: kotlinx.coroutines.flow.flowOf(0)
+    }.collectAsState(initial = 0)
+    StreakPair(music = music.first, chat = chat, modifier = modifier)
+}
+
 /** Api + angka hari, hanya tampil dari 3 hari berturut-turut. */
 @Composable
 fun StreakBadge(days: Int, modifier: Modifier = Modifier) {
@@ -239,4 +283,102 @@ fun rememberMyOnlineProfile(): OnlineProfile? {
     }
     val profile by flow.collectAsState(initial = null)
     return profile
+}
+
+
+/**
+ * Keeps the local profile name (what the ID card and profile page show) equal to the signed-in online account's
+ * username. Sign in on a fresh install with an old account and the card takes that username, check mark and tag included.
+ */
+@Composable
+fun OnlineNameSync() {
+    val context = LocalContext.current.applicationContext
+    val online = rememberMyOnlineProfile()
+    val username = online?.username
+    val createdAt = online?.createdAt
+    // foto profil ke akun (supaya terlihat di chat, pencarian, dan HP lain)
+    val (picPath) = com.zann.zlys.utils.rememberPreference(com.zann.zlys.constants.ProfilePicUriKey, "")
+    val (uploaded, setUploaded) = com.zann.zlys.utils.rememberPreference(com.zann.zlys.constants.ProfilePhotoUploadedKey, "")
+    androidx.compose.runtime.LaunchedEffect(online?.uid, picPath) {
+        val o = online ?: return@LaunchedEffect
+        if (picPath.isEmpty() || !java.io.File(picPath).isFile) return@LaunchedEffect
+        if (o.photoUrl == null || uploaded != picPath) {
+            if (com.zann.zlys.online.OnlineAccount.uploadAvatar(picPath) is com.zann.zlys.online.OnlineResult.Ok) setUploaded(picPath)
+        }
+    }
+    // aura yang dipakai: di HP baru diambil dari akun, setelah itu perubahan lokal dikirim ke akun
+    val (fxKey, setFxKey) = com.zann.zlys.utils.rememberPreference(com.zann.zlys.constants.ProfileFxKey, "")
+    var fxPulled by androidx.compose.runtime.remember(online?.uid) { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(online?.uid) {
+        val o = online ?: return@LaunchedEffect
+        if (fxKey.isEmpty() && o.fxActive != null) setFxKey(o.fxActive)
+        fxPulled = true
+    }
+    androidx.compose.runtime.LaunchedEffect(online?.uid, fxKey, fxPulled) {
+        val o = online ?: return@LaunchedEffect
+        if (fxPulled && o.fxActive.orEmpty() != fxKey) com.zann.zlys.online.OnlineAccount.setActiveFx(fxKey)
+    }
+    OnlineStatsSync()
+    ChatNotificationWatcher()
+    // animasi ID card/pencarian: sama seperti aura, tapi kuncinya terpisah
+    val (animKey, setAnimKey) = com.zann.zlys.utils.rememberPreference(com.zann.zlys.constants.ProfileAnimKey, "")
+    var animPulled by androidx.compose.runtime.remember(online?.uid) { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(online?.uid) {
+        val o = online ?: return@LaunchedEffect
+        if (animKey.isEmpty() && o.animActive != null) setAnimKey(o.animActive)
+        animPulled = true
+    }
+    androidx.compose.runtime.LaunchedEffect(online?.uid, animKey, animPulled) {
+        val o = online ?: return@LaunchedEffect
+        if (animPulled && o.animActive.orEmpty() != animKey) com.zann.zlys.online.OnlineAccount.setActiveAnim(animKey)
+    }
+    androidx.compose.runtime.LaunchedEffect(username, createdAt) {
+        val name = username?.trim().orEmpty()
+        if (name.isEmpty()) return@LaunchedEffect
+        runCatching {
+            context.dataStore.edit { prefs ->
+                if (prefs[UsernameKey] != name) prefs[UsernameKey] = name
+                // "Bergabung" = kapan akun dibuat, bukan kapan app dipasang di HP ini
+                if (createdAt != null) {
+                    val day = java.time.Instant.ofEpochMilli(createdAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()
+                    if (prefs[com.zann.zlys.constants.ProfileJoinedEpochDayKey] != day) {
+                        prefs[com.zann.zlys.constants.ProfileJoinedEpochDayKey] = day
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+/**
+ * Mengirim statistik dengar dan streak ke akun supaya terlihat di profil publik. Nilai tidak pernah turun karena
+ * riwayat lokal dibersihkan saat ganti akun (total & terbaik memakai nilai terbesar antara lokal dan akun).
+ */
+@Composable
+fun OnlineStatsSync() {
+    val online = rememberMyOnlineProfile() ?: return
+    val vm: com.zann.zlys.viewmodels.UserProfileViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    val listens by vm.listens.collectAsState()
+    val streak by vm.streak.collectAsState()
+    val friends by remember(online.uid) { OnlineAccount.observeFriends(online.uid) }.collectAsState(initial = emptyList())
+    val total = listens?.firstOrNull()
+    // streak chat dikirim terpisah dari streak dengar musik
+    val chatNow by remember(online.uid) { OnlineAccount.observeMyChatStreak(online.uid) }.collectAsState(initial = 0)
+    androidx.compose.runtime.LaunchedEffect(online.uid, chatNow) {
+        kotlinx.coroutines.delay(2_000)
+        if (chatNow != online.chatStreak) OnlineAccount.publishChatStreak(chatNow)
+    }
+    androidx.compose.runtime.LaunchedEffect(online.uid, total?.songs, total?.playTimeMs, streak, friends.size) {
+        val t = total ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(5_000)
+        val ms = maxOf(t.playTimeMs, online.listenMs)
+        val songs = maxOf(t.songs, online.listenSongs)
+        val cur = maxOf(streak.first, online.aliveListenStreak)
+        val best = maxOf(streak.second, online.listenBest, cur)
+        val day = if (streak.first > 0) java.time.LocalDate.now().toString() else null
+        val same = ms == online.listenMs && songs == online.listenSongs && cur == online.listenStreak &&
+            best == online.listenBest && friends.size == online.friendCount && (day == null || day == online.listenDay)
+        if (!same) OnlineAccount.publishStats(ms, songs, cur, best, day, friends.size)
+    }
 }

@@ -1429,8 +1429,15 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    // the picked profile animation, over every screen; it never takes a touch
-                    com.zann.zlys.ui.fx.GlobalProfileFx()
+                    // the picked profile animation: Home and the profile page only (it never takes a touch)
+                    com.zann.zlys.ui.fx.GlobalProfileFx(
+                        visible = currentRoute == Screens.Home.route ||
+                            currentRoute == Screens.Settings.route ||
+                            profileSheet.isOpen,
+                    )
+
+                    // the ID card name follows the signed-in online account, so card and username stay in sync
+                    com.zann.zlys.ui.component.OnlineNameSync()
 
                     LaunchIntroOverlay(
                         state = launchIntro,

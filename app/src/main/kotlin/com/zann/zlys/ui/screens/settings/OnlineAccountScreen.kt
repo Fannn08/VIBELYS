@@ -67,6 +67,7 @@ fun OnlineAccountScreen(navController: NavController) {
 
     // catatan force close terakhir; profil tidak dimuat dulu selama catatan ini masih tampil
     val context = LocalContext.current
+    val database = com.zann.zlys.LocalDatabase.current
     val clipboard = LocalClipboardManager.current
     val crashFile = remember { File(context.filesDir, CrashHandler.LAST_CRASH_FILE) }
     var crash by remember { mutableStateOf(runCatching { crashFile.readText() }.getOrNull()) }
@@ -88,6 +89,8 @@ fun OnlineAccountScreen(navController: NavController) {
                     profile = result.value
                     uid = result.value.uid
                     password = ""
+                    // akun berbeda dari yang datanya ada di HP ini: reset lokal lalu mulai ulang
+                    com.zann.zlys.online.AccountSwitch.onLogin(context, database, result.value.uid)
                 }
                 is OnlineResult.Err -> error = result.message
             }
@@ -139,6 +142,7 @@ fun OnlineAccountScreen(navController: NavController) {
                     onClick = { navController.navigate(OnlineChatRoute) },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Teman dan chat") }
+                com.zann.zlys.ui.component.ChatNotifPicker()
                 if (OnlineAccount.isOwner(current)) {
                     OnlineOwnerPanel()
                 }
@@ -147,6 +151,7 @@ fun OnlineAccountScreen(navController: NavController) {
                         OnlineAccount.logout()
                         uid = null
                         profile = null
+                        scope.launch { com.zann.zlys.online.AccountSwitch.onLogout(context, database) }
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Keluar") }

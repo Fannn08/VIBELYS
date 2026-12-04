@@ -138,6 +138,9 @@ fun SetupWizardScreen(
 
     // ---- profile ----
     var username by rememberSaveable { mutableStateOf("") }
+    var accountPassword by remember { mutableStateOf("") }
+    var accountBusy by remember { mutableStateOf(false) }
+    var accountError by remember { mutableStateOf<String?>(null) }
     var profilePicUri by remember { mutableStateOf<Uri?>(null) }
     var selectedUncroppedUri by remember { mutableStateOf<Uri?>(null) }
     var lastPickedUri by remember { mutableStateOf<Uri?>(null) }
@@ -534,7 +537,32 @@ fun SetupWizardScreen(
                                 },
                                 cardNumber = vm.cardNumber,
                                 joinedText = stringResource(R.string.profile_joined_at, vm.joinedDateText),
-                                onNext = { if (username.isNotBlank()) go(Step.Hello) },
+                                password = accountPassword,
+                                onPasswordChange = { accountPassword = it; accountError = null },
+                                showPassword = com.zann.zlys.online.OnlineAccount.isAvailable,
+                                busy = accountBusy,
+                                error = accountError,
+                                onNext = {
+                                    if (username.isBlank() || accountBusy) return@ProfilePage
+                                    if (!com.zann.zlys.online.OnlineAccount.isAvailable) {
+                                        go(Step.Hello)
+                                        return@ProfilePage
+                                    }
+                                    accountBusy = true
+                                    scope.launch {
+                                        val r = com.zann.zlys.online.OnlineAccount.loginOrRegister(username, accountPassword)
+                                        accountBusy = false
+                                        when (r) {
+                                            // account ready: the name follows the account, then the ID card animation plays
+                                            is com.zann.zlys.online.OnlineResult.Ok -> {
+                                                username = r.value.username
+                                                com.zann.zlys.online.AccountSwitch.recordUid(context, r.value.uid)
+                                                go(Step.Hello)
+                                            }
+                                            is com.zann.zlys.online.OnlineResult.Err -> accountError = r.message
+                                        }
+                                    }
+                                },
                             )
 
                             Step.Hello -> HelloCardStep(

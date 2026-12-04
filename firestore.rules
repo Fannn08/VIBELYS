@@ -8,7 +8,7 @@ service cloud.firestore {
     function isOwner() { return signedIn() && request.auth.token.email == 'zann@vibelys.app'; }
 
     // Hanya Owner yang boleh mengubah bidang ini.
-    function ownerFields() { return ['verified', 'badgeColor', 'badgeTag', 'role']; }
+    function ownerFields() { return ['verified', 'badgeColor', 'badgeTag', 'role', 'fxGranted', 'badges']; }
 
     // username -> uid (untuk pencarian). Nama harus sama dengan username akun yang membuatnya.
     match /usernames/{name} {
@@ -25,6 +25,10 @@ service cloud.firestore {
       allow update: if isOwner()
         || (request.auth.uid == uid
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(ownerFields())
+            && (!('fxActive' in request.resource.data) || request.resource.data.fxActive == ''
+                || request.resource.data.fxActive in resource.data.get('fxGranted', []))
+            && (!('animActive' in request.resource.data) || request.resource.data.animActive == ''
+                || request.resource.data.animActive in resource.data.get('fxGranted', []))
             && request.resource.data.usernameLower == resource.data.usernameLower);
       allow delete: if false;
 
@@ -56,9 +60,14 @@ service cloud.firestore {
           && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members
           && request.resource.data.from == request.auth.uid
           && request.resource.data.text is string
-          && request.resource.data.text.size() > 0
-          && request.resource.data.text.size() <= 1000;
-        allow update, delete: if false;
+          && request.resource.data.text.size() <= 1000
+          && (request.resource.data.text.size() > 0
+              || (request.resource.data.get('voiceUrl', null) is string
+                  && request.resource.data.voiceUrl.size() > 0)
+              || (request.resource.data.get('imageUrl', null) is string
+                  && request.resource.data.imageUrl.size() > 0));
+        allow update: if false;
+        allow delete: if signedIn() && resource.data.from == request.auth.uid;
       }
     }
   }

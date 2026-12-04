@@ -45,6 +45,7 @@ import com.zann.zlys.ui.component.OnlineBadgePalette
 import com.zann.zlys.ui.component.OnlineNameRow
 import kotlinx.coroutines.launch
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun OnlineOwnerPanel() {
     val scope = rememberCoroutineScope()
@@ -162,6 +163,63 @@ fun OnlineOwnerPanel() {
                     OutlinedButton(onClick = { tag = preset }) { Text(preset) }
                 }
             }
+
+            // aura profil yang diberikan ke akun ini
+            Text("Aura & animasi (yang dipilih boleh dipakai pengguna ini)", color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
+            var granted by remember(current.uid) { mutableStateOf(current.fxGranted.toSet()) }
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                com.zann.zlys.ui.fx.ProfileFx.entries.filter { it != com.zann.zlys.ui.fx.ProfileFx.NONE }.forEach { fx ->
+                    val on = fx.key in granted
+                    Text(
+                        fx.label,
+                        color = if (on) Color.Black else Color.White,
+                        fontSize = 12.sp,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (on) Color.White else Color.White.copy(alpha = 0.1f))
+                            .clickable { granted = if (on) granted - fx.key else granted + fx.key }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
+            }
+            OutlinedButton(
+                onClick = {
+                    if (busy) return@OutlinedButton
+                    busy = true
+                    scope.launch {
+                        message = when (val r = OnlineAccount.ownerSetFx(current.uid, granted.toList())) {
+                            is OnlineResult.Ok -> "Aura tersimpan."
+                            is OnlineResult.Err -> r.message
+                        }
+                        busy = false
+                    }
+                },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Simpan aura") }
+
+            // badge 2D estetik (20 pilihan) yang tampil di profil pengguna ini
+            Text("Badge 2D (yang dipilih tampil di profil pengguna ini)", color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
+            var badgeSet by remember(current.uid) { mutableStateOf(current.badges.toSet()) }
+            com.zann.zlys.ui.component.BadgeGrantPicker(badgeSet) { badgeSet = it }
+            OutlinedButton(
+                onClick = {
+                    if (busy) return@OutlinedButton
+                    busy = true
+                    scope.launch {
+                        message = when (val r = OnlineAccount.ownerSetBadges(current.uid, badgeSet.toList())) {
+                            is OnlineResult.Ok -> "Badge tersimpan."
+                            is OnlineResult.Err -> r.message
+                        }
+                        busy = false
+                    }
+                },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Simpan badge") }
 
             Button(
                 onClick = { save(verified, color, tag, "Tersimpan.") },

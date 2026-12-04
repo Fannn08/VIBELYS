@@ -115,8 +115,8 @@ internal fun ProfileIdCard(
     onlineBadgeColor: Int? = null,
     /** tag akun online di bawah nama, misalnya OWNER atau DEVELOPER */
     onlineTag: String? = null,
-    /** true: aura profil yang dipilih ikut tampil di foto dan merembes ke seluruh kartu */
-    aura: Boolean = false,
+    /** animasi yang menempel di kartu (bukan aura); NONE = tanpa */
+    animFx: com.zann.zlys.ui.fx.ProfileFx = com.zann.zlys.ui.fx.ProfileFx.NONE,
 ) {
     val name = idCardName(username)
     val shape = RoundedCornerShape(22.dp)
@@ -137,16 +137,8 @@ internal fun ProfileIdCard(
     ) {
         // everything scales with the card, so it reads the same on a narrow phone and a tablet
         val unit = maxWidth / 332f
-        val auraFx = if (aura) com.zann.zlys.ui.fx.rememberActiveProfileFx() else com.zann.zlys.ui.fx.ProfileFx.NONE
-        if (auraFx != com.zann.zlys.ui.fx.ProfileFx.NONE) {
-            com.zann.zlys.ui.fx.FxField(
-                auraFx,
-                Modifier.matchParentSize(),
-                strength = 0.9f,
-                intro = false,
-                originLeftDp = unit.value * 70f,
-                originTopDp = maxHeight.value / 2f,
-            )
+        if (animFx != com.zann.zlys.ui.fx.ProfileFx.NONE) {
+            com.zann.zlys.ui.fx.FxField(animFx, Modifier.fillMaxSize(), strength = 0.75f, intro = false)
         }
         Row(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -169,7 +161,6 @@ internal fun ProfileIdCard(
                 }
                 Spacer(Modifier.weight(1f))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    com.zann.zlys.ui.fx.ProfilePhotoFxIf(aura, unit * 96f) {
                     Box(
                         modifier = Modifier
                             .size(unit * 96f)
@@ -194,7 +185,6 @@ internal fun ProfileIdCard(
                                 modifier = Modifier.size(unit * 34f),
                             )
                         }
-                    }
                     }
                     Spacer(Modifier.width(unit * 18f))
                     Column(modifier = Modifier.weight(1f)) {

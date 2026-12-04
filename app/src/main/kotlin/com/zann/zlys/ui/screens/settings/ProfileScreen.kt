@@ -705,7 +705,7 @@ fun ProfileScreen(navController: NavController) {
                                     onlineVerified = onlineProfile?.verified == true,
                                     onlineBadgeColor = onlineProfile?.badgeColor,
                                     onlineTag = onlineProfile?.badgeTag,
-                                    aura = true,
+                                    animFx = com.zann.zlys.ui.fx.rememberActiveProfileAnim(),
                                     anchors = profile.card,
                                     partsAlpha = { if (profile.coversCard) 0f else 1f },
                                     marqueeRunning = { !profile.holdsPage && !profileSheet.isOpen && !obscured.value },
@@ -839,6 +839,8 @@ fun ProfileScreen(navController: NavController) {
                             )
                         }
                         Spacer(Modifier.height(24.dp))
+                        com.zann.zlys.ui.component.MyStreakPairRow()
+                        Spacer(Modifier.height(12.dp))
                         ListeningTimeCard(totalListeningMs, onViewStats = { navController.navigate("stats") })
                         Spacer(Modifier.height(16.dp))
                         val openDevSpace: (Int) -> Unit = { personIndex ->

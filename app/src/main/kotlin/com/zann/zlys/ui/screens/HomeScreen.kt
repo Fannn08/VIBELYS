@@ -1259,16 +1259,6 @@ fun HomeScreen(
         typography = homeTypography,
     ) {
     Box(modifier = Modifier.fillMaxSize()) {
-        // aura profil: memancar dari foto profil (kanan atas) lalu merembes ke seluruh beranda
-        val homeAuraFx = com.zann.zlys.ui.fx.rememberActiveProfileFx()
-        if (homeAuraFx != com.zann.zlys.ui.fx.ProfileFx.NONE) {
-            com.zann.zlys.ui.fx.AuraWash(
-                homeAuraFx,
-                Modifier.fillMaxSize(),
-                strength = 0.9f,
-                topDp = WindowInsets.stableSystemBars.asPaddingValues().calculateTopPadding().value + 36f,
-            )
-        }
         BoxWithConstraints(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopStart
@@ -1399,6 +1389,9 @@ fun HomeScreen(
                                 onShareRewrap = { card -> menuState.showRewrapCard(card.bundle) },
                                 modifier = Modifier.launchRise(order = 1),
                             )
+                        }
+                        item(key = "streaks", contentType = "streaks") {
+                            com.zann.zlys.ui.component.MyStreakPairRow(Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
                         }
                     }
                     HomeStyle.LISTEN_NOW -> {
@@ -1910,10 +1903,8 @@ fun HomeScreen(
                                 transformOrigin = TransformOrigin(1f, 0.5f)
                             }
                             .height(44.dp)
-                            .clickable(
-                                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                                indication = null,
-                            ) { navController.navigateToTab("settings") },
+                            .clip(RoundedCornerShape(50))
+                            .clickable { navController.navigateToTab("settings") },
                         contentAlignment = Alignment.CenterEnd
                     ) {
                         Row(
@@ -1921,7 +1912,6 @@ fun HomeScreen(
                             modifier = Modifier.padding(vertical = 4.dp)
                         ) {
             val avatarBoundsModifier = Modifier
-                            com.zann.zlys.ui.fx.ProfilePhotoFx(36.dp) {
                             if (profileImageUrl != null) {
                                 AsyncImage(
                                     model = profileImageRequest,
@@ -1948,7 +1938,6 @@ fun HomeScreen(
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
-                            }
                             }
                         }
                     }

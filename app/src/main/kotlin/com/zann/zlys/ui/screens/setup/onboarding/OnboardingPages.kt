@@ -488,6 +488,11 @@ internal fun ProfilePage(
     cardNumber: String,
     joinedText: String,
     onNext: () -> Unit,
+    password: String = "",
+    onPasswordChange: (String) -> Unit = {},
+    showPassword: Boolean = false,
+    busy: Boolean = false,
+    error: String? = null,
 ) {
     OnboardingPage(
         badge = { PageBadge(painterResource(R.drawable.person)) },
@@ -500,12 +505,22 @@ internal fun ProfilePage(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 4.dp),
             )
-            OnbButton(stringResource(R.string.onb_next), onClick = onNext, enabled = username.isNotBlank())
+            OnbButton(stringResource(R.string.onb_next), onClick = onNext, enabled = username.isNotBlank() && !busy && (!showPassword || password.length >= 6))
         },
     ) {
         Text(stringResource(R.string.onb_username_prompt), color = Onb.Muted, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
         OnbTextField(value = username, onValueChange = { onUsernameChange(it.take(32)) }, placeholder = stringResource(R.string.onb_username_hint))
+        if (showPassword) {
+            Spacer(Modifier.height(14.dp))
+            Text("Password", color = Onb.Muted, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(10.dp))
+            OnbTextField(value = password, onValueChange = onPasswordChange, placeholder = "Minimal 6 karakter (baru atau akun lama)", hidden = true, keyboardType = androidx.compose.ui.text.input.KeyboardType.Password)
+            error?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, color = Color(0xFFFF5A5F), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+        }
         Spacer(Modifier.height(24.dp))
         Text(stringResource(R.string.onb_set_photo), color = Onb.Muted, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))

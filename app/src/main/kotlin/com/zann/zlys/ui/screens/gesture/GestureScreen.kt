@@ -272,7 +272,11 @@ fun CustomisationScreen(navController: NavController) {
 private fun CustomiseSectionContent(section: CustomiseSection, fontSectionState: FontSectionState, bleedPager: Boolean = true) {
     val pagerBleed = if (bleedPager) Modifier.bleedHorizontally(CustomisePageMargin) else Modifier
     when (section) {
-        CustomiseSection.PROFILE_FX -> com.zann.zlys.ui.fx.ProfileFxSection()
+        CustomiseSection.PROFILE_FX -> Column {
+            com.zann.zlys.ui.fx.ProfileFxSection()
+            Spacer(Modifier.height(16.dp))
+            com.zann.zlys.ui.fx.ProfileFxSection(animation = true)
+        }
         CustomiseSection.ICONS -> IconsSection()
         CustomiseSection.FONT -> FontSection(fontSectionState)
         CustomiseSection.ROUNDING -> {

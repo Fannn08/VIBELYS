@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zann.zlys.constants.ProfileAnimKey
 import com.zann.zlys.constants.ProfileFxKey
 import com.zann.zlys.utils.rememberPreference
 
@@ -30,18 +31,29 @@ import com.zann.zlys.utils.rememberPreference
 @Composable
 fun rememberActiveProfileFx(): ProfileFx {
     val (key) = rememberPreference(ProfileFxKey, "")
-    return ProfileFx.fromKey(key)
+    // kunci lokal kosong (baru ganti akun, baru buka app, atau offline): pakai aura dari profil akun supaya tidak hilang
+    val online = com.zann.zlys.ui.component.rememberMyOnlineProfile()
+    return ProfileFx.fromKey(key.ifEmpty { online?.fxActive.orEmpty() })
+}
+
+/** animasi yang menempel di ID card dan baris pencarian; terpisah dari aura profil */
+@Composable
+fun rememberActiveProfileAnim(): ProfileFx {
+    val (key) = rememberPreference(ProfileAnimKey, "")
+    val online = com.zann.zlys.ui.component.rememberMyOnlineProfile()
+    return ProfileFx.fromKey(key.ifEmpty { online?.animActive.orEmpty() })
 }
 
 /**
- * The picked animation over the whole app, every screen: drawn on top, never takes a touch.
- * Home and the profile get the stronger layer from [FxField] themselves, this is the soft one.
+ * The picked animation, drawn over Home and the profile page only ([visible]); other screens stay clean so
+ * nothing lags there. Never takes a touch.
  */
 @Composable
-fun GlobalProfileFx(modifier: Modifier = Modifier) {
+fun GlobalProfileFx(visible: Boolean, modifier: Modifier = Modifier) {
+    if (!visible) return
     val fx = rememberActiveProfileFx()
     if (fx == ProfileFx.NONE) return
-    FxField(fx, modifier.fillMaxSize(), strength = 0.65f, intro = false)
+    FxField(fx, modifier.fillMaxSize(), strength = 0.8f, intro = false)
 }
 
 /** a profile photo with the picked animation spreading out of it (nothing extra when there's none) */
@@ -59,22 +71,15 @@ fun ProfilePhotoFx(
     }
 }
 
-/** seperti [ProfilePhotoFx], tapi hanya kalau [enabled]; kalau tidak, foto apa adanya */
-@Composable
-fun ProfilePhotoFxIf(
-    enabled: Boolean,
-    avatar: androidx.compose.ui.unit.Dp,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    if (enabled) ProfilePhotoFx(avatar, modifier, content) else content()
-}
-
 /** Customise section: pick the profile animation */
 @Composable
-fun ProfileFxSection() {
-    val (key, setKey) = rememberPreference(ProfileFxKey, "")
+fun ProfileFxSection(animation: Boolean = false) {
+    val (key, setKey) = rememberPreference(if (animation) ProfileAnimKey else ProfileFxKey, "")
     val picked = ProfileFx.fromKey(key)
+    // aura diberikan Owner: Owner sendiri boleh semua, yang lain hanya yang diberikan padanya
+    val me = com.zann.zlys.ui.component.rememberMyOnlineProfile()
+    val isOwner = com.zann.zlys.online.OnlineAccount.isOwner(me)
+    val allowed = ProfileFx.entries.filter { it == ProfileFx.NONE || isOwner || it.key in (me?.fxGranted.orEmpty()) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -83,14 +88,15 @@ fun ProfileFxSection() {
             .padding(vertical = 18.dp),
     ) {
         Text(
-            text = "Animasi profil",
+            text = if (animation) "Animasi ID card" else "Efek aura profil",
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
             modifier = Modifier.padding(horizontal = 18.dp),
         )
         Text(
-            text = "Muncul di foto profil dan menyebar ke seluruh layar.",
+            text = if (animation) "Menempel di ID card dan terlihat saat kamu muncul di pencarian teman. Diberikan oleh Owner."
+                else "Cahaya di sekeliling avatar dan menyeluruh di profil serta Beranda. Diberikan oleh Owner.",
             fontSize = 13.sp,
             color = Color.White.copy(alpha = 0.6f),
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
@@ -102,7 +108,7 @@ fun ProfileFxSection() {
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 18.dp),
         ) {
-            ProfileFx.entries.forEach { fx ->
+            allowed.forEach { fx ->
                 val on = fx == picked
                 Box(
                     modifier = Modifier

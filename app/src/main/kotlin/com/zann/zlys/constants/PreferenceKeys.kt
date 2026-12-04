@@ -1439,3 +1439,16 @@ val FontCustomizerConfigKey = stringPreferencesKey("fontCustomizerConfig")
 
 /** the profile animation picked in Customise (ui/fx), empty for none */
 val ProfileFxKey = stringPreferencesKey("profileFx")
+
+/** animasi ID card + pencarian teman (terpisah dari aura profil [ProfileFxKey]) */
+val ProfileAnimKey = stringPreferencesKey("profileAnim")
+
+val ProfileCoverKindKey = stringPreferencesKey("profileCoverKind")
+val ProfileCoverVersionKey = longPreferencesKey("profileCoverVersion")
+val ProfilePhotoUploadedKey = stringPreferencesKey("profilePhotoUploaded")
+
+/** uid akun online yang datanya (riwayat, sampul, aura) sedang tersimpan di HP ini; dipakai untuk mendeteksi ganti akun. */
+val LastOnlineUidKey = stringPreferencesKey("lastOnlineUid")
+
+/** indeks nada notifikasi chat (0..9), dipilih pengguna */
+val ChatNotifSoundKey = intPreferencesKey("chatNotifSound")
