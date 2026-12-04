@@ -363,7 +363,7 @@ internal fun FavoriteSongsEditor(
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
-                                Text(song.artists.joinToString(", ") { it.name }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp)
+                                Text(song.artists.joinToString(", ") { a -> a.name }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp)
                             }
                             androidx.compose.material3.Checkbox(checked = on, onCheckedChange = null)
                         }
