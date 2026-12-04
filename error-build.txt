@@ -1,0 +1,6 @@
+build	Build debug APK	2026-12-04T08:16:55.4116948Z Note: /home/runner/work/VIBELYS/VIBELYS/admin/src/main/java/com/zann/admin/MainActivity.java uses or overrides a deprecated API.
+build	Build debug APK	2026-12-04T08:16:55.4130605Z Note: Recompile with -Xlint:deprecation for details.
+build	Build debug APK	2026-12-04T08:20:35.1086607Z e: file:///home/runner/work/VIBELYS/VIBELYS/app/src/main/kotlin/com/zann/zlys/ui/screens/audiolab/AudioFxScreen.kt:326:96 Unresolved reference 'log10'.
+build	Build debug APK	2026-12-04T08:20:35.1096155Z e: file:///home/runner/work/VIBELYS/VIBELYS/app/src/main/kotlin/com/zann/zlys/ui/screens/audiolab/AudioFxScreen.kt:328:21 Unresolved reference 'log10'.
+build	Build debug APK	2026-12-04T08:20:35.1099001Z e: file:///home/runner/work/VIBELYS/VIBELYS/app/src/main/kotlin/com/zann/zlys/ui/screens/audiolab/AudioFxScreen.kt:328:21 Argument type mismatch: actual type is 'ClosedFloatingPointRange<Double>', but 'ClosedFloatingPointRange<Float>' was expected.
+build	Build debug APK	2026-12-04T08:20:35.1101562Z e: file:///home/runner/work/VIBELYS/VIBELYS/app/src/main/kotlin/com/zann/zlys/ui/screens/audiolab/AudioFxScreen.kt:328:38 Unresolved reference 'log10'.

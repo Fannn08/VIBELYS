@@ -49,6 +49,7 @@ import com.zann.zlys.ui.theme.InterFontFamily
 import com.zann.zlys.viewmodels.AudioLabViewModel
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.log10
 
 @Composable
 fun AudioFxScreen(
@@ -325,7 +326,7 @@ private fun SpeedCard(viewModel: AudioLabViewModel) {
                 LabSlider(
                     stringResource(R.string.fx_speed), String.format("%.2f×", playback.speed), log10(playback.speed),
                     { v -> viewModel.updatePlayback { it.copy(speed = (10f.pow(v) * 100).roundToInt() / 100f) } },
-                    log10(MinSpeed)..log10(MaxSpeed),
+                    log10(MinSpeed.toFloat())..log10(MaxSpeed.toFloat()),
                 )
                 LabToggleRow(stringResource(R.string.fx_preserve_pitch), stringResource(R.string.fx_preserve_pitch_sub), playback.preservePitch,
                     { on -> viewModel.updatePlayback { it.copy(preservePitch = on) } })
