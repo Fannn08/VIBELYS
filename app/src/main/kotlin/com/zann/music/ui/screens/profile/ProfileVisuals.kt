@@ -96,8 +96,7 @@ private val VerifiedBlue = Color(0xFF1D9BF0)
 fun checkCount(verified: Boolean, checks: Int): Int = if (verified) 1 else 0
 
 /** Warna centang dari kode #RRGGBB pilihan owner. Kosong/salah = biru bawaan. */
-fun checkColorOf(hex: String?): Color =
-    if (hex.isNullOrBlank()) VerifiedBlue else runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(VerifiedBlue)
+fun checkColorOf(hex: String?): Color = hex?.trim()?.takeIf { Regex("^#[0-9a-fA-F]{6}$").matches(it) }?.let { Color(it.substring(1).toInt(16) or (0xFF shl 24)) } ?: VerifiedBlue
 
 /** Beberapa centang berjajar (warna dipilih owner, bawaan biru). */
 @Composable
