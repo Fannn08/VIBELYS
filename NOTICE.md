@@ -1,16 +1,16 @@
 # Modification notice
 
-VIBELYS is a modified version of the open-source project named below (GPL-3.0). Modified in November 2026: app name, launcher/splash icons, package name, contact links, and the automatic update check was disabled. All original copyright and license notices are kept as-is.
+ZANN MUSIC is a modified version of the open-source project named below (GPL-3.0). Modified in November 2026: app name, launcher/splash icons, package name, contact links, and the automatic update check was disabled. All original copyright and license notices are kept as-is.
 
 ---
 
 # Third-party notices
 
-VIBELYS is distributed under GPL-3.0 (see `LICENSE`); its source must be made available to anyone you
+VYORA is distributed under GPL-3.0 (see `LICENSE`); its source must be made available to anyone you
 give the app to. Parts of the user interface are vendored from, or adapted from, the open-source
 projects below. Original copyright headers are kept at the top of each vendored file.
 
-| Component | Where in VIBELYS | Source | License |
+| Component | Where in VYORA | Source | License |
 |---|---|---|---|
 | Backdrop engine (blur, lens, highlight, shaders) | `ui/glass/backdrop/`, `ui/glass/interaction/` | Kyant0/backdrop v2.0.0 — https://github.com/Kyant0/backdrop | Apache-2.0 |
 | Continuous-corner shapes | `ui/glass/shapes/` | Kyant0/Capsule — https://github.com/Kyant0/Capsule | Apache-2.0 |
@@ -41,5 +41,5 @@ projects below. Original copyright headers are kept at the top of each vendored 
 | Last.fm — https://www.last.fm/api, ListenBrainz — https://listenbrainz.org | Optional scrobbling (your own API key / token) |
 | Spotify public embed pages | Reading public playlist track lists for import (no account) |
 
-VIBELYS does not include any resolver for paid lossless catalogues (Qobuz, Tidal, Deezer, Amazon Music):
+VYORA does not include any resolver for paid lossless catalogues (Qobuz, Tidal, Deezer, Amazon Music):
 streaming those without a subscription is not licensed, so the lossless sources are your device and your own server.

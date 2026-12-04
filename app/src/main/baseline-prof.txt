@@ -1,9 +1,16 @@
-# Zlys's own code, compiled ahead of time when the app is installed or updated.
-#
-# Without this only the libraries' own profiles shipped, so every screen of the app ran in the
-# interpreter until the phone got round to compiling it in the background, which can take days.
-# Measured on Home scrolling: about twice the slow frames until then.
-HSPLcom/zann/zlys/**->**(**)**
-HSPLcom/music/**->**(**)**
-Lcom/zann/zlys/**;
-Lcom/music/**;
+# Startup and hot paths: app start, navigation, playback, lists and the glass renderer.
+HSPLcom/zann/music/VyoraApp;->**(**)**
+HSPLcom/zann/music/MainActivity;->**(**)**
+HSPLcom/zann/music/ui/**;->**(**)**
+HSPLcom/zann/music/playback/**;->**(**)**
+HSPLcom/zann/music/data/library/**;->**(**)**
+HSPLcom/zann/music/data/settings/**;->**(**)**
+HSPLcom/zann/music/data/youtube/**;->**(**)**
+HSPLcom/zann/music/data/lyrics/**;->**(**)**
+Lcom/zann/music/**;
+HSPLandroidx/compose/runtime/**;->**(**)**
+HSPLandroidx/compose/ui/**;->**(**)**
+HSPLandroidx/compose/foundation/**;->**(**)**
+HSPLandroidx/compose/animation/**;->**(**)**
+HSPLandroidx/media3/exoplayer/**;->**(**)**
+HSPLandroidx/media3/session/**;->**(**)**

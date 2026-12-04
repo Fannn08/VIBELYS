@@ -13,8 +13,7 @@ git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "bukan folder repo gi
 command -v gh >/dev/null || die "gh belum terpasang"
 gh auth status >/dev/null 2>&1 || die "gh belum login (jalankan: gh auth login)"
 
-GRADLE=app/build.gradle.kts
-[ -f "$GRADLE" ] || GRADLE=app/build.gradle
+GRADLE=app/build.gradle
 [ -f "$GRADLE" ] || die "$GRADLE tidak ada"
 [ -f CHANGELOG.md ] || die "CHANGELOG.md tidak ada"
 

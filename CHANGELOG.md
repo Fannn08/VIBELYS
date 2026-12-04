@@ -1,75 +1,18 @@
 # Changelog
 
-## 2.1.12
-### 🔔 Pembaruan muncul otomatis
-- 🚀 Saat ada versi baru, lembar pembaruan langsung terbuka di dalam aplikasi, cukup sekali untuk tiap versi
-- 📲 Tidak lagi bergantung pada izin notifikasi, jadi pembaruan tetap terlihat
-- 🛡️ Tidak muncul saat pengaturan awal berlangsung
-- ⬇️ Dari lembar itu, unduh dan pasang di atas versi lama tanpa hapus data
-
-### 🧹 Dirapikan
-- 📝 Catatan rilis di GitHub kini menyebut VIBELYS, bukan nama lama
-
-## 2.1.11
-### 🥷 Sambutan baru: Itachi
-- 🎬 Layar sambutan kini menampilkan Itachi memegang ponselnya, lengkap dengan animasi GIF yang berkedip dan rambut yang bergerak
-- 🌑 Latar sambutan dibuat lebih gelap dan dalam agar gambar tampil menonjol
-- ✨ Bagian atas gambar memudar halus, jadi tidak ada tepi yang terlihat di atas halaman
-- 🔤 Tulisan "Welcome" yang melayang kini hanya menyala di area gelap dan tidak menutupi wajahnya
-- 📐 Gambar mengisi layar dengan pas di ponsel tinggi, tangan dan ponsel tetap utuh
+## 2.1.13
+### 🪪 Kartu ID profil
+- 🆔 Halaman profil kini punya kartu ID bergaya VIBELYS: foto bulat, nama, tanggal bergabung, dan nomor pendengar
+- ✔️ Centang verifikasi dan tag akun (OWNER, DEVELOPER, dan lainnya) tampil langsung di kartu
+- 🎞️ Strip nama di sisi kanan kartu berjalan pelan ke bawah
+- ✏️ Ketuk foto di kartu untuk membuka Edit Profil
+- 🔄 Ketuk kartu untuk membaliknya: di belakang ada barcode VIBELYS (Code 128, bisa dibaca kamera ponsel)
+- 🪙 Barcode tertutup lapisan gosok perak; gosok dengan jari sampai terbuka
+- 🟢 Setelah digosok, scanner hijau memindai kode: kalau ada Recap, tulisan VERIFIED muncul dan Recap langsung terbuka
+- 🔴 Kalau belum ada Recap (belum ada lagu didengar 30 hari terakhir), muncul INVALID dan petunjuk untuk mendengarkan lagu dulu
 
 ### 🔄 Update
 - 📲 Nama paket tetap sama, jadi bisa langsung diperbarui di atas versi lama tanpa hapus data
-
-## 2.1.10
-### 🏷️ Nama VIBELYS di mana-mana
-- 🌍 Sisa nama lama di teks aplikasi diganti jadi VIBELYS di semua bahasa: layar sambutan, peringatan Discord, dan pesan terima kasih
-- 🎚️ Equalizer sekarang bernama VIBELYS Equalizer
-- 🌟 Aura profil "Signature" sekarang bernama Ultimate VIBELYS Signature Aura
-- 🎶 Pembuat playlist Cache dan Top sekarang tertulis VIBELYS
-- 📄 Judul di toko aplikasi, README modul, dan catatan lisensi ikut memakai nama VIBELYS
-- 📲 Nama paket tetap sama, jadi bisa langsung diperbarui di atas versi lama tanpa hapus data
-
-## 2.1.9
-### ✨ VIBELYS, wajah baru dari ujung ke ujung
-- 🖤 Tampilan hitam-putih yang bersih dengan font Inter, dari Beranda sampai Pengaturan
-- 🎧 Pemutar, Beranda, Pustaka, Pencarian, dan Pengaturan dibangun ulang di atas mesin baru
-- 🏷️ Nama tampil di seluruh teks aplikasi sekarang VIBELYS
-- 🌟 Logo headphone emas kembali: ikon di layar utama dan logo di dalam aplikasi
-- 🚀 Layar pembuka lebih rapi: satu logo VIBELYS saja, tidak lagi dobel
-
-### 🎭 26 animasi profil kembali
-- 💫 Muncul di foto profil Beranda dan menyebar lembut ke seluruh layar
-- 🎨 Pilih di Pengaturan > Kustomisasi > Animasi profil
-
-### 🔗 Discord dan dukungan
-- 🎮 Login Discord dan Rich Presence siap dipakai, Client ID bawaan sudah terpasang
-- 💝 QRIS hadir di sheet donasi, dengan foto hitam putih yang baru
-
-### 🧹 Dirapikan
-- 🗑️ Module Store dihapus dari Pengaturan
-- 🗑️ Masuk akun dan daftar akun VIBELYS, serta streak, dihapus
-- 📦 Kode VIBELYS lama diarsipkan di folder _arsip-vibelys-2.1.7 dan tidak ikut build
-
-### 🔄 Update
-- 📲 Nama paket tetap sama, jadi bisa langsung diperbarui di atas versi lama tanpa hapus data
-
-## 2.1.8 (perbaikan)
-- Nama tampilan Zlys diganti menjadi VIBELYS di seluruh teks aplikasi.
-- Logo VIBELYS (headphone emas) dikembalikan: ikon launcher dan logo di dalam aplikasi.
-- QRIS ditambahkan di sheet donasi, foto di sheet donasi diganti foto hitam putih.
-- Animasi profil (26 efek dari 2.1.7) kembali: muncul di foto profil Beranda dan menyebar ke seluruh layar. Pilih di Pengaturan > Kustomisasi > Animasi profil.
-- Discord: Client ID bawaan terpasang, login dan Rich Presence bisa tersambung.
-- Module Store dihapus dari Pengaturan.
-- Logo saat membuka app tidak lagi dobel: hanya logo splash VIBELYS, tanpa logo kedua yang terbang.
-- versionCode 83, applicationId tetap com.zann.music sehingga bisa update dari 2.1.7.
-
-## 2.1.8
-### 🎨 Tampilan dan mesin baru dari Zlys
-- 🔄 Seluruh aplikasi diganti dengan basis kode Zlys: pemutar, Beranda, Pustaka, Pencarian, dan Pengaturan
-- 🖤 Tema hitam-putih ala Zlys dengan font Inter
-- 🗑️ Masuk akun / daftar akun VIBELYS dan streak dihapus
-- 📦 Kode VIBELYS lama disimpan di folder _arsip-vibelys-2.1.7 (tidak ikut build)
 
 ## 2.1.7
 ### 🎭 Animasi profil baru (26 animasi)
