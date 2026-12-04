@@ -2,10 +2,11 @@
 
 import { json, clip, int, readBody, authIngest, all, sha256 } from "./util.js";
 import { isOwner } from "./admins.js";
+import { buildAlerts } from "./alerts.js";
 
 const USERNAME_RE = /^[A-Za-z0-9_.]{3,20}$/;
 const SECRET_RE = /^[0-9a-f]{32,64}$/;
-export const EFFECTS = ["gradient", "glow", "shimmer", "rainbow", "fire", "neon", "glitch", "blood", "ghost", "toxic", "ice", "gold", "jelly", "candy", "alien", "pumpkin", "pfx_liquidglass", "pfx_glitchspark", "pfx_velvetsmoke", "pfx_golddust", "pfx_circuit", "pfx_crimsonflame", "pfx_frostshards", "pfx_voidshadow", "pfx_neonpulse", "pfx_starfield", "pfx_indigostorm", "pfx_raindrop", "pfx_warp", "pfx_solarflare", "pfx_signature", "pfx_bloodrain", "pfx_batswarm", "pfx_ghostfog", "pfx_hellfire", "pfx_demoneyes", "pfx_souls", "pfx_pinkhearts", "pfx_sakurapink", "pfx_candybubble", "pfx_pinksparkle", "pfx_catpaws", "frm_rosegold", "frm_sakurabloom", "frm_stormring", "frm_cutebubble", "frm_gothicbat", "frm_ghostwisp", "cvr_sakura", "cvr_thunder", "cvr_cute", "cvr_gothic", "cvr_ghostfog"];
+export const EFFECTS = ["gradient", "glow", "shimmer", "rainbow", "fire", "neon", "glitch", "blood", "ghost", "toxic", "ice", "gold", "jelly", "candy", "alien", "pumpkin", "aurora", "sakuraname", "galaxy", "sunset", "hologram", "bubbletea", "kitty", "wobble", "popcorn", "pixel", "pfx_liquidglass", "pfx_glitchspark", "pfx_velvetsmoke", "pfx_golddust", "pfx_circuit", "pfx_crimsonflame", "pfx_frostshards", "pfx_voidshadow", "pfx_neonpulse", "pfx_starfield", "pfx_indigostorm", "pfx_raindrop", "pfx_warp", "pfx_solarflare", "pfx_signature", "pfx_bloodrain", "pfx_batswarm", "pfx_ghostfog", "pfx_hellfire", "pfx_demoneyes", "pfx_souls", "pfx_pinkhearts", "pfx_sakurapink", "pfx_candybubble", "pfx_pinksparkle", "pfx_catpaws", "pfx_aurorawave", "pfx_firefly", "pfx_snowfall", "pfx_matrixrain", "pfx_confetti", "pfx_bobapop", "pfx_lavalamp", "pfx_musicnotes", "pfx_meteor", "pfx_toxicgas", "pfx_rosepetals", "pfx_stardrop", "pfx_synthwave", "pfx_jellyfish", "pfx_emeraldfire", "frm_rosegold", "frm_sakurabloom", "frm_stormring", "frm_cutebubble", "frm_gothicbat", "frm_ghostwisp", "cvr_sakura", "cvr_thunder", "cvr_cute", "cvr_gothic", "cvr_ghostfog", "cvr_aurora", "cvr_ocean", "cvr_galaxy", "cvr_snowmoon", "cvr_neoncity", "cvr_fireflyforest", "cvr_volcano", "cvr_matrix", "cvr_deepsea", "cvr_royalgold"];
 export const BADGES = ["early", "streak7", "streak30", "streak100", "listen10h", "songs100", "crown", "diamond", "skull", "ghost", "devil", "bolt", "heart", "cat", "alien", "dev", "dragon", "clown"];
 const TARGETS = ["user", "all", "staff", "verified"];
 const ONLINE_MS = 30 * 60 * 1000;
@@ -41,9 +42,16 @@ function publicUser(r) {
 /* ---------------- tag kustom & centang banyak ---------------- */
 // Tabel dibuat otomatis (tanpa migrasi). tags: JSON [{n:"DEVELOPER",c:"#FF5A5F"}], checks: jumlah centang biru (0-5).
 export const TAG_PRESETS = { DEVELOPER: "#7C5CFF", OWNER: "#FFB020", ADMIN: "#FF5A5F", STAFF: "#2DD4BF", PRINCESS: "#FF7EB6", QUEEN: "#E040FB", KING: "#FFC107", VIP: "#FFD54F", MODERATOR: "#4DA3FF" };
+let checkColorReady = false;
 async function ensureTags(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_tags (username_lc TEXT PRIMARY KEY, tags TEXT NOT NULL DEFAULT '[]', checks INTEGER NOT NULL DEFAULT 0)").run();
+  // Warna centang bebas (#RRGGBB, kosong = biru bawaan). SQLite tidak punya ADD COLUMN IF NOT EXISTS, jadi cukup sekali per Worker.
+  if (!checkColorReady) {
+    try { await env.DB.prepare("ALTER TABLE account_tags ADD COLUMN check_color TEXT NOT NULL DEFAULT ''").run(); } catch {}
+    checkColorReady = true;
+  }
 }
+const cleanColor = (v) => (/^#[0-9a-fA-F]{6}$/.test(String(v || "")) ? String(v).toUpperCase() : "");
 function cleanTags(v) {
   const out = [];
   for (const t of Array.isArray(v) ? v : []) {
@@ -64,7 +72,7 @@ export async function tagMap(env, lcs) {
     const ph = lcs.map(() => "?").join(",");
     for (const r of await all(env, `SELECT * FROM account_tags WHERE username_lc IN (${ph})`, ...lcs)) {
       let tags = []; try { tags = cleanTags(JSON.parse(r.tags)); } catch {}
-      map[r.username_lc] = { tags, checks: r.checks | 0 };
+      map[r.username_lc] = { tags, checks: r.checks | 0, check_color: cleanColor(r.check_color) };
     }
   } catch {}
   return map;
@@ -77,8 +85,8 @@ export async function decorate(env, list) {
   const fx = await animationKeys(env, lcs);
   for (const x of list) {
     const k = String(x.username).toLowerCase();
-    const t = m[k] || { tags: [], checks: 0 };
-    x.tags = t.tags; x.checks = t.checks; x.av = av[k] || 0; x.fx = fx[k] || "";
+    const t = m[k] || { tags: [], checks: 0, check_color: "" };
+    x.tags = t.tags; x.checks = t.checks; x.check_color = t.check_color || ""; x.av = av[k] || 0; x.fx = fx[k] || "";
   }
   return list;
 }
@@ -228,7 +236,7 @@ export async function handleSync(request, env) {
   }
 
   if (await isOwner(env, lc)) await grantOwner(env, lc, row);
-  const tg = (await tagMap(env, [lc]))[lc] || { tags: [], checks: 0 };
+  const tg = (await tagMap(env, [lc]))[lc] || { tags: [], checks: 0, check_color: "" };
   let friendRequests = [];
   try {
     friendRequests = (await all(
@@ -272,9 +280,11 @@ export async function handleSync(request, env) {
       rank: row.rank,
       tags: tg.tags,
       checks: tg.checks,
+      check_color: tg.check_color || "",
     },
     notifications: notifs,
     friend_requests: friendRequests,
+    alerts: await buildAlerts(env, lc),
   });
 }
 
@@ -362,15 +372,17 @@ export async function adminUserPatch(request, env) {
     add("banned_at", b.banned ? new Date().toISOString() : null);
   }
   if (b.reset_secret) add("secret_hash", "");
-  const hasTags = "tags" in b, hasChecks = "checks" in b;
-  if (!set.length && !hasTags && !hasChecks) return json({ error: "tidak ada perubahan" }, 400);
-  if (hasTags || hasChecks) {
+  const hasTags = "tags" in b, hasChecks = "checks" in b, hasCheckColor = "check_color" in b;
+  if (!set.length && !hasTags && !hasChecks && !hasCheckColor) return json({ error: "tidak ada perubahan" }, 400);
+  if (hasTags || hasChecks || hasCheckColor) {
     await ensureTags(env);
-    const cur = (await tagMap(env, [lc]))[lc] || { tags: [], checks: 0 };
+    const cur = (await tagMap(env, [lc]))[lc] || { tags: [], checks: 0, check_color: "" };
     const tags = hasTags ? cleanTags(b.tags) : cur.tags;
     // Hanya satu centang verifikasi standar (0 atau 1). Pilihan 2-5 sudah dihapus.
     const checks = hasChecks ? Math.max(0, Math.min(1, int(Number(b.checks)) || 0)) : cur.checks;
-    await env.DB.prepare("INSERT INTO account_tags (username_lc, tags, checks) VALUES (?1,?2,?3) ON CONFLICT(username_lc) DO UPDATE SET tags=?2, checks=?3").bind(lc, JSON.stringify(tags), checks).run();
+    // Warna centang bebas, dipilih owner/admin (#RRGGBB). Kosong = kembali ke biru bawaan.
+    const checkColor = hasCheckColor ? cleanColor(b.check_color) : (cur.check_color || "");
+    await env.DB.prepare("INSERT INTO account_tags (username_lc, tags, checks, check_color) VALUES (?1,?2,?3,?4) ON CONFLICT(username_lc) DO UPDATE SET tags=?2, checks=?3, check_color=?4").bind(lc, JSON.stringify(tags), checks, checkColor).run();
   }
   if (!set.length) {
     const fresh0 = (await all(env, "SELECT * FROM accounts WHERE username_lc=?", lc))[0];

@@ -223,7 +223,7 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
                         val n = checkCount(data.verified, data.checks)
                         if (n > 0) {
                             Spacer(Modifier.width(8.dp))
-                            VerifiedBadges(n, 24.dp)
+                            VerifiedBadges(n, 24.dp, checkColorOf(data.checkColor))
                         }
                         // Daftar teman tepat di samping nama; ketuk untuk membuka semua teman.
                         Spacer(Modifier.width(10.dp))

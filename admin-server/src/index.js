@@ -14,7 +14,7 @@ import { recoverRequest, recoverConfirm, emailStatus, emailSet, emailVerify, adm
 import { friendsSearch, friendsAdd, friendsRespond, friendsRemove, friendsList, friendsProfile, friendsPresence } from "./friends.js";
 import { authLogin } from "./auth.js";
 import { profileMine } from "./profile.js";
-import { chatRooms, chatMessages, chatSend } from "./chat.js";
+import { chatRooms, chatMessages, chatSend, chatMedia, chatWallSet, chatWallGet } from "./chat.js";
 import { listenInvite, listenJoin, listenState, listenStatus, listenLeave } from "./listen.js";
 
 const DAY_MS = 86400000;
@@ -167,6 +167,9 @@ export default {
     if (request.method === "POST" && pathname === "/v1/chat/rooms") return chatRooms(request, env);
     if (request.method === "POST" && pathname === "/v1/chat/messages") return chatMessages(request, env);
     if (request.method === "POST" && pathname === "/v1/chat/send") return chatSend(request, env);
+    if (request.method === "POST" && pathname === "/v1/chat/media") return chatMedia(request, env);
+    if (request.method === "POST" && pathname === "/v1/chat/wall/set") return chatWallSet(request, env);
+    if (request.method === "POST" && pathname === "/v1/chat/wall/get") return chatWallGet(request, env);
     if (request.method === "POST" && pathname === "/v1/listen/invite") return listenInvite(request, env);
     if (request.method === "POST" && pathname === "/v1/listen/join") return listenJoin(request, env);
     if (request.method === "POST" && pathname === "/v1/listen/state") return listenState(request, env);
@@ -202,6 +205,19 @@ export default {
           const lc = String(raw.username || "").toLowerCase().replace(/^@/, "");
           if ("banned" in raw && !can(who, "ban")) return deny();
           if (("staff" in raw || "official" in raw) && who.role !== "owner") return deny();
+          // Fase 3: animasi (pfx_), sampul eksklusif (cvr_), dan warna centang HANYA bisa diatur owner. Admin lain boleh mengirim
+          // daftar efek lengkap (panel selalu mengirim semuanya), asalkan bagian pfx_/cvr_ tidak berubah dari yang tersimpan.
+          if (who.role !== "owner") {
+            if ("check_color" in raw) return json({ error: "Warna centang hanya bisa diatur owner" }, 403);
+            if ("effects" in raw) {
+              const cur = (await all(env, "SELECT effects FROM accounts WHERE username_lc=?", lc))[0];
+              const ownerKey = (k) => k.startsWith("pfx_") || k.startsWith("cvr_");
+              const before = new Set(String((cur && cur.effects) || "").split(",").filter((k) => k && ownerKey(k)));
+              const after = new Set((Array.isArray(raw.effects) ? raw.effects : []).map(String).filter(ownerKey));
+              const same = before.size === after.size && [...before].every((k) => after.has(k));
+              if (!same) return json({ error: "Animasi dan sampul eksklusif hanya bisa diberikan owner" }, 403);
+            }
+          }
           if (await protectedTarget(env, who, lc)) return json({ error: "Akun owner/admin hanya bisa diubah owner" }, 403);
           return await adminUserPatch(request, env);
         }

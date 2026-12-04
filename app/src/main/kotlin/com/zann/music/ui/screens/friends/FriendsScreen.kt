@@ -118,7 +118,7 @@ internal fun UserRow(u: FriendUser, scope: kotlinx.coroutines.CoroutineScope, re
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(u.username, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 val n = com.zann.music.ui.screens.profile.checkCount(u.verified, u.checks)
-                if (n > 0) { Spacer(Modifier.width(6.dp)); com.zann.music.ui.screens.profile.VerifiedBadges(n, 18.dp) }
+                if (n > 0) { Spacer(Modifier.width(6.dp)); com.zann.music.ui.screens.profile.VerifiedBadges(n, 18.dp, com.zann.music.ui.screens.profile.checkColorOf(u.checkColor)) }
             }
             com.zann.music.ui.screens.profile.TagChips(u.tags, Modifier.padding(top = 4.dp))
         }

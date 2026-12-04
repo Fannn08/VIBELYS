@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -93,11 +94,15 @@ private val VerifiedBlue = Color(0xFF1D9BF0)
 @Suppress("UNUSED_PARAMETER")
 fun checkCount(verified: Boolean, checks: Int): Int = if (verified) 1 else 0
 
-/** Beberapa centang biru berjajar. */
+/** Warna centang dari kode #RRGGBB pilihan owner. Kosong/salah = biru bawaan. */
+fun checkColorOf(hex: String?): Color =
+    if (hex.isNullOrBlank()) VerifiedBlue else runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(VerifiedBlue)
+
+/** Beberapa centang berjajar (warna dipilih owner, bawaan biru). */
 @Composable
-fun VerifiedBadges(count: Int, size: Dp = 22.dp) {
+fun VerifiedBadges(count: Int, size: Dp = 22.dp, color: Color = VerifiedBlue) {
     androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy((-size.value * 0.12f).dp)) {
-        repeat(count) { VerifiedBadge(size) }
+        repeat(count) { VerifiedBadge(size, color = color) }
     }
 }
 
@@ -166,7 +171,7 @@ private fun AnimatedTagChip(t: com.zann.music.data.profile.ProfileTag) {
 
 /** Centang biru ala akun terverifikasi. Hanya admin yang bisa memberinya. Ketuk untuk melihat pop-up "Verified". */
 @Composable
-fun VerifiedBadge(size: Dp = 22.dp, modifier: Modifier = Modifier) {
+fun VerifiedBadge(size: Dp = 22.dp, modifier: Modifier = Modifier, color: Color = VerifiedBlue) {
     var showInfo by remember { mutableStateOf(false) }
     Box(modifier) {
         Box(
@@ -177,7 +182,7 @@ fun VerifiedBadge(size: Dp = 22.dp, modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center,
         ) {
             Box(Modifier.size(size * 0.52f).clip(CircleShape).background(Color.White))
-            Icon(Icons.Filled.Verified, contentDescription = "Verified", tint = VerifiedBlue, modifier = Modifier.size(size))
+            Icon(Icons.Filled.Verified, contentDescription = "Verified", tint = color, modifier = Modifier.size(size))
         }
     }
     if (showInfo) {
@@ -307,6 +312,45 @@ fun EffectName(
             brush = sweep(listOf(Color(0xFFFFA000), Color(0xFFFF5E00), Color(0xFFFFA000))),
             shadow = Shadow(Color(0xFF9C27B0), Offset(0f, 0f), 10f + 16f * pulse),
         )
+        NameEffect.AURORA -> base.copy(
+            brush = sweep(listOf(Color(0xFF5CFFB8), Color(0xFF4FC3F7), Color(0xFFB388FF), Color(0xFF5CFFB8))),
+            shadow = Shadow(Color(0xFF3DDCFF), Offset.Zero, 8f + 14f * pulse),
+        )
+        NameEffect.SAKURANAME -> base.copy(
+            brush = sweep(listOf(Color(0xFFFFD6E8), Color(0xFFFF9CC8), Color(0xFFFFFFFF), Color(0xFFFFD6E8))),
+            shadow = Shadow(Color(0xFFFF6FAF), Offset.Zero, 6f + 12f * pulse),
+        )
+        NameEffect.GALAXY -> base.copy(
+            brush = sweep(listOf(Color(0xFF5B3DF5), Color(0xFFB45CFF), Color(0xFFFF7AD9), Color(0xFF3FA9FF), Color(0xFF5B3DF5))),
+            shadow = Shadow(Color(0xFF7C4DFF), Offset.Zero, 10f + 16f * pulse),
+        )
+        NameEffect.SUNSET -> base.copy(
+            brush = sweep(listOf(Color(0xFFFFB36B), Color(0xFFFF7A9E), Color(0xFFB57CFF), Color(0xFFFFB36B))),
+            shadow = Shadow(Color(0x66FF7A9E), Offset(0f, 3f), 8f),
+        )
+        NameEffect.HOLOGRAM -> base.copy(
+            brush = sweep(listOf(Color(0xFF7CF7FF), Color(0xFFFF9AE8), Color(0xFFFFFFFF), Color(0xFFB9A6FF), Color(0xFF7CF7FF))),
+            shadow = Shadow(Color(0xFFB9F6FF), Offset.Zero, 6f + 10f * pulse),
+        )
+        NameEffect.BUBBLETEA -> base.copy(
+            brush = sweep(listOf(Color(0xFFB07A55), Color(0xFFFFE9CF), Color(0xFFD9A57B), Color(0xFFB07A55))),
+            shadow = Shadow(Color(0x668A5A3C), Offset(2f, 3f), 0f),
+        )
+        NameEffect.KITTY -> base.copy(
+            brush = sweep(listOf(Color(0xFFFF8FC0), Color(0xFFFFFFFF), Color(0xFFFFC2DD), Color(0xFFFF8FC0))),
+            shadow = Shadow(Color(0x88FF4FA3), Offset(2f, 3f), 0f),
+        )
+        NameEffect.WOBBLE -> base.copy(
+            brush = sweep(listOf(Color(0xFFFFB3C7), Color(0xFFFFE29A), Color(0xFFB5F0C0), Color(0xFFA8D8FF), Color(0xFFFFB3C7))),
+        )
+        NameEffect.POPCORN -> base.copy(
+            brush = sweep(listOf(Color(0xFFFFE066), Color(0xFFFFFFFF), Color(0xFFFFC83D), Color(0xFFFFE066))),
+            shadow = Shadow(Color(0x99E58A00), Offset(2f, 3f), 0f),
+        )
+        NameEffect.PIXEL -> base.copy(
+            color = if ((p * 8f) % 1f < 0.5f) Color(0xFF7CFF8B) else Color(0xFFFF7CE0),
+            shadow = Shadow(Color(0xFF1B1B3A), Offset(3f, 3f), 0f),
+        )
         else -> base
     }
     val motion = Modifier.graphicsLayer {
@@ -321,6 +365,20 @@ fun EffectName(
             NameEffect.ALIEN -> { translationY = sin(p * tau * 2f) * 3f; rotationZ = sin(p * tau) * 1.5f }
             NameEffect.PUMPKIN -> alpha = if ((p * 6f) % 1f < 0.08f) 0.45f else 1f
             NameEffect.BLOOD -> translationX = if ((p * 5f) % 1f < 0.05f) 3f else 0f
+            // Efek baru
+            NameEffect.AURORA -> translationY = sin(p * tau) * 2f
+            NameEffect.SAKURANAME -> { translationY = sin(p * tau) * 3f; rotationZ = sin(p * tau * 0.5f) * 1f }
+            NameEffect.GALAXY -> alpha = 0.85f + 0.15f * pulse
+            NameEffect.HOLOGRAM -> translationX = if ((p * 6f) % 1f < 0.04f) 4f else 0f
+            NameEffect.BUBBLETEA -> translationY = -abs(sin(p * tau * 1.5f)) * 7f
+            NameEffect.KITTY -> rotationZ = sin(p * tau * 3f) * 4f
+            NameEffect.WOBBLE -> { rotationZ = sin(p * tau * 2f) * 6f; translationX = sin(p * tau * 4f) * 3f }
+            NameEffect.POPCORN -> {
+                val k = (p * 3f) % 1f
+                translationY = if (k < 0.25f) -sin(k / 0.25f * PI.toFloat()) * 12f else 0f
+                scaleY = if (k < 0.25f) 1.08f else 1f
+            }
+            NameEffect.PIXEL -> translationX = if ((p * 8f) % 1f < 0.5f) 0f else 2f
             else -> Unit
         }
     }
@@ -356,6 +414,21 @@ internal fun fxColors(fx: com.zann.music.data.profile.ProfileFx): List<Color> = 
     com.zann.music.data.profile.ProfileFx.CANDYBUBBLE -> listOf(Color(0xFFFF9ACB), Color(0xFFFFD1E8), Color(0xFFB8F0FF), Color(0xFFFF5FA8))
     com.zann.music.data.profile.ProfileFx.PINKSPARKLE -> listOf(Color(0xFFFF8FD0), Color(0xFFFFC2E8), Color(0xFFFFFFFF), Color(0xFFFF5FB8))
     com.zann.music.data.profile.ProfileFx.CATPAWS -> listOf(Color(0xFFFF8FC0), Color(0xFFFFB3D4), Color(0xFFFFD6E8), Color(0xFFFF5FA8))
+    com.zann.music.data.profile.ProfileFx.AURORAWAVE -> listOf(Color(0xFF3DFFB5), Color(0xFF7C5CFF), Color(0xFF3FA9FF), Color(0xFFFFFFFF))
+    com.zann.music.data.profile.ProfileFx.FIREFLY -> listOf(Color(0xFFD8FF6B), Color(0xFFFFF59D), Color(0xFFB6F36B), Color(0xFFFFFFFF))
+    com.zann.music.data.profile.ProfileFx.SNOWFALL -> listOf(Color(0xFFFFFFFF), Color(0xFFDFF3FF), Color(0xFFB8E1FF))
+    com.zann.music.data.profile.ProfileFx.MATRIXRAIN -> listOf(Color(0xFF00FF7F), Color(0xFF00C853), Color(0xFFB9F6CA), Color(0xFFFFFFFF))
+    com.zann.music.data.profile.ProfileFx.CONFETTI -> listOf(Color(0xFFFF5C8A), Color(0xFFFFD23F), Color(0xFF3FD0FF), Color(0xFF7CFF6B), Color(0xFFB46CFF))
+    com.zann.music.data.profile.ProfileFx.BOBAPOP -> listOf(Color(0xFFE0B48A), Color(0xFFFFE4C4), Color(0xFFC68E5B), Color(0xFF4A2C1A))
+    com.zann.music.data.profile.ProfileFx.LAVALAMP -> listOf(Color(0xFFFF7A3D), Color(0xFFFF4DA6), Color(0xFFFFB347), Color(0xFFFFE0F0))
+    com.zann.music.data.profile.ProfileFx.MUSICNOTES -> listOf(Color(0xFFFF8AD8), Color(0xFF7CF7FF), Color(0xFFB388FF), Color(0xFFFFFFFF))
+    com.zann.music.data.profile.ProfileFx.METEOR -> listOf(Color(0xFFFFFFFF), Color(0xFFBFD7FF), Color(0xFF8AB4FF), Color(0xFFFFF3C4))
+    com.zann.music.data.profile.ProfileFx.TOXICGAS -> listOf(Color(0xFFA6FF3D), Color(0xFF39FF14), Color(0xFFE6FF70), Color(0xFF1B5E20))
+    com.zann.music.data.profile.ProfileFx.ROSEPETALS -> listOf(Color(0xFFE53950), Color(0xFFB3122C), Color(0xFFFF6B81), Color(0xFFFFD6DC))
+    com.zann.music.data.profile.ProfileFx.STARDROP -> listOf(Color(0xFFFFE066), Color(0xFFFFF3B0), Color(0xFFFFC857), Color(0xFFFFFFFF))
+    com.zann.music.data.profile.ProfileFx.SYNTHWAVE -> listOf(Color(0xFFFF2BD6), Color(0xFF00F0FF), Color(0xFFFF9A3D), Color(0xFF7A00FF))
+    com.zann.music.data.profile.ProfileFx.JELLYFISH -> listOf(Color(0xFF7CF7FF), Color(0xFFB388FF), Color(0xFFFF8AD8), Color(0xFFFFFFFF))
+    com.zann.music.data.profile.ProfileFx.EMERALDFIRE -> listOf(Color(0xFF00E676), Color(0xFF1DE9B6), Color(0xFFB9F6CA), Color(0xFFFFD54F))
 }
 
 /**
@@ -386,6 +459,16 @@ internal fun effectColors(effect: NameEffect): List<Color> = when (effect) {
     NameEffect.CANDY -> listOf(Color(0xFFFF8FD8), Color(0xFFFFF176), Color(0xFF80F0FF))
     NameEffect.ALIEN -> listOf(Color(0xFF39FF14), Color(0xFFB400FF))
     NameEffect.PUMPKIN -> listOf(Color(0xFFFF8A00), Color(0xFF9C27B0))
+    NameEffect.AURORA -> listOf(Color(0xFF5CFFB8), Color(0xFF4FC3F7), Color(0xFFB388FF))
+    NameEffect.SAKURANAME -> listOf(Color(0xFFFFD6E8), Color(0xFFFF9CC8), Color(0xFFFFFFFF))
+    NameEffect.GALAXY -> listOf(Color(0xFF5B3DF5), Color(0xFFB45CFF), Color(0xFFFF7AD9))
+    NameEffect.SUNSET -> listOf(Color(0xFFFFB36B), Color(0xFFFF7A9E), Color(0xFFB57CFF))
+    NameEffect.HOLOGRAM -> listOf(Color(0xFF7CF7FF), Color(0xFFFF9AE8), Color(0xFFFFFFFF))
+    NameEffect.BUBBLETEA -> listOf(Color(0xFFB07A55), Color(0xFFFFE9CF))
+    NameEffect.KITTY -> listOf(Color(0xFFFF8FC0), Color(0xFFFFFFFF))
+    NameEffect.WOBBLE -> listOf(Color(0xFFFFB3C7), Color(0xFFFFE29A), Color(0xFFA8D8FF))
+    NameEffect.POPCORN -> listOf(Color(0xFFFFE066), Color(0xFFFFC83D))
+    NameEffect.PIXEL -> listOf(Color(0xFF7CFF8B), Color(0xFFFF7CE0))
 }
 
 private fun effectParticles(effect: NameEffect): List<String> = when (effect) {
@@ -405,10 +488,20 @@ private fun effectParticles(effect: NameEffect): List<String> = when (effect) {
     NameEffect.CANDY -> listOf("🍭", "🍬", "💖", "🧁")
     NameEffect.ALIEN -> listOf("👽", "🛸", "✨")
     NameEffect.PUMPKIN -> listOf("🎃", "🦇", "🕸️")
+    NameEffect.AURORA -> listOf("✨", "🌌", "💫")
+    NameEffect.SAKURANAME -> listOf("🌸", "💮", "🌸")
+    NameEffect.GALAXY -> listOf("🌌", "⭐", "🪐", "✨")
+    NameEffect.SUNSET -> listOf("🌇", "☁️", "✨")
+    NameEffect.HOLOGRAM -> listOf("💿", "✨", "🔮")
+    NameEffect.BUBBLETEA -> listOf("🧋", "🫧", "🤎")
+    NameEffect.KITTY -> listOf("🐱", "🐾", "💖")
+    NameEffect.WOBBLE -> listOf("🥴", "🌀", "💫")
+    NameEffect.POPCORN -> listOf("🍿", "🧈", "✨")
+    NameEffect.PIXEL -> listOf("👾", "🕹️", "⭐")
 }
 
 /** Naik = api/hantu/gelembung; turun = salju/darah/hujan. */
-private fun fallsDown(effect: NameEffect) = effect == NameEffect.ICE || effect == NameEffect.BLOOD || effect == NameEffect.TOXIC || effect == NameEffect.CANDY
+private fun fallsDown(effect: NameEffect) = effect == NameEffect.ICE || effect == NameEffect.BLOOD || effect == NameEffect.TOXIC || effect == NameEffect.CANDY || effect == NameEffect.SAKURANAME || effect == NameEffect.POPCORN
 
 /**
  * Lapisan partikel di atas sampul profil: emoji melayang sesuai efek nama (api, hantu, kelelawar, permen, dst).
@@ -451,7 +544,7 @@ fun ProfileEffectOverlay(effect: NameEffect, modifier: Modifier = Modifier) {
 private val tau = (2 * PI).toFloat()
 
 @Composable
-internal fun effectLabel(effect: NameEffect): String = stringResource(
+internal fun effectLabel(effect: NameEffect): String = effect.label ?: stringResource(
     when (effect) {
         NameEffect.NONE -> R.string.effect_none
         NameEffect.GRADIENT -> R.string.effect_gradient
@@ -470,6 +563,8 @@ internal fun effectLabel(effect: NameEffect): String = stringResource(
         NameEffect.CANDY -> R.string.effect_candy
         NameEffect.ALIEN -> R.string.effect_alien
         NameEffect.PUMPKIN -> R.string.effect_pumpkin
+        // Efek baru memakai label bawaan di enum (tidak pernah sampai ke sini).
+        else -> R.string.effect_none
     },
 )
 
@@ -564,50 +659,114 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.sparkle(center: Off
 }
 
 /**
- * Badge medali elegan: cakram kaca gelap, cincin logam tipis, cahaya halus sewarna badge, dan satu kilau kecil.
- * [earned] = false tampil redup terkunci. [selected] memberi cincin putih.
+ * Badge medali 3D: cincin logam bersudut (terang di kiri-atas, gelap di kanan-bawah), muka cembung yang disinari dari kiri-atas,
+ * ikon timbul dengan bayangan, kilau cermin, kilau menyapu, bayangan jatuh di bawah, dan miring pelan (rotasi 3D) seperti medali sungguhan.
+ * [earned] = false tampil abu-abu redup terkunci dan tidak miring. [selected] memberi cincin putih.
  */
 @Composable
 fun BadgeCircle(kind: BadgeKind, earned: Boolean, size: Dp = 52.dp, selected: Boolean = false, modifier: Modifier = Modifier) {
     val color = if (earned) badgeColor(kind) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.32f)
-    val twinkle by rememberInfiniteTransition(label = "badge").animateFloat(
+    val transition = rememberInfiniteTransition(label = "badge3d")
+    val twinkle by transition.animateFloat(
         initialValue = 0f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart), label = "tw",
     )
-    val light = lighten(color, 0.6f)
-    val dark = darken(color, 0.5f)
-    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+    val tilt by transition.animateFloat(
+        initialValue = -1f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(3400, easing = androidx.compose.animation.core.FastOutSlowInEasing), RepeatMode.Reverse), label = "tilt",
+    )
+    val sheen by transition.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart), label = "sheen",
+    )
+    val dens = androidx.compose.ui.platform.LocalDensity.current.density
+    val light = lighten(color, 0.55f)
+    val mid = lighten(color, 0.10f)
+    val dark = darken(color, 0.45f)
+    val deep = darken(color, 0.75f)
+    Box(
+        modifier
+            .size(size)
+            .graphicsLayer {
+                if (earned) {
+                    rotationY = tilt * 16f
+                    rotationX = -tilt * 6f
+                    cameraDistance = 14f * dens
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
         Canvas(Modifier.fillMaxSize()) {
             val d = this.size.minDimension
             val r = d / 2f
             val c = Offset(this.size.width / 2f, this.size.height / 2f)
-            val body = r * 0.9f
+            val body = r * 0.88f
+            val inner = body * 0.84f
+            // bayangan jatuh di bawah medali
+            drawCircle(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent), Offset(c.x, c.y + r * 0.16f), r * 0.98f), r * 0.98f, Offset(c.x, c.y + r * 0.16f))
             if (earned) drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.30f), Color.Transparent), c, r), r)
-            // cincin logam tipis
-            drawCircle(Brush.sweepGradient(listOf(light, color, dark, color, light), c), body, c)
-            val inner = body * 0.90f
-            // cakram kaca gelap
-            drawCircle(Brush.verticalGradient(listOf(Color(0xFF1B1D25), Color(0xFF0A0B0F)), c.y - inner, c.y + inner), inner, c)
-            // cahaya warna dari bawah
-            if (earned) drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.32f), Color.Transparent), Offset(c.x, c.y + inner * 0.55f), inner * 1.05f), inner, c)
-            // kilau tipis di atas
+            // cincin logam: sapuan warna terang-gelap
+            drawCircle(Brush.sweepGradient(listOf(light, mid, dark, deep, dark, mid, light), c), body, c)
+            // sudut cincin: terang kiri-atas, gelap kanan-bawah
             drawArc(
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = if (earned) 0.30f else 0.10f), Color.Transparent), c.y - inner, c.y),
-                startAngle = 205f, sweepAngle = 130f, useCenter = false,
-                topLeft = Offset(c.x - inner * 0.86f, c.y - inner * 0.9f), size = Size(inner * 1.72f, inner * 1.72f),
-                style = Stroke(width = inner * 0.07f),
+                Color.White.copy(alpha = if (earned) 0.65f else 0.18f), startAngle = 180f, sweepAngle = 100f, useCenter = false,
+                topLeft = Offset(c.x - body * 0.97f, c.y - body * 0.97f), size = Size(body * 1.94f, body * 1.94f), style = Stroke(width = body * 0.05f),
             )
-            if (selected) drawCircle(Color.White, r * 0.98f, c, style = Stroke(width = d * 0.045f))
+            drawArc(
+                Color.Black.copy(alpha = 0.40f), startAngle = 0f, sweepAngle = 100f, useCenter = false,
+                topLeft = Offset(c.x - body * 0.97f, c.y - body * 0.97f), size = Size(body * 1.94f, body * 1.94f), style = Stroke(width = body * 0.05f),
+            )
+            // lekuk pemisah cincin dan muka
+            drawCircle(Color.Black.copy(alpha = 0.45f), inner * 1.04f, c, style = Stroke(width = body * 0.035f))
+            // muka cembung, disinari dari kiri-atas
+            drawCircle(
+                Brush.radialGradient(listOf(lighten(color, 0.30f), color, dark, deep), Offset(c.x - inner * 0.32f, c.y - inner * 0.38f), inner * 1.7f),
+                inner, c,
+            )
+            // bagian dalam muka agak cekung supaya ikon terlihat timbul
+            drawCircle(Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.28f)), c, inner), inner * 0.96f, c)
+            // kilau cermin di atas
+            drawArc(
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = if (earned) 0.55f else 0.16f), Color.Transparent), c.y - inner, c.y),
+                startAngle = 200f, sweepAngle = 140f, useCenter = false,
+                topLeft = Offset(c.x - inner * 0.86f, c.y - inner * 0.9f), size = Size(inner * 1.72f, inner * 1.72f), style = Stroke(width = inner * 0.10f),
+            )
+            // pantulan cahaya dari bawah
+            drawArc(
+                color.copy(alpha = if (earned) 0.5f else 0.1f), startAngle = 30f, sweepAngle = 120f, useCenter = false,
+                topLeft = Offset(c.x - inner * 0.8f, c.y - inner * 0.8f), size = Size(inner * 1.6f, inner * 1.6f), style = Stroke(width = inner * 0.05f),
+            )
+            // kilau menyapu diagonal (hanya di dalam muka)
+            if (earned) {
+                val clip = Path().apply { addOval(androidx.compose.ui.geometry.Rect(c.x - inner, c.y - inner, c.x + inner, c.y + inner)) }
+                androidx.compose.ui.graphics.drawscope.clipPath(clip) {
+                    val x = c.x - inner * 1.6f + sheen * inner * 3.2f
+                    drawRect(
+                        Brush.linearGradient(
+                            listOf(Color.Transparent, Color.White.copy(alpha = 0.40f), Color.Transparent),
+                            start = Offset(x - inner * 0.35f, c.y - inner), end = Offset(x + inner * 0.35f, c.y + inner),
+                        ),
+                    )
+                }
+            }
+            if (selected) drawCircle(Color.White, r * 0.99f, c, style = Stroke(width = d * 0.045f))
             if (earned) {
                 val k = sin(twinkle * tau).coerceAtLeast(0f)
                 sparkle(Offset(c.x + r * 0.74f, c.y - r * 0.74f), r * (0.08f + 0.16f * k), Color.White, 0.3f + 0.7f * k)
             }
         }
         val icon = badgeIcon(kind)
+        val iconSize = size * 0.44f
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = if (earned) lighten(color, 0.35f) else color, modifier = Modifier.size(size * 0.44f))
+            // bayangan ikon (timbul), lalu ikon terang di atasnya
+            Icon(icon, contentDescription = null, tint = Color.Black.copy(alpha = if (earned) 0.50f else 0.2f), modifier = Modifier.size(iconSize).offset(x = size * 0.02f, y = size * 0.035f))
+            Icon(icon, contentDescription = null, tint = if (earned) lighten(color, 0.85f) else color, modifier = Modifier.size(iconSize))
         } else {
-            Text(badgeEmoji(kind), fontSize = (size.value * 0.40f).sp, modifier = Modifier.graphicsLayer { alpha = if (earned) 1f else 0.35f })
+            Text(
+                badgeEmoji(kind), fontSize = (size.value * 0.40f).sp,
+                style = TextStyle(shadow = Shadow(Color.Black.copy(alpha = if (earned) 0.55f else 0.2f), Offset(size.value * 0.03f, size.value * 0.06f), size.value * 0.10f)),
+                modifier = Modifier.graphicsLayer { alpha = if (earned) 1f else 0.35f },
+            )
         }
     }
 }

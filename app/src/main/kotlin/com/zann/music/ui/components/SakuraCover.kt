@@ -46,6 +46,16 @@ fun ExclusiveCover(cover: ProfileCover, modifier: Modifier = Modifier, overPhoto
         ProfileCover.CUTE -> CuteCover(modifier, overPhoto)
         ProfileCover.GOTHIC -> GothicCover(modifier, overPhoto)
         ProfileCover.GHOST -> GhostFogCover(modifier, overPhoto)
+        ProfileCover.AURORA -> ThemedCover(ProfileCover.AURORA, modifier, overPhoto)
+        ProfileCover.OCEAN -> ThemedCover(ProfileCover.OCEAN, modifier, overPhoto)
+        ProfileCover.GALAXY -> ThemedCover(ProfileCover.GALAXY, modifier, overPhoto)
+        ProfileCover.SNOWMOON -> ThemedCover(ProfileCover.SNOWMOON, modifier, overPhoto)
+        ProfileCover.NEONCITY -> ThemedCover(ProfileCover.NEONCITY, modifier, overPhoto)
+        ProfileCover.FIREFLYFOREST -> ThemedCover(ProfileCover.FIREFLYFOREST, modifier, overPhoto)
+        ProfileCover.VOLCANO -> ThemedCover(ProfileCover.VOLCANO, modifier, overPhoto)
+        ProfileCover.MATRIX -> ThemedCover(ProfileCover.MATRIX, modifier, overPhoto)
+        ProfileCover.DEEPSEA -> ThemedCover(ProfileCover.DEEPSEA, modifier, overPhoto)
+        ProfileCover.ROYALGOLD -> ThemedCover(ProfileCover.ROYALGOLD, modifier, overPhoto)
         ProfileCover.NONE -> {}
     }
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.14
+### 💬 Chat media
+- 📷 Kirim foto dan pesan suara di chat
+
+### 🎨 Fase 3
+- ✨ 15 animasi baru dan 10 sampul eksklusif
+- 🏅 Badge 3D, warna centang dan tag bebas
+- 🔔 Notifikasi baru: pesan, pertemanan, hadiah, streak
+
+### 🔄 Update
+- 📲 Nama paket tetap sama, jadi bisa langsung diperbarui di atas versi lama tanpa hapus data
+
 ## 2.1.13
 ### 🧹 Profil
 - 🗑️ Kartu ID dihapus dari halaman profil

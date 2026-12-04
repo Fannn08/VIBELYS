@@ -296,7 +296,7 @@ fun EditProfileScreen(onBack: () -> Unit) {
             }
 
             item(key = "cfx_label") { Label("Sampul eksklusif", muted) }
-            item(key = "cfx_hint") { Hint("Sampul eksklusif 3D (menggelegar, lucu-imut, seram aesthetic) menggantikan foto sampul. Animasi aura tetap aktif di atasnya. Hanya bisa dipakai kalau sudah diberikan admin.", muted) }
+            item(key = "cfx_hint") { Hint("Sampul eksklusif 3D (badai, imut, gotik, hantu, aurora, laut, galaksi, salju, kota neon, hutan kunang-kunang, gunung api, kode hijau, laut dalam, emas mewah) menggantikan foto sampul. Animasi aura tetap aktif di atasnya. Hanya bisa dipakai kalau sudah diberikan admin.", muted) }
             items(com.zann.music.data.profile.ProfileCover.entries.filter { it != com.zann.music.data.profile.ProfileCover.NONE }, key = { "cvr_${it.key}" }) { cv ->
                 EffectRow(
                     selected = data.cover == cv,
@@ -326,7 +326,7 @@ fun EditProfileScreen(onBack: () -> Unit) {
                         Text(stringResource(R.string.edit_verified_title), fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f, fill = false))
                         if (data.verified) {
                             Spacer(Modifier.width(8.dp))
-                            VerifiedBadge(20.dp)
+                            VerifiedBadge(20.dp, color = com.zann.music.ui.screens.profile.checkColorOf(data.checkColor))
                         }
                     }
                     Text(stringResource(R.string.edit_verified_desc), color = muted, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))

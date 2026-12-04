@@ -1,6 +1,35 @@
 package com.zann.music.ui.screens.chat
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.ImageDecoder
+import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import com.zann.music.data.chat.ChatSendResult
+import com.zann.music.data.chat.ChatWall
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -148,7 +177,7 @@ private fun NameLine(u: FriendUser, titleStyle: androidx.compose.ui.text.TextSty
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(u.username, style = titleStyle, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         val n = checkCount(u.verified, u.checks)
-        if (n > 0) { Spacer(Modifier.width(6.dp)); VerifiedBadges(n, 16.dp) }
+        if (n > 0) { Spacer(Modifier.width(6.dp)); VerifiedBadges(n, 16.dp, com.zann.music.ui.screens.profile.checkColorOf(u.checkColor)) }
     }
 }
 
@@ -200,7 +229,7 @@ private fun RoomRow(r: ChatRoomItem, onClick: () -> Unit) {
             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (r.last.mine) { MessageTicks(r.last, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f), 15.dp); Spacer(Modifier.width(4.dp)) }
                 Text(
-                    r.last.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    previewText(r.last), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (r.unread > 0) 0.9f else 0.6f),
                     fontWeight = if (r.unread > 0) FontWeight.SemiBold else FontWeight.Normal,
                     style = MaterialTheme.typography.bodyMedium,
@@ -220,6 +249,13 @@ private fun RoomRow(r: ChatRoomItem, onClick: () -> Unit) {
     }
 }
 
+/** Teks ringkas pesan terakhir di daftar obrolan. */
+private fun previewText(m: ChatMessage): String = when (m.kind) {
+    "image" -> if (m.text.isBlank()) "\uD83D\uDCF7 Foto" else "\uD83D\uDCF7 " + m.text
+    "voice" -> "\uD83C\uDFA4 Pesan suara " + durText(m.dur)
+    else -> m.text
+}
+
 private sealed interface Row2 {
     data class Day(val label: String, val key: Long) : Row2
     data class Msg(val m: ChatMessage) : Row2
@@ -236,10 +272,14 @@ private fun buildRows(messages: List<ChatMessage>): List<Row2> {
     return out
 }
 
-/** Ruang chat satu teman, gaya WhatsApp. Pesan baru diambil tiap ±2,5 detik selama layar terbuka. */
+/**
+ * Ruang chat satu teman, gaya WhatsApp: teks, foto, pesan suara (tahan tombol mic), dan wallpaper yang dipakai bersama
+ * kedua pihak. Pesan baru diambil tiap ±2,5 detik selama layar terbuka.
+ */
 @Composable
 fun ChatRoomScreen(username: String, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
+    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var peer by remember(username) { mutableStateOf<FriendUser?>(null) }
     var messages by remember(username) { mutableStateOf<List<ChatMessage>>(emptyList()) }
@@ -248,7 +288,19 @@ fun ChatRoomScreen(username: String, onBack: () -> Unit) {
     var error by remember(username) { mutableStateOf<String?>(null) }
     var input by remember(username) { mutableStateOf("") }
     var localSeq by remember(username) { mutableStateOf(0L) }
+    var wall by remember(username) { mutableStateOf(ChatWall()) }
+    var wallImage by remember(username) { mutableStateOf<ImageBitmap?>(null) }
+    var showWall by remember(username) { mutableStateOf(false) }
+    var menuOpen by remember(username) { mutableStateOf(false) }
+    var viewing by remember(username) { mutableStateOf<File?>(null) }
+    var pendingPhoto by remember(username) { mutableStateOf<ByteArray?>(null) }
+    var camFile by remember(username) { mutableStateOf<File?>(null) }
+    var recording by remember(username) { mutableStateOf(false) }
+    var recMs by remember(username) { mutableStateOf(0) }
+    val recorder = remember(username) { VoiceRecorder(ctx) }
     val listState = rememberLazyListState()
+
+    fun toast(t: String) = Toast.makeText(ctx, t, Toast.LENGTH_SHORT).show()
 
     fun applyServer(newMsgs: List<ChatMessage>, receipts: Map<Long, Pair<Boolean, Boolean>>) {
         val known = messages.filter { it.id > 0 }.associateBy { it.id }.toMutableMap()
@@ -260,6 +312,15 @@ fun ChatRoomScreen(username: String, onBack: () -> Unit) {
         messages = merged + messages.filter { it.id <= 0 }
     }
 
+    LaunchedEffect(username) { withContext(Dispatchers.IO) { ChatFiles.trim(ctx) } }
+
+    DisposableEffect(username) {
+        onDispose {
+            recorder.cancel()
+            VoicePlayer.stop()
+        }
+    }
+
     LaunchedEffect(username) {
         while (true) {
             val lastId = messages.filter { it.id > 0 }.maxOfOrNull { it.id } ?: 0L
@@ -269,24 +330,55 @@ fun ChatRoomScreen(username: String, onBack: () -> Unit) {
             } else {
                 error = null; loaded = true
                 peer = t.peer; streak = t.streak
+                if (t.wall.ver >= wall.ver) wall = t.wall
                 applyServer(t.messages, t.receipts)
             }
             delay(2_500)
         }
     }
 
+    // Wallpaper berupa foto: ambil (atau pakai cache) setiap kali versinya berubah, termasuk saat teman menggantinya.
+    LaunchedEffect(username, wall.ver, wall.image) {
+        wallImage = if (wall.image && wall.ver > 0L) ChatFiles.wallBitmap(ctx, username, wall.ver) else null
+    }
+
+    fun replaceLocal(localId: Long, r: ChatSendResult) {
+        streak = r.streak
+        val withoutLocal = messages.filterNot { it.localId == localId }
+        // Kalau polling sudah membawa pesan yang sama, jangan dobel.
+        val base = withoutLocal.filter { it.id > 0 }
+        val keep = withoutLocal.filter { it.id <= 0 }
+        messages = (if (base.any { it.id == r.message.id }) base else (base + r.message).sortedBy { it.id }) + keep
+    }
+
+    fun markFailed(localId: Long) {
+        messages = messages.map { if (it.localId == localId) it.copy(pending = false, failed = true) else it }
+    }
+
     fun doSend(text: String, localId: Long) {
         scope.launch {
             val r = ChatApi.send(username, text)
-            messages = if (r == null) {
-                messages.map { if (it.localId == localId) it.copy(pending = false, failed = true) else it }
+            if (r == null) markFailed(localId) else replaceLocal(localId, r)
+        }
+    }
+
+    fun doSendMedia(m: ChatMessage) {
+        scope.launch {
+            val path = m.localPath
+            val bytes = if (path == null) null else withContext(Dispatchers.IO) { runCatching { File(path).readBytes() }.getOrNull() }
+            val r = if (bytes == null) null else ChatApi.sendMedia(
+                username, m.kind, bytes, if (m.kind == "voice") "audio/mp4" else "image/jpeg", m.dur, m.text,
+            )
+            if (r == null) {
+                markFailed(m.localId)
             } else {
-                streak = r.streak
-                val withoutLocal = messages.filterNot { it.localId == localId }
-                // Kalau polling sudah membawa pesan yang sama, jangan dobel.
-                val base = withoutLocal.filter { it.id > 0 }
-                val keep = withoutLocal.filter { it.id <= 0 }
-                (if (base.any { it.id == r.message.id }) base else (base + r.message).sortedBy { it.id }) + keep
+                // Simpan salinan di cache dengan id server, supaya pesan kita sendiri tidak diunduh ulang.
+                if (r.message.mediaId > 0L && path != null) {
+                    withContext(Dispatchers.IO) {
+                        runCatching { File(path).copyTo(ChatFiles.mediaFile(ctx, r.message.mediaId, m.kind), overwrite = true) }
+                    }
+                }
+                replaceLocal(m.localId, r)
             }
         }
     }
@@ -301,6 +393,117 @@ fun ChatRoomScreen(username: String, onBack: () -> Unit) {
         doSend(t, id)
     }
 
+    fun sendMediaMessage(kind: String, file: File, dur: Int, caption: String) {
+        localSeq += 1
+        val id = localSeq
+        val m = ChatMessage(
+            id = -id, mine = true, text = caption, ts = System.currentTimeMillis(), localId = id, pending = true,
+            kind = kind, dur = dur, localPath = file.absolutePath,
+        )
+        messages = messages + m
+        doSendMedia(m)
+    }
+
+    fun sendPhoto(bytes: ByteArray, caption: String) {
+        scope.launch {
+            val f = withContext(Dispatchers.IO) {
+                ChatFiles.tempFile(ctx, "img_${System.currentTimeMillis()}.jpg").also { it.writeBytes(bytes) }
+            }
+            sendMediaMessage("image", f, 0, caption)
+        }
+    }
+
+    // --- Foto: galeri & kamera ---
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) scope.launch {
+            val b = withContext(Dispatchers.IO) { prepareJpeg(ImageDecoder.createSource(ctx.contentResolver, uri), 1280, 72) }
+            if (b == null) toast("Foto tidak bisa dibuka atau terlalu besar") else pendingPhoto = b
+        }
+    }
+    val takePhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok: Boolean ->
+        val f = camFile
+        if (ok && f != null) scope.launch {
+            val b = withContext(Dispatchers.IO) {
+                val r = prepareJpeg(ImageDecoder.createSource(f), 1280, 72)
+                f.delete()
+                r
+            }
+            if (b == null) toast("Foto tidak bisa dibuka") else pendingPhoto = b
+        }
+    }
+    fun openCamera() {
+        val f = File(File(ctx.cacheDir, "shared").apply { mkdirs() }, "chat_cam.jpg")
+        camFile = f
+        runCatching { takePhoto.launch(FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)) }
+            .onFailure { toast("Kamera tidak bisa dibuka") }
+    }
+
+    // --- Wallpaper bersama ---
+    val pickWall = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) scope.launch {
+            val b = withContext(Dispatchers.IO) { prepareJpeg(ImageDecoder.createSource(ctx.contentResolver, uri), 1280, 65) }
+            if (b == null) {
+                toast("Foto tidak bisa dipakai sebagai wallpaper")
+            } else {
+                val w = ChatApi.setWall(username, image = b)
+                if (w == null) {
+                    toast("Gagal mengganti wallpaper. Cek koneksi internet.")
+                } else {
+                    withContext(Dispatchers.IO) { ChatFiles.saveWall(ctx, username, w.ver, b) }
+                    wall = w
+                }
+            }
+        }
+    }
+    fun setWallPreset(key: String) {
+        scope.launch {
+            val w = ChatApi.setWall(username, preset = key)
+            if (w == null) toast("Gagal mengganti wallpaper. Cek koneksi internet.") else wall = w
+        }
+    }
+    fun resetWall() {
+        scope.launch {
+            val w = ChatApi.setWall(username, reset = true)
+            if (w == null) toast("Gagal menghapus wallpaper. Cek koneksi internet.") else wall = w
+        }
+    }
+
+    // --- Pesan suara: tahan tombol mic untuk merekam, lepas untuk kirim ---
+    fun hasMic() = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+    val micPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted: Boolean ->
+        toast(if (granted) "Mikrofon aktif. Tahan tombol mic untuk merekam." else "Izin mikrofon dibutuhkan untuk pesan suara.")
+    }
+    fun startRecording() {
+        VoicePlayer.stop()
+        if (recorder.start()) {
+            recMs = 0
+            recording = true
+        } else {
+            toast("Mikrofon tidak bisa dipakai sekarang")
+        }
+    }
+    fun finishRecording(send: Boolean) {
+        if (!recording) return
+        recording = false
+        if (!send) {
+            recorder.cancel()
+            return
+        }
+        val r = recorder.finish()
+        if (r == null) {
+            toast("Tahan tombol mic untuk merekam pesan suara")
+            return
+        }
+        sendMediaMessage("voice", r.first, ((r.second + 500) / 1000).coerceAtLeast(1), "")
+    }
+    LaunchedEffect(recording) {
+        while (recording) {
+            recMs = recorder.elapsedMs()
+            if (recMs >= 120_000) finishRecording(true)
+            delay(200)
+        }
+    }
+
     val rows = remember(messages) { buildRows(messages).asReversed() }
     // Tetap di pesan terbaru saat ada pesan baru.
     LaunchedEffect(messages.size) { if (messages.isNotEmpty()) listState.animateScrollToItem(0) }
@@ -308,81 +511,159 @@ fun ChatRoomScreen(username: String, onBack: () -> Unit) {
     val imeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val barInset = LocalBottomBarInset.current
     val bg = MaterialTheme.colorScheme.background
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val hasWall = wallVisible(wall, wallImage)
+    val soft = if (hasWall) Color.White.copy(alpha = 0.85f) else onSurface.copy(alpha = 0.6f)
 
-    Column(Modifier.fillMaxSize().background(bg).statusBarsPadding().imePadding()) {
-        // Header
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("‹") }
-            val p = peer
-            UserAvatar(username, p?.av ?: 0L, 40.dp, fx = p?.fx, effects = p?.effects ?: emptyList())
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (p != null) NameLine(p, MaterialTheme.typography.titleMedium, Modifier.weight(1f, fill = false))
-                    else Text(username, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                    Spacer(Modifier.width(8.dp))
-                    StreakBadge(streak, fontSize = 15)
+    Box(Modifier.fillMaxSize().background(bg)) {
+        ChatWallLayer(wall, wallImage, Modifier.fillMaxSize())
+        Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
+            // Header
+            Row(
+                Modifier.fillMaxWidth().background(if (hasWall) bg.copy(alpha = 0.94f) else Color.Transparent).padding(horizontal = 4.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = onBack) { Text("‹") }
+                val p = peer
+                UserAvatar(username, p?.av ?: 0L, 40.dp, fx = p?.fx, effects = p?.effects ?: emptyList())
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (p != null) NameLine(p, MaterialTheme.typography.titleMedium, Modifier.weight(1f, fill = false))
+                        else Text(username, style = MaterialTheme.typography.titleMedium, color = onSurface)
+                        Spacer(Modifier.width(8.dp))
+                        StreakBadge(streak, fontSize = 15)
+                    }
+                    if (p != null) TagChips(p.tags, Modifier.padding(top = 2.dp))
                 }
-                if (p != null) TagChips(p.tags, Modifier.padding(top = 2.dp))
+                Box {
+                    IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Menu chat") }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(text = { Text("Wallpaper chat") }, onClick = { menuOpen = false; showWall = true })
+                    }
+                }
             }
-        }
-        if (streak.count > 0 || streak.meToday || streak.themToday) StreakBanner(username, streak)
+            if (streak.count > 0 || streak.meToday || streak.themToday) StreakBanner(username, streak)
 
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when {
-                error != null && !loaded -> Text(error!!, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
-                !loaded -> Text("Memuat…", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), modifier = Modifier.padding(16.dp))
-                messages.isEmpty() -> Text("Belum ada pesan. Sapa $username! Kirim pesan setiap hari berdua untuk membangun streak 🔥", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), modifier = Modifier.padding(24.dp))
-                else -> LazyColumn(
-                    state = listState, reverseLayout = true,
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
-                ) {
-                    items(rows, key = { r -> when (r) { is Row2.Day -> "d${r.key}"; is Row2.Msg -> if (r.m.localId != 0L && r.m.id <= 0) "l${r.m.localId}" else "m${r.m.id}" } }) { r ->
-                        when (r) {
-                            is Row2.Day -> DayChip(r.label)
-                            is Row2.Msg -> Bubble(r.m, onRetry = {
-                                messages = messages.map { if (it.localId == r.m.localId) it.copy(failed = false, pending = true) else it }
-                                doSend(r.m.text, r.m.localId)
-                            })
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when {
+                    error != null && !loaded -> Text(error!!, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
+                    !loaded -> Text("Memuat…", color = soft, modifier = Modifier.padding(16.dp))
+                    messages.isEmpty() -> Text("Belum ada pesan. Sapa $username! Kirim pesan setiap hari berdua untuk membangun streak 🔥", color = soft, modifier = Modifier.padding(24.dp))
+                    else -> LazyColumn(
+                        state = listState, reverseLayout = true,
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
+                    ) {
+                        items(rows, key = { r -> when (r) { is Row2.Day -> "d${r.key}"; is Row2.Msg -> if (r.m.localId != 0L && r.m.id <= 0) "l${r.m.localId}" else "m${r.m.id}" } }) { r ->
+                            when (r) {
+                                is Row2.Day -> DayChip(r.label, hasWall)
+                                is Row2.Msg -> Bubble(
+                                    r.m, peer = username, onWall = hasWall,
+                                    onRetry = {
+                                        messages = messages.map { if (it.localId == r.m.localId) it.copy(failed = false, pending = true) else it }
+                                        if (r.m.kind == "text") doSend(r.m.text, r.m.localId) else doSendMedia(r.m)
+                                    },
+                                    onOpenImage = { viewing = it },
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
 
-        // Kotak ketik
-        Row(
-            Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 8.dp + if (imeOpen) 0.dp else barInset),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            TextField(
-                value = input, onValueChange = { input = it.take(1000) },
-                placeholder = { Text("Ketik pesan") },
-                modifier = Modifier.weight(1f).heightIn(max = 140.dp),
-                shape = RoundedCornerShape(24.dp),
-                colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent),
-            )
-            Spacer(Modifier.width(8.dp))
-            val can = input.isNotBlank()
-            Box(
-                Modifier.size(50.dp).clip(CircleShape)
-                    .background(if (can) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f))
-                    .clickable(enabled = can) { send() },
-                contentAlignment = Alignment.Center,
+            // Kotak ketik: [ketik pesan | galeri | kamera] + tombol kirim / mic
+            Row(
+                Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 8.dp + if (imeOpen) 0.dp else barInset),
+                verticalAlignment = Alignment.Bottom,
             ) {
-                Canvas(Modifier.size(22.dp)) {
-                    // Pesawat kertas sederhana.
-                    val w = size.width; val h = size.height
-                    val p = Path().apply {
-                        moveTo(w * 0.05f, h * 0.08f); lineTo(w * 0.97f, h * 0.5f); lineTo(w * 0.05f, h * 0.92f)
-                        lineTo(w * 0.22f, h * 0.5f); close()
+                Row(
+                    Modifier.weight(1f).clip(RoundedCornerShape(26.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (recording) {
+                        Row(Modifier.weight(1f).padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(10.dp).clip(CircleShape).background(Color(0xFFFF3B30)))
+                            Spacer(Modifier.width(8.dp))
+                            Text(durText(recMs / 1000), color = onSurface, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                "Lepas untuk kirim. Geser keluar untuk batal.", fontSize = 12.sp,
+                                color = onSurface.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    } else {
+                        TextField(
+                            value = input, onValueChange = { input = it.take(1000) },
+                            placeholder = { Text("Ketik pesan") },
+                            modifier = Modifier.weight(1f).heightIn(max = 140.dp),
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent, disabledContainerColor = Color.Transparent,
+                                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent,
+                            ),
+                        )
+                        IconButton(onClick = { pickPhoto.launch("image/*") }) {
+                            Icon(Icons.Filled.PhotoLibrary, contentDescription = "Kirim foto", tint = onSurface.copy(alpha = 0.7f))
+                        }
+                        IconButton(onClick = { openCamera() }) {
+                            Icon(Icons.Filled.CameraAlt, contentDescription = "Kamera", tint = onSurface.copy(alpha = 0.7f))
+                        }
                     }
-                    drawPath(p, Color.White)
+                }
+                Spacer(Modifier.width(8.dp))
+                val can = input.isNotBlank()
+                Box(
+                    Modifier.size(50.dp).clip(CircleShape)
+                        .background(if (recording) Color(0xFFFF3B30) else MaterialTheme.colorScheme.primary)
+                        .pointerInput(can) {
+                            detectTapGestures(
+                                onTap = { if (can) send() },
+                                onPress = {
+                                    if (!can) {
+                                        if (hasMic()) {
+                                            startRecording()
+                                            val released = tryAwaitRelease()
+                                            finishRecording(released)
+                                        } else {
+                                            micPerm.launch(Manifest.permission.RECORD_AUDIO)
+                                        }
+                                    }
+                                },
+                            )
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (can) {
+                        Canvas(Modifier.size(22.dp)) {
+                            // Pesawat kertas sederhana.
+                            val w = size.width; val h = size.height
+                            val p = Path().apply {
+                                moveTo(w * 0.05f, h * 0.08f); lineTo(w * 0.97f, h * 0.5f); lineTo(w * 0.05f, h * 0.92f)
+                                lineTo(w * 0.22f, h * 0.5f); close()
+                            }
+                            drawPath(p, Color.White)
+                        }
+                    } else {
+                        Icon(Icons.Filled.Mic, contentDescription = "Tahan untuk merekam pesan suara", tint = Color.White)
+                    }
                 }
             }
         }
+
+        if (showWall) {
+            WallpaperDialog(
+                current = wall,
+                onPreset = { showWall = false; setWallPreset(it) },
+                onGallery = { showWall = false; pickWall.launch("image/*") },
+                onReset = { showWall = false; resetWall() },
+                onDismiss = { showWall = false },
+            )
+        }
+        pendingPhoto?.let { b ->
+            PhotoSendDialog(b, onSend = { cap -> pendingPhoto = null; sendPhoto(b, cap) }, onDismiss = { pendingPhoto = null })
+        }
+        com.zann.music.ui.components.PhotoViewer(model = viewing, onDismiss = { viewing = null })
     }
 }
 
@@ -403,30 +684,47 @@ private fun StreakBanner(username: String, s: ChatStreak) {
 }
 
 @Composable
-private fun DayChip(label: String) {
+private fun DayChip(label: String, onWall: Boolean) {
+    val onSurface = MaterialTheme.colorScheme.onSurface
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
         Text(
-            label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)).padding(horizontal = 10.dp, vertical = 4.dp),
+            label, fontSize = 12.sp, color = if (onWall) Color.White.copy(alpha = 0.9f) else onSurface.copy(alpha = 0.7f),
+            modifier = Modifier.clip(RoundedCornerShape(10.dp))
+                .background(if (onWall) Color.Black.copy(alpha = 0.45f) else onSurface.copy(alpha = 0.08f))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }
 }
 
 @Composable
-private fun Bubble(m: ChatMessage, onRetry: () -> Unit) {
+private fun Bubble(m: ChatMessage, peer: String, onWall: Boolean, onRetry: () -> Unit, onOpenImage: (File) -> Unit) {
     val primary = MaterialTheme.colorScheme.primary
-    val mineBg = primary.copy(alpha = 0.30f)
-    val theirBg = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val mineBg = if (onWall) primary.copy(alpha = 0.90f) else primary.copy(alpha = 0.30f)
+    val theirBg = if (onWall) Color(0xE61F1F24) else onSurface.copy(alpha = 0.10f)
+    val textColor = if (onWall) Color.White else onSurface
+    val meta = if (onWall) Color.White.copy(alpha = 0.7f) else onSurface.copy(alpha = 0.55f)
+    val accent = if (onWall && m.mine) Color.White.copy(alpha = 0.30f) else primary
     val shape = if (m.mine) RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp) else RoundedCornerShape(16.dp, 16.dp, 16.dp, 4.dp)
-    val meta = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+    val isImage = m.kind == "image"
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start) {
         Column(
             Modifier.widthIn(max = 300.dp).clip(shape).background(if (m.mine) mineBg else theirBg)
                 .then(if (m.failed) Modifier.clickable(onClick = onRetry) else Modifier)
-                .padding(start = 10.dp, end = 8.dp, top = 6.dp, bottom = 4.dp),
+                .padding(
+                    start = if (isImage) 4.dp else 10.dp, end = if (isImage) 4.dp else 8.dp,
+                    top = if (isImage) 4.dp else 6.dp, bottom = 4.dp,
+                ),
         ) {
-            Text(m.text, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge)
-            Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+            when (m.kind) {
+                "image" -> ImageBubbleBody(m, peer, textColor, onOpenImage)
+                "voice" -> VoiceBubbleBody(m, peer, textColor, accent)
+                else -> Text(m.text, color = textColor, style = MaterialTheme.typography.bodyLarge)
+            }
+            Row(
+                Modifier.align(Alignment.End).then(if (isImage) Modifier.padding(end = 4.dp) else Modifier),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 if (m.failed) Text("Gagal terkirim. Ketuk untuk coba lagi  ", color = MaterialTheme.colorScheme.error, fontSize = 10.sp)
                 Text(timeText(m.ts), color = meta, fontSize = 10.sp)
                 if (m.mine) { Spacer(Modifier.width(4.dp)); MessageTicks(m, meta) }

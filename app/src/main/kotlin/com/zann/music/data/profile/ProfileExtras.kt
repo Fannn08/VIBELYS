@@ -18,11 +18,16 @@ import kotlin.math.max
 data class FavSong(val id: String, val title: String, val artist: String, val thumbnail: String?)
 
 /** Efek tampilan username. Dipilih sendiri, tapi hanya yang sudah diberikan admin yang bisa dipakai. */
-enum class NameEffect(val key: String) {
+enum class NameEffect(val key: String, val label: String? = null) {
     NONE("none"), GRADIENT("gradient"), GLOW("glow"), SHIMMER("shimmer"), RAINBOW("rainbow"), FIRE("fire"), NEON("neon"),
     // Efek baru: serem + lucu. Semuanya hanya bisa diberi admin.
     GLITCH("glitch"), BLOOD("blood"), GHOST("ghost"), TOXIC("toxic"), ICE("ice"), GOLD("gold"),
-    JELLY("jelly"), CANDY("candy"), ALIEN("alien"), PUMPKIN("pumpkin");
+    JELLY("jelly"), CANDY("candy"), ALIEN("alien"), PUMPKIN("pumpkin"),
+    // 10 efek nama baru (5 aesthetic + 5 lucu). Hanya bisa diberi owner/admin.
+    AURORA("aurora", "Aurora Malam ✨"), SAKURANAME("sakuraname", "Sakura Lembut 🌸"), GALAXY("galaxy", "Galaksi Ungu 🌌"),
+    SUNSET("sunset", "Senja Pastel 🌇"), HOLOGRAM("hologram", "Hologram Pelangi 💿"),
+    BUBBLETEA("bubbletea", "Boba Gemas 🧋"), KITTY("kitty", "Kucing Goyang 🐱"), WOBBLE("wobble", "Oleng Pastel 🥴"),
+    POPCORN("popcorn", "Popcorn Loncat 🍿"), PIXEL("pixel", "Pixel 8-bit 👾");
 
     companion object {
         fun fromKey(k: String?): NameEffect = entries.firstOrNull { it.key == k } ?: NONE
@@ -64,7 +69,23 @@ enum class ProfileFx(val key: String, val label: String, val coverLabel: String)
     SAKURAPINK("sakurapink", "Kelopak Sakura Pink", "Kelopak Sakura Pink"),
     CANDYBUBBLE("candybubble", "Gelembung Permen Pink", "Gelembung Permen Pink"),
     PINKSPARKLE("pinksparkle", "Bintang Pink Glitter", "Bintang Pink Glitter"),
-    CATPAWS("catpaws", "Jejak Kucing Pink", "Jejak Kucing Pink");
+    CATPAWS("catpaws", "Jejak Kucing Pink", "Jejak Kucing Pink"),
+    // 15 animasi baru (fase 3). Hanya bisa diberi owner lewat kunci "pfx_<key>".
+    AURORAWAVE("aurorawave", "Aurora Gelombang", "Aurora Gelombang"),
+    FIREFLY("firefly", "Kunang-kunang Malam", "Kunang-kunang Malam"),
+    SNOWFALL("snowfall", "Salju Lembut", "Salju Lembut"),
+    MATRIXRAIN("matrixrain", "Hujan Kode Hijau", "Hujan Kode Hijau"),
+    CONFETTI("confetti", "Konfeti Pesta", "Konfeti Pesta"),
+    BOBAPOP("bobapop", "Boba Meletup", "Boba Meletup"),
+    LAVALAMP("lavalamp", "Lava Lamp Senja", "Lava Lamp Senja"),
+    MUSICNOTES("musicnotes", "Not Musik Melayang", "Not Musik Melayang"),
+    METEOR("meteor", "Hujan Meteor", "Hujan Meteor"),
+    TOXICGAS("toxicgas", "Gas Beracun", "Gas Beracun"),
+    ROSEPETALS("rosepetals", "Kelopak Mawar Merah", "Kelopak Mawar Merah"),
+    STARDROP("stardrop", "Bintang Jatuh", "Bintang Jatuh"),
+    SYNTHWAVE("synthwave", "Synthwave Neon", "Synthwave Neon"),
+    JELLYFISH("jellyfish", "Ubur-ubur Neon", "Ubur-ubur Neon"),
+    EMERALDFIRE("emeraldfire", "Api Zamrud", "Api Zamrud");
 
     val grantKey: String get() = "pfx_$key"
 
@@ -113,7 +134,18 @@ enum class ProfileCover(val key: String, val label: String) {
     THUNDER("thunder", "Badai Menggelegar 3D"),
     CUTE("cute", "Awan Gula-gula Imut 3D"),
     GOTHIC("gothic", "Bulan Gotik Aesthetic 3D"),
-    GHOST("ghostfog", "Kabut Hantu Seram");
+    GHOST("ghostfog", "Kabut Hantu Seram"),
+    // 10 sampul eksklusif baru (fase 3). Hanya bisa diberi owner lewat kunci "cvr_<key>".
+    AURORA("aurora", "Aurora Kutub 3D"),
+    OCEAN("ocean", "Laut Senja Bergelombang"),
+    GALAXY("galaxy", "Galaksi Spiral 3D"),
+    SNOWMOON("snowmoon", "Salju Malam Tenang"),
+    NEONCITY("neoncity", "Kota Neon Berhujan"),
+    FIREFLYFOREST("fireflyforest", "Hutan Kunang-kunang"),
+    VOLCANO("volcano", "Gunung Api Menyala"),
+    MATRIX("matrix", "Kode Hijau Jatuh"),
+    DEEPSEA("deepsea", "Laut Dalam Bergelembung"),
+    ROYALGOLD("royalgold", "Mahkota Emas Mewah");
 
     val grantKey: String get() = "cvr_$key"
 
@@ -158,6 +190,8 @@ data class ProfileData(
     val official: Boolean = false,
     val tags: List<ProfileTag> = emptyList(),
     val checks: Int = 0,
+    /** Warna centang verifikasi (#RRGGBB) yang dipilih owner. Kosong = biru bawaan. */
+    val checkColor: String = "",
     val grantedBadges: Set<String> = emptySet(),
     val grantedEffects: Set<String> = emptySet(),
     val listenerNo: Int? = null,
@@ -272,6 +306,7 @@ object ProfileExtras {
         rank: Int?,
         tags: List<ProfileTag> = emptyList(),
         checks: Int = 0,
+        checkColor: String = "",
     ) = update {
         var keptEffect = if (it.effect == NameEffect.NONE || it.effect.key in effects) it.effect else NameEffect.NONE
         // Efek yang baru diberi admin langsung dipakai, supaya langsung "keluar" di profil.
@@ -287,7 +322,7 @@ object ProfileExtras {
         val pinned = (it.pinned + freshBadges).distinct().take(MAX_PINNED)
         it.copy(
             verified = verified, official = official, grantedBadges = badges, grantedEffects = effects,
-            listenerNo = listenerNo, rank = rank, effect = keptEffect, frame = keptFrame, cover = keptCover, pinned = pinned, tags = tags, checks = checks,
+            listenerNo = listenerNo, rank = rank, effect = keptEffect, frame = keptFrame, cover = keptCover, pinned = pinned, tags = tags, checks = checks, checkColor = checkColor,
         )
     }
 
@@ -414,7 +449,7 @@ object ProfileExtras {
         return JSONObject()
             .put("bio", d.bio).put("preset", d.bannerPreset).put("av", d.hasAvatar).put("bn", d.hasBanner).put("bv", d.bannerVideo)
             .put("favs", favs).put("pinned", JSONArray(d.pinned)).put("fx", d.effect.key).put("pfx", d.fx.key).put("cfx", d.cfx.key).put("frm", d.frame.key).put("cvr", d.cover.key).put("pubp", d.publicProfile).put("showl", d.showListening)
-            .put("verified", d.verified).put("official", d.official).put("checks", d.checks)
+            .put("verified", d.verified).put("official", d.official).put("checks", d.checks).put("cc", d.checkColor)
             .put("tags", JSONArray().also { a -> d.tags.forEach { t -> a.put(JSONObject().put("n", t.name).put("c", t.color)) } })
             .put("gb", JSONArray(d.grantedBadges.toList())).put("ge", JSONArray(d.grantedEffects.toList()))
             .put("no", d.listenerNo ?: -1).put("rank", d.rank ?: -1).put("v", d.imageVersion)
@@ -452,6 +487,7 @@ object ProfileExtras {
             verified = o.optBoolean("verified"),
             official = o.optBoolean("official"),
             checks = o.optInt("checks", 0),
+            checkColor = o.optString("cc", ""),
             tags = o.optJSONArray("tags")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { t -> ProfileTag(t.optString("n"), t.optString("c", "#8E8E93")).takeIf { it.name.isNotBlank() } } } } ?: emptyList(),
             grantedBadges = strings("gb").toSet(),
             grantedEffects = strings("ge").toSet(),

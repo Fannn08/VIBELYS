@@ -148,7 +148,7 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             EffectName("@" + p.user.username, effect, 28.sp, Modifier.weight(1f, fill = false))
                             val n = com.zann.music.ui.screens.profile.checkCount(p.user.verified, p.user.checks)
-                            if (n > 0) { Spacer(Modifier.width(8.dp)); com.zann.music.ui.screens.profile.VerifiedBadges(n, 24.dp) }
+                            if (n > 0) { Spacer(Modifier.width(8.dp)); com.zann.music.ui.screens.profile.VerifiedBadges(n, 24.dp, com.zann.music.ui.screens.profile.checkColorOf(p.user.checkColor)) }
                             Spacer(Modifier.width(10.dp))
                             // Daftar teman tepat di samping nama; ketuk untuk melihat semuanya.
                             Row(

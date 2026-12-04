@@ -223,13 +223,17 @@ object AccountSync {
                 "ok" -> {
                     p.edit().putBoolean("banned_$id", false).remove("ban_reason_$id").apply()
                     _ban.value = null
+                    val oldGrants = ProfileExtras.data.value
                     applyGrants(json.optJSONObject("grants"))
+                    // Notifikasi 3: hadiah baru dari owner (HP baru yang baru dipulihkan tidak dianggap hadiah).
+                    runCatching { notifyGifts(ctx, p, id, oldGrants, skip = restorePending) }
                     if (restorePending) {
                         val done = runCatching { ProfileRestore.run(ctx, p, id, profile.username, secretFor(p, id), client) }.getOrDefault(false)
                         if (done) p.edit().remove("restore_$id").apply()
                     }
                     showNotifications(ctx, p, id, since, json)
                     handleFriendRequests(ctx, p, id, json)
+                    runCatching { handleSocialAlerts(ctx, p, id, json.optJSONObject("alerts")) }
                     runCatching { syncAvatar(ctx, p, id, profile.username) }
                     runCatching { syncBanner(ctx, p, id, profile.username) }
                     setState("ok")
@@ -281,6 +285,7 @@ object AccountSync {
             rank = num("rank"),
             tags = parseTags(g.optJSONArray("tags")),
             checks = g.optInt("checks", 0),
+            checkColor = g.optString("check_color", ""),
         )
     }
 
@@ -377,6 +382,132 @@ object AccountSync {
             .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true)
             .build()
         runCatching { NotificationManagerCompat.from(ctx).notify(9_900, notif) }
+    }
+
+    // ------------------------------------------------------------------------------------------------
+    // Notifikasi sosial (fase 3). Server mengirim keadaan terkini lewat sync; aplikasi yang memutuskan apa yang baru
+    // (disimpan di SharedPreferences per akun), jadi tidak ada notifikasi ganda. Permintaan pertemanan sudah ada sejak dulu.
+    //   1. Pesan baru (teks / foto / pesan suara)   2. Permintaan pertemananmu diterima   3. Hadiah baru dari owner
+    //   4. Streak chat hampir putus                 5. Streak chat naik tonggak (3, 7, 14, 30, 50, 100, 200, 365 hari)
+    // Notifikasi pesan baru tidak muncul saat aplikasi sedang terbuka. Sinkron berjalan tiap beberapa detik saat aplikasi
+    // terbuka dan tiap 15 menit di latar belakang (WorkManager), jadi di latar belakang notifikasi bisa tertunda sampai 15 menit.
+    // ------------------------------------------------------------------------------------------------
+
+    private val STREAK_MILESTONES = setOf(3, 7, 14, 30, 50, 100, 200, 365)
+
+    @SuppressLint("MissingPermission")
+    private fun postAlert(ctx: Context, notifId: Int, title: String, body: String, requestCode: Int) {
+        val canPost = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (!canPost) return
+        ensureChannel(ctx)
+        val open = Intent(ctx, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra("open_friends", true)
+        val pending = PendingIntent.getActivity(ctx, requestCode, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notif = NotificationCompat.Builder(ctx, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_update)
+            .setContentTitle(title).setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(pending).setSound(soundUri(ctx))
+            .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true)
+            .build()
+        runCatching { NotificationManagerCompat.from(ctx).notify(notifId, notif) }
+    }
+
+    private fun idFor(base: Int, name: String): Int = base + (name.lowercase().hashCode() and 0x3FF)
+
+    private fun handleSocialAlerts(ctx: Context, p: SharedPreferences, id: String, a: JSONObject?) {
+        if (a == null) return
+        val foreground = com.zann.music.ui.island.IslandOverlayService.activityVisible.value
+        // Sinkron pertama setelah fitur ini ada hanya mencatat keadaan, supaya tidak ada banjir notifikasi lama.
+        val first = !p.getBoolean("alerts_init_$id", false)
+        val ed = p.edit()
+
+        // 1. Pesan baru: satu notifikasi per pengirim, dengan pratinjau pesan terakhir.
+        a.optJSONArray("chat_unread")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val from = o.optString("from").takeIf { it.isNotBlank() } ?: continue
+                val lastId = o.optLong("last_id")
+                val key = "chat_last_${id}_${from.lowercase()}"
+                if (lastId <= p.getLong(key, 0L)) continue
+                ed.putLong(key, lastId)
+                if (first || foreground) continue
+                val n = o.optInt("count", 1)
+                postAlert(ctx, idFor(70_000, from), if (n > 1) "@$from ($n pesan baru)" else "@$from", o.optString("preview").ifBlank { "Pesan baru" }, 7003)
+            }
+        }
+
+        // 2. Permintaan pertemananmu diterima.
+        a.optJSONArray("friend_accepted")?.let { arr ->
+            val seenKey = "friend_acc_seen_$id"
+            val seen = p.getStringSet(seenKey, emptySet()).orEmpty()
+            val now = HashSet<String>()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val name = o.optString("username").takeIf { it.isNotBlank() } ?: continue
+                val mark = name.lowercase() + "|" + o.optString("ts")
+                now.add(mark)
+                if (mark in seen || first) continue
+                postAlert(ctx, idFor(71_000, name), "Permintaan diterima \uD83C\uDF89", "@$name menerima permintaan pertemananmu. Sekarang kalian bisa chat!", 7004)
+            }
+            ed.putStringSet(seenKey, now)
+        }
+
+        // 4 + 5. Streak chat.
+        a.optJSONArray("streaks")?.let { arr ->
+            val hour = java.time.LocalTime.now().hour
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val buddy = o.optString("with").takeIf { it.isNotBlank() } ?: continue
+                val count = o.optInt("count")
+                val day = o.optString("day")
+                // 4. Hampir putus: streak masih hidup, hari ini belum kamu isi, sudah sore. Sekali sehari per teman.
+                val warnKey = "streak_warn_${id}_${buddy.lowercase()}"
+                if (!o.optBoolean("done_today") && !o.optBoolean("me_today") && hour >= 18 && p.getString(warnKey, "") != day) {
+                    ed.putString(warnKey, day)
+                    if (!first && !foreground) postAlert(ctx, idFor(73_000, buddy), "Streak hampir putus \u23F3", "Streak \uD83D\uDD25$count hari dengan @$buddy putus kalau hari ini kamu belum kirim pesan.", 7005)
+                }
+                // 5. Tonggak streak: sekali untuk tiap angka.
+                val msKey = "streak_ms_${id}_${buddy.lowercase()}"
+                if (o.optBoolean("done_today") && count in STREAK_MILESTONES && count > p.getInt(msKey, 0)) {
+                    ed.putInt(msKey, count)
+                    if (!first && !foreground) postAlert(ctx, idFor(74_000, buddy), "Streak \uD83D\uDD25$count hari!", "Kamu dan @$buddy sudah chat $count hari berturut-turut. Pertahankan!", 7006)
+                }
+            }
+        }
+        ed.putBoolean("alerts_init_$id", true).apply()
+    }
+
+    /** Nama ramah untuk kunci hadiah dari owner; null kalau bukan sesuatu yang dipamerkan (mis. kunci tidak dikenal). */
+    private fun giftName(key: String): String? {
+        ProfileFx.entries.firstOrNull { it != ProfileFx.NONE && it.grantKey == key }?.let { return "Animasi ${it.label}" }
+        AvatarFrame.entries.firstOrNull { it != AvatarFrame.NONE && it.grantKey == key }?.let { return "Bingkai ${it.label}" }
+        ProfileCover.entries.firstOrNull { it != ProfileCover.NONE && it.grantKey == key }?.let { return "Sampul ${it.label}" }
+        NameEffect.entries.firstOrNull { it != NameEffect.NONE && it.key == key }?.let { return "Efek nama ${it.label ?: it.key}" }
+        return null
+    }
+
+    private fun badgeName(ctx: Context, key: String): String {
+        val rid = ctx.resources.getIdentifier("badge_$key", "string", ctx.packageName)
+        return "Badge " + if (rid != 0) ctx.getString(rid) else key
+    }
+
+    /** 3. Hadiah dari owner: dibandingkan dengan hak sebelum sinkron ini. */
+    private fun notifyGifts(ctx: Context, p: SharedPreferences, id: String, old: ProfileData, skip: Boolean) {
+        val now = ProfileExtras.data.value
+        val initKey = "gift_init_$id"
+        if (!p.getBoolean(initKey, false)) { p.edit().putBoolean(initKey, true).apply(); return }
+        if (skip) return
+        val names = ArrayList<String>()
+        (now.grantedEffects - old.grantedEffects).sorted().mapNotNullTo(names) { giftName(it) }
+        (now.grantedBadges - old.grantedBadges).sorted().mapTo(names) { badgeName(ctx, it) }
+        if (now.checkColor.isNotBlank() && now.checkColor != old.checkColor && now.verified) names.add("Warna centang baru")
+        if (now.tags.map { it.name to it.color }.toSet() != old.tags.map { it.name to it.color }.toSet() && now.tags.isNotEmpty() && old.tags.isNotEmpty()) names.add("Tag nama diperbarui")
+        if (names.isEmpty()) return
+        val shown = names.take(3).joinToString(", ") + if (names.size > 3) " dan ${names.size - 3} lainnya" else ""
+        postAlert(ctx, 72_000, "Hadiah baru dari owner \uD83C\uDF81", "Kamu mendapat: $shown. Buka Edit Profil untuk memakainya.", 7007)
     }
 
     /** Unggah foto profil (kecil) ke server supaya pengguna lain bisa melihatnya. Hanya saat fotonya berubah. */

@@ -22,6 +22,8 @@ data class FriendUser(
     val relation: String = "none",
     val tags: List<ProfileTag> = emptyList(),
     val checks: Int = 0,
+    /** Warna centang (#RRGGBB) pilihan owner; kosong = biru bawaan. */
+    val checkColor: String = "",
     /** Versi foto profil di server (0 = belum punya foto). */
     val av: Long = 0L,
     /** Animasi (aura) yang dipakai pengguna ini; kosong = tidak ada / profil privat. */
@@ -107,6 +109,7 @@ object FriendsApi {
                 relation = relation ?: o.optString("relation", "none"),
                 tags = o.optJSONArray("tags")?.let { ta -> (0 until ta.length()).mapNotNull { j -> ta.optJSONObject(j)?.let { t -> ProfileTag(t.optString("n"), t.optString("c", "#8E8E93")).takeIf { it.name.isNotBlank() } } } } ?: emptyList(),
                 checks = o.optInt("checks", 0),
+                checkColor = o.optString("check_color", ""),
                 av = o.optLong("av", 0L),
                 fx = o.optString("fx", ""),
             )

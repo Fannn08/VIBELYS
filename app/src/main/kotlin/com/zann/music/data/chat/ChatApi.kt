@@ -1,9 +1,18 @@
 package com.zann.music.data.chat
 
+import android.util.Base64
 import com.zann.music.data.friends.FriendUser
 import com.zann.music.data.friends.FriendsApi
+import com.zann.music.data.profile.AccountSync
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.TimeUnit
 
 /** Satu pesan. [id] <= 0 berarti pesan lokal yang belum/gagal terkirim. */
 data class ChatMessage(
@@ -16,7 +25,18 @@ data class ChatMessage(
     val localId: Long = 0L,
     val pending: Boolean = false,
     val failed: Boolean = false,
+    /** text | image | voice. Untuk image, [text] adalah keterangan foto (boleh kosong). */
+    val kind: String = "text",
+    /** id berkas di server (foto / suara). 0 = belum ada (pesan lokal). */
+    val mediaId: Long = 0L,
+    /** Lama pesan suara, detik. */
+    val dur: Int = 0,
+    /** Berkas lokal untuk pesan milik kita yang sedang/gagal dikirim (supaya langsung tampil dan bisa dicoba lagi). */
+    val localPath: String? = null,
 )
+
+/** Wallpaper ruang chat yang dipakai bersama kedua pihak. [ver] = 0 berarti polos. */
+data class ChatWall(val ver: Long = 0L, val preset: String = "", val image: Boolean = false)
 
 /** Streak chat ala TikTok: naik 1 tiap hari kalau kedua pihak sama-sama mengirim pesan. */
 data class ChatStreak(
@@ -37,6 +57,7 @@ data class ChatThread(
     /** id pesan milik kita -> (sampai, dibaca). */
     val receipts: Map<Long, Pair<Boolean, Boolean>>,
     val streak: ChatStreak,
+    val wall: ChatWall = ChatWall(),
 )
 
 data class ChatSendResult(val message: ChatMessage, val streak: ChatStreak)
@@ -46,7 +67,31 @@ object ChatApi {
     private fun msg(o: JSONObject) = ChatMessage(
         id = o.optLong("id"), mine = o.optBoolean("mine"), text = o.optString("text"), ts = o.optLong("ts"),
         delivered = o.optBoolean("delivered"), read = o.optBoolean("read"),
+        kind = o.optString("kind", "text").ifBlank { "text" }, mediaId = o.optLong("media"), dur = o.optInt("dur"),
     )
+
+    private fun wall(o: JSONObject?) = if (o == null) ChatWall() else ChatWall(o.optLong("ver"), o.optString("preset"), o.optBoolean("image"))
+
+    private val JSON_TYPE = "application/json; charset=utf-8".toMediaType()
+
+    /** Klien khusus unggah/unduh foto & suara: batas waktu lebih longgar daripada FriendsApi (15 detik). */
+    private val bigClient by lazy { OkHttpClient.Builder().callTimeout(60, TimeUnit.SECONDS).build() }
+
+    private suspend fun callBig(path: String, extra: JSONObject.() -> Unit): JSONObject? = withContext(Dispatchers.IO) {
+        val cred = AccountSync.credentials() ?: return@withContext null
+        val body = JSONObject().put("u", cred.username).put("s", cred.secret).apply(extra)
+        runCatching {
+            val req = Request.Builder()
+                .url(cred.baseUrl.trimEnd('/') + "/v1/" + path)
+                .header("x-zann-key", cred.key)
+                .post(body.toString().toRequestBody(JSON_TYPE))
+                .build()
+            bigClient.newCall(req).execute().use { r ->
+                val text = r.body?.string().orEmpty()
+                if (!r.isSuccessful) null else JSONObject(text)
+            }
+        }.getOrNull()
+    }
 
     private fun streak(o: JSONObject?) = if (o == null) ChatStreak() else ChatStreak(
         count = o.optInt("count"), best = o.optInt("best"), atRisk = o.optBoolean("at_risk"),
@@ -80,6 +125,7 @@ object ChatApi {
                 receipts = (0 until ra.length()).mapNotNull { ra.optJSONObject(it) }
                     .associate { it.optLong("id") to (it.optBoolean("delivered") to it.optBoolean("read")) },
                 streak = streak(r.optJSONObject("streak")),
+                wall = wall(r.optJSONObject("wall")),
             )
         }
 
@@ -88,4 +134,41 @@ object ChatApi {
         FriendsApi.call("chat/send") { put("to", to); put("text", text) }?.let { r ->
             ChatSendResult(msg(r.optJSONObject("message") ?: return@let null), streak(r.optJSONObject("streak")))
         }
+
+    /**
+     * Kirim foto ([kind] = "image", [caption] = keterangan) atau pesan suara ([kind] = "voice", [dur] = detik).
+     * [bytes] = JPEG (foto) atau AAC/M4A (suara) yang sudah dikecilkan. null = gagal (offline, terlalu besar, terlalu cepat).
+     */
+    suspend fun sendMedia(to: String, kind: String, bytes: ByteArray, mime: String, dur: Int, caption: String): ChatSendResult? =
+        callBig("chat/send") {
+            put("to", to); put("kind", kind); put("mime", mime); put("dur", dur); put("text", caption)
+            put("data", Base64.encodeToString(bytes, Base64.NO_WRAP))
+        }?.let { r -> ChatSendResult(msg(r.optJSONObject("message") ?: return@let null), streak(r.optJSONObject("streak"))) }
+
+    /** Unduh foto / suara [id] dari ruang chat dengan [with]. Mengembalikan isi berkas, null = gagal. */
+    suspend fun media(with: String, id: Long): ByteArray? =
+        callBig("chat/media") { put("with", with); put("id", id) }
+            ?.optString("data")?.takeIf { it.isNotEmpty() }
+            ?.let { runCatching { Base64.decode(it, Base64.DEFAULT) }.getOrNull() }
+
+    /**
+     * Ganti wallpaper ruang chat (terlihat di kedua pihak). Isi salah satu: [preset] (nama tema), [image] (JPEG),
+     * atau [reset] = true untuk polos. null = gagal.
+     */
+    suspend fun setWall(with: String, preset: String? = null, image: ByteArray? = null, reset: Boolean = false): ChatWall? =
+        callBig("chat/wall/set") {
+            put("with", with)
+            when {
+                reset -> put("reset", true)
+                preset != null -> put("preset", preset)
+                image != null -> put("data", Base64.encodeToString(image, Base64.NO_WRAP))
+                else -> Unit
+            }
+        }?.let { wall(it.optJSONObject("wall")) }
+
+    /** Foto wallpaper saat ini (kalau wallpaper berupa foto). null = tidak ada / gagal. */
+    suspend fun wallImage(with: String): ByteArray? =
+        callBig("chat/wall/get") { put("with", with) }
+            ?.optString("data")?.takeIf { it.isNotEmpty() }
+            ?.let { runCatching { Base64.decode(it, Base64.DEFAULT) }.getOrNull() }
 }

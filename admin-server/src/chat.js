@@ -2,6 +2,7 @@
 // Hanya dua orang yang sudah berteman (status 'accepted') yang bisa saling kirim pesan.
 // Streak: naik 1 setiap hari (zona WIB) kalau KEDUA pihak sama-sama mengirim minimal 1 pesan hari itu.
 // Kalau ada hari yang terlewat, streak kembali ke 0.
+// Pesan bisa berupa teks, foto (image), atau pesan suara (voice). Wallpaper ruang chat dipakai bersama kedua pihak.
 
 import { json, readBody, authIngest, all, sha256 } from "./util.js";
 import { decorate } from "./accounts.js";
@@ -12,6 +13,16 @@ const csv = (s) => (s ? String(s).split(",").filter(Boolean) : []);
 const TZ_OFFSET_MS = 7 * 3600 * 1000; // WIB
 const MAX_TEXT = 1000;
 const SEND_LIMIT_PER_MIN = 30;
+const MEDIA_LIMIT_PER_MIN = 10;
+const KINDS = new Set(["text", "image", "voice"]);
+const IMG_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
+const VOICE_MIME = new Set(["audio/mp4", "audio/aac", "audio/mpeg", "audio/ogg", "audio/webm", "audio/3gpp", "audio/x-m4a"]);
+// Panjang base64 maksimum (kira-kira 675 KB foto, 600 KB suara). D1 membatasi satu baris sekitar 2 MB.
+const MAX_IMG_B64 = 900000;
+const MAX_VOICE_B64 = 800000;
+const MAX_WALL_B64 = 900000;
+const MAX_DUR = 180;
+const MEDIA_BODY_LIMIT = 1100000;
 
 const dayKey = (ms) => new Date(ms + TZ_OFFSET_MS).toISOString().slice(0, 10);
 const prevDay = (day) => new Date(Date.parse(day + "T00:00:00Z") - 86400000).toISOString().slice(0, 10);
@@ -33,13 +44,29 @@ async function ensureTables(env) {
   ).run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_chat_rooms_a ON chat_rooms(a_lc)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_chat_rooms_b ON chat_rooms(b_lc)").run();
+  // Migrasi: kolom baru untuk foto & pesan suara (aman dijalankan berulang).
+  const cols = new Set((await all(env, "PRAGMA table_info(chat_msgs)")).map((c) => c.name));
+  const add = [
+    ["kind", "kind TEXT NOT NULL DEFAULT 'text'"],
+    ["media_id", "media_id INTEGER NOT NULL DEFAULT 0"],
+    ["dur", "dur INTEGER NOT NULL DEFAULT 0"],
+  ];
+  for (const [name, def] of add) {
+    if (!cols.has(name)) { try { await env.DB.prepare("ALTER TABLE chat_msgs ADD COLUMN " + def).run(); } catch {} }
+  }
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS chat_media (id INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, mime TEXT NOT NULL, data TEXT NOT NULL, ts INTEGER NOT NULL)"
+  ).run();
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS chat_wall (room TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT '', preset TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '', ver INTEGER NOT NULL DEFAULT 0, by_lc TEXT)"
+  ).run();
   ready = true;
 }
 
-async function me(request, env) {
+async function me(request, env, limit = 6000) {
   if (!authIngest(request, env)) return { err: json({ error: "unauthorized" }, 401) };
   let b;
-  try { b = await readBody(request, 6000); } catch { return { err: json({ error: "bad request" }, 400) }; }
+  try { b = await readBody(request, limit); } catch { return { err: json({ error: "bad request" }, 400) }; }
   if (!b || typeof b.u !== "string" || !USERNAME_RE.test(b.u) || typeof b.s !== "string" || !SECRET_RE.test(b.s)) {
     return { err: json({ error: "bad request" }, 400) };
   }
@@ -97,7 +124,10 @@ async function bumpStreak(env, room, a, b, sender, now) {
 const msgOut = (m, viewer) => ({
   id: m.id, mine: m.sender_lc === viewer, text: m.body, ts: m.ts,
   delivered: m.delivered_at > 0, read: m.read_at > 0,
+  kind: m.kind || "text", media: m.media_id || 0, dur: m.dur || 0,
 });
+
+const wallOut = (kind, preset, ver) => ({ ver: ver || 0, preset: kind === "preset" ? preset : "", image: kind === "image" });
 
 /** POST /v1/chat/rooms {u,s} -> daftar obrolan (pesan terakhir, belum dibaca, streak). Sekaligus menandai pesan masuk "sampai". */
 export async function chatRooms(request, env) {
@@ -176,16 +206,34 @@ export async function chatMessages(request, env) {
   const peer = card(target);
   await decorate(env, [peer]);
   const rr = (await all(env, "SELECT * FROM chat_rooms WHERE room=?", room))[0];
-  return json({ ok: true, messages: rows.map((x) => msgOut(x, m.lc)), receipts, peer, streak: streakView(rr, m.lc, now) });
+  const w = (await all(env, "SELECT kind, preset, ver FROM chat_wall WHERE room=?", room))[0];
+  return json({
+    ok: true, messages: rows.map((x) => msgOut(x, m.lc)), receipts, peer, streak: streakView(rr, m.lc, now),
+    wall: w ? wallOut(w.kind, w.preset, w.ver) : wallOut("", "", 0),
+  });
 }
 
-/** POST /v1/chat/send {u,s,to,text} -> simpan pesan, perbarui streak. */
+/**
+ * POST /v1/chat/send {u,s,to,kind,text,data,mime,dur} -> simpan pesan, perbarui streak.
+ * kind = text (default) | image (data = foto base64, text = keterangan) | voice (data = suara base64, dur = detik).
+ */
 export async function chatSend(request, env) {
-  const m = await me(request, env); if (m.err) return m.err;
+  const m = await me(request, env, MEDIA_BODY_LIMIT); if (m.err) return m.err;
   const to = String(m.b.to || "").toLowerCase();
   if (!USERNAME_RE.test(to) || to === m.lc) return json({ error: "bad target" }, 400);
-  const text = String(m.b.text || "").replace(/\r\n/g, "\n").trim().slice(0, MAX_TEXT);
-  if (!text) return json({ error: "empty" }, 400);
+  const kind = KINDS.has(m.b.kind) ? m.b.kind : "text";
+  let text = String(m.b.text || "").replace(/\r\n/g, "\n").trim().slice(0, MAX_TEXT);
+  let mime = "", data = "", dur = 0;
+  if (kind === "text") {
+    if (!text) return json({ error: "empty" }, 400);
+  } else {
+    data = typeof m.b.data === "string" ? m.b.data : "";
+    mime = String(m.b.mime || "").toLowerCase();
+    const okMime = kind === "image" ? IMG_MIME.has(mime) : VOICE_MIME.has(mime);
+    const max = kind === "image" ? MAX_IMG_B64 : MAX_VOICE_B64;
+    if (!okMime || data.length < 100 || data.length > max) return json({ error: "bad media" }, 400);
+    if (kind === "voice") { text = ""; dur = Math.max(1, Math.min(MAX_DUR, Number(m.b.dur) | 0)); }
+  }
   if (!(await areFriends(env, m.lc, to))) return json({ error: "not friends" }, 403);
   const target = (await all(env, "SELECT username_lc FROM accounts WHERE username_lc=? AND banned=0", to))[0];
   if (!target) return json({ error: "not found" }, 404);
@@ -193,15 +241,74 @@ export async function chatSend(request, env) {
   const now = Date.now();
   const recent = (await all(env, "SELECT COUNT(*) AS n FROM chat_msgs WHERE sender_lc=?1 AND ts>?2", m.lc, now - 60000))[0];
   if (recent && recent.n >= SEND_LIMIT_PER_MIN) return json({ error: "too fast" }, 429);
+  if (kind !== "text") {
+    const rm = (await all(env, "SELECT COUNT(*) AS n FROM chat_msgs WHERE sender_lc=?1 AND kind != 'text' AND ts>?2", m.lc, now - 60000))[0];
+    if (rm && rm.n >= MEDIA_LIMIT_PER_MIN) return json({ error: "too fast" }, 429);
+  }
 
   const room = roomOf(m.lc, to);
   const a = m.lc < to ? m.lc : to, b = m.lc < to ? to : m.lc;
-  const ins = await env.DB.prepare("INSERT INTO chat_msgs (room, sender_lc, body, ts) VALUES (?1,?2,?3,?4)").bind(room, m.lc, text, now).run();
+  let mediaId = 0;
+  if (kind !== "text") {
+    const mi = await env.DB.prepare("INSERT INTO chat_media (room, mime, data, ts) VALUES (?1,?2,?3,?4)").bind(room, mime, data, now).run();
+    mediaId = (mi.meta && mi.meta.last_row_id) || 0;
+  }
+  const ins = await env.DB.prepare("INSERT INTO chat_msgs (room, sender_lc, body, ts, kind, media_id, dur) VALUES (?1,?2,?3,?4,?5,?6,?7)")
+    .bind(room, m.lc, text, now, kind, mediaId, dur).run();
   const id = ins.meta && ins.meta.last_row_id;
   const rr = await bumpStreak(env, room, a, b, m.lc, now);
   return json({
     ok: true,
-    message: { id, mine: true, text, ts: now, delivered: false, read: false },
+    message: { id, mine: true, text, ts: now, delivered: false, read: false, kind, media: mediaId, dur },
     streak: streakView(rr, m.lc, now),
   });
+}
+
+/** POST /v1/chat/media {u,s,with,id} -> {mime,data(base64)} milik ruang chat kita. Hanya teman di ruang itu yang boleh. */
+export async function chatMedia(request, env) {
+  const m = await me(request, env); if (m.err) return m.err;
+  const other = String(m.b.with || "").toLowerCase();
+  const id = Number(m.b.id) | 0;
+  if (!USERNAME_RE.test(other) || other === m.lc || id <= 0) return json({ error: "bad request" }, 400);
+  if (!(await areFriends(env, m.lc, other))) return json({ error: "not friends" }, 403);
+  const r = (await all(env, "SELECT mime, data FROM chat_media WHERE id=?1 AND room=?2", id, roomOf(m.lc, other)))[0];
+  if (!r) return json({ error: "not found" }, 404);
+  return json({ ok: true, mime: r.mime, data: r.data });
+}
+
+/**
+ * POST /v1/chat/wall/set {u,s,with,preset | data | reset} -> ganti wallpaper ruang chat. Berlaku untuk kedua pihak:
+ * preset = nama tema bawaan, data = foto base64, reset = kembali ke polos.
+ */
+export async function chatWallSet(request, env) {
+  const m = await me(request, env, MEDIA_BODY_LIMIT); if (m.err) return m.err;
+  const other = String(m.b.with || "").toLowerCase();
+  if (!USERNAME_RE.test(other) || other === m.lc) return json({ error: "bad target" }, 400);
+  if (!(await areFriends(env, m.lc, other))) return json({ error: "not friends" }, 403);
+  let kind = "", preset = "", data = "";
+  if (m.b.reset) {
+    // polos
+  } else if (typeof m.b.preset === "string" && /^[a-z0-9_]{1,24}$/.test(m.b.preset)) {
+    kind = "preset"; preset = m.b.preset;
+  } else if (typeof m.b.data === "string" && m.b.data.length >= 100 && m.b.data.length <= MAX_WALL_B64) {
+    kind = "image"; data = m.b.data;
+  } else {
+    return json({ error: "bad wallpaper" }, 400);
+  }
+  const now = Date.now();
+  await env.DB.prepare(
+    "INSERT INTO chat_wall (room, kind, preset, data, ver, by_lc) VALUES (?1,?2,?3,?4,?5,?6) ON CONFLICT(room) DO UPDATE SET kind=?2, preset=?3, data=?4, ver=?5, by_lc=?6"
+  ).bind(roomOf(m.lc, other), kind, preset, data, now, m.lc).run();
+  return json({ ok: true, wall: wallOut(kind, preset, now) });
+}
+
+/** POST /v1/chat/wall/get {u,s,with} -> wallpaper saat ini (+ foto base64 kalau wallpaper berupa foto). */
+export async function chatWallGet(request, env) {
+  const m = await me(request, env); if (m.err) return m.err;
+  const other = String(m.b.with || "").toLowerCase();
+  if (!USERNAME_RE.test(other) || other === m.lc) return json({ error: "bad target" }, 400);
+  if (!(await areFriends(env, m.lc, other))) return json({ error: "not friends" }, 403);
+  const w = (await all(env, "SELECT kind, preset, data, ver FROM chat_wall WHERE room=?", roomOf(m.lc, other)))[0];
+  if (!w) return json({ ok: true, wall: wallOut("", "", 0), data: "" });
+  return json({ ok: true, wall: wallOut(w.kind, w.preset, w.ver), data: w.kind === "image" ? w.data : "" });
 }
