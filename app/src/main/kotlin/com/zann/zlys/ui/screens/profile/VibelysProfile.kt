@@ -1,5 +1,6 @@
 package com.zann.zlys.ui.screens.profile
 
+import androidx.compose.foundation.lazy.items
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -348,7 +349,7 @@ internal fun FavoriteSongsEditor(
                 liked == null -> Text("Memuat...")
                 liked.isEmpty() -> Text("Belum ada lagu yang disukai. Sukai (♥) lagu dulu, lalu pilih di sini.")
                 else -> androidx.compose.foundation.lazy.LazyColumn(Modifier.height(380.dp)) {
-                    androidx.compose.foundation.lazy.items(liked, key = { it.id }) { song ->
+                    items(liked, key = { it.id }) { song ->
                         val on = song.id in picked
                         Row(
                             Modifier.fillMaxWidth().clickable {
