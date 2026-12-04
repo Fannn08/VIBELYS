@@ -108,6 +108,8 @@ fun authErrorText(error: AuthError): String = stringResource(
         AuthError.PASSWORD_MISMATCH -> R.string.auth_err_password_mismatch
         AuthError.WRONG_CREDENTIALS -> R.string.auth_err_wrong
         AuthError.TOO_MANY_ATTEMPTS -> R.string.auth_err_locked
+        AuthError.NOT_FOUND -> R.string.auth_err_not_found
+        AuthError.SERVER_UNREACHABLE -> R.string.auth_err_offline
     },
 )
 
@@ -203,7 +205,7 @@ fun AuthScreen() {
                     error = error?.takeIf { it == AuthError.PASSWORD_MISMATCH }?.let { authErrorText(it) },
                 )
             }
-            error?.takeIf { it == AuthError.WRONG_CREDENTIALS || it == AuthError.TOO_MANY_ATTEMPTS }?.let {
+            error?.takeIf { it == AuthError.WRONG_CREDENTIALS || it == AuthError.TOO_MANY_ATTEMPTS || it == AuthError.NOT_FOUND || it == AuthError.SERVER_UNREACHABLE }?.let {
                 Spacer(Modifier.height(4.dp))
                 Text(authErrorText(it), color = VyoraDestructive, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             }

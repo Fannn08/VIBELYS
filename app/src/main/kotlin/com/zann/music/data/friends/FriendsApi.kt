@@ -77,12 +77,12 @@ object FriendsApi {
     private val JSON = "application/json; charset=utf-8".toMediaType()
     private val client by lazy { OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).build() }
 
-    private suspend fun call(path: String, extra: JSONObject.() -> Unit = {}): JSONObject? = withContext(Dispatchers.IO) {
+    internal suspend fun call(path: String, extra: JSONObject.() -> Unit = {}): JSONObject? = withContext(Dispatchers.IO) {
         val cred = AccountSync.credentials() ?: return@withContext null
         val body = JSONObject().put("u", cred.username).put("s", cred.secret).apply(extra)
         runCatching {
             val req = Request.Builder()
-                .url(cred.baseUrl.trimEnd('/') + "/v1/friends/" + path)
+                .url(cred.baseUrl.trimEnd('/') + (if (path.startsWith("chat/")) "/v1/" else "/v1/friends/") + path)
                 .header("x-zann-key", cred.key)
                 .post(body.toString().toRequestBody(JSON))
                 .build()
@@ -93,7 +93,7 @@ object FriendsApi {
         }.getOrNull()
     }
 
-    private fun parse(a: JSONArray?, relation: String? = null): List<FriendUser> =
+    internal fun parse(a: JSONArray?, relation: String? = null): List<FriendUser> =
         (0 until (a?.length() ?: 0)).mapNotNull { i ->
             val o = a?.optJSONObject(i) ?: return@mapNotNull null
             val b = o.optJSONArray("badges")

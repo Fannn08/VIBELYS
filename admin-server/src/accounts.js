@@ -205,6 +205,24 @@ export async function handleSync(request, env) {
     } catch {}
   }
 
+  // Salinan LENGKAP profil milik akun (termasuk saat profil privat) supaya bisa dipulihkan di HP baru / setelah instal ulang.
+  // Hanya pemilik akun yang bisa membacanya (/v1/profile/mine); tidak pernah tampil ke pengguna lain.
+  if (b.p && typeof b.p === "object") {
+    try {
+      const ownJson = JSON.stringify({
+        bio: clip(b.p.bio, 160) || "", banner: Number(b.p.banner) | 0, effect: clip(b.p.effect, 20) || "", fx: clip(b.p.fx, 20) || "",
+        cfx: clip(b.p.cfx, 20) || "", frm: clip(b.p.frm, 20) || "", cvr: clip(b.p.cvr, 20) || "",
+        pinned: (Array.isArray(b.p.pinned) ? b.p.pinned : []).slice(0, 6).map((x) => clip(x, 20) || ""),
+        favorites: (Array.isArray(b.p.favorites) ? b.p.favorites : []).slice(0, 3).map((f) => ({
+          id: clip(f && f.id, 40) || "", title: clip(f && f.title, 100) || "", artist: clip(f && f.artist, 100) || "", thumbnail: clip(f && f.thumbnail, 300) || "",
+        })),
+        public: b.p.public !== false, showl: b.p.showl !== false,
+      });
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_own (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL)").run();
+      await env.DB.prepare("INSERT INTO account_own (username_lc, data) VALUES (?1, ?2) ON CONFLICT(username_lc) DO UPDATE SET data=?2").bind(lc, ownJson).run();
+    } catch {}
+  }
+
   if (row.banned) {
     return json({ ok: true, status: "banned", banned: true, ban_reason: row.ban_reason || "" });
   }

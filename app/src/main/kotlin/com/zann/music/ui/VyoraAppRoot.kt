@@ -117,7 +117,6 @@ import com.zann.music.ui.screens.stats.TopListenerScreen
 import com.zann.music.ui.screens.UserPlaylistScreen
 import com.zann.music.ui.screens.settings.AboutScreen
 import com.zann.music.ui.screens.settings.AccountScreen
-import com.zann.music.ui.screens.settings.EqualizerScreen
 import com.zann.music.ui.screens.settings.GlassSettingsScreen
 import com.zann.music.ui.screens.settings.LanguageScreen
 import com.zann.music.ui.screens.settings.SettingsScreen
@@ -678,7 +677,24 @@ fun VyoraAppRoot(settings: AppSettings) {
             screen("settings/storage") { com.zann.music.ui.screens.settings.StorageSettingsScreen(onBack = { navController.popBackStack() }) }
             screen("settings/backup") { com.zann.music.ui.screens.settings.BackupSettingsScreen(onBack = { navController.popBackStack() }) }
             screen("settings/glass") { GlassSettingsScreen(onBack = { navController.popBackStack() }) }
-            screen("settings/equalizer") { EqualizerScreen(onBack = { navController.popBackStack() }) }
+            // Audio Lab (dari src-final). Menu "Equalizer" lama sekarang membuka halaman ini.
+            audioLabScreen("settings/equalizer") { com.zann.zlys.ui.screens.audiolab.AudioLabScreen(navController) }
+            audioLabScreen("equalizer") { com.zann.zlys.ui.screens.equalizer.EqualizerScreen(navController = navController) }
+            audioLabScreen("audio_fx") { com.zann.zlys.ui.screens.audiolab.AudioFxScreen(navController = navController) }
+            audioLabScreen("audio_stage") { com.zann.zlys.ui.screens.audiolab.stage.StageScreen(navController = navController) }
+            audioLabScreen("audio_mixer") { com.zann.zlys.ui.screens.audiolab.mixer.MixerScreen(navController = navController) }
+            audioLabScreen(
+                "audio_mixer_bus/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.IntType }),
+            ) { entry ->
+                com.zann.zlys.ui.screens.audiolab.mixer.BusScreen(navController = navController, busId = entry.arguments?.getInt("id") ?: 0)
+            }
+            audioLabScreen(
+                "audio_liveprog/{uid}",
+                arguments = listOf(navArgument("uid") { type = NavType.LongType }),
+            ) { entry ->
+                com.zann.zlys.ui.screens.audiolab.mixer.LiveprogEditorScreen(navController = navController, uid = entry.arguments?.getLong("uid") ?: 0L)
+            }
             screen("settings/language") { LanguageScreen(onBack = { navController.popBackStack() }) }
             screen("settings/about") {
                 AboutScreen(
@@ -908,6 +924,17 @@ private fun navKind(route: String?): NavKind = when {
 }
 
 private val PushSpec = tween<androidx.compose.ui.unit.IntOffset>(380, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.9f, 0.1f, 1f))
+
+private fun androidx.navigation.NavGraphBuilder.audioLabScreen(
+    route: String,
+    arguments: List<androidx.navigation.NamedNavArgument> = emptyList(),
+    content: @Composable (androidx.navigation.NavBackStackEntry) -> Unit,
+) {
+    screen(route, arguments) { entry ->
+        val animatedScope = this
+        com.zann.zlys.AudioLabHost(animatedScope, LocalBottomBarInset.current) { content(entry) }
+    }
+}
 
 private fun androidx.navigation.NavGraphBuilder.screen(
     route: String,

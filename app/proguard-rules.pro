@@ -37,3 +37,7 @@
 -keepclassmembers class com.zann.music.ui.screens.zanntube.** {
     @android.webkit.JavascriptInterface <methods>;
 }
+
+# Audio Lab: kode native (JNI) memanggil dan dipanggil berdasarkan nama kelas
+-keep class com.zann.zlys.eq.mixer.MixerNative { *; }
+-keep class com.zann.zlys.eq.stage.StageNative { *; }

@@ -683,6 +683,8 @@
     <string name="auth_err_password_mismatch">Kata laluan tidak sepadan</string>
     <string name="auth_err_wrong">Nama pengguna atau kata laluan salah</string>
     <string name="auth_err_locked">Terlalu banyak percubaan. Cuba lagi dalam 30 saat</string>
+    <string name="auth_err_not_found">Akaun tidak ditemui di telefon ini mahupun pelayan. Jika belum pernah daftar, pilih Daftar.</string>
+    <string name="auth_err_offline">Tidak dapat bersambung ke pelayan VIBELYS. Semak internet dan cuba lagi.</string>
     <string name="profiles_row_title">Akaun VIBELYS</string>
     <string name="profiles_title">Akaun VIBELYS</string>
     <string name="profiles_signed_in">Sedang log masuk</string>

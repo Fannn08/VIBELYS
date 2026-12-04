@@ -1,21 +1,5 @@
 package com.zann.music.ui.screens.profile
 
-import androidx.compose.animation.core.animateFloat
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.style.TextAlign
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,15 +34,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -213,64 +195,6 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
     var friendCount by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(me?.id) { friendCount = com.zann.music.data.friends.FriendsApi.list()?.friends?.size }
 
-    // Sisi belakang kartu ID: gosok lapisan perak -> scanner membaca barcode -> Recap terbuka.
-    val cardScope = rememberCoroutineScope()
-    val haptics = LocalHapticFeedback.current
-    val flip = remember { Animatable(0f) }
-    val scan = remember { Animatable(0f) }
-    var scratch by remember { mutableStateOf(ScratchState()) }
-    var verdict by remember { mutableStateOf<ScanVerdict?>(null) }
-    var scanning by remember { mutableStateOf(false) }
-    var cardPressed by remember { mutableStateOf(false) }
-    val showBack by remember { derivedStateOf { flip.value >= 0.5f } }
-    val coatingGone by remember(scratch) { derivedStateOf { scratch.dissolve.value >= 1f } }
-    val cardTime = rememberCardTime(running = showBack)
-    // Recap dianggap siap kalau ada waktu dengar dalam 30 hari terakhir.
-    val hasRecap = remember(snapshot) { snapshot.totalMs(30) > 0L }
-    val payload = recapBarcodePayload(today.year.takeIf { hasRecap }, today.monthValue.takeIf { hasRecap })
-    val cardNumber = remember(data.listenerNo, me?.createdAt) {
-        data.listenerNo?.let { "%011d".format(it) }
-            ?: me?.let { (10_000_000_000L + it.createdAt % 89_999_999_999L).toString() }
-            ?: "00000000000"
-    }
-
-    fun closeBack() {
-        cardScope.launch {
-            scan.snapTo(0f)
-            verdict = null
-            scanning = false
-            flip.animateTo(0f, tween(700, easing = FastOutSlowInEasing))
-            scratch = ScratchState()
-        }
-    }
-
-    fun onScratched() {
-        if (scanning) return
-        scanning = true
-        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-        cardScope.launch {
-            scratch.dissolve.animateTo(1f, tween(480, easing = FastOutSlowInEasing))
-            if (hasRecap) {
-                verdict = ScanVerdict.Valid
-                scan.animateTo(1f, tween(1950, easing = LinearEasing))
-                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                delay(450)
-                onOpenRecap()
-                delay(400)
-                scan.snapTo(0f)
-                verdict = null
-                scanning = false
-                flip.snapTo(0f)
-                scratch = ScratchState()
-            } else {
-                verdict = ScanVerdict.Invalid
-                scan.animateTo(1f, tween(1950, easing = LinearEasing))
-                haptics.performHapticFeedback(HapticFeedbackType.Reject)
-            }
-        }
-    }
-
-    BackHandler(enabled = showBack) { closeBack() }
     val tier = FlameTier.of(info.current)
     val tierColor = if (tier == FlameTier.RAINBOW) Color(0xFFFFC21A) else tier.colors().main
     val muted = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -323,75 +247,6 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
             if (pinned.isNotEmpty()) item(key = "badges") {
                 Row(Modifier.padding(start = 20.dp, top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pinned.forEach { BadgeCircle(it, earned = true, size = 46.dp) }
-                }
-            }
-            item(key = "idcard") {
-                val cardContext = LocalContext.current
-                val cardPhoto = if (data.hasAvatar) {
-                    profileImage(cardContext, ProfileExtras.avatarFile(cardContext), "idcard${ProfileStore.loadedSuffix}", data.imageVersion)
-                } else null
-                Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-                    Box(
-                        Modifier
-                            .graphicsLayer {
-                                rotationY = flip.value * 180f
-                                cameraDistance = 14f * density
-                            }
-                            .pointerInput(Unit) {
-                                detectTapGestures(
-                                    onPress = {
-                                        cardPressed = true
-                                        tryAwaitRelease()
-                                        cardPressed = false
-                                    },
-                                    onTap = {
-                                        if (flip.isRunning || scanning) return@detectTapGestures
-                                        if (!showBack) {
-                                            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                            cardScope.launch { flip.animateTo(1f, tween(800, easing = FastOutSlowInEasing)) }
-                                        } else closeBack()
-                                    },
-                                )
-                            },
-                    ) {
-                        if (!showBack) {
-                            ProfileIdCard(
-                                username = username,
-                                photo = cardPhoto,
-                                cardNumber = cardNumber,
-                                joinedText = joined?.let { stringResource(R.string.profile_joined, it) } ?: "",
-                                showEditHint = true,
-                                pressed = { cardPressed },
-                                verified = checkCount(data.verified, data.checks) > 0,
-                                tags = data.tags,
-                                onPhotoClick = onEdit,
-                            )
-                        } else {
-                            IdCardBack(
-                                username = username,
-                                payload = payload,
-                                caption = recapBarcodeCaption(payload, cardNumber),
-                                scratch = scratch.takeIf { !coatingGone },
-                                time = cardTime,
-                                scan = { scan.value },
-                                verdict = { verdict },
-                                onScratchProgress = { if (it >= 0.55f) onScratched() },
-                                modifier = Modifier.graphicsLayer { rotationY = 180f },
-                            )
-                        }
-                    }
-                    if (showBack) {
-                        val hint = when {
-                            verdict == ScanVerdict.Invalid -> "Belum ada Recap. Dengarkan lagu dulu, lalu coba lagi."
-                            scanning -> "Memindai kode…"
-                            hasRecap -> "Gosok lapisan perak untuk membuka Recap"
-                            else -> "Gosok lapisan perak untuk memindai kode"
-                        }
-                        Text(
-                            hint, color = muted, fontSize = 13.sp, textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                        )
-                    }
                 }
             }
             item(key = "editbtn") {

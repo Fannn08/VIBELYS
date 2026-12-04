@@ -36,7 +36,10 @@ import com.zann.music.data.youtube.SimpleItem
 import com.zann.music.data.youtube.YouTubeClient
 import com.zann.music.playback.MediaItems
 import com.zann.music.playback.SleepTimer
-import com.zann.music.playback.audio.AudioEffects
+import com.zann.zlys.eq.AudioLabGraph
+import com.zann.zlys.eq.stage.StageOutput
+import com.zann.zlys.playback.audio.AudioOutputs
+import kotlinx.coroutines.flow.combine
 import com.zann.music.playback.audio.OutputStatus
 import com.zann.music.playback.audio.VyoraRenderersFactory
 import com.zann.music.data.youtube.Loudness
@@ -54,6 +57,7 @@ class PlaybackService : MediaLibraryService() {
 
     private var mediaSession: MediaLibrarySession? = null
     private lateinit var player: ExoPlayer
+    private var labOutputs: AudioOutputs? = null
     private val scope = MainScope()
     private var settingsJob: Job? = null
     private var screenOnReceiver: android.content.BroadcastReceiver? = null
@@ -215,7 +219,6 @@ class PlaybackService : MediaLibraryService() {
             override fun onPlayerError(error: PlaybackException) = handleError(error)
 
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
-                AudioEffects.attach(audioSessionId)
                 crossfader.onAudioSessionChanged(audioSessionId)
             }
 
@@ -277,6 +280,7 @@ class PlaybackService : MediaLibraryService() {
                 r.loudness.targetGain = { loudnessGainFor(tailId()) }
                 r.spatial.enabled = SettingsRepository.current.spatialAudio
                 r.style.style = SettingsRepository.current.soundStyle
+                tailRenderers?.lab?.release()
                 tailRenderers = r
             }
         }
@@ -285,13 +289,21 @@ class PlaybackService : MediaLibraryService() {
         player.setShuffleOrder(PlayNextShuffleOrder(IntArray(0)))
         restoreQueue()
 
-        AudioEffects.attach(player.audioSessionId)
+        // Stage (ruang 3D) terdengar beda di headphone dan speaker, jadi ikuti perangkat keluaran
+        val labStore = AudioLabGraph.get(this).store
+        val outputs = AudioOutputs(this).also { it.start() }
+        labOutputs = outputs
+        scope.launch {
+            outputs.devices.collect {
+                labStore.setStageOutput(StageOutput.of(this@PlaybackService, outputs.activeDevice()))
+            }
+        }
 
         settingsJob = scope.launch {
             var autoplayWas: Boolean? = null
             var discordWas: Boolean? = null
             var focusHandled: Boolean? = null
-            SettingsRepository.settings.collect { s ->
+            SettingsRepository.settings.combine(labStore.playback) { s, lab -> s to lab }.collect { (s, lab) ->
                 if (discordWas != s.discordPresence) {
                     if (s.discordPresence) pushPresence(active) else DiscordPresence.stop()
                     discordWas = s.discordPresence
@@ -309,8 +321,8 @@ class PlaybackService : MediaLibraryService() {
                 applyPreferredDevice(s.preferUsbDac)
                 publishLoudness()
                 val params = PlaybackParameters(
-                    (s.playbackSpeed * s.soundStyle.speed).coerceIn(0.25f, 4f),
-                    (s.playbackPitch * s.soundStyle.pitch).coerceIn(0.25f, 4f),
+                    (s.playbackSpeed * s.soundStyle.speed * lab.speed).coerceIn(0.25f, 4f),
+                    (s.playbackPitch * s.soundStyle.pitch * lab.pitch).coerceIn(0.25f, 4f),
                 )
                 if (player.playbackParameters != params) player.playbackParameters = params
                 MediaCache.setMaxBytes(s.mediaCache.bytes)
@@ -745,8 +757,10 @@ class PlaybackService : MediaLibraryService() {
         settingsJob?.cancel()
         screenOnReceiver?.let { runCatching { unregisterReceiver(it) } }
         crossfader.release()
+        mainRenderers?.lab?.release()
+        tailRenderers?.lab?.release()
         scope.cancel()
-        AudioEffects.release()
+        labOutputs?.release()
         presenceLyricJob?.cancel()
         DiscordPresence.stop()
         holdCastLocks(false)

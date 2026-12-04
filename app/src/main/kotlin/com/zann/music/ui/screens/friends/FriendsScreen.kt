@@ -40,6 +40,11 @@ import kotlinx.coroutines.launch
 @Composable
 fun FriendsScreen(onBack: () -> Unit) {
     var openProfile by remember { mutableStateOf<String?>(null) }
+    var openChat by remember { mutableStateOf<String?>(null) }
+    var showChats by remember { mutableStateOf(false) }
+    var unreadChats by remember { mutableStateOf(0) }
+    openChat?.let { com.zann.music.ui.screens.chat.ChatRoomScreen(it, onBack = { openChat = null }); return }
+    if (showChats) { com.zann.music.ui.screens.chat.ChatListScreen(onBack = { showChats = false }, onOpenChat = { openChat = it }); return }
     openProfile?.let { FriendProfileScreen(it, onBack = { openProfile = null }, onOpen = { u -> openProfile = u }); return }
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
@@ -49,6 +54,7 @@ fun FriendsScreen(onBack: () -> Unit) {
 
     suspend fun reload() {
         FriendsApi.list()?.let { lists = it; offline = false } ?: run { offline = true }
+        com.zann.music.data.chat.ChatApi.rooms()?.let { rooms -> unreadChats = rooms.sumOf { r -> r.unread } }
         if (query.trim().length >= 2) FriendsApi.search(query.trim())?.let { results = it }
     }
     LaunchedEffect(Unit) { while (true) { reload(); delay(8_000) } }
@@ -66,6 +72,8 @@ fun FriendsScreen(onBack: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onBack) { Text("‹ Kembali") }
                 Text("Teman", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { showChats = true }) { Text(if (unreadChats > 0) "💬 Pesan ($unreadChats)" else "💬 Pesan") }
                 if (lists.incoming.isNotEmpty()) {
                     Spacer(Modifier.width(8.dp))
                     Text(
@@ -82,7 +90,7 @@ fun FriendsScreen(onBack: () -> Unit) {
         if (query.trim().length >= 2) {
             item { Text("Hasil pencarian", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)) }
             if (results.isEmpty() && !offline) item { Text("Tidak ada username yang cocok.", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)) }
-            items(results, key = { "r_" + it.username }) { u -> UserRow(u, scope, ::reload) { openProfile = it } }
+            items(results, key = { "r_" + it.username }) { u -> UserRow(u, scope, ::reload, onChat = { openChat = it }) { openProfile = it } }
         }
         if (lists.incoming.isNotEmpty()) {
             item { Text("Permintaan masuk", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)) }
@@ -90,7 +98,7 @@ fun FriendsScreen(onBack: () -> Unit) {
         }
         item { Text("Teman (${lists.friends.size})", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)) }
         if (lists.friends.isEmpty()) item { Text("Belum ada teman. Cari username di atas.", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)) }
-        items(lists.friends, key = { "f_" + it.username }) { u -> UserRow(u.copy(relation = "friends"), scope, ::reload) { openProfile = it } }
+        items(lists.friends, key = { "f_" + it.username }) { u -> UserRow(u.copy(relation = "friends"), scope, ::reload, onChat = { openChat = it }) { openProfile = it } }
         if (lists.sent.isNotEmpty()) {
             item { Text("Permintaan terkirim", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)) }
             items(lists.sent, key = { "s_" + it.username }) { u -> UserRow(u.copy(relation = "sent"), scope, ::reload) { openProfile = it } }
@@ -99,7 +107,7 @@ fun FriendsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-internal fun UserRow(u: FriendUser, scope: kotlinx.coroutines.CoroutineScope, reload: suspend () -> Unit, onOpen: (String) -> Unit) {
+internal fun UserRow(u: FriendUser, scope: kotlinx.coroutines.CoroutineScope, reload: suspend () -> Unit, onChat: ((String) -> Unit)? = null, onOpen: (String) -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable { onOpen(u.username) }.padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
@@ -123,7 +131,10 @@ internal fun UserRow(u: FriendUser, scope: kotlinx.coroutines.CoroutineScope, re
                 Button(onClick = { scope.launch { FriendsApi.respond(u.username, true); reload() } }) { Text("Terima") }
                 FilledTonalButton(onClick = { scope.launch { FriendsApi.respond(u.username, false); reload() } }) { Text("Tolak") }
             }
-            else -> FilledTonalButton(onClick = { scope.launch { FriendsApi.remove(u.username); reload() } }) { Text("Hapus") }
+            else -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (onChat != null) Button(onClick = { onChat(u.username) }) { Text("Chat") }
+                FilledTonalButton(onClick = { scope.launch { FriendsApi.remove(u.username); reload() } }) { Text("Hapus") }
+            }
         }
     }
 }
@@ -151,6 +162,6 @@ fun FriendListScreen(username: String, onBack: () -> Unit, onOpen: (String) -> U
         if (failed) item { Text("Daftar teman tidak bisa dimuat. Pastikan internet aktif.", color = MaterialTheme.colorScheme.error) }
         else if (friends == null) item { Text("Memuat…", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)) }
         else if (friends!!.isEmpty()) item { Text("Belum punya teman.", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)) }
-        items(friends.orEmpty(), key = { "fl_" + it.username }) { u -> UserRow(u, scope, { load() }, onOpen) }
+        items(friends.orEmpty(), key = { "fl_" + it.username }) { u -> UserRow(u, scope, { load() }, onOpen = onOpen) }
     }
 }

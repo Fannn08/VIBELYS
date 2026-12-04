@@ -694,6 +694,8 @@
     <string name="auth_err_password_mismatch">Passwords do not match</string>
     <string name="auth_err_wrong">Wrong username or password</string>
     <string name="auth_err_locked">Too many attempts. Try again in 30 seconds</string>
+    <string name="auth_err_not_found">Account not found on this phone or the server. If you have never registered, choose Register.</string>
+    <string name="auth_err_offline">Cannot reach the VIBELYS server. Check your internet and try again.</string>
     <string name="profiles_row_title">VIBELYS account</string>
     <string name="profiles_title">VIBELYS accounts</string>
     <string name="profiles_signed_in">Signed in</string>

@@ -16,7 +16,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Alasan daftar/masuk ditolak. null berarti berhasil. */
-enum class AuthError { USERNAME_INVALID, USERNAME_TAKEN, PASSWORD_SHORT, PASSWORD_MISMATCH, WRONG_CREDENTIALS, TOO_MANY_ATTEMPTS }
+enum class AuthError { USERNAME_INVALID, USERNAME_TAKEN, PASSWORD_SHORT, PASSWORD_MISMATCH, WRONG_CREDENTIALS, TOO_MANY_ATTEMPTS, NOT_FOUND, SERVER_UNREACHABLE }
 
 /** Akun VIBELYS di HP ini. Password tidak pernah disimpan, hanya hash PBKDF2 + salt acak. */
 data class Profile(
@@ -118,6 +118,7 @@ object ProfileStore {
         val newId = UUID.randomUUID().toString().replace("-", "").take(12)
         // Rahasia sinkron disimpan SEBELUM akun aktif, supaya sinkron pertama sudah memakai rahasia yang benar.
         storeSyncSecret(newId, name, password, overwrite = true)
+        markRestorePending(newId)
         synchronized(this) {
             // Dicek lagi di dalam kunci: dua pendaftaran bersamaan dengan nama sama.
             if (_profiles.value.any { it.username.equals(name, ignoreCase = true) }) return AuthError.USERNAME_TAKEN
@@ -139,17 +140,31 @@ object ProfileStore {
 
     suspend fun login(username: String, password: String): AuthError? {
         lockError()?.let { return it }
-        val profile = _profiles.value.firstOrNull { it.username.equals(username.trim(), ignoreCase = true) }
-        val ok = profile != null && check(profile, password)
-        if (!ok) return noteFailure()
-        failures = 0
-        storeSyncSecret(profile!!.id, profile.username, password, overwrite = false)
-        synchronized(this) {
-            _activeId.value = profile.id
-            startInRegister = false
-            persist()
+        val name = username.trim()
+        val profile = _profiles.value.firstOrNull { it.username.equals(name, ignoreCase = true) }
+        if (profile != null && check(profile, password)) {
+            failures = 0
+            storeSyncSecret(profile.id, profile.username, password, overwrite = false)
+            synchronized(this) {
+                _activeId.value = profile.id
+                startInRegister = false
+                persist()
+            }
+            return null
         }
-        return null
+        // Tidak cocok di HP ini. Akun lokal hanya ada di HP tempat dulu mendaftar, jadi setelah instal ulang / hapus data /
+        // HP baru akunnya "hilang" walaupun password benar. Tanyakan ke server: kalau username + password terbukti benar di
+        // sana, buat ulang akun lokalnya dan masuk.
+        if (validUsername(name) && password.length >= PASSWORD_MIN) {
+            when (val r = ServerAuth.verify(name, password)) {
+                is ServerAuth.Result.Ok -> return resetPassword(r.username, password)
+                ServerAuth.Result.Locked -> return AuthError.TOO_MANY_ATTEMPTS
+                ServerAuth.Result.NotFound -> return if (profile == null) AuthError.NOT_FOUND else noteFailure()
+                ServerAuth.Result.Unreachable -> return if (profile == null) AuthError.SERVER_UNREACHABLE else noteFailure()
+                ServerAuth.Result.Wrong -> return noteFailure()
+            }
+        }
+        return noteFailure()
     }
 
     /** Pindah ke akun lain setelah password-nya benar. */
@@ -259,6 +274,12 @@ object ProfileStore {
         return withContext(Dispatchers.Default) { derive(password, salt) }.joinToString("") { "%02x".format(it) }
     }
 
+    /** Tandai akun baru di HP ini supaya sinkron pertama memulihkan profilnya dari server ([ProfileRestore]). */
+    private fun markRestorePending(profileId: String) {
+        val ctx = appContext ?: return
+        ctx.getSharedPreferences("zann_account_sync", Context.MODE_PRIVATE).edit().putBoolean("restore_$profileId", true).commit()
+    }
+
     private suspend fun storeSyncSecret(profileId: String, username: String, password: String, overwrite: Boolean) {
         val ctx = appContext ?: return
         val hex = syncSecret(username, password)
@@ -279,6 +300,8 @@ object ProfileStore {
         val existing = _profiles.value.firstOrNull { it.username.equals(name, ignoreCase = true) }
         val id = existing?.id ?: UUID.randomUUID().toString().replace("-", "").take(12)
         storeSyncSecret(id, existing?.username ?: name, newPassword, overwrite = true)
+        // Akun belum ada di HP ini (HP baru / instal ulang): profilnya diambil dari server pada sinkron pertama.
+        if (existing == null) markRestorePending(id)
         synchronized(this) {
             val updated = existing?.copy(salt = b64(salt), hash = b64(hash))
                 ?: Profile(id = id, username = name, salt = b64(salt), hash = b64(hash), createdAt = System.currentTimeMillis(), legacy = _profiles.value.isEmpty())

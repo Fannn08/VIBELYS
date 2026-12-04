@@ -12,6 +12,9 @@ import { authAdmin, can, protectedTarget, adminLogin, adminMe, adminLogout, admi
 import { avatarSet, avatarGet, bannerSet, bannerGet, bannerVideoSet, bannerVideoGet } from "./friends.js";
 import { recoverRequest, recoverConfirm, emailStatus, emailSet, emailVerify, adminRecover, adminMailTest } from "./recovery.js";
 import { friendsSearch, friendsAdd, friendsRespond, friendsRemove, friendsList, friendsProfile, friendsPresence } from "./friends.js";
+import { authLogin } from "./auth.js";
+import { profileMine } from "./profile.js";
+import { chatRooms, chatMessages, chatSend } from "./chat.js";
 import { listenInvite, listenJoin, listenState, listenStatus, listenLeave } from "./listen.js";
 
 const DAY_MS = 86400000;
@@ -159,6 +162,11 @@ export default {
     if (request.method === "POST" && pathname === "/v1/friends/list") return friendsList(request, env);
     if (request.method === "POST" && pathname === "/v1/friends/profile") return friendsProfile(request, env);
     if (request.method === "POST" && pathname === "/v1/friends/presence") return friendsPresence(request, env);
+    if (request.method === "POST" && pathname === "/v1/auth/login") return authLogin(request, env);
+    if (request.method === "POST" && pathname === "/v1/profile/mine") return profileMine(request, env);
+    if (request.method === "POST" && pathname === "/v1/chat/rooms") return chatRooms(request, env);
+    if (request.method === "POST" && pathname === "/v1/chat/messages") return chatMessages(request, env);
+    if (request.method === "POST" && pathname === "/v1/chat/send") return chatSend(request, env);
     if (request.method === "POST" && pathname === "/v1/listen/invite") return listenInvite(request, env);
     if (request.method === "POST" && pathname === "/v1/listen/join") return listenJoin(request, env);
     if (request.method === "POST" && pathname === "/v1/listen/state") return listenState(request, env);

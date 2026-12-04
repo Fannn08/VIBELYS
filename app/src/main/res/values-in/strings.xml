@@ -689,6 +689,8 @@
     <string name="auth_err_password_mismatch">Password tidak sama</string>
     <string name="auth_err_wrong">Username atau password salah</string>
     <string name="auth_err_locked">Terlalu banyak percobaan. Coba lagi 30 detik lagi</string>
+    <string name="auth_err_not_found">Akun tidak ditemukan di HP ini maupun di server. Kalau belum pernah daftar, pilih Daftar.</string>
+    <string name="auth_err_offline">Tidak bisa tersambung ke server VIBELYS. Cek internet lalu coba lagi.</string>
     <string name="profiles_row_title">Akun VIBELYS</string>
     <string name="profiles_title">Akun VIBELYS</string>
     <string name="profiles_signed_in">Sedang masuk</string>

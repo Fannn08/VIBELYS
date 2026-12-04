@@ -48,6 +48,8 @@ import com.zann.music.ui.theme.VyoraTextFaint
 @Composable
 fun YouScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onOpenProfile: () -> Unit) {
     val settings by SettingsRepository.settings.collectAsState()
+    val labContext = androidx.compose.ui.platform.LocalContext.current
+    val labEq by androidx.compose.runtime.remember { com.zann.zlys.eq.AudioLabGraph.get(labContext).store.eq }.collectAsState()
     val pendingFriendRequests by com.zann.music.data.profile.AccountSync.friendRequests.collectAsState()
     val spotify by com.zann.music.data.spotify.SpotifyAccount.profile.collectAsState()
     val recent by LibraryManager.recentSongs.collectAsState()
@@ -133,7 +135,7 @@ fun YouScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onOpenProfile: () ->
                 SettingsNavRow(
                     title = stringResource(R.string.settings_equalizer),
                     icon = Icons.Default.Equalizer, iconTint = SystemColors.Pink,
-                    value = stringResource(if (settings.equalizer.enabled) R.string.vyora_on else R.string.vyora_off),
+                    value = stringResource(if (labEq.enabled) R.string.vyora_on else R.string.vyora_off),
                     onClick = { onOpen("equalizer") }, divider = false,
                 )
             }

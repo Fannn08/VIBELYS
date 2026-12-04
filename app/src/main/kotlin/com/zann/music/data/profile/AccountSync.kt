@@ -183,6 +183,9 @@ object AccountSync {
             if (!ProfileStore.isLoaded(profile)) { setState("restart"); return@withLock true }
             val id = profile.id
             val since = p.getLong("since_$id", 0L)
+            // Akun baru di HP ini (instal ulang / HP baru / masuk lewat server): profil lokal masih kosong. Pulihkan dari server
+            // dulu, dan JANGAN kirim profil kosong itu ke server (dulu inilah yang menimpa bio, favorit, dll. jadi kosong).
+            val restorePending = p.getBoolean("restore_$id", false)
             val body = JSONObject()
                 .put("u", profile.username)
                 .put("s", secretFor(p, id))
@@ -190,7 +193,7 @@ object AccountSync {
                 .put("id", installId(p))
                 .put("v", BuildConfig.VERSION_NAME)
                 .put("device", "${Build.MANUFACTURER} ${Build.MODEL}".trim().take(60))
-                .put("p", publicProfile())
+            if (!restorePending) body.put("p", publicProfile())
             val text = runCatching {
                 val req = Request.Builder()
                     .url(BuildConfig.ANALYTICS_URL.trimEnd('/') + "/v1/sync")
@@ -221,6 +224,10 @@ object AccountSync {
                     p.edit().putBoolean("banned_$id", false).remove("ban_reason_$id").apply()
                     _ban.value = null
                     applyGrants(json.optJSONObject("grants"))
+                    if (restorePending) {
+                        val done = runCatching { ProfileRestore.run(ctx, p, id, profile.username, secretFor(p, id), client) }.getOrDefault(false)
+                        if (done) p.edit().remove("restore_$id").apply()
+                    }
                     showNotifications(ctx, p, id, since, json)
                     handleFriendRequests(ctx, p, id, json)
                     runCatching { syncAvatar(ctx, p, id, profile.username) }
@@ -239,7 +246,7 @@ object AccountSync {
     private fun publicProfile(): JSONObject {
         val d = ProfileExtras.data.value
         return JSONObject()
-            .put("bio", d.bio).put("banner", d.bannerPreset).put("effect", d.effect.key).put("fx", d.fx.key).put("cfx", d.cfx.key).put("frm", d.frame.key).put("cvr", d.cover.key).put("public", d.publicProfile)
+            .put("bio", d.bio).put("banner", d.bannerPreset).put("effect", d.effect.key).put("fx", d.fx.key).put("cfx", d.cfx.key).put("frm", d.frame.key).put("cvr", d.cover.key).put("public", d.publicProfile).put("showl", d.showListening)
             .put("stats", publicStats())
             .put("pinned", org.json.JSONArray(d.pinned))
             .put("favorites", org.json.JSONArray().also { a -> d.favorites.forEach { f -> a.put(JSONObject().put("id", f.id).put("title", f.title).put("artist", f.artist).put("thumbnail", f.thumbnail ?: "")) } })

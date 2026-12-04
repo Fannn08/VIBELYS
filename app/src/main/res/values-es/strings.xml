@@ -691,6 +691,8 @@
     <string name="auth_err_password_mismatch">Las contraseñas no coinciden</string>
     <string name="auth_err_wrong">Usuario o contraseña incorrectos</string>
     <string name="auth_err_locked">Demasiados intentos. Inténtalo de nuevo en 30 segundos</string>
+    <string name="auth_err_not_found">Cuenta no encontrada en este teléfono ni en el servidor. Si nunca te registraste, elige Registrarse.</string>
+    <string name="auth_err_offline">No se puede conectar al servidor de VIBELYS. Revisa tu internet e inténtalo de nuevo.</string>
     <string name="profiles_row_title">Cuenta de VIBELYS</string>
     <string name="profiles_title">Cuentas de VIBELYS</string>
     <string name="profiles_signed_in">Sesión iniciada</string>

@@ -1,15 +1,8 @@
 # Changelog
 
 ## 2.1.13
-### 🪪 Kartu ID profil
-- 🆔 Halaman profil kini punya kartu ID bergaya VIBELYS: foto bulat, nama, tanggal bergabung, dan nomor pendengar
-- ✔️ Centang verifikasi dan tag akun (OWNER, DEVELOPER, dan lainnya) tampil langsung di kartu
-- 🎞️ Strip nama di sisi kanan kartu berjalan pelan ke bawah
-- ✏️ Ketuk foto di kartu untuk membuka Edit Profil
-- 🔄 Ketuk kartu untuk membaliknya: di belakang ada barcode VIBELYS (Code 128, bisa dibaca kamera ponsel)
-- 🪙 Barcode tertutup lapisan gosok perak; gosok dengan jari sampai terbuka
-- 🟢 Setelah digosok, scanner hijau memindai kode: kalau ada Recap, tulisan VERIFIED muncul dan Recap langsung terbuka
-- 🔴 Kalau belum ada Recap (belum ada lagu didengar 30 hari terakhir), muncul INVALID dan petunjuk untuk mendengarkan lagu dulu
+### 🧹 Profil
+- 🗑️ Kartu ID dihapus dari halaman profil
 
 ### 🔄 Update
 - 📲 Nama paket tetap sama, jadi bisa langsung diperbarui di atas versi lama tanpa hapus data

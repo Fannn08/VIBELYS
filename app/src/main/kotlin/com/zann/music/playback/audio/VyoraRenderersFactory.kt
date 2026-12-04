@@ -9,6 +9,7 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import com.zann.music.data.local.LosslessOutput
 import com.zann.music.data.settings.OutputPcmMode
 import com.zann.music.data.settings.SettingsRepository
+import com.zann.zlys.eq.AudioLabPipeline
 
 /**
  * One player's audio pipeline: Sound Check and spatial audio inside the sink's processor chain, the
@@ -21,6 +22,8 @@ class VyoraRenderersFactory(context: Context) : DefaultRenderersFactory(context)
     val loudness = LoudnessProcessor()
     val spatial = SpatialAudioProcessor()
     val style = StyleAudioProcessor()
+    /** rantai Audio Lab (equalizer, mixer, Stage, reverb, 8D...) dari src-final; pengaturannya dari AudioLabStore */
+    val lab = AudioLabPipeline(context)
 
     init {
         setEnableAudioFloatOutput(true)
@@ -35,7 +38,7 @@ class VyoraRenderersFactory(context: Context) : DefaultRenderersFactory(context)
         val sink = DefaultAudioSink.Builder(context)
             .setEnableFloatOutput(true)
             .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-            .setAudioProcessorChain(DefaultAudioSink.DefaultAudioProcessorChain(loudness, spatial, style))
+            .setAudioProcessorChain(DefaultAudioSink.DefaultAudioProcessorChain(loudness, spatial, style, lab.chain))
             .build()
         return PrecisionAudioSink(sink, ::floatAllowed)
     }

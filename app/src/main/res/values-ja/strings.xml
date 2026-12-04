@@ -683,6 +683,8 @@
     <string name="auth_err_password_mismatch">パスワードが一致しません</string>
     <string name="auth_err_wrong">ユーザー名またはパスワードが違います</string>
     <string name="auth_err_locked">試行回数が多すぎます。30秒後に再試行してください</string>
+    <string name="auth_err_not_found">この端末にもサーバーにもアカウントが見つかりません。未登録の場合は「登録」を選んでください。</string>
+    <string name="auth_err_offline">VIBELYSサーバーに接続できません。インターネット接続を確認してもう一度お試しください。</string>
     <string name="profiles_row_title">VIBELYSアカウント</string>
     <string name="profiles_title">VIBELYSアカウント</string>
     <string name="profiles_signed_in">ログイン中</string>

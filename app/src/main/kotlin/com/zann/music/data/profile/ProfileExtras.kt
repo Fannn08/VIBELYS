@@ -291,6 +291,44 @@ object ProfileExtras {
         )
     }
 
+    /**
+     * Pulihkan pilihan profil dari server (HP baru / instal ulang). Hak admin (centang, tag, badge) TIDAK disentuh:
+     * itu datang dari [applyAdminGrants]. Dipanggil setelah hak admin diterapkan, jadi pilihan tersimpan menang atas pilihan otomatis.
+     */
+    fun applyRestored(o: JSONObject) = update {
+        val favArr = o.optJSONArray("favorites")
+        val favs = if (favArr == null) emptyList() else (0 until favArr.length()).mapNotNull { i ->
+            val f = favArr.optJSONObject(i) ?: return@mapNotNull null
+            val id = f.optString("id")
+            if (id.isBlank()) null else FavSong(id, f.optString("title"), f.optString("artist"), f.optString("thumbnail").ifBlank { null })
+        }
+        val pinArr = o.optJSONArray("pinned")
+        val pins = if (pinArr == null) emptyList() else (0 until pinArr.length()).map { i -> pinArr.optString(i) }.filter { k -> k.isNotBlank() }
+        it.copy(
+            bio = o.optString("bio").take(MAX_BIO),
+            bannerPreset = o.optInt("banner", 0).coerceIn(0, PRESET_COUNT - 1),
+            favorites = favs.distinctBy { f -> f.id }.take(MAX_FAVORITES),
+            pinned = pins.distinct().take(MAX_PINNED),
+            effect = NameEffect.fromKey(o.optString("effect")),
+            fx = ProfileFx.fromKey(o.optString("fx")),
+            cfx = ProfileFx.fromKey(o.optString("cfx")),
+            frame = AvatarFrame.fromKey(o.optString("frm")),
+            cover = ProfileCover.fromKey(o.optString("cvr")),
+            publicProfile = o.optBoolean("public", true),
+            showListening = o.optBoolean("showl", true),
+        )
+    }
+
+    /** Tandai foto profil / sampul yang baru diunduh dari server (berkasnya sudah ditulis ke penyimpanan aplikasi). */
+    fun applyRestoredMedia(avatar: Boolean, banner: Boolean, bannerVideo: Boolean) = update {
+        it.copy(
+            hasAvatar = it.hasAvatar || avatar,
+            hasBanner = it.hasBanner || banner,
+            bannerVideo = if (banner) bannerVideo else it.bannerVideo,
+            imageVersion = it.imageVersion + 1,
+        )
+    }
+
     /** Dipanggil saat akun dihapus. [suffix] adalah akhiran berkas akun itu. */
     fun deleteFilesFor(context: Context, suffix: String) {
         File(context.filesDir, "profile_avatar$suffix.jpg").delete()
