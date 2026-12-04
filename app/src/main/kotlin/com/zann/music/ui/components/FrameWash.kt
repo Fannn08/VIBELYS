@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import com.zann.music.data.profile.AvatarFrame
 import com.zann.music.data.profile.ProfileCover
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.sin

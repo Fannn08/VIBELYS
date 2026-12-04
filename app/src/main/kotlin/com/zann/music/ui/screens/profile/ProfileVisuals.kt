@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -739,7 +740,7 @@ fun BadgeCircle(kind: BadgeKind, earned: Boolean, size: Dp = 52.dp, selected: Bo
             // kilau menyapu diagonal (hanya di dalam muka)
             if (earned) {
                 val clip = Path().apply { addOval(androidx.compose.ui.geometry.Rect(c.x - inner, c.y - inner, c.x + inner, c.y + inner)) }
-                androidx.compose.ui.graphics.drawscope.clipPath(clip) {
+                clipPath(clip) {
                     val x = c.x - inner * 1.6f + sheen * inner * 3.2f
                     drawRect(
                         Brush.linearGradient(

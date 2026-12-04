@@ -47,6 +47,7 @@ import com.zann.zlys.eq.ReverbPresets
 import com.zann.zlys.eq.audio.SpatialMode
 import com.zann.zlys.ui.theme.InterFontFamily
 import com.zann.zlys.viewmodels.AudioLabViewModel
+import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
