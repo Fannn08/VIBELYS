@@ -100,7 +100,7 @@ class Crossfader(
                     incoming.volume = host.targetVolume()
                 }
                 runCatching { host.release(outgoing) }
-                isActive = false
+                this@Crossfader.isActive = false
             }
         }
     }
