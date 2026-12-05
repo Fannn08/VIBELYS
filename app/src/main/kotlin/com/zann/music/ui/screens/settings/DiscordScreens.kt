@@ -181,6 +181,7 @@ fun DiscordScreen(onBack: () -> Unit) {
                     }
                 }
             }
+            discordLookItems(settings, ::change)
             item(key = "preview") {
                 SettingsGroup(header = stringResource(R.string.discord_preview)) {
                     PresencePreview(

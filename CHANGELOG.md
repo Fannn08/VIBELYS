@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.16
+### 🎛️ Audio Lab
+- 🏷️ Menu Equalizer di halaman Kamu diganti namanya menjadi Audio Lab
+- 🎚️ Audio Quality aktif: pilih kualitas Wi-Fi, data seluler, dan unduhan langsung dari Audio Lab
+- 🔀 Transition aktif: atur crossfade dan durasinya dari Audio Lab
+- 🔌 Audio Pass aktif: pilih format keluaran (16-bit atau float 32-bit) dan utamakan USB DAC
+- 📊 Kartu di Audio Lab menampilkan status terkini, tidak lagi "Segera hadir"
+- 🎧 Crossmix penuh: lagu dicampur mengikuti beat dengan puluhan gaya (silk blend, bass swap, echo out, backspin, tape stop, dll.)
+- 🔀 Transition punya empat mode: Off, Auto crossfade, Manual crossfade, dan Crossmix, lengkap dengan panjang, tempo, gaya, stunts, dan album tanpa jeda
+- ⚠️ Crossmix dilewati untuk keluaran hi-res/float, file surround, ulang satu lagu, casting, dan skip silence
+
 ## 2.1.15
 ### 👤 Profil di room chat
 - 🖼️ Ketuk foto atau nama di atas room chat, lalu pilih Lihat Profil atau Lihat Foto Profil

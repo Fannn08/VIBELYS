@@ -15,7 +15,8 @@ object MediaItems {
     const val EXTRA_VIDEO = "vyora_video"
 
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-    fun from(item: SimpleItem, autoplay: Boolean = false): MediaItem {
+    fun from(original: SimpleItem, autoplay: Boolean = false): MediaItem {
+        val item = com.zann.music.data.library.SongOverrides.apply(original)
         val extras = Bundle().apply {
             putLong(EXTRA_DURATION_SEC, item.duration)
             putString(EXTRA_ITEM_TYPE, item.type)
@@ -43,7 +44,7 @@ object MediaItems {
         val id = media.mediaId
         if (id.isBlank() || id == MediaItem.DEFAULT_MEDIA_ID) return null
         val md = media.mediaMetadata
-        return SimpleItem(
+        return com.zann.music.data.library.SongOverrides.apply(SimpleItem(
             id = id,
             title = md.title?.toString().orEmpty(),
             artist = md.artist?.toString().orEmpty(),
@@ -53,7 +54,7 @@ object MediaItems {
             type = md.extras?.getString(EXTRA_ITEM_TYPE) ?: ItemType.SONG,
             artistId = md.extras?.getString(EXTRA_ARTIST_ID),
             isVideo = md.extras?.getBoolean(EXTRA_VIDEO, false) == true,
-        )
+        ))
     }
 
     fun isAutoplay(media: MediaItem): Boolean = media.mediaMetadata.extras?.getBoolean(EXTRA_AUTOPLAY, false) == true

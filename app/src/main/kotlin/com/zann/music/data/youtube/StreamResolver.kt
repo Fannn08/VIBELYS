@@ -67,7 +67,47 @@ object StreamResolver {
         return ResolvedStream(videoId, pick.itag, pick.url, headersFor(pick.url), pick.mimeType)
     }
 
+    private class ScEntry(val url: String, val mimeType: String, val expiresAt: Long)
+    private val scEntries = java.util.Collections.synchronizedMap(object : LinkedHashMap<String, ScEntry>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ScEntry>) = size > MAX_ENTRIES
+    })
+
+    /**
+     * Plays a SoundCloud track straight from SoundCloud: NewPipe's SoundCloud extractor finds the track's own
+     * stream. A progressive (plain HTTP) rendition is picked, because the player already chose its media source
+     * type from the page URL and cannot switch to HLS afterwards.
+     */
+    @Throws(IOException::class)
+    fun resolveSoundCloud(trackUrl: String): ResolvedStream {
+        val now = System.currentTimeMillis()
+        scEntries[trackUrl]?.takeIf { it.expiresAt > now }?.let {
+            return ResolvedStream(trackUrl, 0, it.url, scHeaders(), it.mimeType)
+        }
+        val info = try {
+            StreamInfo.getInfo(ServiceList.SoundCloud, trackUrl)
+        } catch (e: IOException) {
+            throw e
+        } catch (e: Exception) {
+            throw IOException("SoundCloud extraction failed for $trackUrl", e)
+        }
+        val streams = info.audioStreams.filter { !it.content.isNullOrBlank() }
+        val pick = streams.filter { it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
+            .maxByOrNull { it.averageBitrate.takeIf { b -> b > 0 } ?: it.bitrate }
+            ?: throw IOException("No progressive SoundCloud stream for $trackUrl")
+        val mime = pick.format?.mimeType.orEmpty()
+        scEntries[trackUrl] = ScEntry(pick.content.orEmpty(), mime, now + SC_TTL_MS)
+        return ResolvedStream(trackUrl, 0, pick.content.orEmpty(), scHeaders(), mime)
+    }
+
+    private fun scHeaders(): Map<String, String> = mapOf(HEADER_USER_AGENT to YouTubeConfig.BROWSER_USER_AGENT)
+
+    private const val SC_TTL_MS = 30L * 60 * 1000
+
     fun invalidate(videoId: String) {
+        synchronized(scEntries) {
+            scEntries.remove(videoId)
+            if (SimpleItem.isSoundCloudId(videoId)) scEntries.remove(SimpleItem.playbackUrl(videoId))
+        }
         synchronized(entries) { entries.remove(videoId) }
     }
 

@@ -229,6 +229,23 @@ data class AppSettings(
     val discordLyrics: Boolean = true,
     val discordStatus: DiscordOnlineStatus = DiscordOnlineStatus.ONLINE,
     val discordActivity: DiscordActivityKind = DiscordActivityKind.LISTENING,
+    // What the Discord status says and shows. Text may use {name} {artist} {album} {app}; an empty line is left off.
+    val discordDetails: String = "{name}",
+    val discordState: String = "{artist}",
+    val discordLargeText: String = "",
+    val discordSmallText: String = "",
+    val discordLargeImage: com.zann.music.data.discord.PresenceImage = com.zann.music.data.discord.PresenceImage.ARTWORK,
+    val discordSmallImage: com.zann.music.data.discord.PresenceImage = com.zann.music.data.discord.PresenceImage.OFF,
+    /** Pictures the person picked from the phone for the "own picture" choice (file uris, empty until picked). */
+    val discordLargeCustom: String = "",
+    val discordSmallCustom: String = "",
+    val discordButton1Text: String = "",
+    val discordButton1Target: com.zann.music.data.discord.PresenceButtonTarget = com.zann.music.data.discord.PresenceButtonTarget.NONE,
+    val discordButton2Text: String = "Get VIBELYS",
+    val discordButton2Target: com.zann.music.data.discord.PresenceButtonTarget = com.zann.music.data.discord.PresenceButtonTarget.VIBELYS,
+    /** Seconds for one full turn of the rotating artwork, and its frames per second. */
+    val discordSpinSeconds: Int = 8,
+    val discordSpinFps: Int = 25,
 )
 
 /** The streaming quality to use right now: the mobile-data choice on metered networks when the user split them. */
@@ -442,6 +459,20 @@ object SettingsRepository {
             discordLyrics = p.getBoolean("discord_lyrics", d.discordLyrics),
             discordStatus = p.enum("discord_status", d.discordStatus),
             discordActivity = p.enum("discord_activity", d.discordActivity),
+            discordDetails = p.getString("discord_details", d.discordDetails) ?: d.discordDetails,
+            discordState = p.getString("discord_state", d.discordState) ?: d.discordState,
+            discordLargeText = p.getString("discord_large_text", d.discordLargeText) ?: d.discordLargeText,
+            discordSmallText = p.getString("discord_small_text", d.discordSmallText) ?: d.discordSmallText,
+            discordLargeImage = p.enum("discord_large_image", d.discordLargeImage).takeIf { it.forLargeImage } ?: d.discordLargeImage,
+            discordSmallImage = p.enum("discord_small_image", d.discordSmallImage),
+            discordLargeCustom = p.getString("discord_large_custom", d.discordLargeCustom) ?: d.discordLargeCustom,
+            discordSmallCustom = p.getString("discord_small_custom", d.discordSmallCustom) ?: d.discordSmallCustom,
+            discordButton1Text = p.getString("discord_button1_text", d.discordButton1Text) ?: d.discordButton1Text,
+            discordButton1Target = p.enum("discord_button1_target", d.discordButton1Target),
+            discordButton2Text = p.getString("discord_button2_text", d.discordButton2Text) ?: d.discordButton2Text,
+            discordButton2Target = p.enum("discord_button2_target", d.discordButton2Target),
+            discordSpinSeconds = p.getInt("discord_spin_seconds", d.discordSpinSeconds).coerceIn(2, 20),
+            discordSpinFps = p.getInt("discord_spin_fps", d.discordSpinFps).coerceIn(10, 50),
         )
     }
 
@@ -541,5 +572,19 @@ object SettingsRepository {
         putBoolean("discord_lyrics", s.discordLyrics)
         putString("discord_status", s.discordStatus.name)
         putString("discord_activity", s.discordActivity.name)
+        putString("discord_details", s.discordDetails)
+        putString("discord_state", s.discordState)
+        putString("discord_large_text", s.discordLargeText)
+        putString("discord_small_text", s.discordSmallText)
+        putString("discord_large_image", s.discordLargeImage.name)
+        putString("discord_small_image", s.discordSmallImage.name)
+        putString("discord_large_custom", s.discordLargeCustom)
+        putString("discord_small_custom", s.discordSmallCustom)
+        putString("discord_button1_text", s.discordButton1Text)
+        putString("discord_button1_target", s.discordButton1Target.name)
+        putString("discord_button2_text", s.discordButton2Text)
+        putString("discord_button2_target", s.discordButton2Target.name)
+        putInt("discord_spin_seconds", s.discordSpinSeconds)
+        putInt("discord_spin_fps", s.discordSpinFps)
     }
 }

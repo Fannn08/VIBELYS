@@ -191,7 +191,7 @@ fun AudioOutputScreen(onBack: () -> Unit) {
 
 /** "USB DAC · 96 kHz · 32-bit float" while playing, otherwise just the connected output. */
 @Composable
-private fun outputStatusLine(output: LosslessOutput.State, status: OutputStatus.State): String {
+internal fun outputStatusLine(output: LosslessOutput.State, status: OutputStatus.State): String {
     val device = output.deviceName ?: stringResource(
         when (output.via) {
             LosslessOutput.Kind.WIRED -> R.string.output_wired
@@ -236,6 +236,6 @@ fun downloadQualityLabel(q: DownloadQuality) = stringResource(
 )
 
 @Composable
-private fun qualityHourly(q: AudioQuality) =
+internal fun qualityHourly(q: AudioQuality) =
     if (q == AudioQuality.LOSSLESS) stringResource(R.string.quality_hourly_lossless)
     else stringResource(R.string.quality_hourly, q.hourlyMb)

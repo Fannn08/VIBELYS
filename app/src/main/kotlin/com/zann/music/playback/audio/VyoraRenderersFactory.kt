@@ -10,6 +10,8 @@ import com.zann.music.data.local.LosslessOutput
 import com.zann.music.data.settings.OutputPcmMode
 import com.zann.music.data.settings.SettingsRepository
 import com.zann.zlys.eq.AudioLabPipeline
+import com.zann.zlys.playback.audio.CrossmixClockSink
+import com.zann.zlys.playback.audio.CrossmixTransitionAudioProcessor
 
 /**
  * One player's audio pipeline: Sound Check and spatial audio inside the sink's processor chain, the
@@ -24,6 +26,8 @@ class VyoraRenderersFactory(context: Context) : DefaultRenderersFactory(context)
     val style = StyleAudioProcessor()
     /** rantai Audio Lab (equalizer, mixer, Stage, reverb, 8D...) dari src-final; pengaturannya dari AudioLabStore */
     val lab = AudioLabPipeline(context)
+    /** penggantian lagu Crossmix (campuran dua lagu); tiap pemutar punya sendiri, tidak aktif sampai Crossmix mempersenjatainya */
+    val crossmix = CrossmixTransitionAudioProcessor()
 
     init {
         setEnableAudioFloatOutput(true)
@@ -37,10 +41,12 @@ class VyoraRenderersFactory(context: Context) : DefaultRenderersFactory(context)
     override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink {
         val sink = DefaultAudioSink.Builder(context)
             .setEnableFloatOutput(true)
-            .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-            .setAudioProcessorChain(DefaultAudioSink.DefaultAudioProcessorChain(loudness, spatial, style, lab.chain))
+            // kecepatan dan nada dikirim ke AudioTrack: lewat sonic, tiap perubahan menguras dan mereset seluruh rantai
+            // prosesor (termasuk Crossmix) dan memotong suara di tengah transisi
+            .setEnableAudioTrackPlaybackParams(true)
+            .setAudioProcessorChain(DefaultAudioSink.DefaultAudioProcessorChain(crossmix, loudness, spatial, style, lab.chain))
             .build()
-        return PrecisionAudioSink(sink, ::floatAllowed)
+        return CrossmixClockSink(PrecisionAudioSink(sink, ::floatAllowed), crossmix)
     }
 
     companion object {

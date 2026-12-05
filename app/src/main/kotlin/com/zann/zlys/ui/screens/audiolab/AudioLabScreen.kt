@@ -110,27 +110,32 @@ fun AudioLabScreen(
                 modifier = modifier,
             ) { FxSketch(active = effects.isNotEmpty()) }
         }
-        // Audio Quality, Transition, Audio Pass: belum tersambung ke pemutar (Tahap 5 dan 6), jadi tidak bisa diketuk
+        val appSettings by com.zann.music.data.settings.SettingsRepository.settings.collectAsState()
+        val usb by com.zann.music.data.local.LosslessOutput.state.collectAsState()
         val qualityCard: @Composable (Modifier) -> Unit = { modifier ->
             SmallHubCard(
                 title = stringResource(R.string.lab_audio_quality),
-                status = stringResource(R.string.lab_coming_soon),
+                status = com.zann.music.ui.screens.settings.qualityLabel(appSettings.audioQuality),
+                onClick = { navController.navigate("audio_quality") },
                 modifier = modifier,
             ) { QualitySketch() }
         }
         val transition: @Composable (Modifier) -> Unit = { modifier ->
+            val transitionMode = rememberTransitionMode()
             SmallHubCard(
                 title = stringResource(R.string.lab_transition),
-                status = stringResource(R.string.lab_coming_soon),
+                status = transitionStatusLine(transitionMode, appSettings.crossfadeSeconds),
+                onClick = { navController.navigate("audio_transition") },
                 modifier = modifier,
-            ) { TransitionSketch(active = false) }
+            ) { TransitionSketch(active = transitionMode != com.zann.zlys.constants.CrossmixMode.OFF) }
         }
         val pass: @Composable (Modifier) -> Unit = { modifier ->
             SmallHubCard(
                 title = stringResource(R.string.audiopass_hub_title),
-                status = stringResource(R.string.lab_coming_soon),
+                status = if (usb.usbConnected) stringResource(R.string.connected) else stringResource(R.string.vyora_off),
+                onClick = { navController.navigate("audio_pass") },
                 modifier = modifier,
-            ) { PassSketch(plugged = false) }
+            ) { PassSketch(plugged = usb.usbConnected) }
         }
 
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -220,16 +225,19 @@ private fun BigHubCard(
 private fun SmallHubCard(
     title: String,
     status: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     sketch: @Composable BoxScope.() -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 60.dp)
-            .graphicsLayer { alpha = 0.55f }
+            .pressBounce(interaction, pressedScale = 0.97f)
             .clip(RoundedCornerShape(20.dp))
             .background(HubCard)
+            .clickable(interaction, null, onClick = onClick)
             .damageBoundary(),
         contentAlignment = Alignment.CenterStart,
     ) {

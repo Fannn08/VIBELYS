@@ -2,6 +2,7 @@
 
 package com.zann.music.ui.screens.settings
 
+import com.zann.zlys.utils.audioLabStore
 import android.content.Context
 import android.text.format.Formatter
 import android.widget.Toast
@@ -730,13 +731,22 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
 @Composable
 fun TransitionsScreen(onBack: () -> Unit) {
     val settings by SettingsRepository.settings.collectAsState()
+    val labContext = androidx.compose.ui.platform.LocalContext.current
+    com.zann.zlys.utils.AudioLabPrefsCache.ensureStarted(labContext.audioLabStore)
     SettingsPage(title = stringResource(R.string.settings_transitions), onBack = onBack) {
         item(key = "crossfade") {
             SettingsGroup(footer = stringResource(R.string.crossfade_footer)) {
                 SettingsSwitchRow(
                     title = stringResource(R.string.crossfade),
                     checked = settings.crossfade,
-                    onCheckedChange = { v -> SettingsRepository.update { it.copy(crossfade = v) } },
+                    onCheckedChange = { v ->
+                        SettingsRepository.update { it.copy(crossfade = v) }
+                        // mode Audio Lab ikut, supaya saklar ini tetap berpengaruh
+                        com.zann.zlys.utils.AudioLabPrefsCache.set(
+                            labContext.audioLabStore, com.zann.zlys.constants.CrossmixModeKey,
+                            (if (v) com.zann.zlys.constants.CrossmixMode.MANUAL_CROSSFADE else com.zann.zlys.constants.CrossmixMode.OFF).name,
+                        )
+                    },
                     divider = settings.crossfade,
                 )
                 if (settings.crossfade) {
@@ -1086,7 +1096,7 @@ private fun SettingsSearchResults(query: String, onOpen: (String) -> Unit) {
         SettingsHit(stringResource(R.string.settings_language), "language", Icons.Default.Language, SystemColors.Blue, "bahasa language"),
         SettingsHit(stringResource(R.string.audio_quality), "audio_quality", Icons.Default.HighQuality, SystemColors.Red, "kualitas audio suara"),
         SettingsHit(stringResource(R.string.settings_output), "output", Icons.Default.Tune, SystemColors.Orange, "output perangkat speaker bluetooth"),
-        SettingsHit(stringResource(R.string.settings_equalizer), "equalizer", Icons.Default.Tune, SystemColors.Orange, "equalizer bass"),
+        SettingsHit(stringResource(R.string.settings_audio_lab), "equalizer", Icons.Default.Tune, SystemColors.Orange, "audio lab equalizer bass"),
         SettingsHit(stringResource(R.string.settings_transitions), "transitions", Icons.Default.Tune, SystemColors.Green, "transisi crossfade"),
         SettingsHit(stringResource(R.string.lyrics), "lyrics", Icons.Default.Lyrics, SystemColors.Pink, "lirik lyrics terjemahan"),
         SettingsHit(stringResource(R.string.downloads), "downloads", Icons.Default.Download, SystemColors.Green, "unduh download offline"),

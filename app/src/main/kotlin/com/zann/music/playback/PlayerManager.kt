@@ -335,6 +335,30 @@ object PlayerManager {
         }
     }
 
+    /**
+     * A song was edited (title, artist or cover): put the edit into every queue entry for it, and into what the
+     * player screen shows, without restarting the song.
+     */
+    fun refreshMetadata(raw: SimpleItem) {
+        val controller = mediaController ?: return
+        for (i in 0 until controller.mediaItemCount) {
+            val media = controller.getMediaItemAt(i)
+            if (media.mediaId != raw.id) continue
+            val base = media.toSimpleItem()?.let { raw.copy(duration = it.duration.takeIf { d -> d > 0 } ?: raw.duration, type = it.type, artistId = it.artistId, isVideo = it.isVideo) } ?: continue
+            val isCurrent = i == controller.currentMediaItemIndex
+            val position = controller.currentPosition
+            controller.replaceMediaItem(i, MediaItems.from(base, autoplay = MediaItems.isAutoplay(media)))
+            if (isCurrent) {
+                controller.seekTo(i, position)
+                val updated = controller.currentMediaItem?.toSimpleItem()
+                _currentItem.value = updated
+                _currentTitle.value = updated?.title
+                _currentArtist.value = updated?.artist
+                _currentThumbnail.value = updated?.thumbnail
+            }
+        }
+    }
+
     fun playNext(item: SimpleItem) {
         val controller = mediaController
         if (controller == null || controller.mediaItemCount == 0) {

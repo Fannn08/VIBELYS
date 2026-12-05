@@ -31,17 +31,29 @@ data class SimpleItem(
     /** A song on the user's own music server (Subsonic / Navidrome). */
     val isServer: Boolean get() = com.zann.music.data.server.MusicServer.isSongId(id)
 
+    /** A track streamed straight from SoundCloud (imported from a SoundCloud link), not matched to YouTube. */
+    val isSoundCloud: Boolean get() = isSoundCloudId(id)
+
     /** Backed by YouTube Music: radio, sharing, YouTube sync and downloads only apply to these. */
     val isYouTube: Boolean get() = isYouTubeId(id)
 
     companion object {
         /** YouTube ids never contain ':', so this prefix can't collide with a video id. */
         const val LOCAL_PREFIX = "local:"
+
+        /** SoundCloud tracks: "sc:" + the permalink path ("artist/track"), so the id alone gives the page back. */
+        const val SC_PREFIX = "sc:"
+        private const val SC_ORIGIN = "https://soundcloud.com/"
         private const val LOCAL_AUDIO_URI = "content://media/external/audio/media/"
 
         fun watchUrl(id: String) = "https://www.youtube.com/watch?v=$id"
         fun isLocalId(id: String?) = id != null && id.startsWith(LOCAL_PREFIX)
-        fun isYouTubeId(id: String?) = id != null && !isLocalId(id) &&
+        fun isSoundCloudId(id: String?) = id != null && id.startsWith(SC_PREFIX)
+        fun soundCloudId(trackUrl: String): String? {
+            val path = trackUrl.substringAfter("soundcloud.com/", "").substringBefore('?').substringBefore('#').trim('/')
+            return path.takeIf { it.isNotEmpty() }?.let { SC_PREFIX + it }
+        }
+        fun isYouTubeId(id: String?) = id != null && !isLocalId(id) && !isSoundCloudId(id) &&
             !com.zann.music.data.server.MusicServer.isSongId(id) && !com.zann.music.data.server.MusicServer.isAlbumId(id)
         fun localId(mediaStoreId: Long) = "$LOCAL_PREFIX$mediaStoreId"
         fun localUri(id: String) = LOCAL_AUDIO_URI + id.removePrefix(LOCAL_PREFIX)
@@ -49,6 +61,7 @@ data class SimpleItem(
         /** What the player opens for [id]: the content URI for local files, the watch page otherwise. */
         fun playbackUrl(id: String) = when {
             isLocalId(id) -> localUri(id)
+            isSoundCloudId(id) -> SC_ORIGIN + id.removePrefix(SC_PREFIX)
             com.zann.music.data.server.MusicServer.isSongId(id) ->
                 com.zann.music.data.server.MusicServer.streamUrl(com.zann.music.data.server.MusicServer.songIdOf(id))
             else -> watchUrl(id)
@@ -88,7 +101,7 @@ object SimpleItemJson {
             title = o.optString(TITLE),
             artist = o.optString(ARTIST),
             thumbnail = o.optStringOrNull(THUMBNAIL),
-            url = o.optString(URL).ifBlank { SimpleItem.watchUrl(id) },
+            url = o.optString(URL).ifBlank { SimpleItem.playbackUrl(id) },
             duration = o.optLong(DURATION, 0L),
             type = o.optString(TYPE).ifBlank { ItemType.SONG },
             count = o.optLong(COUNT, -1L),

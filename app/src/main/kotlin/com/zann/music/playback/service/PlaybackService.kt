@@ -36,6 +36,27 @@ import com.zann.music.data.youtube.SimpleItem
 import com.zann.music.data.youtube.YouTubeClient
 import com.zann.music.playback.MediaItems
 import com.zann.music.playback.SleepTimer
+import com.zann.zlys.constants.CrossfadeGaplessKey
+import com.zann.zlys.constants.CrossmixAlwaysMixKey
+import com.zann.zlys.constants.CrossmixLength
+import com.zann.zlys.constants.CrossmixLengthKey
+import com.zann.zlys.constants.CrossmixMode
+import com.zann.zlys.constants.CrossmixModeKey
+import com.zann.zlys.constants.CrossmixStartLatencyKey
+import com.zann.zlys.constants.CrossmixStyleAuto
+import com.zann.zlys.constants.CrossmixStyleKey
+import com.zann.zlys.constants.CrossmixStuntsKey
+import com.zann.zlys.constants.CrossmixTempoMatch
+import com.zann.zlys.constants.CrossmixTempoMatchKey
+import com.zann.zlys.crossmix.CrossmixAnalysisRepository
+import com.zann.zlys.crossmix.CrossmixSettings
+import com.zann.zlys.crossmix.CrossmixStatus
+import com.zann.zlys.crossmix.CrossmixStyle
+import com.zann.zlys.extensions.toEnum
+import com.zann.zlys.playback.CrossmixDirector
+import com.zann.zlys.playback.audio.CrossmixTransitionAudioProcessor
+import com.zann.zlys.utils.AudioLabPrefsCache
+import com.zann.zlys.utils.audioLabStore
 import com.zann.zlys.eq.AudioLabGraph
 import com.zann.zlys.eq.stage.StageOutput
 import com.zann.zlys.playback.audio.AudioOutputs
@@ -63,6 +84,61 @@ class PlaybackService : MediaLibraryService() {
     private var screenOnReceiver: android.content.BroadcastReceiver? = null
     private val retriedIds = mutableSetOf<String>()
     private lateinit var crossfader: Crossfader
+    private lateinit var sourceFactory: DefaultMediaSourceFactory
+    private lateinit var mainListener: Player.Listener
+    private val playbackAttributes = AudioAttributes.Builder()
+        .setUsage(C.USAGE_MEDIA)
+        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+        .build()
+
+    /** pemutar + rantai audionya + id lagu yang sedang dimainkannya (dibaca dari thread audio) */
+    private class Slot(val renderers: VyoraRenderersFactory) {
+        @Volatile var mediaId: String? = null
+    }
+    private val slots = HashMap<Player, Slot>()
+
+    // ---- Crossmix ----
+    private var transitionMode = CrossmixMode.OFF
+    private var crossmixSettings = CrossmixSettings.Default
+    private var crossmixGapless = true
+    private var fadingPlayer: ExoPlayer? = null
+    private var crossmixPairListener: Pair<ExoPlayer, Player.Listener>? = null
+    private var promotingCrossmix = false
+    private var crossmixDirectorInit = false
+    private val crossmixAnalysisRepository by lazy {
+        CrossmixAnalysisRepository(applicationContext) { YouTubeDataSource.audioFactory(this) }
+    }
+    private val crossmixDirector by lazy {
+        crossmixDirectorInit = true
+        CrossmixDirector(scope, CrossmixHost(), crossmixAnalysisRepository)
+    }
+    private val crossmixListener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            if (transitionMode != CrossmixMode.CROSSMIX && !crossmixDirectorInit) return
+            if (crossmixDirectorInit && events.containsAny(
+                    Player.EVENT_IS_PLAYING_CHANGED,
+                    Player.EVENT_PLAYBACK_PARAMETERS_CHANGED,
+                    Player.EVENT_POSITION_DISCONTINUITY,
+                )
+            ) crossmixDirector.nudge()
+            if (events.containsAny(
+                    Player.EVENT_MEDIA_ITEM_TRANSITION,
+                    Player.EVENT_PLAYBACK_STATE_CHANGED,
+                    Player.EVENT_PLAY_WHEN_READY_CHANGED,
+                    Player.EVENT_IS_PLAYING_CHANGED,
+                    Player.EVENT_TIMELINE_CHANGED,
+                    Player.EVENT_REPEAT_MODE_CHANGED,
+                    Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED,
+                )
+            ) crossmixDirector.schedule()
+        }
+
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            if (reason == Player.DISCONTINUITY_REASON_SEEK && (transitionMode == CrossmixMode.CROSSMIX || crossmixDirectorInit)) {
+                crossmixDirector.onUserSeek()
+            }
+        }
+    }
     private val listening = ListeningTracker { item, ms ->
         LibraryManager.recordPlay(item, ms)
         Scrobbler.onListened(item, ms)
@@ -198,24 +274,13 @@ class PlaybackService : MediaLibraryService() {
             )
         }
 
-        val audioAttributes = AudioAttributes.Builder()
-            .setUsage(C.USAGE_MEDIA)
-            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-            .build()
+        sourceFactory = DefaultMediaSourceFactory(YouTubeDataSource.audioFactory(this), com.zann.music.playback.extractor.VyoraExtractorsFactory())
+        player = buildPlayer(initialMediaId = null, handleFocus = true, handleNoisy = SettingsRepository.current.pauseOnDisconnect)
+        mainRenderers = slots[player]?.renderers
+        AudioLabPrefsCache.ensureStarted(applicationContext.audioLabStore)
+        CrossmixStatus.testHandler = { if (transitionMode == CrossmixMode.CROSSMIX) crossmixDirector.testMix() }
 
-        val sourceFactory = DefaultMediaSourceFactory(YouTubeDataSource.audioFactory(this), com.zann.music.playback.extractor.VyoraExtractorsFactory())
-        val renderers = VyoraRenderersFactory(this)
-        renderers.loudness.targetGain = { loudnessGainFor(mainMediaId) }
-        renderers.spatial.enabled = SettingsRepository.current.spatialAudio
-        mainRenderers = renderers
-        player = ExoPlayer.Builder(this, renderers)
-            .setMediaSourceFactory(sourceFactory)
-            .setAudioAttributes(audioAttributes, true)
-            .setHandleAudioBecomingNoisy(SettingsRepository.current.pauseOnDisconnect)
-            .setWakeMode(C.WAKE_MODE_NETWORK)
-            .build()
-
-        player.addListener(object : Player.Listener {
+        mainListener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) = handleError(error)
 
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
@@ -225,6 +290,8 @@ class PlaybackService : MediaLibraryService() {
             override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
                 retriedIds.clear()
                 mainMediaId = mediaItem?.mediaId
+                slots[player]?.mediaId = mediaItem?.mediaId
+                if (!promotingCrossmix && (transitionMode == CrossmixMode.CROSSMIX || crossmixDirectorInit)) crossmixDirector.onItemChanged()
                 mainRenderers?.loudness?.onTrackChanged()
                 publishLoudness()
                 if (!crossfader.onTransition(player.currentMediaItemIndex)) player.volume = sleepFactor()
@@ -271,11 +338,14 @@ class PlaybackService : MediaLibraryService() {
                     maybeAutoplay()
                 }
             }
-        })
+        }
+        player.addListener(mainListener)
+        player.addListener(crossmixListener)
         player.addListener(presenceListener)
         player.addAnalyticsListener(outputListener)
         mainMediaId = player.currentMediaItem?.mediaId
-        crossfader = Crossfader(this, player, sourceFactory) { tailId ->
+        slots[player]?.mediaId = mainMediaId
+        crossfader = Crossfader(this, { player }, sourceFactory) { tailId ->
             VyoraRenderersFactory(this).also { r ->
                 r.loudness.targetGain = { loudnessGainFor(tailId()) }
                 r.spatial.enabled = SettingsRepository.current.spatialAudio
@@ -314,10 +384,13 @@ class PlaybackService : MediaLibraryService() {
                     focusHandled = !s.playDuringGames
                     player.setAudioAttributes(player.audioAttributes, !s.playDuringGames)
                 }
-                mainRenderers?.spatial?.enabled = s.spatialAudio
+                slots.values.forEach {
+                    it.renderers.spatial.enabled = s.spatialAudio
+                    it.renderers.style.style = s.soundStyle
+                }
                 tailRenderers?.spatial?.enabled = s.spatialAudio
-                mainRenderers?.style?.style = s.soundStyle
                 tailRenderers?.style?.style = s.soundStyle
+                refreshTransition()
                 applyPreferredDevice(s.preferUsbDac)
                 publishLoudness()
                 val params = PlaybackParameters(
@@ -327,11 +400,17 @@ class PlaybackService : MediaLibraryService() {
                 if (player.playbackParameters != params) player.playbackParameters = params
                 MediaCache.setMaxBytes(s.mediaCache.bytes)
                 player.setHandleAudioBecomingNoisy(s.pauseOnDisconnect)
-                if (s.crossfade && player.playWhenReady) startTicker()
+                if (crossfadeOn() && player.playWhenReady) startTicker()
                 if (autoplayWas != null && autoplayWas != s.autoplay) {
                     if (s.autoplay) maybeAutoplay() else removeUpcomingAutoplay()
                 }
                 autoplayWas = s.autoplay
+            }
+        }
+        scope.launch {
+            applicationContext.audioLabStore.data.collect {
+                labPrefs = it
+                refreshTransition()
             }
         }
         scope.launch {
@@ -359,6 +438,229 @@ class PlaybackService : MediaLibraryService() {
             .setSessionActivity(sessionActivity)
             .build()
         setupCast()
+    }
+
+    /** satu pemutar lengkap dengan rantai audionya sendiri; pemutar utama, ekor crossfade, dan sisi masuk Crossmix semuanya lewat sini */
+    private fun buildPlayer(initialMediaId: String?, handleFocus: Boolean, handleNoisy: Boolean): ExoPlayer {
+        val r = VyoraRenderersFactory(this)
+        val slot = Slot(r).also { it.mediaId = initialMediaId }
+        r.loudness.targetGain = { loudnessGainFor(slot.mediaId) }
+        r.spatial.enabled = SettingsRepository.current.spatialAudio
+        r.style.style = SettingsRepository.current.soundStyle
+        val p = ExoPlayer.Builder(this, r)
+            .setMediaSourceFactory(sourceFactory)
+            .setAudioAttributes(playbackAttributes, handleFocus)
+            .setHandleAudioBecomingNoisy(handleNoisy)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .build()
+        slots[p] = slot
+        return p
+    }
+
+    private fun dropPlayer(p: ExoPlayer) {
+        runCatching {
+            p.stop()
+            p.clearMediaItems()
+            p.release()
+        }
+        slots.remove(p)?.renderers?.lab?.release()
+    }
+
+    /** urutan acak pemutar [from] disalin ke [to] supaya lagu berikutnya sama di kedua sisi */
+    private fun copyPlayOrder(from: Player, to: ExoPlayer) {
+        val timeline = from.currentTimeline
+        if (timeline.isEmpty || timeline.windowCount != to.mediaItemCount) return
+        val order = ArrayList<Int>(timeline.windowCount)
+        var index = timeline.getFirstWindowIndex(true)
+        while (index != C.INDEX_UNSET && order.size < timeline.windowCount) {
+            order += index
+            index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, true)
+        }
+        if (order.size != timeline.windowCount) return
+        to.setShuffleOrder(PlayNextShuffleOrder(order.toIntArray()))
+    }
+
+    private fun crossfadeOn(): Boolean =
+        transitionMode == CrossmixMode.AUTO_CROSSFADE || transitionMode == CrossmixMode.MANUAL_CROSSFADE
+
+    private fun crossfadeSeconds(manual: Float): Float =
+        if (transitionMode == CrossmixMode.AUTO_CROSSFADE) 5f else manual
+
+    private var labPrefs: androidx.datastore.preferences.core.Preferences? = null
+
+    /** mode transisi dan pilihan Crossmix dari DataStore Audio Lab; tanpa pilihan tersimpan, saklar crossfade lama yang berlaku */
+    private fun refreshTransition() {
+        val prefs = labPrefs
+        val saved = prefs?.get(CrossmixModeKey)?.let { name -> runCatching { CrossmixMode.valueOf(name) }.getOrNull() }
+        val mode = saved ?: if (SettingsRepository.current.crossfade) CrossmixMode.MANUAL_CROSSFADE else CrossmixMode.OFF
+        val settings = CrossmixSettings(
+            length = prefs?.get(CrossmixLengthKey).toEnum(CrossmixLength.MEDIUM),
+            tempoMatch = prefs?.get(CrossmixTempoMatchKey).toEnum(CrossmixTempoMatch.FULL),
+            style = prefs?.get(CrossmixStyleKey)?.takeIf { it != CrossmixStyleAuto }
+                ?.let { name -> CrossmixStyle.entries.firstOrNull { it.name == name } },
+            stunts = prefs?.get(CrossmixStuntsKey) ?: true,
+            alwaysMix = prefs?.get(CrossmixAlwaysMixKey) ?: true,
+        )
+        crossmixGapless = prefs?.get(CrossfadeGaplessKey) ?: true
+        val changed = mode != transitionMode || settings != crossmixSettings
+        transitionMode = mode
+        crossmixSettings = settings
+        if (!changed) return
+        if (mode == CrossmixMode.CROSSMIX || crossmixDirectorInit) crossmixDirector.onSettingsChanged()
+        if (crossfadeOn() && player.playWhenReady) startTicker()
+    }
+
+    /** Menjalankan peralihan Crossmix: pemutar baru memegang antrean, lalu diserahkan ke sesi saat siap. */
+    private inner class CrossmixHost : CrossmixDirector.Host {
+        override val currentPlayer: ExoPlayer get() = player
+
+        override fun processorFor(player: Player): CrossmixTransitionAudioProcessor? = slots[player]?.renderers?.crossmix
+
+        override fun createIncoming(index: Int, positionMs: Long, parameters: PlaybackParameters): ExoPlayer {
+            val items = List(player.mediaItemCount) { player.getMediaItemAt(it) }
+            val incoming = buildPlayer(items.getOrNull(index)?.mediaId, handleFocus = false, handleNoisy = false)
+            incoming.setMediaItems(items, index, positionMs)
+            copyPlayOrder(player, incoming)
+            incoming.repeatMode = player.repeatMode
+            incoming.shuffleModeEnabled = player.shuffleModeEnabled
+            // tempo diatur sebelum apa pun diputar: mengubahnya belakangan menguras rantai audio dan memotong transisi
+            incoming.playbackParameters = parameters
+            incoming.volume = sleepFactor()
+            runCatching { incoming.setPreferredAudioDevice(preferredUsb) }
+            incoming.playWhenReady = false
+            // belum di-prepare di sini: direktur mempersenjatai prosesornya dulu
+            return incoming
+        }
+
+        override fun promote(incoming: ExoPlayer, outgoing: ExoPlayer) {
+            crossfader.cancel()
+            fadingPlayer = outgoing
+            outgoing.removeListener(mainListener)
+            outgoing.removeListener(crossmixListener)
+            outgoing.removeListener(presenceListener)
+            outgoing.removeAnalyticsListener(outputListener)
+            // sisi keluar tidak boleh melanjutkan ke lagu berikutnya sendiri
+            outgoing.pauseAtEndOfMediaItems = true
+            // fokus audio: sisi keluar melepas dulu sebelum sisi masuk meminta, supaya yang memudar tidak diminta berhenti
+            outgoing.setAudioAttributes(playbackAttributes, false)
+            outgoing.setHandleAudioBecomingNoisy(false)
+
+            val s = SettingsRepository.current
+            player = incoming
+            mainRenderers = slots[incoming]?.renderers
+            incoming.setAudioAttributes(playbackAttributes, !s.playDuringGames)
+            incoming.setHandleAudioBecomingNoisy(s.pauseOnDisconnect)
+            incoming.skipSilenceEnabled = s.skipSilence
+            incoming.addListener(mainListener)
+            incoming.addListener(crossmixListener)
+            incoming.addListener(presenceListener)
+            incoming.addAnalyticsListener(outputListener)
+            listening.attach(incoming)
+
+            crossmixPairListener?.let { (p, l) -> runCatching { p.removeListener(l) } }
+            val pairedOutgoing = outgoing
+            val pairListener = object : Player.Listener {
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    if (!crossmixDirector.isTransitioning || fadingPlayer !== pairedOutgoing) {
+                        incoming.removeListener(this)
+                        return
+                    }
+                    // jeda dan lanjut keduanya bersama; sisi keluar yang sudah habis tetap diam
+                    if (isPlaying) {
+                        val finished = pairedOutgoing.playbackState == Player.STATE_ENDED ||
+                            (pairedOutgoing.duration > 0 && pairedOutgoing.currentPosition >= pairedOutgoing.duration - 250)
+                        if (!finished) pairedOutgoing.play()
+                    } else {
+                        pairedOutgoing.pause()
+                    }
+                }
+            }
+            incoming.addListener(pairListener)
+            crossmixPairListener = incoming to pairListener
+
+            mediaSession?.let { if (it.player === outgoing) it.player = incoming }
+            incoming.volume = sleepFactor()
+
+            // yang dijalankan tiap pergantian lagu (loudness, antrean, simpan) untuk lagu yang kini diputar,
+            // yang dicapai pemutar ini lewat seek sebelum menjadi milik sesi
+            promotingCrossmix = true
+            try {
+                mainListener.onMediaItemTransition(incoming.currentMediaItem, Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
+            } finally {
+                promotingCrossmix = false
+            }
+            pushPresence(incoming)
+            NowPlayingWidget.update(this@PlaybackService, incoming)
+        }
+
+        override fun release(outgoing: ExoPlayer) {
+            crossmixPairListener?.let { (p, l) -> runCatching { p.removeListener(l) } }
+            crossmixPairListener = null
+            dropPlayer(outgoing)
+            if (fadingPlayer === outgoing) fadingPlayer = null
+        }
+
+        override fun discard(incoming: ExoPlayer) {
+            dropPlayer(incoming)
+        }
+
+        override fun crossmixBlocker(hasCustomTransition: Boolean): String? = when {
+            transitionMode != CrossmixMode.CROSSMIX -> "Transition is not set to Crossmix"
+            crossfader.isActive -> "A plain crossfade is running"
+            player.repeatMode == Player.REPEAT_MODE_ONE -> "Repeat one plays the song straight round"
+            active !== player -> "Casting: Crossmix waits until you're back"
+            SleepTimer.mode.value == SleepTimer.Mode.EndOfTrack -> "The sleep timer stops after this song"
+            SettingsRepository.current.skipSilence -> "Skip silence is on, it moves the song's timing"
+            else -> null
+        }
+
+        // dengan album tanpa jeda, lagu dari satu album dicek apakah mengalir ke lagu berikutnya;
+        // direktur hanya memutarnya lurus bila audionya memang menyambung
+        override fun albumOf(index: Int): String? {
+            if (!crossmixGapless || index !in 0 until player.mediaItemCount) return null
+            return player.getMediaItemAt(index).mediaMetadata.albumTitle?.toString()?.takeIf { it.isNotBlank() }
+        }
+
+        override fun onStatus(status: String) = CrossmixStatus.publishStatus(status)
+
+        override fun nextIndex(): Int =
+            if (player.repeatMode == Player.REPEAT_MODE_ONE) player.currentMediaItemIndex else player.nextMediaItemIndex
+
+        override fun nextIndexAfter(index: Int): Int {
+            if (player.repeatMode == Player.REPEAT_MODE_ONE) return index
+            val timeline = player.currentTimeline
+            if (timeline.isEmpty || index !in 0 until timeline.windowCount) return C.INDEX_UNSET
+            return timeline.getNextWindowIndex(index, player.repeatMode, player.shuffleModeEnabled)
+        }
+
+        // lirik bertanda waktu menunjukkan di mana suara masuk; diubah ke bentuk LRC untuk planner
+        override suspend fun lyrics(item: MediaItem): String? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val md = item.mediaMetadata
+            val seconds = md.extras?.getLong(MediaItems.EXTRA_DURATION_SEC, 0L) ?: 0L
+            val found = kotlinx.coroutines.withTimeoutOrNull(10_000L) {
+                runCatching {
+                    com.zann.music.data.lyrics.LyricsRepository.lyricsFor(
+                        item.mediaId, md.title?.toString().orEmpty(), md.artist?.toString().orEmpty(), seconds,
+                    )
+                }.getOrNull()
+            } ?: return@withContext null
+            if (!found.isSynced) return@withContext null
+            found.synced.joinToString("\n") {
+                java.lang.String.format(java.util.Locale.ROOT, "[%02d:%02d.%02d]%s", it.timeMs / 60_000, it.timeMs / 1_000 % 60, it.timeMs % 1_000 / 10, it.text)
+            }
+        }
+
+        override fun baseParameters(): PlaybackParameters = player.playbackParameters
+
+        override fun onMixingChanged(mixing: Boolean) = CrossmixStatus.publishMixing(mixing)
+
+        override fun settings(): CrossmixSettings = crossmixSettings
+
+        override fun learnedStartLatencyMs(): Double? =
+            AudioLabPrefsCache.snapshot.value[CrossmixStartLatencyKey]?.toDouble()
+
+        override fun onStartLatencyLearned(ms: Double) =
+            AudioLabPrefsCache.set(applicationContext.audioLabStore, CrossmixStartLatencyKey, ms.toFloat())
     }
 
     private fun setupCast() {
@@ -389,6 +691,7 @@ class PlaybackService : MediaLibraryService() {
         if (previous === target) return
         listening.attach(target)
         val toCast = target !== player
+        if (crossmixDirectorInit) crossmixDirector.onSettingsChanged()
         val snapshot = if (toCast) snapshotOf(previous) else castSnapshot ?: snapshotOf(previous)
         if (toCast) {
             runCatching { CastProxy.start(this) }.onFailure { Log.e(TAG, "Cast proxy failed", it) }
@@ -496,8 +799,13 @@ class PlaybackService : MediaLibraryService() {
             ?: (md.extras?.getLong(MediaItems.EXTRA_DURATION_SEC, 0L) ?: 0L) * 1000L
         val id = item.mediaId
         val youtube = com.zann.music.data.youtube.SimpleItem.isYouTubeId(id)
-        // Only public artwork goes to Discord: server cover URLs carry credentials, local covers are content:// URIs.
-        val artwork = md.artworkUri?.toString()?.takeIf { youtube && it.startsWith("https://") }
+        val soundCloud = com.zann.music.data.youtube.SimpleItem.isSoundCloudId(id)
+        // Only public artwork goes to Discord: server cover URLs carry credentials and local covers are content://
+        // URIs. A photo the person picked for a song (file://, see SongOverrides) is theirs to show.
+        val artwork = md.artworkUri?.toString()?.takeIf {
+            ((youtube || soundCloud) && it.startsWith("https://")) ||
+                (it.startsWith("file:") && com.zann.music.data.library.SongOverrides.get(id)?.cover == it)
+        }
         DiscordPresence.update(
             PresenceTrack(
                 title = md.title?.toString().orEmpty().ifBlank { id },
@@ -507,6 +815,7 @@ class PlaybackService : MediaLibraryService() {
                 endsAt = if (duration > 0) started + duration else 0L,
                 artworkUrl = artwork,
                 youtubeId = id.takeIf { youtube },
+                soundCloudUrl = com.zann.music.data.youtube.SimpleItem.playbackUrl(id).takeIf { soundCloud },
                 paused = paused,
                 lyric = presenceLyricLine,
             )
@@ -609,9 +918,9 @@ class PlaybackService : MediaLibraryService() {
         if (!player.playWhenReady && !crossfader.isActive) return mode != null
         val s = SettingsRepository.current
         val outer = sleepFactor()
-        val fade = crossfader.tick(s.crossfade && mode != SleepTimer.Mode.EndOfTrack, s.crossfadeSeconds, outer)
+        val fade = crossfader.tick(crossfadeOn() && mode != SleepTimer.Mode.EndOfTrack, crossfadeSeconds(s.crossfadeSeconds), outer)
         player.volume = fade * outer
-        return s.crossfade || mode != null || crossfader.isActive
+        return crossfadeOn() || mode != null || crossfader.isActive
     }
 
     private fun sleepFactor(): Float = when (val mode = SleepTimer.mode.value) {
@@ -757,7 +1066,14 @@ class PlaybackService : MediaLibraryService() {
         settingsJob?.cancel()
         screenOnReceiver?.let { runCatching { unregisterReceiver(it) } }
         crossfader.release()
-        mainRenderers?.lab?.release()
+        if (crossmixDirectorInit) {
+            crossmixDirector.release()
+            crossmixAnalysisRepository.release()
+        }
+        CrossmixStatus.testHandler = null
+        fadingPlayer?.let { dropPlayer(it) }
+        fadingPlayer = null
+        slots.values.toList().forEach { it.renderers.lab.release() }
         tailRenderers?.lab?.release()
         scope.cancel()
         labOutputs?.release()

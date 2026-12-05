@@ -21,15 +21,15 @@ data class ItemEntity(
     @ColumnInfo(name = "artist_id") val artistId: String?,
     @ColumnInfo(name = "is_video") val isVideo: Boolean,
 ) {
-    fun toItem() = SimpleItem(
+    fun toItem() = com.zann.music.data.library.SongOverrides.apply(SimpleItem(
         id = id, title = title, artist = artist, thumbnail = thumbnail, url = url,
         duration = duration, type = type, count = count, artistId = artistId, isVideo = isVideo,
-    )
+    ))
 
     companion object {
         fun of(item: SimpleItem) = ItemEntity(
             id = item.id, title = item.title, artist = item.artist, thumbnail = item.thumbnail,
-            url = item.url.ifBlank { SimpleItem.watchUrl(item.id) }, duration = item.duration,
+            url = item.url.ifBlank { SimpleItem.playbackUrl(item.id) }, duration = item.duration,
             type = item.type.ifBlank { ItemType.SONG }, count = item.count, artistId = item.artistId,
             isVideo = item.isVideo,
         )
@@ -121,7 +121,7 @@ data class QueueEntity(
     companion object {
         fun of(position: Int, item: SimpleItem, autoplay: Boolean) = QueueEntity(
             position = position, itemId = item.id, title = item.title, artist = item.artist,
-            thumbnail = item.thumbnail, url = item.url.ifBlank { SimpleItem.watchUrl(item.id) },
+            thumbnail = item.thumbnail, url = item.url.ifBlank { SimpleItem.playbackUrl(item.id) },
             duration = item.duration, type = item.type, artistId = item.artistId,
             isVideo = item.isVideo, autoplay = autoplay,
         )

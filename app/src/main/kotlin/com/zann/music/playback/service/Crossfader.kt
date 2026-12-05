@@ -16,11 +16,13 @@ import kotlin.math.sin
 @UnstableApi
 class Crossfader(
     private val context: Context,
-    private val main: ExoPlayer,
+    private val mainProvider: () -> ExoPlayer,
     private val sourceFactory: MediaSource.Factory,
     /** Builds the tail's audio pipeline; it is handed a reader for the id of the track the tail plays. */
     private val renderers: ((() -> String?) -> androidx.media3.exoplayer.RenderersFactory)? = null,
 ) {
+    /** pemutar utama bisa diganti Crossmix, jadi selalu dibaca ulang */
+    private val main: ExoPlayer get() = mainProvider()
     @Volatile private var tailMediaId: String? = null
     private enum class Phase { IDLE, PREPARING, FADING }
 

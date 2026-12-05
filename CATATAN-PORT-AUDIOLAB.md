@@ -53,12 +53,32 @@ disatukan di Tahap 5 dan 6 supaya tidak ada dua sumber kebenaran.
 - Keep rule ProGuard untuk kelas JNI.
 - Perlu dicek: string Audio Lab hanya bahasa Inggris; pemuatan mixer tersimpan saat aplikasi baru dibuka.
 
-## Tahap 5 - Audio Quality + Transition (Crossmix)
-Bergantung pada modul sumber lagu src-final; perlu disesuaikan dengan sumber di 2.1.13.
+## Tahap 5 - Audio Quality + Transition  [SELESAI versi ringkas, belum dikompilasi]
+Versi src-final bergantung pada sistem modul sumber lagu (JioSaavn, Apple Music, Monochrome) dan mesin Crossmix
+(analisis beat, planner, CrossmixTransitionAudioProcessor, tabel PlaylistTransition) yang tidak ada di 2.1.15.
+Karena itu halaman ditulis ulang bergaya Audio Lab dan tersambung ke pengaturan 2.1.15 yang sudah berfungsi:
+- `AudioQualityPage`: kualitas Wi-Fi, data seluler, unduhan (`audioQuality`, `mobileQuality`, `downloadQuality`).
+- `AudioTransitionPage`: crossfade hidup/mati dan durasi 1-12 detik (`crossfade`, `crossfadeSeconds`).
+- File: `ui/screens/audiolab/AudioLabSystemScreens.kt`; rute `audio_quality`, `audio_transition`, `audio_pass`.
+Belum dibawa: Crossmix penuh (gaya transisi, penyelarasan beat, urutan sumber lagu).
 
-## Tahap 6 - Audio Pass
-Driver USB DAC + output eksklusif (`usb_pass.cpp`, `exclusive_pass.cpp`, `store_guard.cpp`, libusb).
-Paling berisiko; butuh data store_guard dari build.gradle.kts src-final.
+## Tahap 6 - Audio Pass  [SELESAI versi ringkas, belum dikompilasi]
+`AudioPassPage` tersambung ke `outputPcmMode` dan `preferUsbDac` serta menampilkan status keluaran aktif.
+Belum dibawa: jalur USB langsung/eksklusif (`usb_pass.cpp`, `exclusive_pass.cpp`, `store_guard.cpp`, libusb,
+`playback/audio/pass/*`). Ini bagian paling berisiko dan butuh pengujian dengan DAC fisik.
 
 ## Catatan
 Tidak ada compiler Kotlin/Gradle di sandbox, jadi hasil Kotlin baru terbukti saat build di GitHub Actions kamu.
+
+## Tahap 7 - Crossmix penuh  [SELESAI, belum dikompilasi]
+Dibawa dari src-final (package `com.zann.zlys` dipertahankan): `crossmix/*` (analisis, planner, gaya, bar, TransportMoves, repositori analisis),
+`playback/CrossmixDirector`, `playback/audio/CrossmixTransitionAudioProcessor`, `StreamPcmDecoder`, `mixit/MixItEngine` + `MixItModels` (hanya untuk MixItSpec/skrip).
+Penyesuaian di 2.1.15:
+- `VyoraRenderersFactory`: prosesor Crossmix paling depan di rantai tiap pemutar, dibungkus `CrossmixClockSink` (cap waktu). AudioTrack kini menerima speed/pitch langsung (`setEnableAudioTrackPlaybackParams(true)`), supaya perubahan tempo tidak mengosongkan rantai di tengah transisi. PERLU DICEK: speed/pitch Audio Lab dan Sound Style.
+- `PlaybackService`: pemutar bisa ditukar (`player` diganti saat promote), `CrossmixHost` membuat pemutar sisi masuk, memindahkan listener, sesi media, ListeningTracker; `Crossfader` membaca pemutar lewat provider.
+- Mode transisi: `CrossmixModeKey` di DataStore Audio Lab. Belum pernah memilih: saklar crossfade lama (hidup = Manual, mati = Off). Crossmix tidak menyala sendiri.
+- Lirik: `lyrics/LyricsUtils` versi kecil (baca LRC saja); `LyricsRepository` 2.1.15 diubah ke bentuk LRC di host.
+- `PlaylistTransition` jadi kelas biasa tanpa Room (Mix It buatan sendiri belum dibawa; host selalu mengembalikan null).
+- UI: `AudioTransitionPage` ditulis ulang; kartu hub dan menu Settings lama disinkronkan; string di `strings_crossmix.xml` (en + id).
+Batas: hanya PCM 16-bit mono/stereo; lagu float/hi-res diputar biasa. Diblokir saat repeat satu, casting, sleep timer akhir lagu, skip silence.
+Belum dibawa: fade jeda/lewati (TransportTransitions), skip-blend, Mix It editor, jalur USB Audio Pass.

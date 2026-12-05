@@ -17,6 +17,10 @@ interface LibraryDao {
     @Upsert
     suspend fun upsertItems(items: List<ItemEntity>)
 
+    /** Touches a song's row without changing it, so every list that shows it reads it again (after an edit). */
+    @Query("UPDATE items SET title = title WHERE id = :id")
+    suspend fun touchItem(id: String)
+
     @Query(
         """DELETE FROM items WHERE id NOT IN (SELECT item_id FROM liked)
            AND id NOT IN (SELECT item_id FROM history)

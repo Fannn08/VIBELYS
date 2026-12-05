@@ -32,6 +32,7 @@ object YouTubeDataSource {
     private const val KEY_VIDEO = "yt-video"
     private const val NO_OFFLINE = "yt-none/"
     private const val KEY_SERVER = "srv-audio"
+    private const val KEY_SC = "sc-audio"
 
     /** What a download keeps right now: the user's Download Quality rung. */
     val offlineQuality: AudioQuality get() = SettingsRepository.current.downloadQuality.stream
@@ -59,6 +60,12 @@ object YouTubeDataSource {
         val host = uri?.host ?: return null
         if (!host.endsWith("youtube.com")) return null
         return uri.getQueryParameter("v")?.takeIf { it.isNotBlank() }
+    }
+
+    /** A SoundCloud track page: resolved to SoundCloud's own audio stream, never looked up on YouTube. */
+    fun isSoundCloudUri(uri: Uri?): Boolean {
+        val host = uri?.host ?: return false
+        return host == "soundcloud.com" || host.endsWith(".soundcloud.com")
     }
 
     private enum class Kind { AUDIO, VIDEO }
@@ -98,6 +105,7 @@ object YouTubeDataSource {
                 return "$KEY_SERVER/$song/${serverRung(streamingQuality())}"
             }
         }
+        if (kind == Kind.AUDIO && isSoundCloudUri(spec.uri)) return "$KEY_SC/${spec.uri}"
         val id = videoIdOf(spec.uri) ?: return spec.key ?: spec.uri.toString()
         return when (kind) {
             Kind.AUDIO -> "$KEY_AUDIO/$id/${streamingQuality().name}"
@@ -119,6 +127,13 @@ object YouTubeDataSource {
                 val q = fixedQuality?.invoke() ?: qualityOfServerKey(dataSpec.key) ?: streamingQuality()
                 val url = com.zann.music.data.server.MusicServer.withQuality(dataSpec.uri.toString(), q.serverKbps)
                 return dataSpec.buildUpon().setUri(Uri.parse(url)).build()
+            }
+            if (kind == Kind.AUDIO && isSoundCloudUri(dataSpec.uri)) {
+                val stream = StreamResolver.resolveSoundCloud(dataSpec.uri.toString())
+                return dataSpec.buildUpon()
+                    .setUri(Uri.parse(stream.url))
+                    .setHttpRequestHeaders(dataSpec.httpRequestHeaders + stream.headers)
+                    .build()
             }
             val videoId = videoIdOf(dataSpec.uri) ?: return dataSpec
             val key = dataSpec.key

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.DownloadDone
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Downloading
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.IosShare
@@ -154,6 +155,8 @@ fun BoxScope.SongMenu(
     val playLast = stringResource(R.string.play_last)
     val favorite = stringResource(if (isLiked) R.string.unfavorite else R.string.favorite)
     val createStation = stringResource(R.string.create_station)
+    val editSong = stringResource(R.string.edit_song)
+    var editing by remember { mutableStateOf(false) }
     val downloads by Downloads.entries.collectAsState()
     val downloadStatus = downloads[item.id]?.status
     val downloadLabel = stringResource(
@@ -187,6 +190,7 @@ fun BoxScope.SongMenu(
         MenuAction(favorite, if (isLiked) Icons.Default.Star else Icons.Default.StarBorder, accent = isLiked) {
             LibraryManager.toggleLike(item)
         },
+        if (item.isSong) MenuAction(editSong, Icons.Default.Edit) { editing = true } else null,
         artist.takeIf { it.isNotBlank() && item.isYouTube }?.let { name ->
             MenuAction(goToArtist, Icons.Default.Person) { app.openArtist(name, null, item.artistId) }
         },
@@ -205,6 +209,7 @@ fun BoxScope.SongMenu(
         if (item.isYouTube) MenuAction(shareTitle, Icons.Default.IosShare) { shareSong(context, item, shareTitle) } else null,
     ) + extraActions
     GlassMenu(expanded = expanded, onDismiss = onDismiss, actions = actions)
+    if (editing) EditSongDialog(item = item, onDismiss = { editing = false })
 }
 
 fun shareSong(context: android.content.Context, item: SimpleItem, chooserTitle: String) {

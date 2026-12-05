@@ -748,4 +748,10 @@
     <string name="badge_dragon">Dragon</string>
     <string name="badge_clown">Clown</string>
     <string name="auth_note_relogin">Habis instal ulang? Pilih Daftar dengan username dan password yang sama, lalu akunmu di server (centang, tag, badge) otomatis kembali.</string>
+    <string name="edit_song">Edit song</string>
+    <string name="edit_song_title">Song title</string>
+    <string name="edit_song_artist">Artist name</string>
+    <string name="edit_song_photo_hint">Tap the picture to choose a photo from your phone. Only changes how it looks on this device.</string>
+    <string name="edit_song_photo_failed">That picture could not be read</string>
+    <string name="edit_song_reset">Back to original</string>
 </resources>

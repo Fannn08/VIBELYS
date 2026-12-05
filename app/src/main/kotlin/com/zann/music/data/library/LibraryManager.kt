@@ -57,6 +57,7 @@ object LibraryManager {
         val database = VyoraDatabase.get(app)
         db = database
         val dao = database.library()
+        SongOverrides.init(app)
 
         scope.launch {
             LegacyImport.runOnce(app, database)
@@ -72,6 +73,9 @@ object LibraryManager {
             }.collect { _playlists.value = it }
         }
     }
+
+    /** A song's title, artist or cover was edited: make every list that shows it read it again. */
+    fun songEdited(id: String) = write { database -> database.library().touchItem(id) }
 
     fun isLiked(id: String): Boolean = _likedSongs.value.any { it.id == id }
 

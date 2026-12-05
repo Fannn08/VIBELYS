@@ -29,9 +29,9 @@ import java.io.IOException
  *  1. [load] reads the link with NewPipe's SoundCloud extractor (it finds SoundCloud's own client id) and builds a
  *     [Listing]: the original cover, name, owner and every track in its original order, each with its own cover,
  *     title and artist. The screen shows this before anything is saved.
- *  2. [startImport] matches each track to the closest song on YouTube Music (the same matcher the Spotify import
- *     uses, because VIBELYS plays from YouTube Music) and saves the hits as a new playlist named like the original,
- *     in the original order. Tracks that cannot be matched are reported, not silently dropped.
+ *  2. [startImport] saves every track as a SoundCloud song ("sc:" id) in a new playlist named like the original, in
+ *     the original order. These songs are played straight from SoundCloud (see StreamResolver.resolveSoundCloud);
+ *     nothing is searched on YouTube Music. Tracks without a usable link are reported, not silently dropped.
  *
  * Work runs on the object's own scope, so leaving the screen does not cancel an import half way.
  */
@@ -162,23 +162,40 @@ object SoundCloudImport {
         }
     }
 
-    /** Step 2: match every track on YouTube Music and save the playlist. Only from the preview. */
+    /**
+     * Step 2: save the tracks as a playlist. Every song is kept as a SoundCloud track ("sc:" id) and is played
+     * straight from SoundCloud, so nothing is looked up on YouTube Music. Only from the preview.
+     */
     fun startImport() {
         if (job?.isActive == true) return
         val listing = (_state.value as? State.Preview)?.listing ?: return
         _state.value = State.Matching(listing, 0)
         job = scope.launch {
-            val queries = listing.tracks.map { SpotifyImport.Track(it.title, it.artist, it.durationSec * 1000) }
-            val matched: List<SimpleItem?> = SpotifyImport.matchAll(queries) { d -> showProgress(listing, d) }
             val songs = ArrayList<SimpleItem>()
             val missing = ArrayList<Track>()
-            matched.forEachIndexed { i, item ->
-                if (item != null) songs.add(item) else missing.add(listing.tracks[i])
+            listing.tracks.forEachIndexed { i, t ->
+                val id = SimpleItem.soundCloudId(t.url)
+                if (id == null) {
+                    missing.add(t)
+                } else {
+                    songs.add(
+                        SimpleItem(
+                            id = id,
+                            title = t.title,
+                            artist = t.artist,
+                            thumbnail = t.cover,
+                            url = SimpleItem.playbackUrl(id),
+                            duration = t.durationSec,
+                        )
+                    )
+                }
+                showProgress(listing, i + 1)
             }
-            if (songs.isEmpty()) return@launch fail(Reason.NO_MATCH)
+            val unique = songs.distinctBy { it.id }
+            if (unique.isEmpty()) return@launch fail(Reason.NO_MATCH)
             val name = listing.name.ifBlank { "SoundCloud" }
-            val id = LibraryManager.createPlaylistWith(name, songs) ?: return@launch fail(Reason.NETWORK)
-            _state.value = State.Done(id, name, songs.size, listing.tracks.size, missing)
+            val id = LibraryManager.createPlaylistWith(name, unique) ?: return@launch fail(Reason.NETWORK)
+            _state.value = State.Done(id, name, unique.size, listing.tracks.size, missing)
         }
     }
 

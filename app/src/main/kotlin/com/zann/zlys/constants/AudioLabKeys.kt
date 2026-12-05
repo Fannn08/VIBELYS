@@ -1,6 +1,7 @@
 package com.zann.zlys.constants
 
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 
 // Kunci pengaturan Audio Lab. Disimpan di DataStore sendiri ("audiolab_prefs"), bukan di pengaturan 2.1.13.
@@ -77,3 +78,45 @@ enum class CrossmixMode {
 // crossmix unless someone picked otherwise: the old default was a plain 5 s crossfade that never mixed anything
 val DefaultTransitionMode = CrossmixMode.CROSSMIX
 
+
+// ---- Crossmix penuh (dari src-final) ----
+val CrossfadeEnabledKey = booleanPreferencesKey("crossfadeEnabled")
+val CrossfadeDurationKey = floatPreferencesKey("crossfadeDuration")
+val CrossfadeGaplessKey = booleanPreferencesKey("crossfadeGapless")
+
+// cara crossmix mencampur: panjang tumpang tindih, seberapa jauh tempo boleh disamakan, satu gaya atau pilihan planner, dan apakah stunt ikut
+val CrossmixLengthKey = stringPreferencesKey("crossmixLength")
+val CrossmixTempoMatchKey = stringPreferencesKey("crossmixTempoMatch")
+/** nama CrossmixStyle, atau CrossmixStyleAuto agar planner yang memilih */
+val CrossmixStyleKey = stringPreferencesKey("crossmixStyle")
+const val CrossmixStyleAuto = "AUTO"
+val CrossmixStuntsKey = booleanPreferencesKey("crossmixStunts")
+// setiap pergantian lagu selalu campuran dua lagu, bukan potongan di akhir dan bukan fade biasa
+val CrossmixAlwaysMixKey = booleanPreferencesKey("crossmixAlwaysMix")
+/** berapa lama play() baru terdengar di ponsel ini, dipelajari dari pembacaan beat-lock pertama */
+val CrossmixStartLatencyKey = floatPreferencesKey("crossmixStartLatencyMs")
+
+/** panjang maksimal tumpang tindih crossmix: mengalikan batas planner */
+enum class CrossmixLength(val scale: Float) {
+    SHORT(0.6f),
+    MEDIUM(1f),
+    LONG(1.5f),
+}
+
+/** seberapa cepat lagu yang lebih lambat boleh dipercepat agar sama dengan yang lain; OFF tetap mengunci dua lagu yang sudah satu tempo */
+enum class CrossmixTempoMatch(val maxSpeedUp: Float) {
+    OFF(0.006f),
+    GENTLE(0.04f),
+    FULL(0.10f),
+}
+
+// efek crossmix yang dilapiskan pada fade jeda, putar, dan lewati
+enum class TransportEffect(val label: String) {
+    OFF("None"),
+    ECHO("Echo"),
+    REWIND("Rewind"),
+    TAPE_STOP("Tape stop"),
+    FAR_AWAY("Fade to far"),
+    REVERB("Reverb wash"),
+    FILTER("Filter sweep"),
+}

@@ -743,4 +743,10 @@
     <string name="badge_dragon">Naga</string>
     <string name="badge_clown">Badut</string>
     <string name="auth_note_relogin">Habis instal ulang? Pilih Daftar dengan username dan password yang sama, lalu akunmu di server (centang, tag, badge) otomatis kembali.</string>
+    <string name="edit_song">Edit lagu</string>
+    <string name="edit_song_title">Judul lagu</string>
+    <string name="edit_song_artist">Nama artis</string>
+    <string name="edit_song_photo_hint">Ketuk gambar untuk memilih foto dari ponsel. Hanya mengubah tampilan di perangkat ini.</string>
+    <string name="edit_song_photo_failed">Gambar tidak bisa dibaca</string>
+    <string name="edit_song_reset">Kembalikan ke asli</string>
 </resources>

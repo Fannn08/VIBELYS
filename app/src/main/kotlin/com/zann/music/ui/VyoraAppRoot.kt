@@ -699,6 +699,9 @@ fun VyoraAppRoot(settings: AppSettings) {
             // Audio Lab (dari src-final). Menu "Equalizer" lama sekarang membuka halaman ini.
             audioLabScreen("settings/equalizer") { com.zann.zlys.ui.screens.audiolab.AudioLabScreen(navController) }
             audioLabScreen("equalizer") { com.zann.zlys.ui.screens.equalizer.EqualizerScreen(navController = navController) }
+            audioLabScreen("audio_quality") { com.zann.zlys.ui.screens.audiolab.AudioQualityPage(navController) }
+            audioLabScreen("audio_transition") { com.zann.zlys.ui.screens.audiolab.AudioTransitionPage(navController) }
+            audioLabScreen("audio_pass") { com.zann.zlys.ui.screens.audiolab.AudioPassPage(navController) }
             audioLabScreen("audio_fx") { com.zann.zlys.ui.screens.audiolab.AudioFxScreen(navController = navController) }
             audioLabScreen("audio_stage") { com.zann.zlys.ui.screens.audiolab.stage.StageScreen(navController = navController) }
             audioLabScreen("audio_mixer") { com.zann.zlys.ui.screens.audiolab.mixer.MixerScreen(navController = navController) }

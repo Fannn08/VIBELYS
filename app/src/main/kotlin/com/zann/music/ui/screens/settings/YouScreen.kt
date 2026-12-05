@@ -129,11 +129,11 @@ fun YouScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onOpenProfile: () ->
                 )
             }
         }
-        // 7. Equalizer
+        // 7. Audio Lab (dulu "Equalizer")
         item(key = "you_eq") {
             SettingsGroup {
                 SettingsNavRow(
-                    title = stringResource(R.string.settings_equalizer),
+                    title = stringResource(R.string.settings_audio_lab),
                     icon = Icons.Default.Equalizer, iconTint = SystemColors.Pink,
                     value = stringResource(if (labEq.enabled) R.string.vyora_on else R.string.vyora_off),
                     onClick = { onOpen("equalizer") }, divider = false,
