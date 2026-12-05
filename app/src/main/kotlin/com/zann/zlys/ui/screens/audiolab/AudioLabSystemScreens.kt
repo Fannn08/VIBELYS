@@ -267,6 +267,9 @@ fun AudioTransitionPage(navController: NavController) {
                 }
             }
         }
+
+        // fade saat jeda, putar, dan lewati: berlaku di semua mode transisi
+        TransportFadeSection()
     }
 }
 

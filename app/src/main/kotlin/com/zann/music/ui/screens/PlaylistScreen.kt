@@ -51,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
@@ -141,6 +142,8 @@ fun PlaylistScreen(
         }
     }
 
+    val appSettings by com.zann.music.data.settings.SettingsRepository.settings.collectAsState()
+    val playlistStyle = appSettings.playlistStyle
     val listState = rememberLazyListState()
     val nearEnd by remember {
         derivedStateOf {
@@ -175,6 +178,7 @@ fun PlaylistScreen(
             ) {
                 item(key = "header") {
                     Header(
+                        style = playlistStyle,
                         playlistId = playlistId,
                         title = detail?.title ?: seedTitle,
                         owner = detail?.owner?.takeIf { it.isNotBlank() } ?: seedOwner,
@@ -314,6 +318,7 @@ fun PlaylistScreen(
 
 @Composable
 private fun Header(
+    style: com.zann.music.data.settings.PlaylistStyle,
     playlistId: String,
     title: String?,
     owner: String?,
@@ -327,47 +332,103 @@ private fun Header(
     onShuffle: () -> Unit
 ) {
     val onPage = VyoraText
-    Box(Modifier.fillMaxWidth()) {
-        val corner by morphingCorner(from = 10.dp, to = 0.dp)
-        Artwork(
-            url = art,
-            shape = if (corner == 0.dp) RectangleShape else RoundedCornerShape(corner),
-            placeholder = Icons.Default.Album,
-            placeholderSize = 64.dp,
-            contentDescription = title,
-            placeholderKey = artPlaceholderKey,
-            modifier = Modifier.sharedArtwork(artworkKey(playlistId)).fillMaxWidth().aspectRatio(1f),
-        )
-        Box(
-            Modifier
-                .matchParentSize()
-                .background(Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Transparent, 1f to page))
-        )
-        Column(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.ScreenH)
-                .padding(bottom = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                title.orEmpty(),
-                style = MaterialTheme.typography.headlineSmall,
-                color = onPage,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
+    val count = totalSongs.takeIf { it > 0 }?.toInt() ?: loadedCount
+    when (style) {
+        // Flow (VIBELYS): sampul penuh yang larut ke warna halaman, judul rata kiri di bawahnya
+        com.zann.music.data.settings.PlaylistStyle.FLOW -> Box(Modifier.fillMaxWidth()) {
+            val corner by morphingCorner(from = 10.dp, to = 0.dp)
+            Artwork(
+                url = art,
+                shape = if (corner == 0.dp) RectangleShape else RoundedCornerShape(corner),
+                placeholder = Icons.Default.Album,
+                placeholderSize = 64.dp,
+                contentDescription = title,
+                placeholderKey = artPlaceholderKey,
+                modifier = Modifier.sharedArtwork(artworkKey(playlistId)).fillMaxWidth().aspectRatio(1f),
             )
-            if (!owner.isNullOrBlank()) {
-                Spacer(Modifier.height(2.dp))
-                Text(owner, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal), color = onPage.copy(alpha = 0.75f), textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Transparent, 1f to page))
+            )
+            HeaderTexts(
+                title, owner, count, onPage,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.ScreenH)
+                    .padding(bottom = 12.dp),
+                align = TextAlign.Start,
+                horizontal = Alignment.Start,
+            )
+        }
+        // Classic: sampul persegi bersudut di atas bayangan buram dirinya sendiri
+        com.zann.music.data.settings.PlaylistStyle.CLASSIC -> Box(Modifier.fillMaxWidth()) {
+            Artwork(
+                url = art,
+                shape = RectangleShape,
+                placeholder = Icons.Default.Album,
+                placeholderSize = 64.dp,
+                contentDescription = null,
+                placeholderKey = artPlaceholderKey,
+                modifier = Modifier
+                    .matchParentSize()
+                    .blur(48.dp),
+            )
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(Brush.verticalGradient(0f to page.copy(alpha = 0.25f), 1f to page))
+            )
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(top = 64.dp, bottom = 8.dp, start = Spacing.ScreenH, end = Spacing.ScreenH),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Artwork(
+                    url = art,
+                    shape = RoundedCornerShape(14.dp),
+                    placeholder = Icons.Default.Album,
+                    placeholderSize = 64.dp,
+                    contentDescription = title,
+                    placeholderKey = artPlaceholderKey,
+                    modifier = Modifier.sharedArtwork(artworkKey(playlistId)).fillMaxWidth(0.62f).aspectRatio(1f),
+                )
+                Spacer(Modifier.height(16.dp))
+                HeaderTexts(
+                    title, owner, count, onPage,
+                    modifier = Modifier.fillMaxWidth(),
+                    align = TextAlign.Center,
+                    horizontal = Alignment.CenterHorizontally,
+                )
             }
-            val count = totalSongs.takeIf { it > 0 }?.toInt() ?: loadedCount
-            if (count > 0) {
-                Spacer(Modifier.height(4.dp))
-                Text(pluralStringResource(R.plurals.track_count, count, count), style = MaterialTheme.typography.bodySmall, color = onPage.copy(alpha = 0.6f))
-            }
+        }
+        // Minimal: sampul kecil di kiri, judul di kanannya, tanpa gambar besar
+        com.zann.music.data.settings.PlaylistStyle.MINIMAL -> Row(
+            Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(top = 64.dp, start = Spacing.ScreenH, end = Spacing.ScreenH, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Artwork(
+                url = art,
+                shape = RoundedCornerShape(10.dp),
+                placeholder = Icons.Default.Album,
+                placeholderSize = 36.dp,
+                contentDescription = title,
+                placeholderKey = artPlaceholderKey,
+                modifier = Modifier.sharedArtwork(artworkKey(playlistId)).size(104.dp),
+            )
+            HeaderTexts(
+                title, owner, count, onPage,
+                modifier = Modifier.weight(1f),
+                align = TextAlign.Start,
+                horizontal = Alignment.Start,
+            )
         }
     }
     Row(
@@ -394,3 +455,34 @@ private fun Header(
         )
     }
 }
+
+@Composable
+private fun HeaderTexts(
+    title: String?,
+    owner: String?,
+    count: Int,
+    onPage: Color,
+    modifier: Modifier,
+    align: TextAlign,
+    horizontal: Alignment.Horizontal,
+) {
+    Column(modifier, horizontalAlignment = horizontal) {
+        Text(
+            title.orEmpty(),
+            style = MaterialTheme.typography.headlineSmall,
+            color = onPage,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = align,
+        )
+        if (!owner.isNullOrBlank()) {
+            Spacer(Modifier.height(2.dp))
+            Text(owner, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal), color = onPage.copy(alpha = 0.75f), textAlign = align, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (count > 0) {
+            Spacer(Modifier.height(4.dp))
+            Text(pluralStringResource(R.plurals.track_count, count, count), style = MaterialTheme.typography.bodySmall, color = onPage.copy(alpha = 0.6f))
+        }
+    }
+}
+

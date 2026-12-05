@@ -27,6 +27,33 @@ enum class AccentChoice(val argb: Long) {
 
 enum class GlassLook { LIQUID, FROSTED, TINTED }
 
+/** Gaya beranda (dari VIBELYS src-final): hero besar, daftar "Listen now", atau kisi "Hop in". */
+enum class HomeStyle(val displayName: String) {
+    ZLYS("VIBELYS"),
+    LISTEN_NOW("Listen now"),
+    HOP_IN("Hop in"),
+}
+
+/** Gaya kepala halaman playlist dan album (dari VIBELYS src-final). */
+enum class PlaylistStyle(val displayName: String) {
+    FLOW("Flow"),
+    CLASSIC("Classic"),
+    MINIMAL("Minimal"),
+}
+
+/** Gaya pemutar (dari VIBELYS src-final). Baru FLAGSHIP yang punya tampilan penuh di sini; yang lain menyusul. */
+enum class PlayerStyle(val displayName: String) {
+    FLAGSHIP("Flagship"),
+    TURNTABLE("Turntable"),
+    VIDEO("Full video"),
+    IPOD("iPod"),
+    POSTER("Poster"),
+    TIMELINE("Timeline"),
+    LYRICS("Lyrics stage"),
+    BEDSIDE("Bedside clock"),
+    BEDSIDE_TILES("Bedside"),
+}
+
 /**
  * Streaming quality ladder, ported from BitChord's four rungs (Low / Medium / High / Lossless).
  * Stored by [name], so the original HIGH / NORMAL / LOW names are kept and NORMAL is the "Medium" rung.
@@ -180,6 +207,9 @@ data class AppSettings(
     val skipUnavailable: Boolean = true,
     val autoplay: Boolean = true,
     val crossfade: Boolean = false,
+    val homeStyle: HomeStyle = HomeStyle.ZLYS,
+    val playlistStyle: PlaylistStyle = PlaylistStyle.FLOW,
+    val playerStyle: PlayerStyle = PlayerStyle.FLAGSHIP,
     val crossfadeSeconds: Float = 6f,
     val equalizer: EqualizerSettings = EqualizerSettings(),
     val videoArtwork: VideoArtwork = VideoArtwork.ALWAYS,
@@ -410,6 +440,9 @@ object SettingsRepository {
             skipUnavailable = p.getBoolean("skip_unavailable", d.skipUnavailable),
             autoplay = p.getBoolean("autoplay", d.autoplay),
             crossfade = p.getBoolean("crossfade", d.crossfade),
+            homeStyle = p.enum("home_style", d.homeStyle),
+            playlistStyle = p.enum("playlist_style", d.playlistStyle),
+            playerStyle = p.enum("player_style", d.playerStyle),
             crossfadeSeconds = p.getFloat("crossfade_sec", d.crossfadeSeconds).coerceIn(1f, 12f),
             equalizer = EqualizerSettings(
                 enabled = p.getBoolean("eq_enabled", e.enabled),
@@ -524,6 +557,9 @@ object SettingsRepository {
         putBoolean("skip_unavailable", s.skipUnavailable)
         putBoolean("autoplay", s.autoplay)
         putBoolean("crossfade", s.crossfade)
+        putString("home_style", s.homeStyle.name)
+        putString("playlist_style", s.playlistStyle.name)
+        putString("player_style", s.playerStyle.name)
         putFloat("crossfade_sec", s.crossfadeSeconds)
         with(s.equalizer) {
             putBoolean("eq_enabled", enabled)

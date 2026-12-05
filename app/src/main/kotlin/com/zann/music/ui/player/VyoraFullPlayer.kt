@@ -327,6 +327,15 @@ private fun FullPlayerContent(sheet: PlayerSheetState) {
 
     val playerBackdrop = rememberLayerBackdrop()
 
+    // gaya Flagship: warna sampul bergeser pelan sebagai latar (shader di Android 13+, gradien bergerak di bawahnya);
+    // bingkai video tetap memakai latar lama karena warnanya datang dari bingkai itu
+    val flagshipLook = appSettings.playerStyle == com.zann.music.data.settings.PlayerStyle.FLAGSHIP && videoId == null
+    val ambientColors = com.zann.zlys.ui.player.flagship.rememberAmbientColors()
+    if (flagshipLook) com.zann.zlys.ui.player.flagship.FollowPicture(ambientColors, thumbnail)
+    val ambientClock = com.zann.zlys.ui.player.flagship.rememberAmbientClock(
+        running = flagshipLook && sheet.isVisible && isPlaying && animatedBackground,
+    )
+
     // BitChord's full-bleed artwork: the sleeve edge to edge at the top, its lower part dissolving into the
     // background. Pinch out on the artwork to switch it on, pinch in to go back; the choice is remembered.
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
@@ -368,7 +377,16 @@ private fun FullPlayerContent(sheet: PlayerSheetState) {
 
     Box(modifier = Modifier.fillMaxSize().onGloballyPositioned { rootCoords = it }) {
         Box(Modifier.fillMaxSize().layerBackdrop(playerBackdrop)) {
-            if (appSettings.playerBgStyle == "black") Box(Modifier.fillMaxSize().background(Color.Black)) else LivingBackground(
+            if (appSettings.playerBgStyle == "black") Box(Modifier.fillMaxSize().background(Color.Black))
+            else if (flagshipLook) {
+                com.zann.zlys.ui.player.flagship.AmbientBackdrop(ambientColors, Modifier.fillMaxSize(), time = ambientClock)
+                // sedikit gelap di bawah supaya kontrol putih tetap terbaca di atas warna yang terang
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.38f)),
+                    ),
+                )
+            } else LivingBackground(
                 thumbnail = thumbnail,
                 videoFrame = if (videoId != null) videoFrame else null,
                 tint = animatedTint,

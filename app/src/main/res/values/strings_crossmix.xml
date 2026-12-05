@@ -31,4 +31,11 @@
     <string name="crossmix_mixing">Mixing two songs now…</string>
     <string name="crossmix_try">Try the next mix now</string>
     <string name="crossmix_limits">Crossmix skips hi-res or float output, surround files, repeat one, casting, and skip silence. Those play normally.</string>
+    <string name="transport_fade_heading">Pause, play, forward and backward transitions</string>
+    <string name="transport_fade_title">Enable fade</string>
+    <string name="transport_fade_desc">Eases the music out when you pause, skip or pick another song, and back in when you play</string>
+    <string name="transport_fade_length">Length</string>
+    <string name="transport_effect_title">Layered effect</string>
+    <string name="transport_effect_desc">A CrossMix effect over the fade, like an echo trail or the record spinning back</string>
+    <string name="transport_effect_choose">Choose an effect</string>
 </resources>

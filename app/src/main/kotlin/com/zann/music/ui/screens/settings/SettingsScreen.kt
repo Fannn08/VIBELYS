@@ -484,7 +484,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, onOpenProfile: 
 
 /** Appearance: theme, accent, backgrounds and animated artwork. */
 @Composable
-fun AppearanceSettingsScreen(onBack: () -> Unit) {
+fun AppearanceSettingsScreen(onBack: () -> Unit, onOpenCustomise: () -> Unit = {}) {
     val settings by SettingsRepository.settings.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -508,6 +508,17 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
         }
     }
     SettingsPage(title = stringResource(R.string.settings_appearance), onBack = onBack) {
+        item(key = "customise_entry") {
+            SettingsGroup {
+                SettingsNavRow(
+                    title = stringResource(R.string.customise_title),
+                    subtitle = stringResource(R.string.customise_entry_subtitle),
+                    icon = Icons.Default.Palette, iconTint = SystemColors.Purple,
+                    onClick = { onOpenCustomise() },
+                    divider = false,
+                )
+            }
+        }
         item(key = "app_icon") {
             SettingsGroup(
                 header = "Gaya ikon aplikasi",

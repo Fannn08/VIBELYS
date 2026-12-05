@@ -1,171 +1,157 @@
 package com.zann.music.playback.service
 
-import android.content.Context
 import android.os.SystemClock
-import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.MediaSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
+/**
+ * Crossfade dari VIBELYS src-final (menggantikan Crossfader "ekor" yang lama).
+ *
+ * Cara kerja: sekitar [durationMs] sebelum lagu habis, lagu berikutnya dimulai di pemutar kedua
+ * (lewat [Host.createIncoming]), pemutar itu langsung diserahkan ke sesi ([Host.promote]), lalu dua
+ * rampa volume daya-sama berjalan tiap frame. Waktu rampa diukur dari posisi lagu baru yang sungguh
+ * terdengar, bukan jam dinding, supaya lagu baru tidak masuk di tengah rampa saat audio masih mengisi
+ * buffer. Jeda/lanjut menahan kedua lagu bersama; setelah selesai pemutar lama dilepas.
+ */
 @UnstableApi
 class Crossfader(
-    private val context: Context,
-    private val mainProvider: () -> ExoPlayer,
-    private val sourceFactory: MediaSource.Factory,
-    /** Builds the tail's audio pipeline; it is handed a reader for the id of the track the tail plays. */
-    private val renderers: ((() -> String?) -> androidx.media3.exoplayer.RenderersFactory)? = null,
+    private val scope: CoroutineScope,
+    private val host: Host,
 ) {
-    /** pemutar utama bisa diganti Crossmix, jadi selalu dibaca ulang */
-    private val main: ExoPlayer get() = mainProvider()
-    @Volatile private var tailMediaId: String? = null
-    private enum class Phase { IDLE, PREPARING, FADING }
+    interface Host {
+        val currentPlayer: ExoPlayer
+        fun createIncoming(index: Int, positionMs: Long, parameters: PlaybackParameters): ExoPlayer
+        fun promote(incoming: ExoPlayer, outgoing: ExoPlayer)
+        fun release(outgoing: ExoPlayer)
+        /** volume yang seharusnya dimiliki lagu yang sedang masuk (sleep timer dll.) */
+        fun targetVolume(): Float
+        /** album tanpa jeda: dua lagu satu album mengalir sendiri, tidak di-crossfade */
+        fun isGaplessNext(player: Player): Boolean
+    }
 
-    private var tail: ExoPlayer? = null
-    private var phase = Phase.IDLE
-    private var handoffAtMs = 0L
-    private var windowMs = 0L
-    private var preparedIndex = C.INDEX_UNSET
-    private var fadeStartElapsed = 0L
-    private var fadeInPending = false
-    private var fadeInStartElapsed = 0L
-    var expectedIndex = C.INDEX_UNSET
+    private var job: Job? = null
+    private var armedFor: String? = null
+
+    @Volatile var isActive: Boolean = false
         private set
 
-    val isActive get() = phase != Phase.IDLE || fadeInPending || fadeInStartElapsed > 0L
-
-    fun tick(enabled: Boolean, seconds: Float, outer: Float): Float {
-        val now = SystemClock.elapsedRealtime()
-        if (fadeInPending && main.isPlaying) {
-            fadeInPending = false
-            fadeInStartElapsed = now
-        }
-        when (phase) {
-            Phase.IDLE -> if (enabled) maybePrepare(seconds)
-            Phase.PREPARING -> {
-                val pos = main.currentPosition
-                val t = tail
-                when {
-                    !enabled || t == null || main.currentMediaItemIndex != preparedIndex || pos < handoffAtMs - PREPARE_LEAD_MS - 1500 -> cancel()
-                    pos >= handoffAtMs && t.playbackState == Player.STATE_READY -> handoff(now)
-                    pos >= handoffAtMs + GIVE_UP_MS -> cancel()
-                }
-            }
-            Phase.FADING -> {
-                val start = when {
-                    fadeInStartElapsed > 0L -> fadeInStartElapsed
-                    now - fadeStartElapsed >= MAX_FADE_IN_WAIT_MS -> fadeStartElapsed + MAX_FADE_IN_WAIT_MS
-                    else -> 0L
-                }
-                val f = if (start == 0L) 0f else ((now - start).toFloat() / windowMs).coerceIn(0f, 1f)
-                tail?.volume = cos(f * PI / 2).toFloat() * outer
-                if (f >= 1f || tail?.playbackState == Player.STATE_ENDED) stopTail()
-            }
-        }
-        if (fadeInStartElapsed > 0L) {
-            val f = ((now - fadeInStartElapsed).toFloat() / windowMs.coerceAtLeast(1L)).coerceIn(0f, 1f)
-            if (f >= 1f) fadeInStartElapsed = 0L
-            return sin(f * PI / 2).toFloat()
-        }
-        return if (fadeInPending) 0f else 1f
-    }
-
-    private fun maybePrepare(seconds: Float) {
-        if (main.repeatMode == Player.REPEAT_MODE_ONE || !main.hasNextMediaItem()) return
-        if (main.playbackState != Player.STATE_READY) return
-        val duration = main.duration
+    /** dipanggil dari ticker; memulai crossfade saat sisa lagu tinggal [seconds] */
+    fun tick(enabled: Boolean, seconds: Float, gaplessAlbums: Boolean) {
+        if (!enabled || isActive) return
+        val player = host.currentPlayer
+        if (player.repeatMode == Player.REPEAT_MODE_ONE || !player.hasNextMediaItem()) return
+        if (!player.isPlaying || player.playbackState != Player.STATE_READY) return
+        val duration = player.duration
         if (duration == C.TIME_UNSET || duration <= 0L) return
-        val window = (seconds * 1000).toLong().coerceIn(1000L, 12_000L)
-        if (duration < window * 3) return
-        val handoff = duration - window
-        val pos = main.currentPosition
-        if (pos < handoff - PREPARE_LEAD_MS || pos > handoff - 500) return
-
-        val item: MediaItem = main.currentMediaItem ?: return
-        val t = tail ?: buildTail().also { tail = it }
-        tailMediaId = item.mediaId
-        t.setMediaSource(sourceFactory.createMediaSource(item), handoff)
-        t.volume = 0f
-        t.playWhenReady = false
-        t.prepare()
-        phase = Phase.PREPARING
-        handoffAtMs = handoff
-        windowMs = window
-        preparedIndex = main.currentMediaItemIndex
-    }
-
-    private fun handoff(now: Long) {
-        val t = tail ?: return cancel()
-        val drift = main.currentPosition - handoffAtMs
-        if (drift > MAX_DRIFT_MS) t.seekTo(handoffAtMs + drift)
-        t.volume = main.volume
-        t.playbackParameters = main.playbackParameters
-        t.play()
-        expectedIndex = main.nextMediaItemIndex
-        main.volume = 0f
-        fadeInPending = true
-        fadeInStartElapsed = 0L
-        phase = Phase.FADING
-        fadeStartElapsed = now
-        main.seekToNextMediaItem()
-    }
-
-    fun cancel() {
-        if (phase == Phase.IDLE && !fadeInPending && fadeInStartElapsed == 0L) return
-        stopTail()
-        fadeInPending = false
-        fadeInStartElapsed = 0L
-    }
-
-    fun onTransition(index: Int): Boolean {
-        val ours = index == expectedIndex && phase == Phase.FADING
-        expectedIndex = C.INDEX_UNSET
-        if (!ours) cancel()
-        return ours
-    }
-
-    private fun stopTail() {
-        tail?.let {
-            it.stop()
-            it.clearMediaItems()
+        val windowMs = (seconds * 1000f).toLong().coerceIn(1000L, 30_000L)
+        // lagu yang lebih pendek dari jendela fade tidak punya tempat untuk crossfade
+        if (duration <= windowMs * 2) return
+        val remaining = duration - player.currentPosition
+        // di luar jendela: lagu bisa dicari ulang ke belakang, jadi pemicu dipersenjatai lagi
+        if (remaining > windowMs) armedFor = null
+        if (remaining > windowMs || remaining <= 0L) return
+        val id = player.currentMediaItem?.mediaId ?: return
+        if (armedFor == id) return
+        if (gaplessAlbums && host.isGaplessNext(player)) {
+            armedFor = id
+            return
         }
-        phase = Phase.IDLE
-        preparedIndex = C.INDEX_UNSET
-        expectedIndex = C.INDEX_UNSET
+        armedFor = id
+        start(windowMs)
     }
 
-    private fun buildTail(): ExoPlayer {
-        val attrs = AudioAttributes.Builder()
-            .setUsage(C.USAGE_MEDIA)
-            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-            .build()
-        val builder = renderers?.let { ExoPlayer.Builder(context, it { tailMediaId }) } ?: ExoPlayer.Builder(context)
-        return builder
-            .setMediaSourceFactory(sourceFactory)
-            .setAudioAttributes(attrs, false)
-            .build()
-            .also { it.setAudioSessionId(main.audioSessionId) }
+    private fun start(durationMs: Long) {
+        val outgoing = host.currentPlayer
+        val target = outgoing.nextMediaItemIndex
+        if (target == C.INDEX_UNSET) return
+        isActive = true
+        val incoming = try {
+            host.createIncoming(target, 0L, outgoing.playbackParameters)
+        } catch (e: Exception) {
+            isActive = false
+            return
+        }
+        incoming.volume = 0f
+        incoming.prepare()
+        incoming.playWhenReady = true
+        // pemutar baru langsung milik sesi; lagu lama memudar di pemutar sendiri
+        host.promote(incoming, outgoing)
+        incoming.volume = 0f
+        job?.cancel()
+        job = scope.launch {
+            try {
+                ramp(incoming, outgoing, durationMs)
+            } finally {
+                runCatching {
+                    outgoing.volume = 0f
+                    incoming.volume = host.targetVolume()
+                }
+                runCatching { host.release(outgoing) }
+                isActive = false
+            }
+        }
     }
 
-    fun onAudioSessionChanged(id: Int) {
-        tail?.setAudioSessionId(id)
+    private suspend fun ramp(incoming: ExoPlayer, outgoing: ExoPlayer, durationMs: Long) {
+        val startVolume = runCatching { outgoing.volume.takeIf { it > 0f } ?: 1f }.getOrDefault(1f)
+        // lagu lama jalan terus sampai lagu baru benar-benar terdengar; yang tak pernah mulai hanya diberi waktu terbatas
+        withTimeoutOrNull(START_WAIT_MS) {
+            while (currentCoroutineContext().isActive && !incoming.isPlaying) delay(FRAME_MS)
+            true
+        } ?: return
+        var heardMs = 0L
+        var lastClock = SystemClock.elapsedRealtime()
+        var lastPosition = incoming.currentPosition
+        while (currentCoroutineContext().isActive && heardMs < durationMs) {
+            delay(FRAME_MS)
+            val now = SystemClock.elapsedRealtime()
+            val position = incoming.currentPosition
+            val wallMs = now - lastClock
+            val movedMs = position - lastPosition
+            val speed = incoming.playbackParameters.speed.takeIf { it > 0f } ?: 1f
+            heardMs += when {
+                movedMs in 0..(wallMs * 4 + 250) -> (movedMs / speed).toLong()
+                incoming.isPlaying -> wallMs
+                else -> 0L
+            }
+            lastClock = now
+            lastPosition = position
+            val progress = (heardMs.toFloat() / durationMs).coerceIn(0f, 1f)
+            val angle = progress * PI / 2.0
+            try {
+                incoming.volume = host.targetVolume() * sin(angle).toFloat()
+                outgoing.volume = startVolume * cos(angle).toFloat()
+            } catch (e: Exception) {
+                break
+            }
+        }
+    }
+
+    /** menghentikan crossfade yang sedang jalan; pemutar lama dilepas oleh blok finally */
+    fun cancel() {
+        job?.cancel()
     }
 
     fun release() {
-        tail?.release()
-        tail = null
-        phase = Phase.IDLE
+        cancel()
+        job = null
     }
 
     private companion object {
-        const val PREPARE_LEAD_MS = 4_000L
-        const val GIVE_UP_MS = 1_500L
-        const val MAX_DRIFT_MS = 150L
-        const val MAX_FADE_IN_WAIT_MS = 4_000L
+        const val FRAME_MS = 16L
+        const val START_WAIT_MS = 12_000L
     }
 }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.17
+### 🔀 Crossfade & transisi
+- 🔀 Crossfade ditulis ulang: lagu berikutnya mulai di pemutar kedua lalu dicampur halus saat lagu sekarang hampir habis
+- 🎚️ Jeda, putar, dan lewati kini memudar lembut (bisa diatur di Audio Lab > Transisi)
+
+### 🎨 Kustomisasi gaya
+- 🖌️ Halaman baru Pengaturan > Tampilan > Kustomisasi: pilih gaya playlist, gaya pemutar, dan gaya beranda
+- 🌈 Latar pemutar penuh kini bergeser pelan mengikuti warna sampul
+
 ## 2.1.16
 ### 🎛️ Audio Lab
 - 🏷️ Menu Equalizer di halaman Kamu diganti namanya menjadi Audio Lab

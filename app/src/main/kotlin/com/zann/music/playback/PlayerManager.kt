@@ -27,6 +27,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import com.zann.zlys.playback.TransportState
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
@@ -57,7 +61,9 @@ object PlayerManager {
     private fun newScope() = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val _isPlaying = MutableStateFlow(false)
-    val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
+    /** ikon putar/jeda langsung mengikuti tujuan fade (jeda atau putar), tidak menunggu fade selesai */
+    val isPlaying: StateFlow<Boolean> = combine(_isPlaying, TransportState.intent) { actual, intent -> intent ?: actual }
+        .stateIn(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), SharingStarted.Eagerly, false)
     /** The Audio | Video switch of the full player: show the music video, in sync with the audio. */
     val musicVideo = MutableStateFlow(false)
     private val _isBuffering = MutableStateFlow(false)
@@ -479,7 +485,9 @@ object PlayerManager {
             connectController()
             return
         }
-        if (controller.isPlaying) {
+        // selama fade jeda berjalan, ketukan berikutnya berarti "putar lagi" (dan sebaliknya)
+        val playing = TransportState.intent.value ?: controller.isPlaying
+        if (playing) {
             controller.pause()
         } else {
             if (controller.playbackState == Player.STATE_ENDED) controller.seekTo(0, 0L)
@@ -496,12 +504,13 @@ object PlayerManager {
         val controller = mediaController ?: return
         if (controller.mediaItemCount == 0) return
         prepareIfIdle(controller)
+        // lewati dengan fade sudah menyalakan pemutaran sendiri; play() di sini justru membatalkan fade-nya
         if (controller.hasNextMediaItem()) controller.seekToNextMediaItem()
         else {
             val first = controller.currentTimeline.getFirstWindowIndex(controller.shuffleModeEnabled)
             controller.seekTo(if (first == C.INDEX_UNSET) 0 else first, 0L)
+            controller.play()
         }
-        controller.play()
     }
 
     fun previous() {
@@ -509,7 +518,6 @@ object PlayerManager {
         if (controller.mediaItemCount == 0) return
         prepareIfIdle(controller)
         controller.seekToPrevious()
-        controller.play()
     }
 
     fun toggleShuffle() {

@@ -674,7 +674,8 @@ fun VyoraAppRoot(settings: AppSettings) {
                 )
             }
             screen("settings/friends") { com.zann.music.ui.screens.friends.FriendsScreen(onBack = { navController.popBackStack() }) }
-            screen("settings/appearance") { com.zann.music.ui.screens.settings.AppearanceSettingsScreen(onBack = { navController.popBackStack() }) }
+            screen("settings/customise") { com.zann.music.ui.screens.settings.StyleCustomizeScreen(onBack = { navController.popBackStack() }) }
+            screen("settings/appearance") { com.zann.music.ui.screens.settings.AppearanceSettingsScreen(onBack = { navController.popBackStack() }, onOpenCustomise = { navController.navigate("settings/customise") }) }
             screen("settings/lyrics") { com.zann.music.ui.screens.settings.LyricsSettingsScreen(onBack = { navController.popBackStack() }) }
             screen("settings/audio_quality") {
                 com.zann.music.ui.screens.settings.AudioQualityScreen(

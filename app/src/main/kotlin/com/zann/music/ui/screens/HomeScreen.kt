@@ -45,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -200,14 +201,28 @@ fun HomeScreen(
             }
         }
 
+        val homeStyle = homeSettings.homeStyle
         val quick = (topSongs.ifEmpty { topPicks.map { it.item } }.ifEmpty { recent }).distinctBy { it.id }.take(6)
-        if (quick.size >= 2) {
+        if (quick.size >= 2 && homeStyle != com.zann.music.data.settings.HomeStyle.ZLYS) {
             item(key = "quick_picks") {
-                QuickPicks(quick) { i -> onPlayList(quick, i) }
+                if (homeStyle == com.zann.music.data.settings.HomeStyle.LISTEN_NOW) {
+                    ListenNowList(quick) { i -> onPlayList(quick, i) }
+                } else {
+                    QuickPicks(quick) { i -> onPlayList(quick, i) }
+                }
             }
         }
 
-        item(key = "top_picks") {
+        // VIBELYS: carousel hero besar di atas, sebagai pengganti pilihan cepat dan rak "Pilihan teratas"
+        val heroStyle = homeStyle == com.zann.music.data.settings.HomeStyle.ZLYS && topPicks.size >= 2
+        if (heroStyle) {
+            item(key = "hero_carousel") {
+                val queue = remember(topPicks) { topPicks.map { it.item } }
+                HeroCarousel(topPicks) { i -> onPlayList(queue, i) }
+            }
+        }
+
+        if (!heroStyle) item(key = "top_picks") {
             Column {
                 SectionTitle(stringResource(R.string.top_picks), Modifier.padding(horizontal = Spacing.ScreenH))
                 Spacer(Modifier.height(12.dp))
@@ -762,6 +777,100 @@ private fun QuickPicks(items: List<SimpleItem>, onPlay: (Int) -> Unit) {
                     }
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** Listen now: pilihan cepat sebagai daftar baris tunggal (sampul kecil, judul, artis). */
+@Composable
+private fun ListenNowList(items: List<SimpleItem>, onPlay: (Int) -> Unit) {
+    Column(Modifier.padding(horizontal = Spacing.ScreenH), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SectionTitle("Dengarkan sekarang")
+        items.forEachIndexed { i, item ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(GlassShapes.Small)
+                    .glassClickable(pressedScale = 0.98f, onClick = { onPlay(i) })
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Artwork(
+                    url = item.thumbnail,
+                    shape = RoundedCornerShape(8.dp),
+                    placeholderSize = 20.dp,
+                    contentDescription = item.title,
+                    modifier = Modifier.size(54.dp),
+                )
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(item.title, color = VyoraText, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (item.artist.isNotBlank()) {
+                        Text(item.artist, color = VyoraTextMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                Icon(Icons.Default.PlayArrow, stringResource(R.string.play), tint = VyoraTextMuted, modifier = Modifier.size(22.dp))
+            }
+        }
+    }
+}
+
+/** VIBELYS: carousel hero, satu kartu besar dengan sampul penuh dan judul di kiri bawah; kartu berikutnya mengintip dari kanan. */
+@Composable
+private fun HeroCarousel(picks: List<TopPick>, onPlay: (Int) -> Unit) {
+    val pagerState = androidx.compose.foundation.pager.rememberPagerState { picks.size }
+    androidx.compose.foundation.pager.HorizontalPager(
+        state = pagerState,
+        contentPadding = PaddingValues(start = Spacing.ScreenH, end = Spacing.ScreenH + 16.dp),
+        pageSpacing = 12.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) { page ->
+        val pick = picks[page]
+        val item = pick.item
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(380.dp)
+                .clip(RoundedCornerShape(26.dp))
+                .background(VyoraSurface)
+                .glassClickable(pressedScale = 0.98f, onClick = { onPlay(page) }),
+        ) {
+            Artwork(
+                url = item.thumbnail,
+                shape = androidx.compose.ui.graphics.RectangleShape,
+                placeholderSize = 56.dp,
+                contentDescription = item.title,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.78f)))
+            )
+            Column(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 20.dp, end = 76.dp, bottom = 20.dp),
+            ) {
+                Text(
+                    pick.becauseOf?.let { stringResource(R.string.home_because_you_listened, it) } ?: stringResource(R.string.made_for_you),
+                    color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(item.title, color = Color.White, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (item.artist.isNotBlank()) {
+                    Text(item.artist, color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(18.dp)
+                    .size(46.dp)
+                    .liquidFill(shape = GlassShapes.Pill, fill = GlassFillStrong),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Default.PlayArrow, stringResource(R.string.play), tint = Color.White, modifier = Modifier.size(26.dp))
             }
         }
     }

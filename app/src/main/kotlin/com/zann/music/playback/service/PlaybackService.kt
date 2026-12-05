@@ -67,6 +67,15 @@ import com.zann.music.data.youtube.Loudness
 import com.zann.music.playback.source.MediaCache
 import com.zann.music.playback.source.YouTubeDataSource
 import kotlinx.coroutines.Job
+import com.zann.zlys.constants.TransportEffect
+import com.zann.zlys.constants.TransportEffectKey
+import com.zann.zlys.constants.TransportFadeDefaultSeconds
+import com.zann.zlys.constants.TransportFadeEnabledKey
+import com.zann.zlys.constants.TransportFadeMaxSeconds
+import com.zann.zlys.constants.TransportFadeMinSeconds
+import com.zann.zlys.constants.TransportFadeSecondsKey
+import com.zann.zlys.playback.TransportFadingPlayer
+import com.zann.zlys.playback.TransportTransitions
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -152,10 +161,14 @@ class PlaybackService : MediaLibraryService() {
     private var castPollJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
-    private val active: Player get() = mediaSession?.player ?: player
+    /** fade jeda, putar, dan lewati; dipakai pembungkus sesi dan tombol di aplikasi */
+    private val transport by lazy { TransportTransitions({ scope }, TransportHost()) }
+    /** pemutar yang dipegang sesi, tanpa pembungkus fade: dipakai untuk membandingkan dengan [player] atau pemutar cast */
+    private val active: Player get() = (mediaSession?.player ?: player).let { if (it is TransportFadingPlayer) it.exoPlayer else it }
+    /** pemutar lokal masuk ke sesi lewat pembungkus fade; pemutar cast tetap polos */
+    private fun forSession(p: Player): Player = if (p is ExoPlayer) TransportFadingPlayer(p, transport) else p
     @Volatile private var mainMediaId: String? = null
     private var mainRenderers: VyoraRenderersFactory? = null
-    private var tailRenderers: VyoraRenderersFactory? = null
 
     private class QueueSnapshot(
         val items: List<MediaItem>,
@@ -283,10 +296,6 @@ class PlaybackService : MediaLibraryService() {
         mainListener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) = handleError(error)
 
-            override fun onAudioSessionIdChanged(audioSessionId: Int) {
-                crossfader.onAudioSessionChanged(audioSessionId)
-            }
-
             override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
                 retriedIds.clear()
                 mainMediaId = mediaItem?.mediaId
@@ -294,14 +303,14 @@ class PlaybackService : MediaLibraryService() {
                 if (!promotingCrossmix && (transitionMode == CrossmixMode.CROSSMIX || crossmixDirectorInit)) crossmixDirector.onItemChanged()
                 mainRenderers?.loudness?.onTrackChanged()
                 publishLoudness()
-                if (!crossfader.onTransition(player.currentMediaItemIndex)) player.volume = sleepFactor()
+                if (!crossfader.isActive && !transport.isFading) player.volume = sleepFactor()
                 if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) keepCurrentFirstInShuffle()
                 saveQueue()
                 maybeAutoplay()
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                if (playWhenReady) startTicker() else crossfader.cancel()
+                if (playWhenReady) startTicker()
                 if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
                     SleepTimer.mode.value == SleepTimer.Mode.EndOfTrack
                 ) finishSleep(pause = false)
@@ -313,8 +322,7 @@ class PlaybackService : MediaLibraryService() {
                 reason: Int,
             ) {
                 if (reason == Player.DISCONTINUITY_REASON_SEEK && oldPosition.mediaItemIndex == newPosition.mediaItemIndex) {
-                    crossfader.cancel()
-                    player.volume = sleepFactor()
+                    if (!crossfader.isActive && !transport.isFading) player.volume = sleepFactor()
                 }
             }
 
@@ -345,15 +353,7 @@ class PlaybackService : MediaLibraryService() {
         player.addAnalyticsListener(outputListener)
         mainMediaId = player.currentMediaItem?.mediaId
         slots[player]?.mediaId = mainMediaId
-        crossfader = Crossfader(this, { player }, sourceFactory) { tailId ->
-            VyoraRenderersFactory(this).also { r ->
-                r.loudness.targetGain = { loudnessGainFor(tailId()) }
-                r.spatial.enabled = SettingsRepository.current.spatialAudio
-                r.style.style = SettingsRepository.current.soundStyle
-                tailRenderers?.lab?.release()
-                tailRenderers = r
-            }
-        }
+        crossfader = Crossfader(scope, CrossfadeHost())
         listening.attach(player)
 
         player.setShuffleOrder(PlayNextShuffleOrder(IntArray(0)))
@@ -388,8 +388,6 @@ class PlaybackService : MediaLibraryService() {
                     it.renderers.spatial.enabled = s.spatialAudio
                     it.renderers.style.style = s.soundStyle
                 }
-                tailRenderers?.spatial?.enabled = s.spatialAudio
-                tailRenderers?.style?.style = s.soundStyle
                 refreshTransition()
                 applyPreferredDevice(s.preferUsbDac)
                 publishLoudness()
@@ -411,6 +409,10 @@ class PlaybackService : MediaLibraryService() {
             applicationContext.audioLabStore.data.collect {
                 labPrefs = it
                 refreshTransition()
+                transport.enabled = it[TransportFadeEnabledKey] ?: true
+                transport.lengthMs = (it[TransportFadeSecondsKey] ?: TransportFadeDefaultSeconds)
+                    .coerceIn(TransportFadeMinSeconds, TransportFadeMaxSeconds) * 1_000f
+                transport.effect = it[TransportEffectKey].toEnum(TransportEffect.OFF)
             }
         }
         scope.launch {
@@ -422,7 +424,7 @@ class PlaybackService : MediaLibraryService() {
         scope.launch {
             SleepTimer.mode.collect { mode ->
                 player.pauseAtEndOfMediaItems = mode == SleepTimer.Mode.EndOfTrack
-                if (mode == null) player.volume = 1f
+                if (mode == null && !transport.isFading) player.volume = 1f
                 if (mode != null) startTicker()
             }
         }
@@ -434,7 +436,7 @@ class PlaybackService : MediaLibraryService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        mediaSession = MediaLibrarySession.Builder(this, player, LibraryCallback(this, scope))
+        mediaSession = MediaLibrarySession.Builder(this, forSession(player), LibraryCallback(this, scope))
             .setSessionActivity(sessionActivity)
             .build()
         setupCast()
@@ -510,6 +512,39 @@ class PlaybackService : MediaLibraryService() {
         if (crossfadeOn() && player.playWhenReady) startTicker()
     }
 
+    /** apa yang dibutuhkan fade jeda/putar/lewati dari layanan: pemutar saat ini, volume, dan kapan fade tidak boleh jalan */
+    private inner class TransportHost : TransportTransitions.Host {
+        override val player: ExoPlayer get() = this@PlaybackService.player
+
+        override fun processorFor(player: ExoPlayer): CrossmixTransitionAudioProcessor? = slots[player]?.renderers?.crossmix
+
+        override fun targetVolume(): Float = sleepFactor()
+
+        // tidak saat cast, saat Crossmix/crossfade jalan, atau saat pemutar lama masih memudar: semuanya mengatur volume sendiri
+        override fun canFade(): Boolean =
+            active === this@PlaybackService.player && !crossfader.isActive && fadingPlayer == null &&
+                !(crossmixDirectorInit && crossmixDirector.isTransitioning)
+
+        override fun beatMsFor(mediaId: String?): Double? =
+            mediaId?.let { crossmixAnalysisRepository.cached(it)?.bpm }?.takeIf { it in 40f..240f }?.let { 60_000.0 / it }
+    }
+
+    /** Crossfade biasa (Auto/Manual) memakai mesin pemutar kedua yang sama dengan Crossmix. */
+    private inner class CrossfadeHost : Crossfader.Host {
+        private val crossmixHost = CrossmixHost()
+        override val currentPlayer: ExoPlayer get() = player
+        override fun createIncoming(index: Int, positionMs: Long, parameters: PlaybackParameters): ExoPlayer =
+            crossmixHost.createIncoming(index, positionMs, parameters)
+        override fun promote(incoming: ExoPlayer, outgoing: ExoPlayer) = crossmixHost.swapIn(incoming, outgoing)
+        override fun release(outgoing: ExoPlayer) = crossmixHost.release(outgoing)
+        override fun targetVolume(): Float = sleepFactor()
+        override fun isGaplessNext(player: Player): Boolean {
+            val current = player.currentMediaItem?.mediaMetadata?.albumTitle?.toString()?.takeIf { it.isNotBlank() } ?: return false
+            val next = player.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET } ?: return false
+            return current == player.getMediaItemAt(next).mediaMetadata.albumTitle?.toString()
+        }
+    }
+
     /** Menjalankan peralihan Crossmix: pemutar baru memegang antrean, lalu diserahkan ke sesi saat siap. */
     private inner class CrossmixHost : CrossmixDirector.Host {
         override val currentPlayer: ExoPlayer get() = player
@@ -534,6 +569,11 @@ class PlaybackService : MediaLibraryService() {
 
         override fun promote(incoming: ExoPlayer, outgoing: ExoPlayer) {
             crossfader.cancel()
+            swapIn(incoming, outgoing)
+        }
+
+        /** pemutar masuk jadi pemutar utama dan sesi; dipakai Crossmix dan crossfade biasa */
+        fun swapIn(incoming: ExoPlayer, outgoing: ExoPlayer) {
             fadingPlayer = outgoing
             outgoing.removeListener(mainListener)
             outgoing.removeListener(crossmixListener)
@@ -561,7 +601,7 @@ class PlaybackService : MediaLibraryService() {
             val pairedOutgoing = outgoing
             val pairListener = object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    if (!crossmixDirector.isTransitioning || fadingPlayer !== pairedOutgoing) {
+                    if (!(crossfader.isActive || (crossmixDirectorInit && crossmixDirector.isTransitioning)) || fadingPlayer !== pairedOutgoing) {
                         incoming.removeListener(this)
                         return
                     }
@@ -578,8 +618,8 @@ class PlaybackService : MediaLibraryService() {
             incoming.addListener(pairListener)
             crossmixPairListener = incoming to pairListener
 
-            mediaSession?.let { if (it.player === outgoing) it.player = incoming }
-            incoming.volume = sleepFactor()
+            mediaSession?.let { if (active === outgoing) it.player = forSession(incoming) }
+            incoming.volume = if (crossfader.isActive) 0f else sleepFactor()
 
             // yang dijalankan tiap pergantian lagu (loudness, antrean, simpan) untuk lagu yang kini diputar,
             // yang dicapai pemutar ini lewat seek sebelum menjadi milik sesi
@@ -687,7 +727,7 @@ class PlaybackService : MediaLibraryService() {
 
     private fun switchTo(target: Player) {
         val session = mediaSession ?: return
-        val previous = session.player
+        val previous = active
         if (previous === target) return
         listening.attach(target)
         val toCast = target !== player
@@ -696,6 +736,7 @@ class PlaybackService : MediaLibraryService() {
         if (toCast) {
             runCatching { CastProxy.start(this) }.onFailure { Log.e(TAG, "Cast proxy failed", it) }
             crossfader.cancel()
+            transport.cancel()
             player.pause()
             player.volume = 1f
         } else {
@@ -705,7 +746,7 @@ class PlaybackService : MediaLibraryService() {
             runCatching { previous.stop() }
             CastProxy.stop()
         }
-        session.player = target
+        session.player = forSession(target)
         if (snapshot.items.isNotEmpty()) {
             target.setMediaItems(snapshot.items, snapshot.index.coerceIn(0, snapshot.items.lastIndex), snapshot.positionMs)
             target.repeatMode = snapshot.repeatMode
@@ -918,8 +959,13 @@ class PlaybackService : MediaLibraryService() {
         if (!player.playWhenReady && !crossfader.isActive) return mode != null
         val s = SettingsRepository.current
         val outer = sleepFactor()
-        val fade = crossfader.tick(crossfadeOn() && mode != SleepTimer.Mode.EndOfTrack, crossfadeSeconds(s.crossfadeSeconds), outer)
-        player.volume = fade * outer
+        crossfader.tick(
+            enabled = crossfadeOn() && mode != SleepTimer.Mode.EndOfTrack && active === player && !transport.isFading,
+            seconds = crossfadeSeconds(s.crossfadeSeconds),
+            gaplessAlbums = crossmixGapless,
+        )
+        // selama crossfade, rampa milik Crossfader yang mengatur volume kedua pemutar
+        if (!crossfader.isActive && !transport.isFading) player.volume = outer
         return crossfadeOn() || mode != null || crossfader.isActive
     }
 
@@ -1065,6 +1111,7 @@ class PlaybackService : MediaLibraryService() {
         saveQueue()
         settingsJob?.cancel()
         screenOnReceiver?.let { runCatching { unregisterReceiver(it) } }
+        transport.cancel()
         crossfader.release()
         if (crossmixDirectorInit) {
             crossmixDirector.release()
@@ -1074,7 +1121,6 @@ class PlaybackService : MediaLibraryService() {
         fadingPlayer?.let { dropPlayer(it) }
         fadingPlayer = null
         slots.values.toList().forEach { it.renderers.lab.release() }
-        tailRenderers?.lab?.release()
         scope.cancel()
         labOutputs?.release()
         presenceLyricJob?.cancel()

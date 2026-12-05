@@ -31,4 +31,11 @@
     <string name="crossmix_mixing">Sedang mencampur dua lagu…</string>
     <string name="crossmix_try">Coba campuran berikutnya sekarang</string>
     <string name="crossmix_limits">Crossmix dilewati untuk keluaran hi-res atau float, file surround, ulang satu lagu, casting, dan skip silence. Semua itu diputar biasa.</string>
+    <string name="transport_fade_heading">Transisi jeda, putar, lewati, dan kembali</string>
+    <string name="transport_fade_title">Aktifkan fade</string>
+    <string name="transport_fade_desc">Musik memudar pelan saat dijeda, dilewati, atau ganti lagu, lalu naik lagi saat diputar</string>
+    <string name="transport_fade_length">Durasi</string>
+    <string name="transport_effect_title">Efek berlapis</string>
+    <string name="transport_effect_desc">Efek CrossMix di atas fade, seperti gema atau piringan hitam diputar balik</string>
+    <string name="transport_effect_choose">Pilih efek</string>
 </resources>

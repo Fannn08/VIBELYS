@@ -120,3 +120,11 @@ enum class TransportEffect(val label: String) {
     REVERB("Reverb wash"),
     FILTER("Filter sweep"),
 }
+
+// fade jeda, putar, dan lewati (dari src-final): saklar, durasi, dan efek crossmix yang dilapiskan
+val TransportFadeEnabledKey = booleanPreferencesKey("transportFadeEnabled")
+val TransportFadeSecondsKey = floatPreferencesKey("transportFadeSeconds")
+val TransportEffectKey = stringPreferencesKey("transportEffect")
+const val TransportFadeDefaultSeconds = 2f
+const val TransportFadeMinSeconds = 0.5f
+const val TransportFadeMaxSeconds = 10f
