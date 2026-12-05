@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.1.15
+### 👤 Profil di room chat
+- 🖼️ Ketuk foto atau nama di atas room chat, lalu pilih Lihat Profil atau Lihat Foto Profil
+- 🔍 Foto profil layar penuh: cubit untuk zoom, ketuk dua kali untuk perbesar, geser saat diperbesar
+- ↩️ Tombol kembali di profil teman langsung membawamu ke room chat yang sama
+
+### ✏️ Nama kontak
+- 🏷️ Ganti nama kontak sesukamu: tekan lama nama di daftar Teman atau Pesan, atau lewat menu titik tiga di room chat
+- 🔒 Hanya terlihat olehmu, nama asli akun orang lain tidak berubah
+
+### 🔔 Notifikasi instan
+- ⚡ Pesan baru, permintaan pertemanan, dan permintaan diterima langsung muncul dalam hitungan detik
+- 👆 Ketuk notifikasi untuk langsung masuk ke room chat
+- 🛡️ Isi pesan tidak pernah lewat server notifikasi
+
+### 🔄 Update
+- 📲 Nama paket tetap sama, jadi bisa langsung diperbarui di atas versi lama tanpa hapus data
+
 ## 2.1.14
 ### 💬 Chat media
 - 📷 Kirim foto dan pesan suara di chat
