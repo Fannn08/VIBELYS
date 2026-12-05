@@ -234,6 +234,7 @@ object AccountSync {
                     showNotifications(ctx, p, id, since, json)
                     handleFriendRequests(ctx, p, id, json)
                     runCatching { handleSocialAlerts(ctx, p, id, json.optJSONObject("alerts")) }
+                    runCatching { com.zann.music.push.PushRegistrar.ensureRegistered() }
                     runCatching { syncAvatar(ctx, p, id, profile.username) }
                     runCatching { syncBanner(ctx, p, id, profile.username) }
                     setState("ok")
@@ -362,26 +363,18 @@ object AccountSync {
         // Simpan juga yang sudah tidak menunggu lagi dibuang dari daftar, supaya permintaan ulang nanti tetap diberitahukan.
         p.edit().putStringSet(seenKey, names.toSet()).apply()
         if (fresh.isEmpty()) return
-        val canPost = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        if (!canPost) return
-        ensureChannel(ctx)
-        val open = Intent(ctx, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            .putExtra("open_friends", true)
-        val pending = PendingIntent.getActivity(ctx, 7002, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val single = !(firstRun || fresh.size > 1)
         val (title, body) = when {
-            firstRun || fresh.size > 1 -> "Permintaan pertemanan" to "${names.size} orang ingin berteman denganmu. Ketuk untuk melihat."
-            else -> "Permintaan pertemanan" to "@${fresh.first()} ingin berteman denganmu."
+            !single -> "Permintaan pertemanan" to "${names.size} orang ingin berteman denganmu. Ketuk untuk melihat."
+            else -> "Permintaan pertemanan" to "${com.zann.music.data.contacts.ContactNames.display(fresh.first())} (@${fresh.first()}) ingin berteman denganmu."
         }
-        val notif = NotificationCompat.Builder(ctx, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_update)
-            .setContentTitle(title).setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setContentIntent(pending).setSound(soundUri(ctx))
-            .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true)
-            .build()
-        runCatching { NotificationManagerCompat.from(ctx).notify(9_900, notif) }
+        // Ketuk -> halaman Teman, bagian "Permintaan masuk" (di sana ada tombol Terima / Tolak).
+        com.zann.music.data.notify.SocialNotifier.notify(
+            ctx, com.zann.music.data.notify.SocialNotifier.Kind.FRIEND_REQUEST, 9_900, title, body,
+            com.zann.music.data.notify.DeepLink.Target(com.zann.music.data.notify.DeepLink.Type.FRIEND_REQUESTS),
+            avatarUser = if (single) fresh.first() else "",
+            largeIcon = if (single) avatarFor(fresh.first()) else null,
+        )
     }
 
     // ------------------------------------------------------------------------------------------------
@@ -389,12 +382,29 @@ object AccountSync {
     // (disimpan di SharedPreferences per akun), jadi tidak ada notifikasi ganda. Permintaan pertemanan sudah ada sejak dulu.
     //   1. Pesan baru (teks / foto / pesan suara)   2. Permintaan pertemananmu diterima   3. Hadiah baru dari owner
     //   4. Streak chat hampir putus                 5. Streak chat naik tonggak (3, 7, 14, 30, 50, 100, 200, 365 hari)
-    // Notifikasi pesan baru tidak muncul saat aplikasi sedang terbuka. Sinkron berjalan tiap beberapa detik saat aplikasi
+    // Saat aplikasi terbuka, notifikasi tampil sebagai banner in-app + suara (lihat SocialNotifier), bukan notifikasi sistem. Sinkron berjalan tiap beberapa detik saat aplikasi
     // terbuka dan tiap 15 menit di latar belakang (WorkManager), jadi di latar belakang notifikasi bisa tertunda sampai 15 menit.
     // ------------------------------------------------------------------------------------------------
 
     private val STREAK_MILESTONES = setOf(3, 7, 14, 30, 50, 100, 200, 365)
 
+    /** Foto profil bulat untuk ikon notifikasi; hanya diunduh saat app tidak terbuka (banner in-app memuatnya sendiri). */
+    private fun avatarFor(username: String): android.graphics.Bitmap? =
+        if (com.zann.music.ui.island.IslandOverlayService.activityVisible.value) null
+        else loadAvatarBitmap(com.zann.music.data.friends.FriendsApi.avatarUrl(username, 1L))
+
+    /** Notifikasi sosial dengan tujuan deep link (ketuk -> langsung ke room chat / halaman terkait). */
+    private fun postSocial(
+        ctx: Context, kind: com.zann.music.data.notify.SocialNotifier.Kind, notifId: Int, title: String, body: String,
+        target: com.zann.music.data.notify.DeepLink.Target,
+    ) {
+        com.zann.music.data.notify.SocialNotifier.notify(
+            ctx, kind, notifId, title, body, target,
+            avatarUser = target.user, largeIcon = if (target.user.isNotBlank()) avatarFor(target.user) else null,
+        )
+    }
+
+    /** Notifikasi umum tanpa tujuan khusus (hadiah owner): ketuk membuka halaman Teman seperti sebelumnya. */
     @SuppressLint("MissingPermission")
     private fun postAlert(ctx: Context, notifId: Int, title: String, body: String, requestCode: Int) {
         val canPost = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -433,9 +443,15 @@ object AccountSync {
                 val key = "chat_last_${id}_${from.lowercase()}"
                 if (lastId <= p.getLong(key, 0L)) continue
                 ed.putLong(key, lastId)
-                if (first || foreground) continue
+                if (first) continue
                 val n = o.optInt("count", 1)
-                postAlert(ctx, idFor(70_000, from), if (n > 1) "@$from ($n pesan baru)" else "@$from", o.optString("preview").ifBlank { "Pesan baru" }, 7003)
+                // Nama kontak lokal dipakai kalau ada. Saat app terbuka, banner + suara in-app (kecuali room-nya sedang dibuka).
+                val shown = com.zann.music.data.contacts.ContactNames.display(from)
+                postSocial(
+                    ctx, com.zann.music.data.notify.SocialNotifier.Kind.MESSAGE, idFor(70_000, from),
+                    if (n > 1) "$shown ($n pesan baru)" else shown, o.optString("preview").ifBlank { "Pesan baru" },
+                    com.zann.music.data.notify.DeepLink.Target(com.zann.music.data.notify.DeepLink.Type.CHAT, from),
+                )
             }
         }
 
@@ -450,7 +466,11 @@ object AccountSync {
                 val mark = name.lowercase() + "|" + o.optString("ts")
                 now.add(mark)
                 if (mark in seen || first) continue
-                postAlert(ctx, idFor(71_000, name), "Permintaan diterima \uD83C\uDF89", "@$name menerima permintaan pertemananmu. Sekarang kalian bisa chat!", 7004)
+                postSocial(
+                    ctx, com.zann.music.data.notify.SocialNotifier.Kind.FRIEND_ACCEPTED, idFor(71_000, name),
+                    "Permintaan diterima \uD83C\uDF89", "${com.zann.music.data.contacts.ContactNames.display(name)} (@$name) menerima permintaan pertemananmu. Sekarang kalian bisa chat!",
+                    com.zann.music.data.notify.DeepLink.Target(com.zann.music.data.notify.DeepLink.Type.CHAT, name),
+                )
             }
             ed.putStringSet(seenKey, now)
         }
@@ -467,13 +487,13 @@ object AccountSync {
                 val warnKey = "streak_warn_${id}_${buddy.lowercase()}"
                 if (!o.optBoolean("done_today") && !o.optBoolean("me_today") && hour >= 18 && p.getString(warnKey, "") != day) {
                     ed.putString(warnKey, day)
-                    if (!first && !foreground) postAlert(ctx, idFor(73_000, buddy), "Streak hampir putus \u23F3", "Streak \uD83D\uDD25$count hari dengan @$buddy putus kalau hari ini kamu belum kirim pesan.", 7005)
+                    if (!first && !foreground) postSocial(ctx, com.zann.music.data.notify.SocialNotifier.Kind.OTHER, idFor(73_000, buddy), "Streak hampir putus \u23F3", "Streak \uD83D\uDD25$count hari dengan ${com.zann.music.data.contacts.ContactNames.display(buddy)} putus kalau hari ini kamu belum kirim pesan.", com.zann.music.data.notify.DeepLink.Target(com.zann.music.data.notify.DeepLink.Type.CHAT, buddy))
                 }
                 // 5. Tonggak streak: sekali untuk tiap angka.
                 val msKey = "streak_ms_${id}_${buddy.lowercase()}"
                 if (o.optBoolean("done_today") && count in STREAK_MILESTONES && count > p.getInt(msKey, 0)) {
                     ed.putInt(msKey, count)
-                    if (!first && !foreground) postAlert(ctx, idFor(74_000, buddy), "Streak \uD83D\uDD25$count hari!", "Kamu dan @$buddy sudah chat $count hari berturut-turut. Pertahankan!", 7006)
+                    if (!first && !foreground) postSocial(ctx, com.zann.music.data.notify.SocialNotifier.Kind.OTHER, idFor(74_000, buddy), "Streak \uD83D\uDD25$count hari!", "Kamu dan ${com.zann.music.data.contacts.ContactNames.display(buddy)} sudah chat $count hari berturut-turut. Pertahankan!", com.zann.music.data.notify.DeepLink.Target(com.zann.music.data.notify.DeepLink.Type.CHAT, buddy))
                 }
             }
         }

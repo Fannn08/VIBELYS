@@ -14,7 +14,8 @@ import { recoverRequest, recoverConfirm, emailStatus, emailSet, emailVerify, adm
 import { friendsSearch, friendsAdd, friendsRespond, friendsRemove, friendsList, friendsProfile, friendsPresence } from "./friends.js";
 import { authLogin } from "./auth.js";
 import { profileMine } from "./profile.js";
-import { chatRooms, chatMessages, chatSend, chatMedia, chatWallSet, chatWallGet } from "./chat.js";
+import { pushRegister, pushUnregister } from "./push.js";
+import { chatRooms, chatMessages, chatSend, chatMedia, chatWallSet, chatWallGet, chatDelete } from "./chat.js";
 import { listenInvite, listenJoin, listenState, listenStatus, listenLeave } from "./listen.js";
 
 const DAY_MS = 86400000;
@@ -137,7 +138,7 @@ async function handleStats(env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const { pathname } = url;
 
@@ -156,8 +157,8 @@ export default {
     if (request.method === "GET" && pathname.startsWith("/v1/banner/video/")) return bannerVideoGet(request, env, pathname.slice(17));
     if (request.method === "GET" && pathname.startsWith("/v1/banner/")) return bannerGet(request, env, pathname.slice(11));
     if (request.method === "POST" && pathname === "/v1/friends/search") return friendsSearch(request, env);
-    if (request.method === "POST" && pathname === "/v1/friends/add") return friendsAdd(request, env);
-    if (request.method === "POST" && pathname === "/v1/friends/respond") return friendsRespond(request, env);
+    if (request.method === "POST" && pathname === "/v1/friends/add") return friendsAdd(request, env, ctx);
+    if (request.method === "POST" && pathname === "/v1/friends/respond") return friendsRespond(request, env, ctx);
     if (request.method === "POST" && pathname === "/v1/friends/remove") return friendsRemove(request, env);
     if (request.method === "POST" && pathname === "/v1/friends/list") return friendsList(request, env);
     if (request.method === "POST" && pathname === "/v1/friends/profile") return friendsProfile(request, env);
@@ -166,10 +167,13 @@ export default {
     if (request.method === "POST" && pathname === "/v1/profile/mine") return profileMine(request, env);
     if (request.method === "POST" && pathname === "/v1/chat/rooms") return chatRooms(request, env);
     if (request.method === "POST" && pathname === "/v1/chat/messages") return chatMessages(request, env);
-    if (request.method === "POST" && pathname === "/v1/chat/send") return chatSend(request, env);
+    if (request.method === "POST" && pathname === "/v1/chat/send") return chatSend(request, env, ctx);
+    if (request.method === "POST" && pathname === "/v1/push/register") return pushRegister(request, env);
+    if (request.method === "POST" && pathname === "/v1/push/unregister") return pushUnregister(request, env);
     if (request.method === "POST" && pathname === "/v1/chat/media") return chatMedia(request, env);
     if (request.method === "POST" && pathname === "/v1/chat/wall/set") return chatWallSet(request, env);
     if (request.method === "POST" && pathname === "/v1/chat/wall/get") return chatWallGet(request, env);
+    if (request.method === "POST" && pathname === "/v1/chat/delete") return chatDelete(request, env);
     if (request.method === "POST" && pathname === "/v1/listen/invite") return listenInvite(request, env);
     if (request.method === "POST" && pathname === "/v1/listen/join") return listenJoin(request, env);
     if (request.method === "POST" && pathname === "/v1/listen/state") return listenState(request, env);

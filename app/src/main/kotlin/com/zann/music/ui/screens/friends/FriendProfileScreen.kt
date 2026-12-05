@@ -65,6 +65,8 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
     var state by remember(username) { mutableStateOf<FriendProfile?>(null) }
     var failed by remember(username) { mutableStateOf(false) }
     var showFriends by remember(username) { mutableStateOf(false) }
+    var renaming by remember(username) { mutableStateOf(false) }
+    if (renaming) com.zann.music.ui.components.RenameContactDialog(username, onDismiss = { renaming = false })
     if (showFriends) { FriendListScreen(username, onBack = { showFriends = false }, onOpen = onOpen); return }
     suspend fun load() { FriendsApi.profile(username)?.let { state = it; failed = false } ?: run { failed = true } }
     LaunchedEffect(username) { load() }
@@ -161,6 +163,18 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                             }
                         }
                         com.zann.music.ui.screens.profile.TagChips(p.user.tags, Modifier.padding(top = 8.dp))
+                        // Nama kontak lokal: hanya terlihat olehmu di HP ini, tidak mengubah nama asli akunnya.
+                        val nick = com.zann.music.data.contacts.rememberContactName(p.user.username)
+                        Row(
+                            Modifier.padding(top = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(card)
+                                .clickable { renaming = true }.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                if (nick != p.user.username) "Disimpan sebagai $nick  ·  Ganti" else "Ganti nama kontak",
+                                color = muted, fontSize = 13.sp,
+                            )
+                        }
                         val meta = listOfNotNull(
                             p.listenerNo?.let { "Pendengar #$it" },
                             p.created.takeIf { it.length >= 10 }?.let { "Bergabung ${it.take(10)}" },

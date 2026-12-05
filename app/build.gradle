@@ -31,6 +31,12 @@ android {
         // Panel admin (folder admin-server). Kosong = statistik mati total. Isi lewat gradle.properties, local.properties atau env.
         def analyticsUrl = (project.findProperty('ANALYTICS_URL') ?: localProps.getProperty('ANALYTICS_URL') ?: System.getenv('ANALYTICS_URL') ?: '').toString().trim()
         def analyticsKey = (project.findProperty('ANALYTICS_KEY') ?: localProps.getProperty('ANALYTICS_KEY') ?: System.getenv('ANALYTICS_KEY') ?: '').toString().trim()
+        // Push instan (Firebase Cloud Messaging). Semua kosong = push mati, app memakai sinkron biasa. Lihat CATATAN-PUSH-FCM.md.
+        def fb = { String k -> (project.findProperty(k) ?: localProps.getProperty(k) ?: System.getenv(k) ?: '').toString().trim() }
+        buildConfigField 'String', 'FIREBASE_PROJECT_ID', "\"${fb('FIREBASE_PROJECT_ID')}\""
+        buildConfigField 'String', 'FIREBASE_APP_ID', "\"${fb('FIREBASE_APP_ID')}\""
+        buildConfigField 'String', 'FIREBASE_API_KEY', "\"${fb('FIREBASE_API_KEY')}\""
+        buildConfigField 'String', 'FIREBASE_SENDER_ID', "\"${fb('FIREBASE_SENDER_ID')}\""
         buildConfigField 'String', 'ANALYTICS_URL', "\"${analyticsUrl}\""
         buildConfigField 'String', 'ANALYTICS_KEY', "\"${analyticsKey}\""
         buildConfigField 'String', 'DISCORD_REDIRECT_SCHEME', "\"discord-${discordAppId}\""
@@ -136,6 +142,8 @@ dependencies {
     implementation libs.androidx.material3
     implementation libs.androidx.material.icons.extended
     implementation libs.androidx.navigation.compose
+    // Push instan (FCM). Diinisialisasi manual dari BuildConfig, jadi tidak perlu plugin google-services / google-services.json.
+    implementation 'com.google.firebase:firebase-messaging:24.1.0'
 
     implementation libs.androidx.media3.exoplayer
     implementation libs.androidx.media3.session

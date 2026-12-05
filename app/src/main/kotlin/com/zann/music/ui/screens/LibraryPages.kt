@@ -97,6 +97,7 @@ object LibraryPages {
     const val RECAP = "library/recap"
     const val SERVER = "library/server"
     const val IMPORT = "library/import"
+    const val IMPORT_SC = "library/import_soundcloud"
     fun serverAlbum(item: com.zann.music.data.youtube.SimpleItem) =
         "server/album/" + android.net.Uri.encode(item.id) + "?title=" + android.net.Uri.encode(item.title) +
             "&artist=" + android.net.Uri.encode(item.artist) + "&art=" + android.net.Uri.encode(item.thumbnail.orEmpty())

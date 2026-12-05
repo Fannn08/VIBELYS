@@ -148,6 +148,9 @@ fun VyoraAppRoot(settings: AppSettings) {
     }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+    // Ketuk notifikasi / banner in-app pesan, permintaan teman, atau pertemanan diterima -> halaman Teman.
+    // FriendsScreen yang membuka room chat / profil yang tepat dari DeepLink.pending.
+    val deepLink by com.zann.music.data.notify.DeepLink.pending.collectAsState()
 
     val currentTitle by PlayerManager.currentTitle.collectAsState()
     val currentThumbnail by PlayerManager.currentThumbnail.collectAsState()
@@ -200,6 +203,13 @@ fun VyoraAppRoot(settings: AppSettings) {
     val navScrollConnection = rememberFloatingTabBarScrollConnection()
 
     val playerSheet = rememberPlayerSheetState()
+    LaunchedEffect(deepLink) {
+        if (deepLink == null) return@LaunchedEffect
+        if (playerSheet.isExpanded) playerSheet.collapse()
+        if (navController.currentDestination?.route != "settings/friends") {
+            runCatching { navController.navigate("settings/friends") { launchSingleTop = true } }
+        }
+    }
     val artworkFlight = remember { com.zann.music.ui.player.ArtworkFlight() }
     val screenHeightPx = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.coerceAtLeast(1)
     val sheetFlingPx = with(LocalDensity.current) { 700.dp.toPx() }
@@ -548,6 +558,15 @@ fun VyoraAppRoot(settings: AppSettings) {
                     },
                 )
             }
+            screen(LibraryPages.IMPORT_SC) {
+                com.zann.music.ui.screens.settings.SoundCloudImportScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenPlaylist = { id ->
+                        navController.popBackStack()
+                        navController.navigate(LibraryPages.playlist(id))
+                    },
+                )
+            }
             screen(LibraryPages.RECAP) {
                 RecapScreen(
                     onBack = { navController.popBackStack() },
@@ -874,6 +893,9 @@ fun VyoraAppRoot(settings: AppSettings) {
         com.zann.music.ui.components.PlaylistPickerHost(playlistPicker)
 
         UpdateDialogHost()
+
+        // Banner notifikasi di dalam aplikasi (pesan baru / permintaan teman / pertemanan diterima).
+        com.zann.music.ui.components.InAppAlertHost(Modifier.align(Alignment.TopCenter))
 
         SnackbarHost(
             hostState = snackbarHostState,

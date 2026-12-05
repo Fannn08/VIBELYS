@@ -84,7 +84,7 @@ object FriendsApi {
         val body = JSONObject().put("u", cred.username).put("s", cred.secret).apply(extra)
         runCatching {
             val req = Request.Builder()
-                .url(cred.baseUrl.trimEnd('/') + (if (path.startsWith("chat/")) "/v1/" else "/v1/friends/") + path)
+                .url(cred.baseUrl.trimEnd('/') + (if (path.startsWith("chat/") || path.startsWith("push/")) "/v1/" else "/v1/friends/") + path)
                 .header("x-zann-key", cred.key)
                 .post(body.toString().toRequestBody(JSON))
                 .build()

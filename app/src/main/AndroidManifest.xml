@@ -40,6 +40,7 @@
 
         <activity
             android:name=".MainActivity"
+            android:windowSoftInputMode="adjustResize"
             android:supportsPictureInPicture="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="true"
@@ -380,6 +381,13 @@
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
+
+        <!-- Push instan: FCM membangunkan app, lalu app sinkron dan menampilkan notifikasi (lihat push/). -->
+        <service android:name=".push.VibelysMessagingService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
 
         <service android:name="com.zann.music.ui.screens.zanntube.ZtPlayService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
     </application>

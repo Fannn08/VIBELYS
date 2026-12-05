@@ -3,7 +3,11 @@ package com.zann.music.ui.screens.auth
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -156,8 +160,13 @@ fun AuthScreen() {
     }
 
     Box(Modifier.fillMaxSize().background(VyoraGroupedBackground)) {
-        Image(painter = painterResource(R.drawable.login_bg), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.38f)))
+        // Wallpaper + blur tipis (aktif di Android 12+, aman di versi lama) + gradasi gelap agar form terbaca.
+        Image(painter = painterResource(R.drawable.login_bg), contentDescription = null, modifier = Modifier.fillMaxSize().blur(3.dp), contentScale = ContentScale.Crop)
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.60f), Color.Black.copy(alpha = 0.72f))),
+            ),
+        )
         Column(
             Modifier.fillMaxSize().systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -178,36 +187,45 @@ fun AuthScreen() {
             )
             Spacer(Modifier.height(24.dp))
 
-            run {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ModeTab(stringResource(R.string.auth_login_button), !register, Modifier.weight(1f)) { register = false; error = null }
-                    ModeTab(stringResource(R.string.auth_register_button), register, Modifier.weight(1f)) { register = true; error = null }
+            // Kartu kaca: latar putih transparan tipis + garis tepi, di atas wallpaper yang sudah digelapkan.
+            Column(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color.White.copy(alpha = 0.08f))
+                    .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)), RoundedCornerShape(24.dp))
+                    .padding(16.dp),
+            ) {
+                run {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ModeTab(stringResource(R.string.auth_login_button), !register, Modifier.weight(1f)) { register = false; error = null }
+                        ModeTab(stringResource(R.string.auth_register_button), register, Modifier.weight(1f)) { register = true; error = null }
+                    }
+                    Spacer(Modifier.height(16.dp))
                 }
-                Spacer(Modifier.height(16.dp))
-            }
 
-            VyoraTextField(
-                value = username, onValueChange = { username = it; error = null },
-                label = stringResource(R.string.auth_username),
-                error = error?.takeIf { it == AuthError.USERNAME_INVALID || it == AuthError.USERNAME_TAKEN }?.let { authErrorText(it) },
-            )
-            Spacer(Modifier.height(4.dp))
-            VyoraTextField(
-                value = password, onValueChange = { password = it; error = null },
-                label = stringResource(R.string.auth_password), password = true,
-                error = error?.takeIf { it == AuthError.PASSWORD_SHORT }?.let { authErrorText(it) },
-            )
-            if (register) {
+                VyoraTextField(
+                    value = username, onValueChange = { username = it; error = null },
+                    label = stringResource(R.string.auth_username),
+                    error = error?.takeIf { it == AuthError.USERNAME_INVALID || it == AuthError.USERNAME_TAKEN }?.let { authErrorText(it) },
+                )
                 Spacer(Modifier.height(4.dp))
                 VyoraTextField(
-                    value = confirm, onValueChange = { confirm = it; error = null },
-                    label = stringResource(R.string.auth_confirm), password = true,
-                    error = error?.takeIf { it == AuthError.PASSWORD_MISMATCH }?.let { authErrorText(it) },
+                    value = password, onValueChange = { password = it; error = null },
+                    label = stringResource(R.string.auth_password), password = true,
+                    error = error?.takeIf { it == AuthError.PASSWORD_SHORT }?.let { authErrorText(it) },
                 )
-            }
-            error?.takeIf { it == AuthError.WRONG_CREDENTIALS || it == AuthError.TOO_MANY_ATTEMPTS || it == AuthError.NOT_FOUND || it == AuthError.SERVER_UNREACHABLE }?.let {
-                Spacer(Modifier.height(4.dp))
-                Text(authErrorText(it), color = VyoraDestructive, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                if (register) {
+                    Spacer(Modifier.height(4.dp))
+                    VyoraTextField(
+                        value = confirm, onValueChange = { confirm = it; error = null },
+                        label = stringResource(R.string.auth_confirm), password = true,
+                        error = error?.takeIf { it == AuthError.PASSWORD_MISMATCH }?.let { authErrorText(it) },
+                    )
+                }
+                error?.takeIf { it == AuthError.WRONG_CREDENTIALS || it == AuthError.TOO_MANY_ATTEMPTS || it == AuthError.NOT_FOUND || it == AuthError.SERVER_UNREACHABLE }?.let {
+                    Spacer(Modifier.height(4.dp))
+                    Text(authErrorText(it), color = VyoraDestructive, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                }
             }
 
             Spacer(Modifier.height(18.dp))

@@ -76,7 +76,7 @@ import java.io.File
 internal object ChatFiles {
     private fun dir(ctx: Context): File = File(ctx.cacheDir, "chat_media").apply { mkdirs() }
 
-    fun mediaFile(ctx: Context, id: Long, kind: String): File = File(dir(ctx), "m_$id." + if (kind == "voice") "m4a" else "jpg")
+    fun mediaFile(ctx: Context, id: Long, kind: String): File = File(dir(ctx), "m_$id." + when (kind) { "voice" -> "m4a"; "sticker" -> "webp"; else -> "jpg" })
 
     fun tempFile(ctx: Context, name: String): File = File(dir(ctx), name)
 

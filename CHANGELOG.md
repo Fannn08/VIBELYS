@@ -3,6 +3,10 @@
 ## 2.1.14
 ### 💬 Chat media
 - 📷 Kirim foto dan pesan suara di chat
+- 🗑️ Tekan lama pesan: Hapus untuk Saya atau Hapus untuk Semua (pesan diganti "Pesan ini telah dihapus")
+
+### 📥 Import
+- ☁️ Import dari SoundCloud di menu Perpustakaan: lihat cover, judul, artis, dan urutan playlist/album aslinya, lalu simpan sebagai playlist
 
 ### 🎨 Fase 3
 - ✨ 15 animasi baru dan 10 sampul eksklusif

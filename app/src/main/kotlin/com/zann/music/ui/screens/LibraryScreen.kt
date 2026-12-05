@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.DownloadForOffline
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.History
@@ -134,6 +135,9 @@ fun LibraryScreen(
                 }
                 CategoryRow(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.import_title), 0) {
                     onOpenPage(LibraryPages.IMPORT)
+                }
+                CategoryRow(Icons.Default.Cloud, stringResource(R.string.sc_title), 0) {
+                    onOpenPage(LibraryPages.IMPORT_SC)
                 }
                 CategoryRow(Icons.Default.LibraryMusic, stringResource(R.string.spotify_title), 0) {
                     onOpenPage("settings/spotify")

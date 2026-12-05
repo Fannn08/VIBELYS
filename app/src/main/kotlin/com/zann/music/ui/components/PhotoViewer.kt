@@ -24,8 +24,8 @@ import coil.compose.AsyncImage
 
 /**
  * Lihat foto profil layar penuh, seperti "lihat foto profil" di WhatsApp.
- * Cubit dua jari untuk memperbesar (1x sampai 5x), geser saat diperbesar, ketuk dua kali untuk reset,
- * dan ketuk di luar foto (saat 1x) untuk menutup.
+ * Cubit dua jari untuk memperbesar (1x sampai 5x), geser saat diperbesar, ketuk dua kali untuk memperbesar 2,5x
+ * (ketuk dua kali lagi untuk kembali), dan ketuk sekali (saat 1x) untuk menutup.
  */
 @Composable
 fun PhotoViewer(model: Any?, onDismiss: () -> Unit) {
@@ -43,7 +43,7 @@ fun PhotoViewer(model: Any?, onDismiss: () -> Unit) {
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onTap = { if (scale <= 1.01f) onDismiss() },
-                        onDoubleTap = { scale = 1f; offset = Offset.Zero },
+                        onDoubleTap = { if (scale > 1.01f) { scale = 1f; offset = Offset.Zero } else scale = 2.5f },
                     )
                 }
                 .pointerInput(Unit) {

@@ -6,6 +6,7 @@
 
 import { json, readBody, authIngest, all, sha256 } from "./util.js";
 import { decorate } from "./accounts.js";
+import { pushTo } from "./push.js";
 
 const USERNAME_RE = /^[A-Za-z0-9_.]{3,20}$/;
 const SECRET_RE = /^[0-9a-f]{32,64}$/;
@@ -14,7 +15,7 @@ const TZ_OFFSET_MS = 7 * 3600 * 1000; // WIB
 const MAX_TEXT = 1000;
 const SEND_LIMIT_PER_MIN = 30;
 const MEDIA_LIMIT_PER_MIN = 10;
-const KINDS = new Set(["text", "image", "voice"]);
+const KINDS = new Set(["text", "image", "voice", "sticker"]);
 const IMG_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
 const VOICE_MIME = new Set(["audio/mp4", "audio/aac", "audio/mpeg", "audio/ogg", "audio/webm", "audio/3gpp", "audio/x-m4a"]);
 // Panjang base64 maksimum (kira-kira 675 KB foto, 600 KB suara). D1 membatasi satu baris sekitar 2 MB.
@@ -50,6 +51,7 @@ async function ensureTables(env) {
     ["kind", "kind TEXT NOT NULL DEFAULT 'text'"],
     ["media_id", "media_id INTEGER NOT NULL DEFAULT 0"],
     ["dur", "dur INTEGER NOT NULL DEFAULT 0"],
+    ["deleted_all", "deleted_all INTEGER NOT NULL DEFAULT 0"],
   ];
   for (const [name, def] of add) {
     if (!cols.has(name)) { try { await env.DB.prepare("ALTER TABLE chat_msgs ADD COLUMN " + def).run(); } catch {} }
@@ -60,6 +62,11 @@ async function ensureTables(env) {
   await env.DB.prepare(
     "CREATE TABLE IF NOT EXISTS chat_wall (room TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT '', preset TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '', ver INTEGER NOT NULL DEFAULT 0, by_lc TEXT)"
   ).run();
+  // Hapus pesan: "untuk saya" disimpan per pengguna di chat_hidden, "untuk semua" menandai baris pesan (deleted_all).
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS chat_hidden (room TEXT NOT NULL, msg_id INTEGER NOT NULL, user_lc TEXT NOT NULL, PRIMARY KEY (msg_id, user_lc))"
+  ).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_chat_hidden_user ON chat_hidden(user_lc, room)").run();
   ready = true;
 }
 
@@ -121,11 +128,19 @@ async function bumpStreak(env, room, a, b, sender, now) {
   return (await all(env, "SELECT * FROM chat_rooms WHERE room=?", room))[0];
 }
 
-const msgOut = (m, viewer) => ({
-  id: m.id, mine: m.sender_lc === viewer, text: m.body, ts: m.ts,
-  delivered: m.delivered_at > 0, read: m.read_at > 0,
-  kind: m.kind || "text", media: m.media_id || 0, dur: m.dur || 0,
-});
+// Pesan yang sudah "dihapus untuk semua" tidak boleh membawa teks, foto, atau suara lagi: hanya penanda deleted.
+const msgOut = (m, viewer) => (m.deleted_all
+  ? {
+      id: m.id, mine: m.sender_lc === viewer, text: "", ts: m.ts,
+      delivered: m.delivered_at > 0, read: m.read_at > 0,
+      kind: "text", media: 0, dur: 0, deleted: true,
+    }
+  : {
+      id: m.id, mine: m.sender_lc === viewer, text: m.body, ts: m.ts,
+      delivered: m.delivered_at > 0, read: m.read_at > 0,
+      kind: m.kind || "text", media: m.media_id || 0, dur: m.dur || 0, deleted: false,
+    });
+
 
 const wallOut = (kind, preset, ver) => ({ ver: ver || 0, preset: kind === "preset" ? preset : "", image: kind === "image" });
 
@@ -143,12 +158,12 @@ export async function chatRooms(request, env) {
   const lastRows = await all(
     env,
     `SELECT msg.* FROM chat_msgs msg JOIN (
-       SELECT room, MAX(id) AS mid FROM chat_msgs WHERE room IN (SELECT room FROM chat_rooms WHERE a_lc=?1 OR b_lc=?1) GROUP BY room
+       SELECT room, MAX(id) AS mid FROM chat_msgs WHERE room IN (SELECT room FROM chat_rooms WHERE a_lc=?1 OR b_lc=?1) AND id NOT IN (SELECT msg_id FROM chat_hidden WHERE user_lc=?1) GROUP BY room
      ) t ON t.mid = msg.id`, m.lc
   );
   const unreadRows = await all(
     env,
-    "SELECT room, COUNT(*) AS n FROM chat_msgs WHERE sender_lc != ?1 AND read_at=0 AND room IN (SELECT room FROM chat_rooms WHERE a_lc=?1 OR b_lc=?1) GROUP BY room", m.lc
+    "SELECT room, COUNT(*) AS n FROM chat_msgs WHERE sender_lc != ?1 AND read_at=0 AND deleted_all=0 AND id NOT IN (SELECT msg_id FROM chat_hidden WHERE user_lc=?1) AND room IN (SELECT room FROM chat_rooms WHERE a_lc=?1 OR b_lc=?1) GROUP BY room", m.lc
   );
   const friendRows = await all(
     env, "SELECT CASE WHEN a_lc=?1 THEN b_lc ELSE a_lc END AS o FROM friends WHERE (a_lc=?1 OR b_lc=?1) AND status='accepted'", m.lc
@@ -196,9 +211,19 @@ export async function chatMessages(request, env) {
   } else {
     await env.DB.prepare("UPDATE chat_msgs SET delivered_at=?3 WHERE room=?1 AND sender_lc != ?2 AND delivered_at=0").bind(room, m.lc, now).run();
   }
+  // Pesan yang kita \"hapus untuk saya\" tidak pernah dikirim ke kita lagi.
   const rows = after > 0
-    ? await all(env, "SELECT * FROM chat_msgs WHERE room=?1 AND id>?2 ORDER BY id LIMIT 100", room, after)
-    : (await all(env, "SELECT * FROM chat_msgs WHERE room=?1 ORDER BY id DESC LIMIT 80", room)).reverse();
+    ? await all(
+        env, "SELECT * FROM chat_msgs WHERE room=?1 AND id>?2 AND id NOT IN (SELECT msg_id FROM chat_hidden WHERE user_lc=?3) ORDER BY id LIMIT 100",
+        room, after, m.lc
+      )
+    : (await all(
+        env, "SELECT * FROM chat_msgs WHERE room=?1 AND id NOT IN (SELECT msg_id FROM chat_hidden WHERE user_lc=?2) ORDER BY id DESC LIMIT 80",
+        room, m.lc
+      )).reverse();
+  // Perubahan pada pesan lama (klien hanya meminta id > after): pesan yang dihapus untuk semua, dan yang kita sembunyikan sendiri.
+  const gone = (await all(env, "SELECT id FROM chat_msgs WHERE room=?1 AND deleted_all=1 ORDER BY id DESC LIMIT 200", room)).map((r) => r.id);
+  const hidden = (await all(env, "SELECT msg_id FROM chat_hidden WHERE room=?1 AND user_lc=?2 ORDER BY msg_id DESC LIMIT 200", room, m.lc)).map((r) => r.msg_id);
   const receipts = (await all(
     env, "SELECT id, delivered_at, read_at FROM chat_msgs WHERE room=?1 AND sender_lc=?2 ORDER BY id DESC LIMIT 80", room, m.lc
   )).map((r) => ({ id: r.id, delivered: r.delivered_at > 0, read: r.read_at > 0 }));
@@ -208,16 +233,16 @@ export async function chatMessages(request, env) {
   const rr = (await all(env, "SELECT * FROM chat_rooms WHERE room=?", room))[0];
   const w = (await all(env, "SELECT kind, preset, ver FROM chat_wall WHERE room=?", room))[0];
   return json({
-    ok: true, messages: rows.map((x) => msgOut(x, m.lc)), receipts, peer, streak: streakView(rr, m.lc, now),
+    ok: true, messages: rows.map((x) => msgOut(x, m.lc)), receipts, gone, hidden, peer, streak: streakView(rr, m.lc, now),
     wall: w ? wallOut(w.kind, w.preset, w.ver) : wallOut("", "", 0),
   });
 }
 
 /**
  * POST /v1/chat/send {u,s,to,kind,text,data,mime,dur} -> simpan pesan, perbarui streak.
- * kind = text (default) | image (data = foto base64, text = keterangan) | voice (data = suara base64, dur = detik).
+ * kind = text (default) | sticker (data = WebP/PNG base64) | image (data = foto base64, text = keterangan) | voice (data = suara base64, dur = detik).
  */
-export async function chatSend(request, env) {
+export async function chatSend(request, env, ctx) {
   const m = await me(request, env, MEDIA_BODY_LIMIT); if (m.err) return m.err;
   const to = String(m.b.to || "").toLowerCase();
   if (!USERNAME_RE.test(to) || to === m.lc) return json({ error: "bad target" }, 400);
@@ -229,9 +254,10 @@ export async function chatSend(request, env) {
   } else {
     data = typeof m.b.data === "string" ? m.b.data : "";
     mime = String(m.b.mime || "").toLowerCase();
-    const okMime = kind === "image" ? IMG_MIME.has(mime) : VOICE_MIME.has(mime);
-    const max = kind === "image" ? MAX_IMG_B64 : MAX_VOICE_B64;
+    const okMime = kind === "voice" ? VOICE_MIME.has(mime) : IMG_MIME.has(mime);
+    const max = kind === "voice" ? MAX_VOICE_B64 : MAX_IMG_B64;
     if (!okMime || data.length < 100 || data.length > max) return json({ error: "bad media" }, 400);
+    if (kind === "sticker") text = "";
     if (kind === "voice") { text = ""; dur = Math.max(1, Math.min(MAX_DUR, Number(m.b.dur) | 0)); }
   }
   if (!(await areFriends(env, m.lc, to))) return json({ error: "not friends" }, 403);
@@ -257,6 +283,8 @@ export async function chatSend(request, env) {
     .bind(room, m.lc, text, now, kind, mediaId, dur).run();
   const id = ins.meta && ins.meta.last_row_id;
   const rr = await bumpStreak(env, room, a, b, m.lc, now);
+  // Push instan ke HP penerima (isi kosong; app langsung sinkron dan menampilkan notifikasi).
+  if (ctx && ctx.waitUntil) ctx.waitUntil(pushTo(env, to));
   return json({
     ok: true,
     message: { id, mine: true, text, ts: now, delivered: false, read: false, kind, media: mediaId, dur },
@@ -311,4 +339,33 @@ export async function chatWallGet(request, env) {
   const w = (await all(env, "SELECT kind, preset, data, ver FROM chat_wall WHERE room=?", roomOf(m.lc, other)))[0];
   if (!w) return json({ ok: true, wall: wallOut("", "", 0), data: "" });
   return json({ ok: true, wall: wallOut(w.kind, w.preset, w.ver), data: w.kind === "image" ? w.data : "" });
+}
+
+/**
+ * POST /v1/chat/delete {u,s,with,id,scope} -> hapus satu pesan.
+ * scope = "me"  : pesan disembunyikan hanya dari layar kita (pengirim maupun penerima boleh).
+ * scope = "all" : hanya pengirim. Isi pesan (teks/foto/suara/stiker) dibuang dari server, kedua pihak melihat
+ *                 penanda "Pesan ini telah dihapus". Pesan tetap dihitung untuk streak hari itu.
+ */
+export async function chatDelete(request, env) {
+  const m = await me(request, env); if (m.err) return m.err;
+  const other = String(m.b.with || "").toLowerCase();
+  const id = Number(m.b.id) | 0;
+  const scope = m.b.scope === "all" ? "all" : m.b.scope === "me" ? "me" : "";
+  if (!USERNAME_RE.test(other) || other === m.lc || id <= 0 || !scope) return json({ error: "bad request" }, 400);
+  if (!(await areFriends(env, m.lc, other))) return json({ error: "not friends" }, 403);
+  const room = roomOf(m.lc, other);
+  const msg = (await all(env, "SELECT id, sender_lc, media_id, deleted_all FROM chat_msgs WHERE id=?1 AND room=?2", id, room))[0];
+  if (!msg) return json({ error: "not found" }, 404);
+
+  if (scope === "me") {
+    await env.DB.prepare("INSERT OR IGNORE INTO chat_hidden (room, msg_id, user_lc) VALUES (?1,?2,?3)").bind(room, id, m.lc).run();
+    return json({ ok: true, id, scope });
+  }
+  if (msg.sender_lc !== m.lc) return json({ error: "not yours" }, 403);
+  if (!msg.deleted_all) {
+    await env.DB.prepare("UPDATE chat_msgs SET body='', kind='text', media_id=0, dur=0, deleted_all=1 WHERE id=?1").bind(id).run();
+    if (msg.media_id > 0) await env.DB.prepare("DELETE FROM chat_media WHERE id=?1 AND room=?2").bind(msg.media_id, room).run();
+  }
+  return json({ ok: true, id, scope });
 }

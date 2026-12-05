@@ -49,6 +49,8 @@
     <string name="effect_fire">Fire</string>
     <string name="effect_neon">Neon</string>
     <string name="sync_channel">Messages from VIBELYS</string>
+    <string name="chat_channel">Chat messages</string>
+    <string name="social_channel">Friends</string>
     <string name="banned_title">Account blocked</string>
     <string name="banned_text">This VIBELYS account was blocked by the admin.</string>
     <string name="banned_reason">Reason: %1$s</string>

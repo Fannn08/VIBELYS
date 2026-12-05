@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,7 @@ import com.zann.music.data.friends.FriendsApi
 import com.zann.music.ui.components.VyoraTextField
 import com.zann.music.ui.screens.profile.VerifiedBadge
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.width
@@ -43,9 +45,27 @@ fun FriendsScreen(onBack: () -> Unit) {
     var openChat by remember { mutableStateOf<String?>(null) }
     var showChats by remember { mutableStateOf(false) }
     var unreadChats by remember { mutableStateOf(0) }
-    openChat?.let { com.zann.music.ui.screens.chat.ChatRoomScreen(it, onBack = { openChat = null }); return }
-    if (showChats) { com.zann.music.ui.screens.chat.ChatListScreen(onBack = { showChats = false }, onOpenChat = { openChat = it }); return }
+    // Deep link dari notifikasi / banner in-app: buka room chat, profil, atau daftar permintaan yang tepat.
+    val deepLink by com.zann.music.data.notify.DeepLink.pending.collectAsState()
+    LaunchedEffect(deepLink) {
+        val t = deepLink ?: return@LaunchedEffect
+        showChats = false
+        when (t.type) {
+            com.zann.music.data.notify.DeepLink.Type.CHAT -> { openProfile = null; openChat = t.user }
+            com.zann.music.data.notify.DeepLink.Type.PROFILE -> { openChat = null; openProfile = t.user }
+            com.zann.music.data.notify.DeepLink.Type.FRIEND_REQUESTS -> { openProfile = null; openChat = null }
+        }
+        com.zann.music.data.notify.DeepLink.consume(t)
+    }
+    // Profil dibuka dari room chat: tombol kembali di profil mengembalikan ke room chat yang sama.
     openProfile?.let { FriendProfileScreen(it, onBack = { openProfile = null }, onOpen = { u -> openProfile = u }); return }
+    openChat?.let { chatUser ->
+        androidx.compose.runtime.key(chatUser.lowercase()) {
+            com.zann.music.ui.screens.chat.ChatRoomScreen(chatUser, onBack = { openChat = null }, onOpenProfile = { u -> openProfile = u })
+        }
+        return
+    }
+    if (showChats) { com.zann.music.ui.screens.chat.ChatListScreen(onBack = { showChats = false }, onOpenChat = { openChat = it }); return }
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<FriendUser>>(emptyList()) }
@@ -106,20 +126,28 @@ fun FriendsScreen(onBack: () -> Unit) {
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun UserRow(u: FriendUser, scope: kotlinx.coroutines.CoroutineScope, reload: suspend () -> Unit, onChat: ((String) -> Unit)? = null, onOpen: (String) -> Unit) {
+    val shownName = com.zann.music.data.contacts.rememberContactName(u.username)
+    var renaming by remember(u.username) { mutableStateOf(false) }
+    if (renaming) com.zann.music.ui.components.RenameContactDialog(u.username, onDismiss = { renaming = false })
     Row(
-        Modifier.fillMaxWidth().clickable { onOpen(u.username) }.padding(vertical = 4.dp),
+        // Ketuk = buka profil; tekan lama = ganti nama kontak (lokal, hanya di HP ini).
+        Modifier.fillMaxWidth()
+            .combinedClickable(onClick = { onOpen(u.username) }, onLongClick = { renaming = true })
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         UserAvatar(u.username, u.av, 48.dp, fx = u.fx, effects = u.effects)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(u.username, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(shownName, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 val n = com.zann.music.ui.screens.profile.checkCount(u.verified, u.checks)
                 if (n > 0) { Spacer(Modifier.width(6.dp)); com.zann.music.ui.screens.profile.VerifiedBadges(n, 18.dp, com.zann.music.ui.screens.profile.checkColorOf(u.checkColor)) }
             }
+            if (shownName != u.username) Text("@${u.username}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f))
             com.zann.music.ui.screens.profile.TagChips(u.tags, Modifier.padding(top = 4.dp))
         }
         Spacer(Modifier.width(8.dp))

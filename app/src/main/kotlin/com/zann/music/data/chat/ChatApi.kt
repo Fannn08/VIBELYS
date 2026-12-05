@@ -33,6 +33,8 @@ data class ChatMessage(
     val dur: Int = 0,
     /** Berkas lokal untuk pesan milik kita yang sedang/gagal dikirim (supaya langsung tampil dan bisa dicoba lagi). */
     val localPath: String? = null,
+    /** Dihapus untuk semua: isinya sudah dibuang di server, yang tampil hanya penanda "Pesan ini telah dihapus". */
+    val deleted: Boolean = false,
 )
 
 /** Wallpaper ruang chat yang dipakai bersama kedua pihak. [ver] = 0 berarti polos. */
@@ -58,6 +60,10 @@ data class ChatThread(
     val receipts: Map<Long, Pair<Boolean, Boolean>>,
     val streak: ChatStreak,
     val wall: ChatWall = ChatWall(),
+    /** id pesan lama yang kini sudah dihapus untuk semua. */
+    val gone: Set<Long> = emptySet(),
+    /** id pesan yang kita sembunyikan sendiri ("Hapus untuk Saya"), dari HP ini maupun HP lain. */
+    val hidden: Set<Long> = emptySet(),
 )
 
 data class ChatSendResult(val message: ChatMessage, val streak: ChatStreak)
@@ -68,7 +74,11 @@ object ChatApi {
         id = o.optLong("id"), mine = o.optBoolean("mine"), text = o.optString("text"), ts = o.optLong("ts"),
         delivered = o.optBoolean("delivered"), read = o.optBoolean("read"),
         kind = o.optString("kind", "text").ifBlank { "text" }, mediaId = o.optLong("media"), dur = o.optInt("dur"),
+        deleted = o.optBoolean("deleted"),
     )
+
+    private fun ids(a: JSONArray?): Set<Long> =
+        if (a == null) emptySet() else (0 until a.length()).map { a.optLong(it) }.filter { it > 0 }.toSet()
 
     private fun wall(o: JSONObject?) = if (o == null) ChatWall() else ChatWall(o.optLong("ver"), o.optString("preset"), o.optBoolean("image"))
 
@@ -126,8 +136,19 @@ object ChatApi {
                     .associate { it.optLong("id") to (it.optBoolean("delivered") to it.optBoolean("read")) },
                 streak = streak(r.optJSONObject("streak")),
                 wall = wall(r.optJSONObject("wall")),
+                gone = ids(r.optJSONArray("gone")),
+                hidden = ids(r.optJSONArray("hidden")),
             )
         }
+
+    /**
+     * Hapus satu pesan di server. [forEveryone] = false: sembunyikan dari layar kita saja ("Hapus untuk Saya").
+     * [forEveryone] = true: hanya pesan milik kita; isinya dibuang dan kedua pihak melihat "Pesan ini telah dihapus".
+     * true = berhasil, false = gagal (offline, bukan pesan kita, pesan tidak ada).
+     */
+    suspend fun deleteMessage(with: String, id: Long, forEveryone: Boolean): Boolean =
+        FriendsApi.call("chat/delete") { put("with", with); put("id", id); put("scope", if (forEveryone) "all" else "me") }
+            ?.optBoolean("ok") == true
 
     /** null = gagal (offline, bukan teman, terlalu cepat). */
     suspend fun send(to: String, text: String): ChatSendResult? =

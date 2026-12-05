@@ -105,7 +105,7 @@ CREATE TABLE IF NOT EXISTS admin_fails (username_lc TEXT NOT NULL, ts INTEGER NO
 CREATE TABLE IF NOT EXISTS account_avatar (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL, ver INTEGER NOT NULL);
 
 -- Chat antar teman (dibuat otomatis oleh Worker juga). room = "usernameA|usernameB" (urut abjad, huruf kecil).
-CREATE TABLE IF NOT EXISTS chat_msgs (id INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, sender_lc TEXT NOT NULL, body TEXT NOT NULL, ts INTEGER NOT NULL, delivered_at INTEGER NOT NULL DEFAULT 0, read_at INTEGER NOT NULL DEFAULT 0, kind TEXT NOT NULL DEFAULT 'text', media_id INTEGER NOT NULL DEFAULT 0, dur INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS chat_msgs (id INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, sender_lc TEXT NOT NULL, body TEXT NOT NULL, ts INTEGER NOT NULL, delivered_at INTEGER NOT NULL DEFAULT 0, read_at INTEGER NOT NULL DEFAULT 0, kind TEXT NOT NULL DEFAULT 'text', media_id INTEGER NOT NULL DEFAULT 0, dur INTEGER NOT NULL DEFAULT 0, deleted_all INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS idx_chat_room ON chat_msgs(room, id);
 CREATE TABLE IF NOT EXISTS chat_rooms (room TEXT PRIMARY KEY, a_lc TEXT NOT NULL, b_lc TEXT NOT NULL, streak INTEGER NOT NULL DEFAULT 0, best INTEGER NOT NULL DEFAULT 0, streak_day TEXT, a_day TEXT, b_day TEXT);
 CREATE INDEX IF NOT EXISTS idx_chat_rooms_a ON chat_rooms(a_lc);
@@ -118,3 +118,5 @@ CREATE TABLE IF NOT EXISTS account_own (username_lc TEXT PRIMARY KEY, data TEXT 
 -- Foto & pesan suara chat (base64) dan wallpaper ruang chat bersama (dibuat otomatis oleh Worker juga).
 CREATE TABLE IF NOT EXISTS chat_media (id INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, mime TEXT NOT NULL, data TEXT NOT NULL, ts INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS chat_wall (room TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT '', preset TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '', ver INTEGER NOT NULL DEFAULT 0, by_lc TEXT);
+CREATE TABLE IF NOT EXISTS chat_hidden (room TEXT NOT NULL, msg_id INTEGER NOT NULL, user_lc TEXT NOT NULL, PRIMARY KEY (msg_id, user_lc));
+CREATE INDEX IF NOT EXISTS idx_chat_hidden_user ON chat_hidden(user_lc, room);

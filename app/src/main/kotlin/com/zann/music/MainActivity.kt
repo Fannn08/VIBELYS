@@ -89,6 +89,8 @@ class MainActivity : ComponentActivity() {
         UpdateManager.handleIntent(this, intent)
         handleVoiceSearch(intent)
         handleOpenFriends(intent)
+        // Ketuk notifikasi (cold start): tujuan disimpan di DeepLink.pending sampai layar utama siap.
+        com.zann.music.data.notify.DeepLink.handle(intent)
         askForNotifications()
     }
 
@@ -144,6 +146,8 @@ class MainActivity : ComponentActivity() {
         UpdateManager.handleIntent(this, intent)
         handleVoiceSearch(intent)
         handleOpenFriends(intent)
+        // Ketuk notifikasi saat app sudah berjalan (singleTop / CLEAR_TOP): langsung ke room chat / halaman terkait.
+        com.zann.music.data.notify.DeepLink.handle(intent)
     }
 
     /** Assistant voice search ("play … on VYORA"): play the best YouTube Music match, or resume if no query. */
