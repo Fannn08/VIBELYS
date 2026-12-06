@@ -66,6 +66,9 @@ object WebStreamSniffer {
     /** Situs dengan iklan pra-tayang 30 dtk + hitung mundur butuh waktu lebih lama sebelum film aslinya diminta. */
     const val DEFAULT_TIMEOUT_MS = 60_000L
 
+    /** Ringkasan pencarian terakhir (kandidat + penilaiannya), ditampilkan di layar saat video gagal dimuat. */
+    @Volatile var lastReport: String = ""
+
     /** Seberapa awal sebelum batas waktu sesi memilih kandidat "belum jelas" daripada gagal. */
     private const val DEADLINE_MARGIN_MS = 2_500L
 
@@ -266,6 +269,10 @@ object WebStreamSniffer {
         private val finishScheduled = AtomicBoolean(false)
         private val startHost: String? = try { URI(pageUrl).host } catch (_: Exception) { null }
         private val seen = CopyOnWriteArrayList<String>()
+        private val log = CopyOnWriteArrayList<String>()
+        private val blockedNav = AtomicInteger(0)
+        private val adBlocked = AtomicInteger(0)
+        @Volatile private var pageError: String? = null
         private val pool: ExecutorService = Executors.newFixedThreadPool(3)
 
         @Volatile private var pageLoaded = false
@@ -322,9 +329,10 @@ object WebStreamSniffer {
                     val u = request?.url ?: return true
                     val scheme = u.scheme?.lowercase(Locale.ROOT)
                     if (scheme != "https" && scheme != "http") return true // intent://, market://, dst.
-                    if (isAdHost(u.host)) return true
-                    // Setelah halaman termuat, lompatan ke situs lain = redirect/popup iklan.
-                    if (pageLoaded && !sameSite(u.host, startHost)) return true
+                    if (isAdHost(u.host)) { adBlocked.incrementAndGet(); return true }
+                    // Setelah halaman termuat, lompatan HALAMAN UTAMA ke situs lain = redirect/popup iklan.
+                    // Bingkai (iframe) pemutar di domain lain harus tetap boleh dimuat.
+                    if (request?.isForMainFrame == true && pageLoaded && !sameSite(u.host, startHost)) { blockedNav.incrementAndGet(); return true }
                     return false
                 }
 
@@ -339,7 +347,10 @@ object WebStreamSniffer {
                 }
 
                 override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
-                    if (request?.isForMainFrame == true && hits.isEmpty()) complete(null)
+                    if (request?.isForMainFrame == true && hits.isEmpty()) {
+                        pageError = "${error?.errorCode} ${error?.description}"
+                        complete(null)
+                    }
                 }
             }
 
@@ -352,7 +363,7 @@ object WebStreamSniffer {
         private fun intercept(request: WebResourceRequest): WebResourceResponse? {
             if (done.get()) return emptyResponse()
             val url = request.url.toString()
-            if (isAdHost(request.url.host)) return emptyResponse()
+            if (isAdHost(request.url.host)) { adBlocked.incrementAndGet(); return emptyResponse() }
 
             val reqHeaders = request.requestHeaders.orEmpty()
             when (hintOf(url, reqHeaders)) {
@@ -382,7 +393,7 @@ object WebStreamSniffer {
         private fun record(url: String, hls: Boolean, reqHeaders: Map<String, String>) {
             if (done.get() || seen.contains(url)) return
             seen.add(url)
-            if (isAdLikeUrl(url)) return // namanya sudah jelas iklan
+            if (isAdLikeUrl(url)) { log.add("IKLAN(nama) " + shortUrl(url)); return } // namanya sudah jelas iklan
             val h = linkedMapOf<String, String>()
             h["Referer"] = headerOf(reqHeaders, "Referer") ?: pageUrl
             headerOf(reqHeaders, "Origin")?.let { h["Origin"] = it }
@@ -397,7 +408,9 @@ object WebStreamSniffer {
         }
 
         private fun onJudged(hit: Hit) {
-            if (done.get() || hit.verdict == Verdict.AD) return
+            if (done.get()) return
+            log.add(hit.verdict.name + (if (hit.hls) " hls " else " file ") + shortUrl(hit.url))
+            if (hit.verdict == Verdict.AD) return
             hits.add(hit)
             if (hit.verdict == Verdict.MAIN) {
                 // Beri HLS kesempatan tiba sebentar lagi (lebih andal: kualitas adaptif, tanpa batas ukuran).
@@ -488,7 +501,10 @@ object WebStreamSniffer {
                         "var p=v.play&&v.play();if(p&&p.catch)p.catch(function(){})});" +
                         "var s='.vjs-big-play-button,.jw-icon-display,.plyr__control--overlaid,.play-button,.btn-play," +
                         "[class*=\"play-btn\"],[class*=\"play_button\"],[class*=\"big-play\"],[aria-label*=\"Play\" i]';" +
-                        "var b=document.querySelector(s);if(b&&b.click)b.click()}catch(e){}})()",
+                        "var b=document.querySelector(s);if(b&&b.click)b.click();" +
+                        "document.querySelectorAll('iframe').forEach(function(f){try{var d=f.contentDocument;if(!d)return;" +
+                        "d.querySelectorAll('video').forEach(function(v){v.muted=true;var p=v.play&&v.play();if(p&&p.catch)p.catch(function(){})});" +
+                        "var c=d.querySelector(s);if(c&&c.click)c.click()}catch(e){}})}catch(e){}})()",
                     null,
                 )
                 skipAds()
@@ -513,8 +529,25 @@ object WebStreamSniffer {
 
         // ---- selesai / bersih-bersih
 
+        private fun shortUrl(u: String): String {
+            val x = u.substringAfter("://")
+            return if (x.length > 70) x.take(70) + "…" else x
+        }
+
+        private fun buildReport(result: Result?): String = buildString {
+            append(if (result != null) "OK " else "GAGAL ")
+            append("halaman=").append(if (pageLoaded) "termuat" else "belum termuat")
+            pageError?.let { append(" galat=").append(it) }
+            append(" kandidat=").append(log.size)
+            append(" iklanDiblok=").append(adBlocked.get())
+            append(" navDiblok=").append(blockedNav.get())
+            append(" autoplay=").append(autoplayCount)
+            log.takeLast(8).forEach { append('\n').append(it) }
+        }
+
         private fun complete(result: Result?) {
             if (!done.compareAndSet(false, true)) return
+            lastReport = buildReport(result)
             destroy()
             onDone(result)
         }
