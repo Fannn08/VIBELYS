@@ -271,7 +271,7 @@ private fun WatchVideoPlayer(
                 TextButton(onClick = vm::retryWatch) { Text("Coba lagi", color = VyoraAccent) }
                 if (st.error == WatchPlayerError.RESOLVE_FAILED) {
                     val rep = com.zann.music.data.room.watch.WebStreamSniffer.lastReport
-                    if (rep.isNotBlank()) Text(rep, color = Color.White.copy(alpha = 0.55f), fontSize = 8.sp, lineHeight = 10.sp, maxLines = 10)
+                    if (rep.isNotBlank()) Text(rep, color = Color.White.copy(alpha = 0.55f), fontSize = 8.sp, lineHeight = 10.sp, maxLines = 16)
                 }
             }
         }

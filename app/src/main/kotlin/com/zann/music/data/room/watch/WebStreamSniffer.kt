@@ -69,6 +69,12 @@ object WebStreamSniffer {
     /** Ringkasan pencarian terakhir (kandidat + penilaiannya), ditampilkan di layar saat video gagal dimuat. */
     @Volatile var lastReport: String = ""
 
+    private const val DOM_DUMP_JS =
+        "(function(){try{var o=[];document.querySelectorAll('video').forEach(function(v){o.push('V['+(v.currentSrc||v.src||'-').slice(-40)+' d='+v.duration+' t='+Math.round(v.currentTime)+' p='+v.paused+' rs='+v.readyState+']')});" +
+            "document.querySelectorAll('iframe').forEach(function(f){o.push('F['+(f.src||'-').slice(0,60)+']')});" +
+            "var b=[];document.querySelectorAll('button,a,div,span').forEach(function(e){var t=(e.innerText||'').trim();if(t.length>0&&t.length<25&&/lewati|skip|play|tonton|nonton|putar|iklan/i.test(t))b.push(t)});" +
+            "return o.slice(0,5).join(' ')+' B['+b.slice(0,6).join(',')+']'}catch(e){return 'js:'+e}})()"
+
     /** Seberapa awal sebelum batas waktu sesi memilih kandidat "belum jelas" daripada gagal. */
     private const val DEADLINE_MARGIN_MS = 2_500L
 
@@ -273,6 +279,8 @@ object WebStreamSniffer {
         private val blockedNav = AtomicInteger(0)
         private val adBlocked = AtomicInteger(0)
         @Volatile private var pageError: String? = null
+        @Volatile private var domDump: String? = null
+        private val others = CopyOnWriteArrayList<String>()
         private val pool: ExecutorService = Executors.newFixedThreadPool(3)
 
         @Volatile private var pageLoaded = false
@@ -373,9 +381,19 @@ object WebStreamSniffer {
                     val ct = fetchContentType(url, reqHeaders)
                     if (isVideoContentType(ct)) record(url, isHlsContentType(ct) || HLS_RE.containsMatchIn(url), reqHeaders)
                 }
-                Hint.NONE -> Unit
+                Hint.NONE -> noteOther(url)
             }
             return null // biarkan permintaan lanjut (halaman butuh memuat pemutarnya)
+        }
+
+        /** Catat permintaan yang mungkin bagian dari pemutar (manifest/segmen/API) untuk laporan diagnosa. */
+        private fun noteOther(url: String) {
+            val ext = pathExtension(url)
+            if (ext in setOf("js", "mjs", "css", "png", "jpg", "jpeg", "gif", "webp", "svg", "ico", "woff", "woff2", "ttf", "otf", "map", "avif", "html", "htm")) return
+            if (others.size >= 60) return
+            val interesting = ext in setOf("ts", "m4s", "mpd", "txt", "bin", "dat", "key", "json", "php") ||
+                Regex("(playlist|manifest|master|stream|video|embed|player|source|hls|m3u8|mpd|movie|film)", RegexOption.IGNORE_CASE).containsMatchIn(url)
+            if (interesting) others.add(shortUrl(url))
         }
 
         /** Cek Content-Type sebenarnya dengan GET Range 0-0 memakai header yang sama seperti browser. */
@@ -475,7 +493,18 @@ object WebStreamSniffer {
         private fun finishAtDeadline() {
             if (done.get()) return
             val best = hits.firstOrNull { it.verdict == Verdict.MAIN } ?: hits.firstOrNull { it.verdict == Verdict.UNKNOWN }
-            complete(best?.let { Result(it.url, it.hls, it.headers, ua) })
+            if (best != null) { complete(Result(best.url, best.hls, best.headers, ua)); return }
+            // Gagal: ambil kondisi halaman (video, iframe, tombol) untuk laporan, lalu selesai.
+            val w = web
+            if (w == null) { complete(null); return }
+            val fin = AtomicBoolean(false)
+            val go = { if (fin.compareAndSet(false, true)) complete(null) }
+            main.postDelayed({ go() }, 1_500L)
+            try {
+                w.evaluateJavascript(DOM_DUMP_JS) { v -> if (v != null) domDump = v.take(500); go() }
+            } catch (_: Exception) {
+                go()
+            }
         }
 
         // ---- JS bantu (thread utama)
@@ -519,7 +548,7 @@ object WebStreamSniffer {
         private fun skipAds() {
             web?.evaluateJavascript(
                 "(function(){try{document.querySelectorAll('video').forEach(function(v){var d=v.duration;" +
-                    "if(isFinite(d)&&d>0&&d<=120&&v.currentTime<d-0.5){try{v.currentTime=d-0.1}catch(e){}}});" +
+                    "if(isFinite(d)&&d>0&&d<=120&&v.readyState>=2&&v.currentTime<d-0.5){try{v.currentTime=d-0.1}catch(e){}}});" +
                     "var re=/^(lewati|skip)( ad| ads| iklan)?\\s*[>\u203a\u00bb]*$/i;" +
                     "document.querySelectorAll('button,a,div,span').forEach(function(e){var t=(e.innerText||'').trim();" +
                     "if(t.length>0&&t.length<20&&re.test(t)&&e.click)e.click()})}catch(e){}})()",
@@ -542,7 +571,9 @@ object WebStreamSniffer {
             append(" iklanDiblok=").append(adBlocked.get())
             append(" navDiblok=").append(blockedNav.get())
             append(" autoplay=").append(autoplayCount)
-            log.takeLast(8).forEach { append('\n').append(it) }
+            domDump?.let { append('\n').append("DOM ").append(it) }
+            log.takeLast(4).forEach { append('\n').append(it) }
+            others.distinct().takeLast(5).forEach { append('\n').append("req ").append(it) }
         }
 
         private fun complete(result: Result?) {
