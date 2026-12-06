@@ -74,13 +74,27 @@ data class RoomPoll(
     val chat: Long? = null,
 )
 
-/** Pembaca tautan di sisi klien. Server tetap penentu akhir (`invalid_source`). */
+/**
+ * Pembaca tautan di sisi klien. Server tetap penentu akhir (`invalid_source`) dan memakai aturan yang SAMA
+ * (lihat `parseSource` di admin-server/src/room.js).
+ *
+ * Tautan langsung: https publik, tanpa user:password, port 443 saja, host bukan YouTube. Ekstensi apa pun
+ * diterima (.mp4 .mov .webm .mkv .m3u8 .ts ...) dan tautan tanpa ekstensi juga (stream), kecuali ekstensi yang
+ * jelas bukan video ([BLOCKED_EXT]: skrip, gambar, arsip, program, dokumen). Halaman web (.html, .htm, atau
+ * tanpa ekstensi) DITERIMA: saat diputar, [DirectStreamProbe] mengenalinya sebagai halaman lalu
+ * [WebStreamSniffer] mencari alamat video aslinya.
+ */
 object WatchSources {
     data class Parsed(val kind: WatchKind, val url: String, val suggestedTitle: String)
 
     private val YT_ID = Regex("^[A-Za-z0-9_-]{11}$")
     private val YT_HOSTS = setOf("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be")
-    private val DIRECT_EXT = Regex("\\.(mp4|m4v|webm|m3u8|mp3|m4a|aac|ogg|opus)$", RegexOption.IGNORE_CASE)
+    private val BLOCKED_EXT = setOf(
+        "js", "mjs", "css", "json", "xml", "txt",
+        "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx",
+        "zip", "rar", "7z", "tar", "gz", "exe", "msi", "apk", "dmg", "iso", "bat", "sh",
+        "jpg", "jpeg", "png", "gif", "webp", "svg", "bmp", "ico",
+    )
     private const val MAX_URL = 2000
 
     fun parse(raw: String): Parsed? {
@@ -91,9 +105,13 @@ object WatchSources {
         val host = u.host?.lowercase() ?: return null
         if (u.scheme?.lowercase() != "https" || u.userInfo != null) return null
         if (u.port != -1 && u.port != 443) return null
+        if (!host.contains('.') || host in YT_HOSTS) return null
         val path = u.path.orEmpty()
-        if (!DIRECT_EXT.containsMatchIn(path) || !host.contains('.')) return null
-        return Parsed(WatchKind.DIRECT, u.toString(), path.substringAfterLast('/').take(80))
+        val last = path.substringAfterLast('/')
+        val ext = if ('.' in last) last.substringAfterLast('.').lowercase() else ""
+        if (ext in BLOCKED_EXT) return null
+        val title = last.takeIf { it.isNotBlank() }?.take(80) ?: host
+        return Parsed(WatchKind.DIRECT, u.toString(), title)
     }
 
     /** ID video dari ID polos atau tautan YouTube (watch, youtu.be, shorts, embed, live). */

@@ -86,6 +86,8 @@ import androidx.core.content.ContextCompat
 import com.zann.music.data.room.ChatLog
 import com.zann.music.data.room.ChatMessage
 import com.zann.music.data.room.ChatStatus
+import com.zann.music.data.room.MemberStyle
+import com.zann.music.data.room.MemberStyles
 import com.zann.music.data.room.RoomMember
 import com.zann.music.data.room.voice.PeerAudio
 import com.zann.music.data.room.voice.VoiceConnection
@@ -221,6 +223,7 @@ fun LiveRoomScreen(
                 else -> ChatPanel(
                     messages = state.chat,
                     me = state.me,
+                    members = room.members,
                     onRetry = vm::retryChat,
                     onDiscard = vm::discardChat,
                     modifier = Modifier.fillMaxSize(),
@@ -347,6 +350,7 @@ private fun TabPill(label: String, isSelected: Boolean, badge: Int, modifier: Mo
 private fun ChatPanel(
     messages: List<ChatMessage>,
     me: String?,
+    members: List<RoomMember>,
     onRetry: (String) -> Unit,
     onDiscard: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -360,6 +364,12 @@ private fun ChatPanel(
     val listState = rememberLazyListState()
     val reversed = remember(messages) { messages.asReversed() }
     val newest = messages.last()
+    // Foto profil + bingkai + aura pengirim. Versi foto dari daftar peserta room; bingkai dan aura diambil sekali
+    // per pengirim dari profil publiknya (di-cache, lihat MemberStyles), jadi pesan tetap tampil walau belum sempat dimuat.
+    val styles by MemberStyles.styles.collectAsState()
+    val memberAv = remember(members) { members.associate { it.username.lowercase() to it.av } }
+    val senders = remember(messages) { messages.map { it.user.lowercase() }.distinct().takeLast(40) }
+    LaunchedEffect(senders) { MemberStyles.ensure(senders) }
     // Pesan milikku baru dikirim sementara aku sedang membaca ke atas: loncat ke bawah.
     LaunchedEffect(newest.key) {
         if (newest.user.equals(me, ignoreCase = true) && listState.firstVisibleItemIndex > 0) listState.animateScrollToItem(0)
@@ -376,47 +386,15 @@ private fun ChatPanel(
             // Pesan yang lebih lama ada di indeks berikutnya (daftar dibalik): nama hanya di awal rentetan satu pengirim.
             val older = reversed.getOrNull(index + 1)
             val showName = !mine && older?.user?.equals(m.user, ignoreCase = true) != true
-            ChatBubble(
+            val key = m.user.lowercase()
+            val style = styles[key] ?: MemberStyle.NONE
+            ChatBubbleItem(
                 m = m, mine = mine, showName = showName,
+                av = memberAv[key]?.takeIf { it > 0L } ?: style.av,
+                style = style,
                 onRetry = { m.cid?.let(onRetry) },
                 onDiscard = { m.cid?.let(onDiscard) },
             )
-        }
-    }
-}
-
-@Composable
-private fun ChatBubble(m: ChatMessage, mine: Boolean, showName: Boolean, onRetry: () -> Unit, onDiscard: () -> Unit) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
-        if (showName) {
-            Text(
-                "@${m.user}", color = VyoraAccent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 2.dp),
-            )
-        }
-        Box(
-            Modifier.widthIn(max = 290.dp)
-                .clip(RoundedCornerShape(16.dp, 16.dp, if (mine) 4.dp else 16.dp, if (mine) 16.dp else 4.dp))
-                .background(if (mine) VyoraAccent else VyoraSurface)
-                .alpha(if (m.status == ChatStatus.SENDING) 0.6f else 1f)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-        ) {
-            Text(m.text, color = if (mine) VyoraOnAccent else VyoraText, fontSize = 15.sp)
-        }
-        when (m.status) {
-            ChatStatus.SENT -> {
-                val time = remember(m.ts) { SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(m.ts)) }
-                Text(time, color = VyoraTextMuted, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
-            }
-            ChatStatus.SENDING ->
-                Text("Mengirim…", color = VyoraTextMuted, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
-            ChatStatus.FAILED -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Gagal terkirim", color = VyoraDestructive, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
-                Text("Coba lagi", color = VyoraAccent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable(onClick = onRetry).padding(horizontal = 8.dp, vertical = 6.dp))
-                Text("Hapus", color = VyoraTextMuted, fontSize = 12.sp,
-                    modifier = Modifier.clickable(onClick = onDiscard).padding(horizontal = 8.dp, vertical = 6.dp))
-            }
         }
     }
 }
@@ -630,7 +608,7 @@ internal fun messageText(m: RoomMessage): String = when (m) {
     RoomMessage.MIC_FAILED -> "Mic tidak bisa dinyalakan"
     RoomMessage.RATE_LIMITED -> "Terlalu cepat, coba lagi sebentar"
     RoomMessage.UNKNOWN -> "Terjadi kesalahan, coba lagi"
-    RoomMessage.INVALID_SOURCE -> "Tautan tidak didukung. Pakai tautan YouTube atau tautan langsung https (.mp4, .webm, .m3u8)"
+    RoomMessage.INVALID_SOURCE -> "Tautan tidak didukung. Pakai tautan YouTube atau tautan video langsung https (.mp4, .mov, .webm, .mkv, .m3u8, dll.)"
     RoomMessage.WATCH_FAILED -> "Nobar belum bisa dikontrol, coba muat ulang videonya"
     RoomMessage.INVALID_MESSAGE -> "Pesan tidak valid"
 }

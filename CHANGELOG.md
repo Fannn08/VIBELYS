@@ -1,6 +1,13 @@
 # Changelog
 
 ## 2.1.17
+### 📺 Nobar: semua tautan web + layar penuh
+- 🌐 Host bisa menempel tautan halaman web https apa saja (situs streaming, pemutar pihak ketiga, atau video langsung): video aslinya dicari otomatis di latar belakang (Universal Web Stream Sniffer), lengkap dengan Referer dan User-Agent supaya tidak 403
+- 🛡️ Pemblokir iklan dan popup dasar saat mencari video
+- ▶️ Pemutar ala YouTube: kontrol transparan hilang sendiri setelah 3 detik, tampil saat disentuh (Play/Pause untuk Host, waktu 0:06 / 5:25, seekbar tipis di tepi bawah)
+- ⛶ Ikon Layar Penuh: landscape, System Bars tersembunyi; keluar lewat tombol atau Back HP dan kembali ke portrait tanpa memutus video maupun voice chat
+- ⏩ Host: ketuk dua kali sisi kiri / kanan video untuk mundur / maju 10 detik
+
 ### 🔀 Crossfade & transisi
 - 🔀 Crossfade ditulis ulang: lagu berikutnya mulai di pemutar kedua lalu dicampur halus saat lagu sekarang hampir habis
 - 🎚️ Jeda, putar, dan lewati kini memudar lembut (bisa diatur di Audio Lab > Transisi)

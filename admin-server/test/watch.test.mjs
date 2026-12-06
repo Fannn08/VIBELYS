@@ -57,12 +57,32 @@ for (const u of [YT, `https://youtu.be/${YT}?t=5`, `https://www.youtube.com/watc
 for (const [kind, url] of [
   ["youtube", "https://evil.com/watch?v=" + YT], ["youtube", "http://www.youtube.com/watch?v=" + YT],
   ["youtube", "https://www.youtube.com/watch?v=pendek"], ["youtube", "https://user:pw@youtu.be/" + YT],
-  ["direct", "http://example.com/a.mp4"], ["direct", "https://example.com/a.html"], ["direct", "https://localhost/a.mp4"],
+  ["direct", "http://example.com/a.mp4"], ["direct", "https://localhost/a.mp4"],
   ["direct", "https://127.0.0.1/a.mp4"], ["direct", "https://192.168.1.5/a.mp4"], ["direct", "https://10.0.0.1/a.m3u8"],
   ["direct", "https://169.254.169.254/a.mp4"], ["direct", "https://[::1]/a.mp4"], ["direct", "https://2130706433/a.mp4"],
   ["direct", "https://printer.local/a.mp4"], ["direct", "https://example.com:8443/a.mp4"], ["direct", "https://u:p@example.com/a.mp4"],
   ["direct", "file:///sdcard/a.mp4"], ["direct", "javascript:alert(1)"], ["lain", "https://example.com/a.mp4"], ["direct", ""],
 ]) err(await W("Alice", { action: "load", kind, url }), 400, "invalid_source");
+
+// tautan video langsung format lain (mov/mkv/ts/webm/3gp/flv/audio) dan tautan stream tanpa ekstensi diterima
+for (const url of [
+  "https://cdn.example.com/a/film.mov", "https://cdn.example.com/a/FILM.MKV", "https://cdn.example.com/live/seg.ts",
+  "https://cdn.example.com/a.webm", "https://cdn.example.com/a.3gp", "https://cdn.example.com/a.flv",
+  "https://cdn.example.com/a.mp3", "https://cdn.example.com/stream?id=7", "https://cdn.example.com/stream/7",
+  "https://cdn.example.com/get_video.php?id=7", "https://cdn.example.com/hls/index.m3u8",
+  // halaman web apa saja (Universal Web Stream Sniffer di klien yang mencari stream aslinya)
+  "https://anime.example.com/watch/episode-1", "https://film.example.com/movie/123.html", "https://film.example.com/page.htm",
+  "https://player.example.org/embed?id=9", "https://example.com/index.shtml",
+]) {
+  const r = ok(await W("Alice", { action: "load", kind: "direct", url, playing: false })).watch;
+  assert.equal(r.kind, "direct", url); assert.equal(r.url, new URL(url).toString(), url);
+}
+// bukan video: gambar, skrip, arsip, program, dan halaman YouTube yang dikirim sebagai "direct"
+for (const url of [
+  "https://example.com/a.PNG", "https://example.com/a.zip", "https://example.com/setup.exe",
+  "https://example.com/doc.pdf", "https://example.com/app.apk", "https://www.youtube.com/watch?v=short", "https://youtu.be/xyz",
+  "http://example.com/stream?id=7", "https://example.com:8443/stream?id=7",
+]) err(await W("Alice", { action: "load", kind: "direct", url }), 400, "invalid_source");
 
 // tautan langsung sah
 const d = ok(await W("Alice", { action: "load", kind: "direct", url: "https://cdn.example.com/film/a.m3u8?token=1", playing: false, pos_ms: 5000 })).watch;

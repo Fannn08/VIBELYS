@@ -15,7 +15,10 @@ data class WatchPlayerStatus(
     /** Niat memutar (playWhenReady). */
     val playWhenReady: Boolean = false,
     val ended: Boolean = false,
+    /** 0 = belum diketahui, atau siaran langsung. */
     val durationMs: Long = 0L,
+    /** Siaran langsung (HLS live): tidak punya durasi tetap, jadi tidak ada seekbar. */
+    val isLive: Boolean = false,
     val error: WatchPlayerError? = null,
 ) {
     val busy: Boolean get() = loading || buffering
@@ -30,6 +33,10 @@ interface WatchPlayer {
     fun pause()
     fun seekTo(ms: Long)
     fun positionMs(): Long
+
+    /** Sampai posisi mana video sudah terunduh (untuk garis penyangga di seekbar). 0 = tidak diketahui. */
+    fun bufferedMs(): Long = 0L
+
     fun stop()
     fun release()
 

@@ -447,7 +447,12 @@ export async function roomVoice(request, env) {
 const WATCH_URL_MAX = 2000;
 const WATCH_TITLE_MAX = 120;
 const WATCH_POS_MAX = 48 * 3600 * 1000;
-const DIRECT_EXT_RE = /\.(mp4|m4v|webm|m3u8|mp3|m4a|aac|ogg|opus)$/i;
+// Tautan langsung: ekstensi apa pun boleh (.mp4 .mov .webm .mkv .m3u8 .ts ...) dan tautan tanpa ekstensi (stream) juga,
+// KECUALI yang jelas bukan video. Aturan yang sama dipakai klien (WatchSources di WatchModels.kt). Apakah isinya
+// benar-benar video diperiksa pemutar di HP (DirectStreamProbe); server tidak pernah membuka URL-nya.
+// Halaman web (.html/.htm/tanpa ekstensi) SEKARANG diterima: tiap HP membuka halaman itu di WebView tersembunyi
+// (WebStreamSniffer) untuk menangkap alamat video aslinya. Server tetap hanya menyimpan teks URL.
+const BLOCKED_EXT_RE = /\.(js|mjs|css|json|xml|txt|pdf|docx?|xlsx?|pptx?|zip|rar|7z|tar|gz|exe|msi|apk|dmg|iso|bat|sh|jpe?g|png|gif|webp|svg|bmp|ico)$/i;
 const YT_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const YT_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"]);
 
@@ -481,7 +486,8 @@ function parseSource(kind, raw) {
     let u; try { u = new URL(text); } catch { return null; }
     if (u.protocol !== "https:" || u.username || u.password || privateHost(u.hostname)) return null;
     if (u.port && u.port !== "443") return null;
-    if (!DIRECT_EXT_RE.test(u.pathname)) return null;
+    if (YT_HOSTS.has(u.hostname.toLowerCase())) return null; // halaman YouTube bukan aliran langsung: pakai kind "youtube"
+    if (BLOCKED_EXT_RE.test(u.pathname)) return null;
     return { kind, url: u.toString() };
   }
   return null;
