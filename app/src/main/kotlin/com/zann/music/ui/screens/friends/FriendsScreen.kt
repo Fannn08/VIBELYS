@@ -57,6 +57,24 @@ fun FriendsScreen(onBack: () -> Unit) {
         }
         com.zann.music.data.notify.DeepLink.consume(t)
     }
+    // Live Room: layar penuh di atas daftar teman.
+    var openRoomId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    var showJoinRoom by remember { mutableStateOf(false) }
+    var showCreateRoom by remember { mutableStateOf(false) }
+    if (showCreateRoom) com.zann.music.ui.screens.room.CreateRoomDialog(
+        onDismiss = { showCreateRoom = false },
+        onCreated = { room -> showCreateRoom = false; showJoinRoom = false; openRoomId = room.id },
+    )
+    openRoomId?.let { id -> com.zann.music.ui.screens.room.LiveRoomScreen(roomId = id, onExit = { openRoomId = null }); return }
+    if (showJoinRoom) {
+        androidx.activity.compose.BackHandler { showJoinRoom = false }
+        com.zann.music.ui.screens.room.JoinRoomScreen(
+            onBack = { showJoinRoom = false },
+            onCreate = { showCreateRoom = true },
+            onJoined = { room -> showJoinRoom = false; openRoomId = room.id },
+        )
+        return
+    }
     // Profil dibuka dari room chat: tombol kembali di profil mengembalikan ke room chat yang sama.
     openProfile?.let { FriendProfileScreen(it, onBack = { openProfile = null }, onOpen = { u -> openProfile = u }); return }
     openChat?.let { chatUser ->
@@ -102,6 +120,12 @@ fun FriendsScreen(onBack: () -> Unit) {
                         modifier = Modifier.background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
                     )
                 }
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { showCreateRoom = true }, modifier = Modifier.weight(1f)) { Text("🎙️ Buat Room") }
+                FilledTonalButton(onClick = { showJoinRoom = true }, modifier = Modifier.weight(1f)) { Text("Gabung Room") }
             }
         }
         item { VyoraTextField(value = query, onValueChange = { query = it.take(20) }, label = "Cari username") }

@@ -17,6 +17,7 @@ import { profileMine } from "./profile.js";
 import { pushRegister, pushUnregister } from "./push.js";
 import { chatRooms, chatMessages, chatSend, chatMedia, chatWallSet, chatWallGet, chatDelete } from "./chat.js";
 import { listenInvite, listenJoin, listenState, listenStatus, listenLeave } from "./listen.js";
+import { roomCreate, roomJoin, roomList, roomLeave, roomState, roomKick, roomMute, roomTransfer, roomMic, roomVoice } from "./room.js";
 
 const DAY_MS = 86400000;
 const ID_RE = /^[0-9a-f-]{32,40}$/i;
@@ -179,6 +180,16 @@ export default {
     if (request.method === "POST" && pathname === "/v1/listen/state") return listenState(request, env);
     if (request.method === "POST" && pathname === "/v1/listen/status") return listenStatus(request, env);
     if (request.method === "POST" && pathname === "/v1/listen/leave") return listenLeave(request, env);
+    if (request.method === "POST" && pathname === "/v1/room/create") return roomCreate(request, env);
+    if (request.method === "POST" && pathname === "/v1/room/join") return roomJoin(request, env);
+    if (request.method === "POST" && pathname === "/v1/room/list") return roomList(request, env);
+    if (request.method === "POST" && pathname === "/v1/room/leave") return roomLeave(request, env);
+    if (request.method === "POST" && pathname === "/v1/room/state") return roomState(request, env);
+    if (request.method === "POST" && pathname === "/v1/room/kick") return roomKick(request, env);
+    if (request.method === "POST" && pathname === "/v1/room/mute") return roomMute(request, env);
+    if (request.method === "POST" && pathname === "/v1/room/transfer") return roomTransfer(request, env);
+    if (request.method === "POST" && pathname === "/v1/room/mic") return roomMic(request, env);
+    if (request.method === "POST" && pathname === "/v1/room/voice") return roomVoice(request, env);
 
     if (request.method === "GET" && (pathname === "/admin" || pathname === "/admin/")) {
       return new Response(ADMIN_HTML, {

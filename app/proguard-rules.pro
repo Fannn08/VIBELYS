@@ -41,3 +41,10 @@
 # Audio Lab: kode native (JNI) memanggil dan dipanggil berdasarkan nama kelas
 -keep class com.zann.zlys.eq.mixer.MixerNative { *; }
 -keep class com.zann.zlys.eq.stage.StageNative { *; }
+
+# Voice chat Live Room (LiveKit + WebRTC)
+-keep class livekit.** { *; }
+-keep class io.livekit.** { *; }
+-dontwarn javax.sip.**
+-dontwarn gov.nist.**
+-dontwarn javax.naming.**

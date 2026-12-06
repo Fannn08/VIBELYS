@@ -45,6 +45,9 @@ jobs:
           MAIL_RELAY_KEY: ${{ secrets.MAIL_RELAY_KEY }}
           OWNER_USERNAME: ${{ secrets.OWNER_USERNAME }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+          LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+          LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
         run: |
           printf '%s' "$ADMIN_TOKEN" | npx --yes wrangler@4 secret put ADMIN_TOKEN
           printf '%s' "$INGEST_KEY" | npx --yes wrangler@4 secret put INGEST_KEY
@@ -55,3 +58,6 @@ jobs:
           if [ -n "$MAIL_RELAY_KEY" ]; then printf '%s' "$MAIL_RELAY_KEY" | npx --yes wrangler@4 secret put MAIL_RELAY_KEY; fi
           if [ -n "$OWNER_USERNAME" ]; then printf '%s' "$OWNER_USERNAME" | npx --yes wrangler@4 secret put OWNER_USERNAME; fi
           if [ -n "$FIREBASE_SERVICE_ACCOUNT" ]; then printf '%s' "$FIREBASE_SERVICE_ACCOUNT" | npx --yes wrangler@4 secret put FIREBASE_SERVICE_ACCOUNT; fi
+          if [ -n "$LIVEKIT_URL" ]; then printf '%s' "$LIVEKIT_URL" | npx --yes wrangler@4 secret put LIVEKIT_URL; fi
+          if [ -n "$LIVEKIT_API_KEY" ]; then printf '%s' "$LIVEKIT_API_KEY" | npx --yes wrangler@4 secret put LIVEKIT_API_KEY; fi
+          if [ -n "$LIVEKIT_API_SECRET" ]; then printf '%s' "$LIVEKIT_API_SECRET" | npx --yes wrangler@4 secret put LIVEKIT_API_SECRET; fi
