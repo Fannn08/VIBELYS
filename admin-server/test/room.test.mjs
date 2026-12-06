@@ -47,8 +47,12 @@ let n = 0;
 const test = async (name, fn) => { await fn(); console.log("ok  " + ++n + " " + name); };
 
 let id;
-await test("create: nama kosong / password pendek ditolak", async () => {
-  err(await call(roomCreate, "Alice", { name: "  \n ", visibility: "public" }), 400, "invalid_name");
+await test("create: nama kosong -> username; password pendek ditolak", async () => {
+  // Nama kosong bukan error lagi: nama room = username pembuat.
+  const blank = ok(await call(roomCreate, "Alice", { name: "  \n ", visibility: "public" })).room;
+  assert.equal(blank.name, "Alice");
+  const missing = ok(await call(roomLeave, "Alice", { room: blank.id }));
+  assert.equal(missing.ok, true);
   err(await call(roomCreate, "Alice", { name: "X", visibility: "private", password: "abc" }), 400, "invalid_password");
   err(await call(roomCreate, "Alice", { name: "X", visibility: "private" }), 400, "invalid_password");
 });

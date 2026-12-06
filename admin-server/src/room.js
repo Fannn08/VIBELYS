@@ -43,6 +43,9 @@ async function ensureTables(env) {
   );
   await run("CREATE INDEX IF NOT EXISTS idx_lrf ON live_room_fails(room_id, user_lc, ts)");
   await run("CREATE TABLE IF NOT EXISTS live_room_voice (room_id TEXT PRIMARY KEY, synced INTEGER NOT NULL)");
+  await run(
+    "CREATE TABLE IF NOT EXISTS live_room_watch (room_id TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', playing INTEGER NOT NULL DEFAULT 0, pos_ms INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL DEFAULT 0, seq INTEGER NOT NULL DEFAULT 0)"
+  );
   ready = true;
 }
 
@@ -178,10 +181,11 @@ const cleanName = (raw) =>
 
 // ---------- endpoint ----------
 
-/** POST /v1/room/create {name, visibility, password?} -> {room} */
+/** POST /v1/room/create {name?, visibility, password?} -> {room}. Tanpa name: nama room = username pembuat. */
 export async function roomCreate(request, env) {
   const m = await me(request, env); if (m.err) return m.err;
-  const name = cleanName(m.b.name);
+  // Nama kosong = pakai username pembuat sebagai nama room.
+  const name = cleanName(m.b.name) || cleanName(m.row.username);
   if (!name) return fail("invalid_name", 400);
   const visibility = m.b.visibility === "private" ? "private" : "public";
   let salt = "", hash = "";
@@ -315,8 +319,10 @@ export async function roomState(request, env) {
   if (!room) return fail("not_found", 404);
   await reconcileVoice(env, id, now);
 
-  if (Number(m.b.rev) === room.rev) return json({ ok: true, unchanged: true });
-  return json({ ok: true, room: await roomView(env, room) });
+  // Keadaan nobar selalu ikut (kecil), karena posisinya bergerak terus meski struktur room tidak berubah.
+  const watch = await watchView(env, id, now);
+  if (Number(m.b.rev) === room.rev) return json({ ok: true, unchanged: true, watch });
+  return json({ ok: true, room: await roomView(env, room), watch });
 }
 
 /** Pembuka bersama untuk aksi Host: memastikan room ada, pemanggil Host, dan target anggota lain. */
@@ -417,4 +423,111 @@ export async function roomVoice(request, env) {
   const canPublish = !mine.muted_by_host;
   const token = await voiceToken(env, { roomId: id, identity: m.lc, name: m.row.username, canPublish });
   return json({ ok: true, url: env.LIVEKIT_URL.trim(), token, can_publish: canPublish });
+}
+
+// ---------- Nobar / Watch Party ----------
+// Host menyimpan keadaan pemutaran (sumber, main/jeda, posisi). Penonton hanya membaca lewat /v1/room/state.
+// Server TIDAK pernah mengambil URL-nya: ia hanya menyimpan teks, jadi tidak ada SSRF dari sisi server.
+// Karena URL dibuka oleh perangkat penonton, URL langsung dibatasi ke https publik (bukan localhost / jaringan lokal).
+
+const WATCH_URL_MAX = 2000;
+const WATCH_TITLE_MAX = 120;
+const WATCH_POS_MAX = 48 * 3600 * 1000;
+const DIRECT_EXT_RE = /\.(mp4|m4v|webm|m3u8|mp3|m4a|aac|ogg|opus)$/i;
+const YT_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+const YT_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"]);
+
+function privateHost(host) {
+  const h = host.toLowerCase().replace(/\.$/, "");
+  if (!h.includes(".") || h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".lan")) return true;
+  if (h.startsWith("[") || h.includes(":")) return true; // IPv6 literal: tolak semua, tidak ada alasan memakainya
+  const m = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  if (m) {
+    const [a, b] = [Number(m[1]), Number(m[2])];
+    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
+  }
+  return /^[0-9.x]+$/i.test(h); // bentuk IP tidak lazim (hex / desimal tunggal)
+}
+
+/** Kembalikan {kind, url} yang sudah dinormalkan, atau null kalau tidak boleh. */
+function parseSource(kind, raw) {
+  const text = String(raw || "").trim();
+  if (!text || text.length > WATCH_URL_MAX) return null;
+  if (kind === "youtube") {
+    if (YT_ID_RE.test(text)) return { kind, url: "https://www.youtube.com/watch?v=" + text };
+    let u; try { u = new URL(text); } catch { return null; }
+    if (u.protocol !== "https:" || !YT_HOSTS.has(u.hostname.toLowerCase()) || u.username || u.password) return null;
+    let id = "";
+    if (u.hostname.toLowerCase() === "youtu.be") id = u.pathname.slice(1).split("/")[0];
+    else if (u.pathname === "/watch") id = u.searchParams.get("v") || "";
+    else { const mm = u.pathname.match(/^\/(?:shorts|embed|live)\/([^/?#]+)/); id = mm ? mm[1] : ""; }
+    return YT_ID_RE.test(id) ? { kind, url: "https://www.youtube.com/watch?v=" + id } : null;
+  }
+  if (kind === "direct") {
+    let u; try { u = new URL(text); } catch { return null; }
+    if (u.protocol !== "https:" || u.username || u.password || privateHost(u.hostname)) return null;
+    if (u.port && u.port !== "443") return null;
+    if (!DIRECT_EXT_RE.test(u.pathname)) return null;
+    return { kind, url: u.toString() };
+  }
+  return null;
+}
+
+async function watchView(env, roomId, now) {
+  const w = (await all(env, "SELECT * FROM live_room_watch WHERE room_id=?1", roomId))[0];
+  if (!w || !w.kind) return null;
+  // pos_ms dikirim sudah dimajukan sampai "now", jadi penonton tinggal menambah waktu sejak respons diterima.
+  const pos = w.playing ? w.pos_ms + Math.max(0, now - w.updated) : w.pos_ms;
+  return { seq: w.seq, kind: w.kind, url: w.url, title: w.title, playing: !!w.playing, pos_ms: Math.min(pos, WATCH_POS_MAX), now };
+}
+
+/**
+ * POST /v1/room/watch {room, action, ...} -> {watch}. HANYA Host (dicek di server).
+ *   load  {kind:"youtube"|"direct", url, title?, pos_ms?, playing?}  ganti sumber
+ *   play  {pos_ms}   pause {pos_ms}   seek {pos_ms}
+ *   sync  {pos_ms}   detak Host (posisi sebenarnya), tidak menambah seq
+ *   clear            hentikan nobar
+ */
+export async function roomWatch(request, env) {
+  const m = await me(request, env); if (m.err) return m.err;
+  const id = String(m.b.room || "");
+  if (!ROOM_ID_RE.test(id)) return fail("not_found", 404);
+  const room = await getRoom(env, id);
+  if (!room) return fail("not_found", 404);
+  const mine = await memberOf(env, id, m.lc);
+  if (!mine) return fail("forbidden", 403);
+  if (mine.role !== "host") return fail("not_host", 403);
+
+  const action = String(m.b.action || "");
+  const now = Date.now();
+  const cur = (await all(env, "SELECT * FROM live_room_watch WHERE room_id=?1", id))[0] || null;
+  const hasSource = !!(cur && cur.kind);
+  const pos = Number(m.b.pos_ms);
+  const posOk = Number.isFinite(pos) && pos >= 0 && pos <= WATCH_POS_MAX;
+  const seq = cur ? cur.seq : 0;
+
+  if (action === "load") {
+    const src = parseSource(String(m.b.kind || ""), m.b.url);
+    if (!src) return fail("invalid_source", 400);
+    const title = String(m.b.title || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, WATCH_TITLE_MAX);
+    const startPos = posOk ? Math.floor(pos) : 0;
+    await env.DB.prepare(
+      "INSERT INTO live_room_watch (room_id, kind, url, title, playing, pos_ms, updated, seq) VALUES (?1,?2,?3,?4,?5,?6,?7,?8) ON CONFLICT(room_id) DO UPDATE SET kind=?2, url=?3, title=?4, playing=?5, pos_ms=?6, updated=?7, seq=?8"
+    ).bind(id, src.kind, src.url, title, m.b.playing === false ? 0 : 1, startPos, now, seq + 1).run();
+  } else if (action === "play" || action === "pause" || action === "seek" || action === "sync") {
+    if (!hasSource) return fail("no_source", 409);
+    if (!posOk) return fail("invalid_position", 400);
+    const p = Math.floor(pos);
+    if (action === "sync") {
+      await env.DB.prepare("UPDATE live_room_watch SET pos_ms=?2, updated=?3 WHERE room_id=?1").bind(id, p, now).run();
+    } else {
+      const playing = action === "play" ? 1 : action === "pause" ? 0 : cur.playing;
+      await env.DB.prepare("UPDATE live_room_watch SET playing=?2, pos_ms=?3, updated=?4, seq=?5 WHERE room_id=?1").bind(id, playing, p, now, seq + 1).run();
+    }
+  } else if (action === "clear") {
+    if (hasSource) await env.DB.prepare("UPDATE live_room_watch SET kind='', url='', title='', playing=0, pos_ms=0, updated=?2, seq=?3 WHERE room_id=?1").bind(id, now, seq + 1).run();
+  } else {
+    return fail("bad_action", 400);
+  }
+  return json({ ok: true, watch: await watchView(env, id, Date.now()) });
 }

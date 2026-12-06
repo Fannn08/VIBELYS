@@ -2,6 +2,7 @@ package com.zann.music.ui.screens.room
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zann.music.data.profile.ProfileStore
 import com.zann.music.data.room.LiveRoom
 import com.zann.music.data.room.NameError
 import com.zann.music.data.room.PasswordError
@@ -29,13 +30,15 @@ data class CreateRoomUiState(
     /** Room yang berhasil dibuat; UI memakainya untuk berpindah layar lalu memanggil [CreateRoomViewModel.createdHandled]. */
     val created: LiveRoom? = null,
 ) {
-    val nameError: NameError? get() = if (showErrors) RoomRules.nameError(name) else null
+    /** Nama room boleh kosong: server (dan aplikasi) memakai username pembuat sebagai nama room. */
+    val nameError: NameError? get() = null
     val passwordError: PasswordError? get() = if (showErrors && isPrivate) RoomRules.passwordError(password) else null
 }
 
 /** MVVM untuk dialog "Buat Room". */
 class CreateRoomViewModel(
     private val repo: RoomRepository = RoomApi,
+    private val myUsername: () -> String? = { ProfileStore.active?.username },
 ) : ViewModel() {
     private val _state = MutableStateFlow(CreateRoomUiState())
     val state: StateFlow<CreateRoomUiState> = _state.asStateFlow()
@@ -52,7 +55,7 @@ class CreateRoomViewModel(
     fun submit() {
         val s = _state.value
         if (s.submitting) return
-        val invalid = RoomRules.nameError(s.name) != null || (s.isPrivate && RoomRules.passwordError(s.password) != null)
+        val invalid = s.isPrivate && RoomRules.passwordError(s.password) != null
         if (invalid) {
             _state.update { it.copy(showErrors = true) }
             return
@@ -60,7 +63,9 @@ class CreateRoomViewModel(
         _state.update { it.copy(submitting = true, serverError = null) }
         viewModelScope.launch {
             val visibility = if (s.isPrivate) RoomVisibility.PRIVATE else RoomVisibility.PUBLIC
-            val result = repo.create(RoomRules.cleanName(s.name), visibility, s.password.takeIf { s.isPrivate })
+            // Kosong = nama room sesuai username. Server juga punya cadangan yang sama kalau yang terkirim tetap kosong.
+            val name = RoomRules.cleanName(s.name).ifEmpty { RoomRules.cleanName(myUsername().orEmpty()) }
+            val result = repo.create(name, visibility, s.password.takeIf { s.isPrivate })
             _state.update {
                 when (result) {
                     is RoomResult.Ok -> it.copy(submitting = false, created = result.value)

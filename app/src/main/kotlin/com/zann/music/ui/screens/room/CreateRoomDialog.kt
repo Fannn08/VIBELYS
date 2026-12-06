@@ -62,9 +62,9 @@ fun CreateRoomDialog(
                 VyoraTextField(
                     value = s.name,
                     onValueChange = vm::onName,
-                    label = "Nama room",
-                    placeholder = "mis. Santai malam minggu",
-                    error = s.nameError?.let { "Nama room tidak boleh kosong" },
+                    label = "Nama room (opsional)",
+                    placeholder = "Kosongkan untuk memakai username-mu",
+                    error = null,
                     modifier = Modifier.fillMaxWidth(),
                 )
 

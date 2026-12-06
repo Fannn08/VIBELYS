@@ -112,8 +112,10 @@ await test("LiveKit mati tidak menggagalkan aksi Host; sinkron berikutnya menamb
   DB.db.exec("DELETE FROM live_room_voice");
   ok(await call(roomState, "Alice", { room: id, rev: 0 }));
   const c = take();
-  assert.deepEqual(c.map((x) => [x.method, x.body.identity]), [["ListParticipants", undefined], ["UpdateParticipant", "bobby"], ["RemoveParticipant", "intruder"]]);
-  assert.equal(c[1].body.permission.can_publish, false);
+  // Update dan Remove berjalan paralel, jadi urutannya tidak dijamin: yang dicek isinya, bukan urutannya.
+  assert.equal(c[0].method, "ListParticipants");
+  assert.deepEqual(c.slice(1).map((x) => [x.method, x.body.identity]).sort(), [["RemoveParticipant", "intruder"], ["UpdateParticipant", "bobby"]]);
+  assert.equal(c.find((x) => x.method === "UpdateParticipant").body.permission.can_publish, false);
   ok(await call(roomState, "Alice", { room: id, rev: 0 }));
   assert.equal(take().length, 0, "dibatasi tiap 20 detik");
   connected = [];
