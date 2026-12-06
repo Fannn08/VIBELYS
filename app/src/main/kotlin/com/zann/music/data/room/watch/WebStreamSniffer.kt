@@ -37,7 +37,7 @@ import kotlin.coroutines.resume
  * Host cukup menempel tautan HALAMAN web `https://...` (situs streaming film/anime, pemutar pihak ketiga, dst.).
  * [sniff] membuka halaman itu di `WebView` tersembunyi (tidak ditempel ke layar, ukuran 1280x720 di luar layar) dengan
  * JavaScript aktif, lalu mencegat semua permintaan jaringannya lewat `shouldInterceptRequest` untuk menangkap
- * alamat video aslinya: `.m3u8`, `.mp4`, `.webm`, `.mkv`, atau respons dengan `Content-Type: video/*` /
+ * alamat video aslinya: `.m3u8`, `.mp4`, `.webm`, `.mkv`, atau respons dengan `Content-Type: video/(semua)` /
  * `application/vnd.apple.mpegurl`. Yang dikembalikan adalah URL stream BESERTA header yang dipakai browser
  * (`Referer`, `User-Agent`, dan `Origin` / `Cookie` kalau ada) supaya [ExoWatchPlayer] bisa memutarnya tanpa 403.
  *
@@ -131,7 +131,7 @@ object WebStreamSniffer {
         return if (hasRange) Hint.AMBIGUOUS else Hint.NONE
     }
 
-    /** `video/*` atau tipe daftar putar HLS. */
+    /** `video/(semua)` atau tipe daftar putar HLS. */
     fun isVideoContentType(contentType: String?): Boolean {
         val t = contentType?.substringBefore(';')?.trim()?.lowercase(Locale.ROOT).orEmpty()
         return t.startsWith("video/") || t == "application/vnd.apple.mpegurl" || t == "application/x-mpegurl" ||
