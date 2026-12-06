@@ -33,6 +33,8 @@ object StreamResolver {
     private class Entry(
         val audio: List<AudioCandidate>,
         val video: List<VideoCandidate>,
+        /** Stream gabungan video+audio (mis. itag 18/22). Dipakai nobar; `video` di atas video-only. */
+        val muxed: List<VideoCandidate>,
         val expiresAt: Long,
     )
 
@@ -66,6 +68,19 @@ object StreamResolver {
         val pick = StreamSelector.pickVideo(entry(videoId).video) ?: return null
         return ResolvedStream(videoId, pick.itag, pick.url, headersFor(pick.url), pick.mimeType)
     }
+
+    /**
+     * Stream progresif yang SUDAH berisi video dan audio (satu URL), untuk Watch Party.
+     * Resolusi dibatasi [MUXED_MAX_HEIGHT]; YouTube biasanya hanya menyediakan 360p (itag 18) dan kadang 720p (itag 22).
+     */
+    @Throws(IOException::class)
+    fun resolveMuxed(videoId: String): ResolvedStream {
+        val pick = StreamSelector.pickVideo(entry(videoId).muxed, MUXED_MAX_HEIGHT)
+            ?: throw IOException("No muxed (video+audio) stream for $videoId")
+        return ResolvedStream(videoId, pick.itag, pick.url, headersFor(pick.url), pick.mimeType)
+    }
+
+    private const val MUXED_MAX_HEIGHT = 720
 
     private class ScEntry(val url: String, val mimeType: String, val expiresAt: Long)
     private val scEntries = java.util.Collections.synchronizedMap(object : LinkedHashMap<String, ScEntry>(16, 0.75f, true) {
@@ -147,12 +162,13 @@ object StreamResolver {
         Loudness.read(extractor)?.let { db -> LoudnessStore.put(videoId, db) }
         val audio = info.audioStreams.map { it.toCandidate() }
         val video = info.videoOnlyStreams.map { it.toCandidate() }
-        val urls = audio.map { it.url } + video.map { it.url }
+        val muxed = info.videoStreams.map { it.toCandidate() }
+        val urls = audio.map { it.url } + video.map { it.url } + muxed.map { it.url }
         val expiry = urls.mapNotNull(::expiryOf).minOrNull()
         val now = System.currentTimeMillis()
         val expiresAt = expiry?.let { it - EXPIRY_MARGIN_MS }?.coerceAtLeast(now + EXPIRY_MARGIN_MS) ?: (now + DEFAULT_TTL_MS)
-        Log.d(TAG, "$videoId: ${audio.size} audio, ${video.size} video renditions")
-        return Entry(audio, video, expiresAt)
+        Log.d(TAG, "$videoId: ${audio.size} audio, ${video.size} video, ${muxed.size} muxed renditions")
+        return Entry(audio, video, muxed, expiresAt)
     }
 
     private fun AudioStream.toCandidate() = AudioCandidate(

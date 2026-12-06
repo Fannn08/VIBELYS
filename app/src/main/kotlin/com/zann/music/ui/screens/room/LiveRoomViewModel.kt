@@ -3,6 +3,9 @@ package com.zann.music.ui.screens.room
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zann.music.data.profile.ProfileStore
+import com.zann.music.data.room.ChatLog
+import com.zann.music.data.room.ChatMessage
+import com.zann.music.data.room.ChatStatus
 import com.zann.music.data.room.LiveRoom
 import com.zann.music.data.room.RoomApi
 import com.zann.music.data.room.RoomError
@@ -17,6 +20,14 @@ import com.zann.music.data.room.voice.SilentVoiceEngine
 import com.zann.music.data.room.voice.VoiceConnection
 import com.zann.music.data.room.voice.VoiceEngine
 import com.zann.music.data.room.voice.VoiceSnapshot
+import com.zann.music.data.room.watch.NoopWatchPlayer
+import com.zann.music.data.room.watch.WatchClock
+import com.zann.music.data.room.watch.WatchCommand
+import com.zann.music.data.room.watch.WatchPlayer
+import com.zann.music.data.room.watch.WatchPlayerStatus
+import com.zann.music.data.room.watch.WatchSources
+import com.zann.music.data.room.watch.WatchState
+import com.zann.music.data.room.watch.WatchSync
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
@@ -33,9 +44,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.UUID
 
 /** Pesan sekali tampil; UI menampilkannya lalu memanggil [LiveRoomViewModel.messageShown]. */
-enum class RoomMessage { NOT_ALLOWED, NETWORK, MIC_LOCKED_BY_HOST, VOICE_NOT_READY, MIC_FAILED, RATE_LIMITED, UNKNOWN }
+enum class RoomMessage {
+    NOT_ALLOWED, NETWORK, MIC_LOCKED_BY_HOST, VOICE_NOT_READY, MIC_FAILED, RATE_LIMITED, UNKNOWN,
+    INVALID_SOURCE, WATCH_FAILED, INVALID_MESSAGE,
+}
 
 /** Kenapa suara belum tersambung. */
 enum class VoiceIssue { NOT_CONFIGURED, FAILED }
@@ -67,11 +82,28 @@ data class LiveRoomUiState(
     val micWanted: Boolean = false,
     /** Pengaturan suara per peserta (kunci: username huruf kecil), hanya berlaku di HP ini. */
     val peerAudio: Map<String, PeerAudio> = emptyMap(),
+    /** Status nobar terakhir dari server (null = tidak ada nobar). */
+    val watch: WatchState? = null,
+    /** Keadaan pemutar nobar di HP ini (memuat, buffering, error, durasi). */
+    val watchPlayer: WatchPlayerStatus = WatchPlayerStatus(),
+    /** Host sedang mengirim perintah memuat video baru. */
+    val watchBusy: Boolean = false,
+    /** Pesan chat: terkonfirmasi (urut id server) lalu pesan lokal yang masih dikirim / gagal. */
+    val chat: List<ChatMessage> = emptyList(),
+    /** Id pesan terkonfirmasi terbaru yang sudah dilihat pengguna (tab Chat terbuka). */
+    val chatReadId: Long = 0L,
 ) {
     val myMember: RoomMember? get() = room?.member(me)
     val isHost: Boolean get() = myMember?.isHost == true
     val voiceConnected: Boolean get() = voice.connection == VoiceConnection.CONNECTED
     val micOn: Boolean get() = micWanted && myMember?.mutedByHost != true
+
+    /** Id pesan terkonfirmasi terbaru di daftar (0 = belum ada). */
+    val chatNewestId: Long get() = chat.maxOfOrNull { if (it.status == ChatStatus.SENT) it.id else 0L } ?: 0L
+
+    /** Jumlah pesan orang lain yang belum dilihat (untuk lencana di tab Chat). */
+    val chatUnread: Int
+        get() = chat.count { it.status == ChatStatus.SENT && it.id > chatReadId && !it.user.equals(me, ignoreCase = true) }
 
     /** Mic boleh benar-benar dibuka sekarang. */
     val shouldTransmit: Boolean get() = micOn && voiceConnected && voice.canPublish
@@ -95,7 +127,14 @@ class LiveRoomViewModel(
     private val myUsername: () -> String? = { ProfileStore.active?.username },
     private val voice: VoiceEngine = SilentVoiceEngine(),
     private val audioStore: PeerAudioStore = MemoryPeerAudioStore(),
+    private val watchPlayer: WatchPlayer = NoopWatchPlayer(),
+    private val clock: () -> Long = WatchClock::now,
+    /** Pembuat `cid` chat: 8-36 karakter huruf/angka/_/-. Bawaan 32 karakter hex acak. */
+    private val newCid: () -> String = { UUID.randomUUID().toString().replace("-", "") },
 ) : ViewModel() {
+    /** Pemutar nobar milik sesi ini; layar menempelkan SurfaceView ke sini. */
+    val player: WatchPlayer get() = watchPlayer
+
     private val _state = MutableStateFlow(LiveRoomUiState())
     val state: StateFlow<LiveRoomUiState> = _state.asStateFlow()
 
@@ -105,12 +144,29 @@ class LiveRoomViewModel(
     val currentRoomId: String? get() = roomId
 
     private val micPush = Mutex()
+    private val watchPush = Mutex()
+
+    // Sinkron nobar
+    private var lastWatchSeq = -1L
+    private var lastSeekAt = -WatchSync.SEEK_COOLDOWN_MS
+    private var hostQuietUntil = 0L
     private val retryRequests = MutableStateFlow(0)
+
+    // Chat
+    private val chatPush = Mutex()
+    private val chatFetch = Mutex()
+
+    /** Id pesan terbesar yang sudah diambil lewat `chat/list`. Hanya dimajukan oleh `chat/list`, TIDAK oleh `chat/send`. */
+    private var chatLastId = 0L
 
     /** Aman dipanggil berulang untuk room yang sama. Room yang sudah ditutup (keluar lalu masuk lagi) dimulai bersih. */
     fun start(id: String) {
         if (roomId == id && _state.value.closed == null) return
         voice.disconnect()
+        watchPlayer.stop()
+        lastWatchSeq = -1L
+        hostQuietUntil = 0L
+        chatLastId = 0L
         roomId = id
         _state.value = LiveRoomUiState(me = myUsername())
     }
@@ -124,12 +180,17 @@ class LiveRoomViewModel(
         try {
             coroutineScope {
                 val audio = launch { voiceLoop() }
+                val watching = launch { watchLoops() }
                 pollLoop()
                 audio.cancel()
+                watching.cancel()
             }
         } finally {
             voice.disconnect()
-            _state.update { it.copy(micWanted = false, voice = VoiceSnapshot(), voiceIssue = null) }
+            watchPlayer.stop()
+            _state.update {
+                it.copy(micWanted = false, voice = VoiceSnapshot(), voiceIssue = null, watch = null, watchPlayer = WatchPlayerStatus())
+            }
         }
     }
 
@@ -199,10 +260,13 @@ class LiveRoomViewModel(
         val id = roomId ?: return
         var fails = 0
         while (_state.value.closed == null) {
-            when (val r = repo.state(id, _state.value.room?.rev ?: 0L)) {
+            when (val r = repo.poll(id, _state.value.room?.rev ?: 0L)) {
                 is RoomResult.Ok -> {
                     fails = 0
-                    r.value?.let(::applyRoom)
+                    r.value.room?.let(::applyRoom)
+                    if (r.value.hasWatch) applyWatch(r.value.watch)
+                    // Chat tidak di-polling sendiri: ambil hanya kalau id terbaru di server naik.
+                    r.value.chat?.let { head -> if (head > chatLastId) fetchChat(id) }
                     _state.update { it.copy(offline = false) }
                     // Tambal kalau status mic di server tertinggal (mis. permintaan sebelumnya gagal).
                     val s = _state.value
@@ -284,6 +348,278 @@ class LiveRoomViewModel(
         }
     }
 
+    // ---- Nobar (Watch Party) ----
+
+    /** Sinkron penonton dan detak Host. Berjalan di dalam [runSession]. */
+    private suspend fun watchLoops() = coroutineScope {
+        launch {
+            var wasEnded = false
+            watchPlayer.status.collect { st ->
+                _state.update { it.copy(watchPlayer = st) }
+                // Video selesai di HP Host: jedakan nobar di akhir supaya penonton tidak mengulang.
+                if (st.ended && !wasEnded && _state.value.isHost && _state.value.watch != null) {
+                    val end = if (st.durationMs > 0) st.durationMs else watchPlayer.positionMs()
+                    sendWatch(WatchCommand.Pause(end))
+                }
+                wasEnded = st.ended
+            }
+        }
+        launch { hostBeat() }
+    }
+
+    /** Tiap [WatchSync.HOST_SYNC_MS] Host mengirim posisi aslinya; kalau status play/pause berbeda dari server, ditegaskan ulang. */
+    private suspend fun hostBeat() {
+        while (_state.value.closed == null) {
+            delay(WatchSync.HOST_SYNC_MS)
+            val s = _state.value
+            val server = s.watch ?: continue
+            val st = watchPlayer.status.value
+            if (!s.isHost || st.loadedKey != server.sourceKey || st.busy || st.error != null) continue
+            val pos = watchPlayer.positionMs()
+            when {
+                st.playWhenReady != server.playing ->
+                    sendWatch(if (st.playWhenReady) WatchCommand.Play(pos) else WatchCommand.Pause(pos))
+                st.playWhenReady -> sendWatch(WatchCommand.Sync(pos), quiet = false)
+            }
+        }
+    }
+
+    private fun applyWatch(w: WatchState?) {
+        _state.update { it.copy(watch = w) }
+        val now = clock()
+        if (_state.value.isHost) {
+            // Host yang menggerakkan nobar; abaikan status server selama perintahnya masih "terbang".
+            if (now < hostQuietUntil) return
+            // Kecuali pemutarnya kosong (Host baru, atau aplikasi dibuka ulang): ikuti server sekali.
+            if (watchPlayer.status.value.loadedKey != null || w == null) return
+        }
+        reconcileViewer(w, now)
+    }
+
+    private fun reconcileViewer(w: WatchState?, now: Long) {
+        val st = watchPlayer.status.value
+        val snap = WatchSync.PlayerSnapshot(st.loadedKey, watchPlayer.positionMs(), st.playWhenReady, st.busy)
+        val steps = WatchSync.reconcile(w, now, snap, lastSeekAt, lastWatchSeq)
+        if (w != null) lastWatchSeq = w.seq
+        for (step in steps) when (step) {
+            WatchSync.Step.Stop -> watchPlayer.stop()
+            is WatchSync.Step.Load -> watchPlayer.load(step.state.sourceKey, step.state.kind, step.state.url, step.startMs, step.state.playing)
+            WatchSync.Step.Play -> watchPlayer.play()
+            WatchSync.Step.Pause -> watchPlayer.pause()
+            is WatchSync.Step.SeekTo -> {
+                watchPlayer.seekTo(step.ms)
+                lastSeekAt = now
+            }
+        }
+    }
+
+    /** Host memuat video baru. Server dulu: kalau ditolak, pemutar Host tidak berubah. */
+    fun hostLoadSource(raw: String) {
+        val id = roomId ?: return
+        val s = _state.value
+        if (!s.isHost) {
+            _state.update { it.copy(message = RoomMessage.NOT_ALLOWED) }
+            return
+        }
+        if (s.watchBusy) return
+        val src = WatchSources.parse(raw)
+        if (src == null) {
+            _state.update { it.copy(message = RoomMessage.INVALID_SOURCE) }
+            return
+        }
+        _state.update { it.copy(watchBusy = true) }
+        hostQuietUntil = clock() + WatchSync.HOST_QUIET_MS
+        viewModelScope.launch {
+            watchPush.withLock {
+                when (val r = repo.watch(id, WatchCommand.Load(src.kind, src.url, src.suggestedTitle, posMs = 0L, playing = true))) {
+                    is RoomResult.Ok -> {
+                        val w = r.value
+                        if (w != null) {
+                            lastWatchSeq = w.seq
+                            watchPlayer.load(w.sourceKey, w.kind, w.url, w.expectedPosMs(clock()), w.playing)
+                        }
+                        hostQuietUntil = clock() + HOST_QUIET_AFTER_OK_MS
+                        _state.update { it.copy(watch = w, watchBusy = false) }
+                    }
+                    is RoomResult.Fail -> _state.update { it.copy(watchBusy = false, message = r.error.toMessage()) }
+                }
+            }
+        }
+    }
+
+    /** Host memutar / menjeda. Pemutar Host berubah langsung; server mengikuti. */
+    fun hostTogglePlay() {
+        val st = watchPlayer.status.value
+        if (!_state.value.isHost || st.loadedKey == null || st.loading) return
+        if (st.ended) {
+            watchPlayer.seekTo(0L)
+            watchPlayer.play()
+            sendWatch(WatchCommand.Seek(0L))
+            sendWatch(WatchCommand.Play(0L))
+            return
+        }
+        val pos = watchPlayer.positionMs()
+        if (st.playWhenReady) {
+            watchPlayer.pause()
+            sendWatch(WatchCommand.Pause(pos))
+        } else {
+            watchPlayer.play()
+            sendWatch(WatchCommand.Play(pos))
+        }
+    }
+
+    fun hostSeekTo(ms: Long) {
+        val st = watchPlayer.status.value
+        if (!_state.value.isHost || st.loadedKey == null || st.loading) return
+        val max = if (st.durationMs > 0) st.durationMs else Long.MAX_VALUE
+        val target = ms.coerceIn(0L, max)
+        watchPlayer.seekTo(target)
+        sendWatch(WatchCommand.Seek(target))
+    }
+
+    fun hostSeekBy(deltaMs: Long) = hostSeekTo(watchPlayer.positionMs() + deltaMs)
+
+    /** Host menghentikan nobar untuk semua orang. */
+    fun hostStopWatch() {
+        val id = roomId ?: return
+        if (!_state.value.isHost) return
+        hostQuietUntil = clock() + WatchSync.HOST_QUIET_MS
+        viewModelScope.launch {
+            watchPush.withLock {
+                when (val r = repo.watch(id, WatchCommand.Clear)) {
+                    is RoomResult.Ok -> {
+                        watchPlayer.stop()
+                        hostQuietUntil = clock() + HOST_QUIET_AFTER_OK_MS
+                        _state.update { it.copy(watch = null) }
+                    }
+                    is RoomResult.Fail -> _state.update { it.copy(message = r.error.toMessage()) }
+                }
+            }
+        }
+    }
+
+    /** Muat ulang video yang gagal (stream kedaluwarsa / jaringan), dari status server terakhir. */
+    fun retryWatch() {
+        val w = _state.value.watch ?: return
+        watchPlayer.stop()
+        lastSeekAt = -WatchSync.SEEK_COOLDOWN_MS
+        reconcileViewer(w, clock())
+    }
+
+    /** Kirim perintah ke server secara berurutan. [quiet] = abaikan polling lama sebentar supaya tidak menimpa perintah ini. */
+    private fun sendWatch(cmd: WatchCommand, quiet: Boolean = true) {
+        val id = roomId ?: return
+        if (quiet) hostQuietUntil = clock() + WatchSync.HOST_QUIET_MS
+        viewModelScope.launch {
+            watchPush.withLock {
+                when (val r = repo.watch(id, cmd)) {
+                    is RoomResult.Ok -> {
+                        if (quiet) hostQuietUntil = clock() + HOST_QUIET_AFTER_OK_MS
+                        _state.update { it.copy(watch = r.value) }
+                    }
+                    is RoomResult.Fail -> _state.update { it.copy(message = r.error.toMessage()) }
+                }
+            }
+        }
+    }
+
+    // ---- Chat ----
+
+    /**
+     * Ambil pesan baru dari server sampai kosong. Satu pengambilan pada satu waktu; kalau gagal diam saja,
+     * polling berikutnya (2,5 dtk) mencoba lagi karena id terbaru di server masih lebih besar dari [chatLastId].
+     * Berjalan terpisah dari [pollLoop] supaya jaringan lambat tidak menunda polling room dan nobar.
+     */
+    private fun fetchChat(id: String) {
+        viewModelScope.launch {
+            if (!chatFetch.tryLock()) return@launch
+            try {
+                repeat(CHAT_MAX_ROUNDS) {
+                    val page = when (val r = repo.chatList(id, chatLastId)) {
+                        is RoomResult.Ok -> r.value
+                        is RoomResult.Fail -> {
+                            if (r.error == RoomError.KICKED) close(RoomClosedReason.KICKED)
+                            return@launch
+                        }
+                    }
+                    val before = chatLastId
+                    if (page.last > chatLastId) chatLastId = page.last
+                    _state.update { it.copy(chat = ChatLog.mergeServer(it.chat, page.messages, it.me)) }
+                    // Muat pertama (after = 0) sudah memberi `last` = id terbaru. Selain itu, lanjut hanya kalau halaman penuh.
+                    if (before == 0L || page.messages.size < ChatLog.PAGE_SIZE || chatLastId == before) return@launch
+                }
+            } finally {
+                chatFetch.unlock()
+            }
+        }
+    }
+
+    /**
+     * Kirim pesan secara optimis: baris langsung muncul (status mengirim) dengan `cid` acak, lalu dikonfirmasi
+     * server. Mengembalikan false kalau pesan tidak diterima (kosong / sesi tertutup) supaya UI tidak mengosongkan kolom ketik.
+     */
+    fun sendChat(raw: String): Boolean {
+        val id = roomId ?: return false
+        val s = _state.value
+        val me = s.me ?: return false
+        if (s.closed != null || s.myMember == null) return false
+        val text = raw.trim().take(ChatLog.MAX_LENGTH)
+        if (text.isEmpty()) return false
+        val cid = newCid()
+        _state.update { it.copy(chat = ChatLog.append(it.chat, ChatLog.pending(me, text, cid, System.currentTimeMillis()))) }
+        pushChat(id, cid, text)
+        return true
+    }
+
+    /** Kirim ulang pesan yang gagal. `cid` sama, jadi kalau ternyata dulu sampai ke server tidak jadi ganda. */
+    fun retryChat(cid: String) {
+        val id = roomId ?: return
+        val p = _state.value.chat.firstOrNull { it.cid == cid && it.status == ChatStatus.FAILED } ?: return
+        _state.update { it.copy(chat = ChatLog.setStatus(it.chat, cid, ChatStatus.SENDING)) }
+        pushChat(id, cid, p.text)
+    }
+
+    /** Buang pesan yang gagal terkirim. */
+    fun discardChat(cid: String) {
+        _state.update { s ->
+            val failed = s.chat.any { it.cid == cid && it.status == ChatStatus.FAILED }
+            if (failed) s.copy(chat = ChatLog.remove(s.chat, cid)) else s
+        }
+    }
+
+    /** Tab Chat sedang dilihat: semua pesan sampai yang terbaru dianggap terbaca. */
+    fun markChatRead() {
+        _state.update { s ->
+            val newest = s.chatNewestId
+            if (newest > s.chatReadId) s.copy(chatReadId = newest) else s
+        }
+    }
+
+    /** Berurutan lewat [chatPush] supaya urutan pesan di server sama dengan urutan ketikan. */
+    private fun pushChat(id: String, cid: String, text: String) {
+        viewModelScope.launch {
+            chatPush.withLock {
+                // Sudah dibuang pengguna, atau sudah diambil alih pesan dari polling: tidak perlu dikirim lagi.
+                if (_state.value.chat.none { it.cid == cid && it.status != ChatStatus.SENT }) return@withLock
+                _state.update { it.copy(chat = ChatLog.setStatus(it.chat, cid, ChatStatus.SENDING)) }
+                when (val r = repo.chatSend(id, text, cid)) {
+                    is RoomResult.Ok -> _state.update { it.copy(chat = ChatLog.confirm(it.chat, cid, r.value)) }
+                    is RoomResult.Fail -> when (r.error) {
+                        RoomError.KICKED -> close(RoomClosedReason.KICKED)
+                        RoomError.INVALID_MESSAGE -> _state.update {
+                            it.copy(chat = ChatLog.remove(it.chat, cid), message = RoomMessage.INVALID_MESSAGE)
+                        }
+                        // Sengaja tidak menutup room di NOT_FOUND / FORBIDDEN: server lama bisa menjawab 404 untuk rute chat.
+                        // Room yang benar-benar hilang ditangani pollLoop.
+                        else -> _state.update {
+                            it.copy(chat = ChatLog.setStatus(it.chat, cid, ChatStatus.FAILED), message = r.error.toMessage())
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // ---- Suara peserta lain (hanya di HP ini) ----
 
     fun setPeerVolume(target: String, volume: Float) = changePeerAudio(target) { it.copy(volume = volume.coerceIn(0f, 1f)) }
@@ -312,6 +648,7 @@ class LiveRoomViewModel(
         // Tutup layar dulu supaya tidak menunggu jaringan; permintaan keluar tetap diselesaikan di latar belakang.
         close(RoomClosedReason.LEFT)
         voice.disconnect()
+        watchPlayer.stop()
         viewModelScope.launch { withContext(NonCancellable) { repo.leave(id) } }
     }
 
@@ -389,11 +726,16 @@ class LiveRoomViewModel(
         RoomError.NETWORK -> RoomMessage.NETWORK
         RoomError.FORBIDDEN -> RoomMessage.NOT_ALLOWED
         RoomError.RATE_LIMITED -> RoomMessage.RATE_LIMITED
+        RoomError.INVALID_SOURCE -> RoomMessage.INVALID_SOURCE
+        RoomError.NO_SOURCE -> RoomMessage.WATCH_FAILED
+        RoomError.INVALID_MESSAGE -> RoomMessage.INVALID_MESSAGE
         else -> RoomMessage.UNKNOWN
     }
 
     private companion object {
         const val RETRY_FIRST_MS = 2_000L
         const val RETRY_MAX_MS = 30_000L
+        const val HOST_QUIET_AFTER_OK_MS = 1_500L
+        const val CHAT_MAX_ROUNDS = 5
     }
 }

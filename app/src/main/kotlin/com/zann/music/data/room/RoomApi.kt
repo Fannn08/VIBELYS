@@ -1,6 +1,11 @@
 package com.zann.music.data.room
 
 import com.zann.music.data.profile.AccountSync
+import com.zann.music.data.room.watch.RoomPoll
+import com.zann.music.data.room.watch.WatchClock
+import com.zann.music.data.room.watch.WatchCommand
+import com.zann.music.data.room.watch.WatchKind
+import com.zann.music.data.room.watch.WatchState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -35,6 +40,31 @@ interface RoomRepository {
 
     /** Tiket untuk menyambung ke voice chat room ini. Hanya untuk anggota. */
     suspend fun voiceTicket(roomId: String): RoomResult<VoiceTicket>
+
+    /**
+     * Polling gabungan: perubahan room (null = tidak berubah) + status nobar.
+     * Bawaan membungkus [state] tanpa info nobar, jadi tiruan lama tetap jalan.
+     */
+    suspend fun poll(roomId: String, sinceRev: Long): RoomResult<RoomPoll> =
+        when (val r = state(roomId, sinceRev)) {
+            is RoomResult.Ok -> RoomResult.Ok(RoomPoll(room = r.value))
+            is RoomResult.Fail -> r
+        }
+
+    /** Perintah nobar. HANYA Host (server menolak yang lain dengan FORBIDDEN). Ok(null) = nobar sudah dihentikan. */
+    suspend fun watch(roomId: String, command: WatchCommand): RoomResult<WatchState?> =
+        RoomResult.Fail(RoomError.UNKNOWN)
+
+    /**
+     * Kirim pesan chat. [cid] dibuat klien per pesan: kirim ulang dengan cid yang sama (jaringan putus)
+     * mengembalikan pesan yang sama, tidak membuat ganda. Semua anggota boleh.
+     */
+    suspend fun chatSend(roomId: String, text: String, cid: String): RoomResult<ChatMessage> =
+        RoomResult.Fail(RoomError.UNKNOWN)
+
+    /** [after] = 0: 50 pesan terbaru. [after] > 0: pesan sesudah id itu (maks 50), terlama dulu. */
+    suspend fun chatList(roomId: String, after: Long): RoomResult<ChatPage> =
+        RoomResult.Fail(RoomError.UNKNOWN)
 }
 
 /**
@@ -82,6 +112,9 @@ object RoomApi : RoomRepository {
             "rate_limited" -> RoomError.RATE_LIMITED
             "room_limit" -> RoomError.ROOM_LIMIT
             "voice_unavailable" -> RoomError.VOICE_UNAVAILABLE
+            "invalid_source" -> RoomError.INVALID_SOURCE
+            "no_source" -> RoomError.NO_SOURCE
+            "invalid_message" -> RoomError.INVALID_MESSAGE
             else -> when (code) {
                 403 -> RoomError.FORBIDDEN
                 404 -> RoomError.NOT_FOUND
@@ -162,18 +195,96 @@ object RoomApi : RoomRepository {
             is RoomResult.Fail -> r
         }
 
-    override suspend fun state(roomId: String, sinceRev: Long): RoomResult<LiveRoom?> =
+    override suspend fun poll(roomId: String, sinceRev: Long): RoomResult<RoomPoll> =
         when (val r = call("state") { put("room", roomId); put("rev", sinceRev) }) {
             is RoomResult.Ok -> {
-                val room = r.value.optJSONObject("room")
-                when {
-                    r.value.optBoolean("unchanged") -> RoomResult.Ok<LiveRoom?>(null)
-                    room != null -> RoomResult.Ok<LiveRoom?>(parseRoom(room))
-                    else -> RoomResult.Fail(RoomError.UNKNOWN)
+                val o = r.value
+                val room = o.optJSONObject("room")
+                if (!o.optBoolean("unchanged") && room == null) {
+                    RoomResult.Fail(RoomError.UNKNOWN)
+                } else {
+                    RoomResult.Ok(
+                        RoomPoll(
+                            room = if (o.optBoolean("unchanged")) null else room?.let(::parseRoom),
+                            // Server membalas "watch": null saat tidak ada nobar; kunci yang tidak ada = server lama.
+                            hasWatch = o.has("watch"),
+                            watch = o.optJSONObject("watch")?.let { parseWatch(it, WatchClock.now()) },
+                            // Id pesan terbaru; kunci yang tidak ada = server lama tanpa chat.
+                            chat = if (o.has("chat")) o.optLong("chat") else null,
+                        )
+                    )
                 }
             }
             is RoomResult.Fail -> r
         }
+
+    override suspend fun state(roomId: String, sinceRev: Long): RoomResult<LiveRoom?> =
+        when (val r = poll(roomId, sinceRev)) {
+            is RoomResult.Ok -> RoomResult.Ok(r.value.room)
+            is RoomResult.Fail -> r
+        }
+
+    override suspend fun watch(roomId: String, command: WatchCommand): RoomResult<WatchState?> =
+        when (val r = call("watch") { put("room", roomId); putCommand(command) }) {
+            is RoomResult.Ok -> RoomResult.Ok(r.value.optJSONObject("watch")?.let { parseWatch(it, WatchClock.now()) })
+            is RoomResult.Fail -> r
+        }
+
+    private fun JSONObject.putCommand(c: WatchCommand) {
+        when (c) {
+            is WatchCommand.Load -> {
+                put("action", "load"); put("kind", c.kind.wire); put("url", c.url)
+                if (c.title.isNotBlank()) put("title", c.title)
+                put("pos_ms", c.posMs); put("playing", c.playing)
+            }
+            is WatchCommand.Play -> { put("action", "play"); put("pos_ms", c.posMs) }
+            is WatchCommand.Pause -> { put("action", "pause"); put("pos_ms", c.posMs) }
+            is WatchCommand.Seek -> { put("action", "seek"); put("pos_ms", c.posMs) }
+            is WatchCommand.Sync -> { put("action", "sync"); put("pos_ms", c.posMs) }
+            WatchCommand.Clear -> put("action", "clear")
+        }
+    }
+
+    internal fun parseWatch(o: JSONObject, receivedAt: Long): WatchState? {
+        val kind = WatchKind.of(o.optString("kind")) ?: return null
+        val url = o.optString("url")
+        if (url.isEmpty()) return null
+        return WatchState(
+            seq = o.optLong("seq"),
+            kind = kind,
+            url = url,
+            title = o.optString("title"),
+            playing = o.optBoolean("playing"),
+            posMs = o.optLong("pos_ms").coerceAtLeast(0L),
+            receivedAt = receivedAt,
+        )
+    }
+
+    override suspend fun chatSend(roomId: String, text: String, cid: String): RoomResult<ChatMessage> =
+        when (val r = call("chat/send") { put("room", roomId); put("text", text); put("cid", cid) }) {
+            is RoomResult.Ok -> {
+                val msg = r.value.optJSONObject("msg")?.let(::parseChat)
+                if (msg == null) RoomResult.Fail(RoomError.UNKNOWN) else RoomResult.Ok(msg)
+            }
+            is RoomResult.Fail -> r
+        }
+
+    override suspend fun chatList(roomId: String, after: Long): RoomResult<ChatPage> =
+        when (val r = call("chat/list") { put("room", roomId); put("after", after) }) {
+            is RoomResult.Ok -> {
+                val arr = r.value.optJSONArray("messages") ?: JSONArray()
+                val messages = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.mapNotNull(::parseChat)
+                RoomResult.Ok(ChatPage(messages, r.value.optLong("last")))
+            }
+            is RoomResult.Fail -> r
+        }
+
+    internal fun parseChat(o: JSONObject): ChatMessage? {
+        val id = o.optLong("id")
+        val user = o.optString("user")
+        if (id <= 0L || user.isEmpty()) return null
+        return ChatMessage(id = id, user = user, text = o.optString("text"), ts = o.optLong("ts"))
+    }
 
     override suspend fun kick(roomId: String, target: String): RoomResult<LiveRoom> =
         roomCall("kick") { put("room", roomId); put("target", target) }

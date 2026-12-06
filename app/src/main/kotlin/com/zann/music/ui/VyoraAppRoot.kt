@@ -253,6 +253,13 @@ fun VyoraAppRoot(settings: AppSettings) {
         }
     }
 
+    // Nobar: begitu video dimuat, musik aplikasi dijeda. PlayerManager.pause() hanya bertindak kalau musik memang
+    // sedang diputar (aman dipanggil berulang / saat belum siap). Dilepas saat root keluar dari komposisi.
+    DisposableEffect(Unit) {
+        com.zann.music.ui.screens.room.RoomSession.pauseMusic = { PlayerManager.pause() }
+        onDispose { com.zann.music.ui.screens.room.RoomSession.pauseMusic = {} }
+    }
+
     val resources = LocalResources.current
     LaunchedEffect(playbackError) {
         val res = playbackError

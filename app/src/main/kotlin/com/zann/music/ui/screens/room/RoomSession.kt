@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.widget.Toast
 import com.zann.music.data.room.voice.LiveKitVoiceEngine
 import com.zann.music.data.room.voice.PrefsPeerAudioStore
+import com.zann.music.data.room.watch.ExoWatchPlayer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -40,6 +41,16 @@ object RoomSession {
     val expanded: StateFlow<Boolean> = _expanded.asStateFlow()
 
     private var job: Job? = null
+
+    /** Pemutar nobar milik sesi yang sedang berjalan. Hidup selama sesi, jadi mini-bar tidak memutus video. */
+    private var watchPlayer: ExoWatchPlayer? = null
+
+    /**
+     * Dipanggil setiap nobar mulai dimuat. Diisi dari MainActivity / VyoraAppRoot untuk menjeda musik aplikasi,
+     * mis. `RoomSession.pauseMusic = { PlayerManager.pause() }`.
+     */
+    @Volatile
+    var pauseMusic: () -> Unit = {}
     private var callbacksRegistered = false
 
     /** Masuk ke [roomId] (atau kembali ke sesi yang sama) dan buka layar penuh. */
@@ -54,8 +65,11 @@ object RoomSession {
         // Keluar dari room lama dulu supaya tidak ada dua sambungan suara sekaligus.
         current?.leave()
         job?.cancel()
+        watchPlayer?.release()
 
-        val vm = LiveRoomViewModel(voice = LiveKitVoiceEngine(app), audioStore = PrefsPeerAudioStore(app))
+        val player = ExoWatchPlayer(app, beforePlay = { pauseMusic() })
+        watchPlayer = player
+        val vm = LiveRoomViewModel(voice = LiveKitVoiceEngine(app), audioStore = PrefsPeerAudioStore(app), watchPlayer = player)
         vm.start(roomId)
         _active.value = vm
         _expanded.value = true
@@ -68,6 +82,9 @@ object RoomSession {
                 _active.value = null
                 _expanded.value = false
             }
+            // Sesi ini sudah selesai: lepaskan pemutarnya (aman dipanggil dua kali).
+            player.release()
+            if (watchPlayer === player) watchPlayer = null
         }
     }
 

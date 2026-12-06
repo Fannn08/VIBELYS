@@ -16,18 +16,31 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
@@ -40,6 +53,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -50,18 +65,27 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.zann.music.data.room.ChatLog
+import com.zann.music.data.room.ChatMessage
+import com.zann.music.data.room.ChatStatus
 import com.zann.music.data.room.RoomMember
 import com.zann.music.data.room.voice.PeerAudio
 import com.zann.music.data.room.voice.VoiceConnection
@@ -71,16 +95,22 @@ import com.zann.music.ui.theme.SystemColors
 import com.zann.music.ui.theme.VyoraAccent
 import com.zann.music.ui.theme.VyoraBackground
 import com.zann.music.ui.theme.VyoraDestructive
+import com.zann.music.ui.theme.VyoraOnAccent
 import com.zann.music.ui.theme.VyoraSurface
 import com.zann.music.ui.theme.VyoraText
 import com.zann.music.ui.theme.VyoraTextMuted
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Layar penuh Live Room dengan voice chat. Sesinya (suara + polling) dimiliki [RoomSession], bukan layar ini:
  * [onCollapse] hanya menutup tampilan (mini-bar muncul), sedangkan "Keluar" mengakhiri sesi.
  * Setiap peserta lain punya menu: volume dan "Bisukan untuk saya" (hanya di HP ini);
  * Host juga mendapat aksi bisukan mic, pindahkan kontrol, dan keluarkan.
+ * Di bawah video ada tab "Peserta | Chat": Chat = pesan teks room (kirim optimis, lihat [LiveRoomViewModel.sendChat]).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LiveRoomScreen(
     vm: LiveRoomViewModel,
@@ -90,6 +120,8 @@ fun LiveRoomScreen(
     val state by vm.state.collectAsState()
     val ctx = LocalContext.current
     var menuFor by remember { mutableStateOf<String?>(null) }
+    var tab by rememberSaveable { mutableStateOf(RoomTab.MEMBERS) }
+    val imeVisible = WindowInsets.isImeVisible
 
     val micPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         if (granted[Manifest.permission.RECORD_AUDIO] == true) {
@@ -120,6 +152,11 @@ fun LiveRoomScreen(
         }
     }
     // Sesi berakhir (keluar / dikeluarkan / room tutup): RoomSession yang menampilkan pesan dan membereskannya.
+
+    // Selama tab Chat terbuka, pesan yang masuk langsung dianggap terbaca.
+    LaunchedEffect(tab, state.chatNewestId) {
+        if (tab == RoomTab.CHAT) vm.markChatRead()
+    }
 
     val room = state.room
     Column(modifier.fillMaxSize().background(VyoraBackground).statusBarsPadding()) {
@@ -158,12 +195,16 @@ fun LiveRoomScreen(
 
         VoiceStatus(state, onRetry = vm::retryVoice)
 
-        // Daftar peserta
+        // Nobar: video di atas. Host mengontrol, penonton hanya melihat. Saat mengetik chat (keyboard terbuka) video
+        // disembunyikan supaya daftar pesan punya ruang; suara dan posisinya tetap berjalan (pemutar milik RoomSession).
+        if (!(imeVisible && tab == RoomTab.CHAT)) WatchSection(vm = vm, state = state)
+
+        RoomTabs(selected = tab, unread = state.chatUnread, onSelect = { tab = it })
+
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (room == null) {
-                CircularProgressIndicator(Modifier.align(Alignment.Center))
-            } else {
-                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            when {
+                room == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                tab == RoomTab.MEMBERS -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(room.members, key = { it.username }) { m ->
                         val isMe = m.username.equals(state.me, ignoreCase = true)
                         MemberRow(
@@ -177,29 +218,48 @@ fun LiveRoomScreen(
                         )
                     }
                 }
+                else -> ChatPanel(
+                    messages = state.chat,
+                    me = state.me,
+                    onRetry = vm::retryChat,
+                    onDiscard = vm::discardChat,
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
         }
 
-        // Mic milik sendiri
         val mine = state.myMember
         if (mine != null) {
             val locked = mine.mutedByHost
-            Column(
-                Modifier.fillMaxWidth().navigationBarsPadding()
-                    .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp + LocalBottomBarInset.current),
-            ) {
-                Button(onClick = { onMicButton() }, enabled = !locked && (state.micOn || state.voiceConnected), modifier = Modifier.fillMaxWidth()) {
-                    Icon(if (state.micOn) Icons.Filled.Mic else Icons.Filled.MicOff, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (state.micOn) "Matikan mic" else "Nyalakan mic")
-                }
-                val note = when {
-                    locked -> "Mic kamu dibisukan oleh Host"
-                    state.micOn && state.voiceConnected && !state.voice.canPublish -> "Menunggu izin bicara dari server suara…"
-                    else -> null
-                }
-                if (note != null) {
-                    Text(note, color = if (locked) VyoraDestructive else VyoraTextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+            if (tab == RoomTab.CHAT) {
+                // Tab Chat: kolom ketik, dengan tombol mic kecil di kirinya (tombol mic besar hanya di tab Peserta).
+                ChatInputBar(
+                    micOn = state.micOn,
+                    micEnabled = !locked && (state.micOn || state.voiceConnected),
+                    micLocked = locked,
+                    imeVisible = imeVisible,
+                    onMic = { onMicButton() },
+                    onSend = vm::sendChat,
+                )
+            } else {
+                // Mic milik sendiri
+                Column(
+                    Modifier.fillMaxWidth().navigationBarsPadding()
+                        .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp + LocalBottomBarInset.current),
+                ) {
+                    Button(onClick = { onMicButton() }, enabled = !locked && (state.micOn || state.voiceConnected), modifier = Modifier.fillMaxWidth()) {
+                        Icon(if (state.micOn) Icons.Filled.Mic else Icons.Filled.MicOff, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (state.micOn) "Matikan mic" else "Nyalakan mic")
+                    }
+                    val note = when {
+                        locked -> "Mic kamu dibisukan oleh Host"
+                        state.micOn && state.voiceConnected && !state.voice.canPublish -> "Menunggu izin bicara dari server suara…"
+                        else -> null
+                    }
+                    if (note != null) {
+                        Text(note, color = if (locked) VyoraDestructive else VyoraTextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                    }
                 }
             }
         }
@@ -238,6 +298,178 @@ fun LiveRoomScreen(
             },
             dismissButton = { TextButton(onClick = vm::cancelPending) { Text("Batal") } },
         )
+    }
+}
+
+private enum class RoomTab { MEMBERS, CHAT }
+
+/** Toggle "Peserta | Chat". Lencana merah di Chat = jumlah pesan orang lain yang belum dilihat. */
+@Composable
+private fun RoomTabs(selected: RoomTab, unread: Int, onSelect: (RoomTab) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(12.dp)).background(VyoraSurface).padding(3.dp),
+    ) {
+        TabPill("Peserta", selected == RoomTab.MEMBERS, badge = 0, modifier = Modifier.weight(1f)) { onSelect(RoomTab.MEMBERS) }
+        TabPill("Chat", selected == RoomTab.CHAT, badge = unread, modifier = Modifier.weight(1f)) { onSelect(RoomTab.CHAT) }
+    }
+}
+
+@Composable
+private fun TabPill(label: String, isSelected: Boolean, badge: Int, modifier: Modifier, onClick: () -> Unit) {
+    val bg by animateColorAsState(if (isSelected) VyoraAccent else Color.Transparent, tween(150), label = "tabBg")
+    Box(
+        modifier.clip(RoundedCornerShape(10.dp)).background(bg).clickable(onClick = onClick)
+            .padding(vertical = 8.dp).semantics { selected = isSelected },
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = if (isSelected) VyoraOnAccent else VyoraText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            if (badge > 0 && !isSelected) {
+                Spacer(Modifier.width(6.dp))
+                Box(
+                    Modifier.defaultMinSize(minWidth = 18.dp, minHeight = 18.dp).clip(CircleShape).background(VyoraDestructive)
+                        .padding(horizontal = 5.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(if (badge > 99) "99+" else badge.toString(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Daftar pesan. `reverseLayout`: pesan terbaru di indeks 0 (paling bawah), jadi daftar tetap menempel di bawah saat
+ * pesan baru masuk, dan tidak melompat kalau pengguna sedang membaca pesan lama di atas.
+ */
+@Composable
+private fun ChatPanel(
+    messages: List<ChatMessage>,
+    me: String?,
+    onRetry: (String) -> Unit,
+    onDiscard: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (messages.isEmpty()) {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Text("Belum ada pesan.\nSapa peserta lain!", color = VyoraTextMuted, fontSize = 14.sp)
+        }
+        return
+    }
+    val listState = rememberLazyListState()
+    val reversed = remember(messages) { messages.asReversed() }
+    val newest = messages.last()
+    // Pesan milikku baru dikirim sementara aku sedang membaca ke atas: loncat ke bawah.
+    LaunchedEffect(newest.key) {
+        if (newest.user.equals(me, ignoreCase = true) && listState.firstVisibleItemIndex > 0) listState.animateScrollToItem(0)
+    }
+    LazyColumn(
+        modifier,
+        state = listState,
+        reverseLayout = true,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        itemsIndexed(reversed, key = { _, m -> m.key }) { index, m ->
+            val mine = m.user.equals(me, ignoreCase = true)
+            // Pesan yang lebih lama ada di indeks berikutnya (daftar dibalik): nama hanya di awal rentetan satu pengirim.
+            val older = reversed.getOrNull(index + 1)
+            val showName = !mine && older?.user?.equals(m.user, ignoreCase = true) != true
+            ChatBubble(
+                m = m, mine = mine, showName = showName,
+                onRetry = { m.cid?.let(onRetry) },
+                onDiscard = { m.cid?.let(onDiscard) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChatBubble(m: ChatMessage, mine: Boolean, showName: Boolean, onRetry: () -> Unit, onDiscard: () -> Unit) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+        if (showName) {
+            Text(
+                "@${m.user}", color = VyoraAccent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 2.dp),
+            )
+        }
+        Box(
+            Modifier.widthIn(max = 290.dp)
+                .clip(RoundedCornerShape(16.dp, 16.dp, if (mine) 4.dp else 16.dp, if (mine) 16.dp else 4.dp))
+                .background(if (mine) VyoraAccent else VyoraSurface)
+                .alpha(if (m.status == ChatStatus.SENDING) 0.6f else 1f)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            Text(m.text, color = if (mine) VyoraOnAccent else VyoraText, fontSize = 15.sp)
+        }
+        when (m.status) {
+            ChatStatus.SENT -> {
+                val time = remember(m.ts) { SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(m.ts)) }
+                Text(time, color = VyoraTextMuted, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
+            }
+            ChatStatus.SENDING ->
+                Text("Mengirim…", color = VyoraTextMuted, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
+            ChatStatus.FAILED -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Gagal terkirim", color = VyoraDestructive, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
+                Text("Coba lagi", color = VyoraAccent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable(onClick = onRetry).padding(horizontal = 8.dp, vertical = 6.dp))
+                Text("Hapus", color = VyoraTextMuted, fontSize = 12.sp,
+                    modifier = Modifier.clickable(onClick = onDiscard).padding(horizontal = 8.dp, vertical = 6.dp))
+            }
+        }
+    }
+}
+
+/** Kolom ketik chat. Dikosongkan hanya kalau pesan diterima ViewModel ([onSend] true). */
+@Composable
+private fun ChatInputBar(
+    micOn: Boolean,
+    micEnabled: Boolean,
+    micLocked: Boolean,
+    imeVisible: Boolean,
+    onMic: () -> Unit,
+    onSend: (String) -> Boolean,
+) {
+    var text by rememberSaveable { mutableStateOf("") }
+    val submit: () -> Unit = { if (onSend(text)) text = "" }
+    Row(
+        Modifier.fillMaxWidth().imePadding().navigationBarsPadding()
+            .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp + if (imeVisible) 0.dp else LocalBottomBarInset.current),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        IconButton(onClick = onMic, enabled = micEnabled) {
+            Icon(
+                if (micOn) Icons.Filled.Mic else Icons.Filled.MicOff,
+                contentDescription = if (micOn) "Matikan mic" else if (micLocked) "Mic dibisukan Host" else "Nyalakan mic",
+                tint = if (micLocked) VyoraDestructive else if (micOn) VyoraAccent else VyoraTextMuted,
+            )
+        }
+        OutlinedTextField(
+            value = text,
+            onValueChange = { if (it.length <= ChatLog.MAX_LENGTH) text = it },
+            modifier = Modifier.weight(1f),
+            placeholder = { Text("Tulis pesan…", color = VyoraTextMuted) },
+            maxLines = 4,
+            shape = RoundedCornerShape(22.dp),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
+            keyboardActions = KeyboardActions(onSend = { submit() }),
+            supportingText = if (text.length > ChatLog.MAX_LENGTH - 50) {
+                { Text("${text.length}/${ChatLog.MAX_LENGTH}", color = VyoraTextMuted, fontSize = 11.sp) }
+            } else null,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = VyoraText, unfocusedTextColor = VyoraText,
+                focusedContainerColor = VyoraSurface, unfocusedContainerColor = VyoraSurface,
+                focusedBorderColor = VyoraAccent, unfocusedBorderColor = Color.Transparent,
+                cursorColor = VyoraAccent,
+            ),
+        )
+        IconButton(onClick = submit, enabled = text.isNotBlank()) {
+            Icon(
+                Icons.AutoMirrored.Filled.Send, contentDescription = "Kirim",
+                tint = if (text.isNotBlank()) VyoraAccent else VyoraTextMuted,
+            )
+        }
     }
 }
 
@@ -398,4 +630,7 @@ internal fun messageText(m: RoomMessage): String = when (m) {
     RoomMessage.MIC_FAILED -> "Mic tidak bisa dinyalakan"
     RoomMessage.RATE_LIMITED -> "Terlalu cepat, coba lagi sebentar"
     RoomMessage.UNKNOWN -> "Terjadi kesalahan, coba lagi"
+    RoomMessage.INVALID_SOURCE -> "Tautan tidak didukung. Pakai tautan YouTube atau tautan langsung https (.mp4, .webm, .m3u8)"
+    RoomMessage.WATCH_FAILED -> "Nobar belum bisa dikontrol, coba muat ulang videonya"
+    RoomMessage.INVALID_MESSAGE -> "Pesan tidak valid"
 }

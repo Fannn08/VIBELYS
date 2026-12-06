@@ -23,6 +23,12 @@ const STALE_MS = 60 * 1000;       // tidak polling selama ini = dianggap pergi
 const TOUCH_EVERY_MS = 15 * 1000; // batasi tulis "terakhir terlihat" supaya hemat kuota tulis D1
 const PBKDF2_ITER = 100000;       // batas maksimum PBKDF2 di Cloudflare Workers
 const VOICE_SYNC_MS = 20 * 1000;  // seberapa sering keadaan LiveKit dicocokkan ulang dengan database
+const CHAT_MAX = 400;             // panjang pesan chat (karakter); badan permintaan dibatasi 4000 byte oleh me()
+const CHAT_BURST = 5;             // maks pesan per pengguna per room dalam CHAT_BURST_MS
+const CHAT_BURST_MS = 5 * 1000;
+const CHAT_PAGE = 50;             // pesan per panggilan list
+const CHAT_KEEP = 200;            // riwayat yang disimpan per room
+const CID_RE = /^[A-Za-z0-9_-]{8,36}$/;
 
 let ready = false;
 async function ensureTables(env) {
@@ -46,6 +52,11 @@ async function ensureTables(env) {
   await run(
     "CREATE TABLE IF NOT EXISTS live_room_watch (room_id TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', playing INTEGER NOT NULL DEFAULT 0, pos_ms INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL DEFAULT 0, seq INTEGER NOT NULL DEFAULT 0)"
   );
+  await run(
+    "CREATE TABLE IF NOT EXISTS live_room_chat (id INTEGER PRIMARY KEY AUTOINCREMENT, room_id TEXT NOT NULL, user_lc TEXT NOT NULL, text TEXT NOT NULL, ts INTEGER NOT NULL, cid TEXT NOT NULL DEFAULT '')"
+  );
+  await run("CREATE INDEX IF NOT EXISTS idx_lrc_room ON live_room_chat(room_id, id)");
+  await run("CREATE UNIQUE INDEX IF NOT EXISTS idx_lrc_cid ON live_room_chat(room_id, user_lc, cid) WHERE cid <> ''");
   ready = true;
 }
 
@@ -125,6 +136,7 @@ async function afterDeparture(env, roomId, leavingLcs) {
   const stmts = [];
   if (rest.length === 0) {
     stmts.push(env.DB.prepare("UPDATE live_rooms SET closed=1, rev = rev + 1 WHERE id=?1").bind(roomId));
+    stmts.push(env.DB.prepare("DELETE FROM live_room_chat WHERE room_id=?1").bind(roomId));
     return stmts;
   }
   if (!rest.some((r) => r.role === "host")) {
@@ -321,8 +333,10 @@ export async function roomState(request, env) {
 
   // Keadaan nobar selalu ikut (kecil), karena posisinya bergerak terus meski struktur room tidak berubah.
   const watch = await watchView(env, id, now);
-  if (Number(m.b.rev) === room.rev) return json({ ok: true, unchanged: true, watch });
-  return json({ ok: true, room: await roomView(env, room), watch });
+  // Id pesan chat terbaru: klien hanya memanggil chat/list kalau angka ini lebih besar dari yang sudah dilihat.
+  const chat = await chatHead(env, id);
+  if (Number(m.b.rev) === room.rev) return json({ ok: true, unchanged: true, watch, chat });
+  return json({ ok: true, room: await roomView(env, room), watch, chat });
 }
 
 /** Pembuka bersama untuk aksi Host: memastikan room ada, pemanggil Host, dan target anggota lain. */
@@ -530,4 +544,103 @@ export async function roomWatch(request, env) {
     return fail("bad_action", 400);
   }
   return json({ ok: true, watch: await watchView(env, id, Date.now()) });
+}
+
+// ---------- chat teks ----------
+
+async function chatHead(env, roomId) {
+  const r = (await all(env, "SELECT MAX(id) AS h FROM live_room_chat WHERE room_id=?1", roomId))[0];
+  return Number(r && r.h) || 0;
+}
+
+/** Buang karakter kontrol (kecuali baris baru), rapikan baris kosong berlebih, potong ke CHAT_MAX. */
+function cleanChat(raw) {
+  return String(raw ?? "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g, "")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+    .slice(0, CHAT_MAX)
+    .trim();
+}
+
+const chatView = (r) => ({ id: r.id, user: r.username, text: r.text, ts: r.ts });
+
+/** Anggota room yang valid, atau {err}. Dipakai send dan list. */
+async function chatGuard(request, env) {
+  const m = await me(request, env); if (m.err) return { err: m.err };
+  const id = String(m.b.room || "");
+  if (!ROOM_ID_RE.test(id)) return { err: fail("not_found", 404) };
+  const room = await getRoom(env, id);
+  if (!room) return { err: fail("not_found", 404) };
+  const mine = await memberOf(env, id, m.lc);
+  if (!mine) {
+    const kicked = (await all(env, "SELECT 1 AS ok FROM live_room_kicked WHERE room_id=?1 AND user_lc=?2", id, m.lc))[0];
+    return { err: kicked ? fail("kicked", 403) : fail("forbidden", 403) };
+  }
+  return { m, id, mine };
+}
+
+/**
+ * POST /v1/room/chat/send {room, text, cid?} -> {msg}. Semua anggota boleh.
+ * `cid` = id acak dari klien: kirim ulang dengan cid yang sama (jaringan putus) tidak membuat pesan ganda.
+ * Maks CHAT_BURST pesan per CHAT_BURST_MS per pengguna per room (429 rate_limited).
+ */
+export async function roomChatSend(request, env) {
+  const g = await chatGuard(request, env); if (g.err) return g.err;
+  const { m, id, mine } = g;
+  const text = cleanChat(m.b.text);
+  if (!text) return fail("invalid_message", 400);
+  const cid = m.b.cid == null ? "" : String(m.b.cid);
+  if (cid && !CID_RE.test(cid)) return fail("invalid_message", 400);
+  const now = Date.now();
+
+  if (cid) {
+    const dup = (await all(env, "SELECT id, text, ts FROM live_room_chat WHERE room_id=?1 AND user_lc=?2 AND cid=?3", id, m.lc, cid))[0];
+    if (dup) return json({ ok: true, msg: chatView({ ...dup, username: m.row.username }) });
+  }
+  const recent = (await all(env, "SELECT COUNT(*) AS n FROM live_room_chat WHERE room_id=?1 AND user_lc=?2 AND ts>?3", id, m.lc, now - CHAT_BURST_MS))[0];
+  if (Number(recent.n) >= CHAT_BURST) return fail("rate_limited", 429);
+
+  const ins = (await all(
+    env,
+    "INSERT INTO live_room_chat (room_id, user_lc, text, ts, cid) VALUES (?1,?2,?3,?4,?5) RETURNING id",
+    id, m.lc, text, now, cid
+  ))[0];
+  const msgId = Number(ins && ins.id);
+  // Kirim pesan = tanda masih hadir (hemat tulis: sama seperti polling state).
+  if (now - mine.seen > TOUCH_EVERY_MS) {
+    await env.DB.prepare("UPDATE live_room_members SET seen=?3 WHERE room_id=?1 AND user_lc=?2").bind(id, m.lc, now).run();
+  }
+  // Rapikan riwayat sesekali (tiap kelipatan 25 pesan), bukan di setiap kiriman.
+  if (msgId % 25 === 0) {
+    await env.DB.prepare(
+      "DELETE FROM live_room_chat WHERE room_id=?1 AND id <= (SELECT id FROM live_room_chat WHERE room_id=?1 ORDER BY id DESC LIMIT 1 OFFSET ?2)"
+    ).bind(id, CHAT_KEEP).run();
+  }
+  return json({ ok: true, msg: chatView({ id: msgId, username: m.row.username, text, ts: now }) });
+}
+
+/**
+ * POST /v1/room/chat/list {room, after?} -> {messages, last}. Hanya anggota, dan hanya pesan sejak ia bergabung.
+ *   after = 0 (muat pertama): CHAT_PAGE pesan terbaru. after > 0: pesan baru sesudah id itu, terlama dulu.
+ *   last = id yang boleh dijadikan `after` berikutnya (kalau halaman penuh, id pesan terakhir yang dikirim).
+ */
+export async function roomChatList(request, env) {
+  const g = await chatGuard(request, env); if (g.err) return g.err;
+  const { m, id, mine } = g;
+  const after = Math.max(0, Math.floor(Number(m.b.after) || 0));
+  const head = await chatHead(env, id);
+  const base =
+    "SELECT c.id, c.text, c.ts, a.username FROM live_room_chat c JOIN accounts a ON a.username_lc = c.user_lc " +
+    "WHERE c.room_id=?1 AND c.id>?2 AND c.id<=?3 AND c.ts>=?4 ";
+  let rows;
+  if (after === 0) {
+    rows = (await all(env, base + "ORDER BY c.id DESC LIMIT ?5", id, 0, head, mine.joined, CHAT_PAGE)).reverse();
+    return json({ ok: true, messages: rows.map(chatView), last: head });
+  }
+  rows = await all(env, base + "ORDER BY c.id ASC LIMIT ?5", id, after, head, mine.joined, CHAT_PAGE);
+  const last = rows.length === CHAT_PAGE ? rows[rows.length - 1].id : Math.max(head, after);
+  return json({ ok: true, messages: rows.map(chatView), last });
 }
