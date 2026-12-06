@@ -6,12 +6,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /** the audio processors switched-on modules bring, as mixer kinds; the module registry fills it in */
-@Singleton
-class ModuleProcessors @Inject constructor() {
+class ModuleProcessors constructor() {
 
     private val byModule = MutableStateFlow<Map<String, List<FxKind>>>(emptyMap())
 

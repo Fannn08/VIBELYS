@@ -8,12 +8,9 @@ import com.zann.zlys.eq.audio.SpatialParams
 import com.zann.zlys.eq.audio.VolumeCurve
 import com.zann.zlys.eq.stage.StageNative
 import com.zann.zlys.eq.stage.StageParams
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /** the audio fx settings every player's effects read at the start of each buffer */
-@Singleton
-class AudioFxService @Inject constructor() {
+class AudioFxService constructor() {
     @Volatile
     var eightD: EightDParams = EightDParams()
 

@@ -34,9 +34,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
+import com.zann.zlys.viewmodels.audioLabViewModel
+import com.zann.zlys.viewmodels.mixerViewModel
 import androidx.navigation.NavController
-import com.zann.zlys.R
+import com.zann.music.R
 import com.zann.zlys.eq.mixer.MixerNative
 import com.zann.zlys.ui.component.SubSettingsScaffold
 import com.zann.zlys.ui.component.TextFieldDialog
@@ -55,7 +56,7 @@ import com.zann.zlys.viewmodels.MixerViewModel
 @Composable
 fun MixerScreen(
     navController: NavController,
-    viewModel: MixerViewModel = hiltViewModel(),
+    viewModel: MixerViewModel = mixerViewModel(),
 ) {
     val store = viewModel.store
     androidx.compose.runtime.LaunchedEffect(store) { store.ensureLoaded() }

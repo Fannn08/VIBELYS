@@ -63,11 +63,11 @@ object BlurEffectCache {
         }
     }
 
-    /** a blur on a thing itself (a lyric line, a morphing title, a menu row), gone while element blur is off */
+    /** a blur on a thing itself (a lyric line, a morphing title, a menu row), like [get] */
     fun element(
         radius: Float,
         tileMode: Shader.TileMode = Shader.TileMode.CLAMP,
-    ): RenderEffect? = if (com.zann.zlys.ui.utils.AppMotion.elementBlur) get(radius, tileMode) else null
+    ): RenderEffect? = get(radius, tileMode)
 
     /** The radius [get] actually blurs by: clamped on API <= 34 unless [allowLargeRadius]. */
     fun effectiveRadius(radius: Float, allowLargeRadius: Boolean = false): Float =

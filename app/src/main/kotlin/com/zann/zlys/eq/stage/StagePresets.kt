@@ -3,7 +3,7 @@
 package com.zann.zlys.eq.stage
 
 import androidx.annotation.StringRes
-import com.zann.zlys.R
+import com.zann.music.R
 
 /** ready-made rooms: where everything sits, where you sit, and the room around it */
 object StagePresets {

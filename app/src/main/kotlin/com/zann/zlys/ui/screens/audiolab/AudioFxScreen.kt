@@ -2,10 +2,7 @@
 
 package com.zann.zlys.ui.screens.audiolab
 
-import android.content.Context
 import android.media.AudioManager
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,20 +37,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
+import com.zann.zlys.viewmodels.audioLabViewModel
+import com.zann.zlys.viewmodels.mixerViewModel
 import androidx.navigation.NavController
-import com.zann.zlys.LocalPlayerConnection
-import com.zann.zlys.R
-import com.zann.zlys.constants.AudioNormalizationKey
+import com.zann.music.R
 import com.zann.zlys.eq.MaxSpeed
 import com.zann.zlys.eq.MinSpeed
 import com.zann.zlys.eq.ReverbPresets
 import com.zann.zlys.eq.audio.SpatialMode
 import com.zann.zlys.ui.theme.InterFontFamily
-import com.zann.zlys.utils.rememberPreference
 import com.zann.zlys.viewmodels.AudioLabViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -61,7 +54,7 @@ import kotlin.math.roundToInt
 @Composable
 fun AudioFxScreen(
     navController: NavController,
-    viewModel: AudioLabViewModel = hiltViewModel(),
+    viewModel: AudioLabViewModel = audioLabViewModel(),
 ) {
     ListenToAudio()
     val reverb by viewModel.reverb.collectAsState()
@@ -94,11 +87,7 @@ fun AudioFxScreen(
         Spacer(Modifier.height(14.dp))
         MonoCard(viewModel)
         Spacer(Modifier.height(14.dp))
-        AtmosCard(viewModel = viewModel)
-        Spacer(Modifier.height(14.dp))
         SpeedCard(viewModel)
-        Spacer(Modifier.height(14.dp))
-        VolumeCard(viewModel)
     }
 }
 
@@ -130,7 +119,6 @@ internal fun pct(v: Float) = "${(v * 100).roundToInt()}%"
 @Composable
 private fun LoudnessCard(viewModel: AudioLabViewModel) {
     val loudness by viewModel.loudness.collectAsState()
-    val (normalize, onNormalize) = rememberPreference(AudioNormalizationKey, defaultValue = true)
     EffectCard(
         picture = { LoudnessPicture(loudness, viewModel.fx) },
         header = {
@@ -174,43 +162,6 @@ private fun LoudnessCard(viewModel: AudioLabViewModel) {
                     fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = LabColors.Secondary,
                     modifier = Modifier.padding(top = 4.dp),
                 )
-            }
-        },
-        footer = {
-            Spacer(Modifier.height(6.dp))
-            LabToggleRow(
-                title = stringResource(R.string.audio_normalization),
-                subtitle = stringResource(R.string.fx_even_out_sub),
-                checked = normalize,
-                onCheckedChange = onNormalize,
-                highlightKey = "Audio Normalization",
-            )
-            val rg by viewModel.normalize.collectAsState()
-            LabCollapsible(normalize) {
-                Spacer(Modifier.height(4.dp))
-                LabPanel {
-                    Text(
-                        stringResource(R.string.fx_replaygain),
-                        fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = 1.3.sp,
-                        color = LabColors.Secondary,
-                    )
-                    LabChips(
-                        chips = listOf(LabChip("track", stringResource(R.string.fx_rg_track)), LabChip("album", stringResource(R.string.fx_rg_album))),
-                        selectedKey = if (rg.replayGainMode == com.zann.zlys.eq.audio.ReplayGainMode.Album) "album" else "track",
-                        onSelect = { key ->
-                            viewModel.updateNormalize {
-                                it.copy(replayGainMode = if (key == "album") com.zann.zlys.eq.audio.ReplayGainMode.Album else com.zann.zlys.eq.audio.ReplayGainMode.Track)
-                            }
-                        },
-                    )
-                    LabSlider(stringResource(R.string.fx_preamp), (if (rg.preampDb > 0) "+" else "") + String.format("%.1f dB", rg.preampDb), rg.preampDb,
-                        { v -> viewModel.updateNormalize { it.copy(preampDb = (v * 2).roundToInt() / 2f) } }, -6f..6f)
-                    Text(
-                        stringResource(R.string.fx_replaygain_note),
-                        fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = LabColors.Secondary,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
             }
         },
     )
@@ -303,75 +254,6 @@ private fun MonoCard(viewModel: AudioLabViewModel) {
             onCheckedChange = { on -> viewModel.updateSpatial { it.copy(mono = on) } },
             leadingDot = true,
         )
-    }
-}
-
-// ---- dolby atmos ---------------------------------------------------------------------------
-
-@Composable
-private fun AtmosCard(viewModel: AudioLabViewModel) {
-    val spatial by viewModel.spatial.collectAsState()
-    val context = LocalContext.current
-    var device by remember { mutableStateOf<AtmosSupport?>(null) }
-    LaunchedEffect(Unit) { device = withContext(Dispatchers.Default) { atmosSupport(context) } }
-
-    EffectCard(
-        picture = { AtmosPicture(enabled = spatial.surround, renderOnHeadphones = spatial.surround) },
-        header = {
-            LabToggleRow(
-                title = stringResource(R.string.fx_atmos_title),
-                subtitle = stringResource(R.string.fx_atmos_sub),
-                checked = spatial.surround,
-                onCheckedChange = { on -> viewModel.updateSpatial { it.copy(surround = on) } },
-                highlightKey = "Dolby Atmos",
-            )
-        },
-        expanded = false,
-        options = {},
-        footer = {
-            Text(
-                stringResource(R.string.atmos_streaming_note),
-                fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = LabColors.Secondary,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
-            )
-            device?.let { support ->
-                Spacer(Modifier.height(10.dp))
-                Row(Modifier.padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    SupportPill(stringResource(R.string.fx_atmos_decoder), stringResource(support.decoder))
-                    SupportPill(stringResource(R.string.fx_atmos_spatializer), stringResource(support.spatializer))
-                }
-            }
-        },
-    )
-}
-
-private class AtmosSupport(@StringRes val decoder: Int, @StringRes val spatializer: Int)
-
-/** what this phone can do with an atmos stream: decode it (system codec or bundled ffmpeg), and spatialise it itself */
-private fun atmosSupport(context: Context): AtmosSupport {
-    val decoder = com.zann.zlys.modules.DeviceDecoders.canPlay("DOLBY ATMOS")
-    val spatializer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S_V2) spatializerState(context) else R.string.fx_atmos_needs_android
-    return AtmosSupport(if (decoder) R.string.fx_atmos_yes else R.string.fx_atmos_not_on_phone, spatializer)
-}
-
-@RequiresApi(Build.VERSION_CODES.S_V2)
-@StringRes
-private fun spatializerState(context: Context): Int = runCatching {
-    val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-    val spatializer = manager.spatializer
-    when {
-        !spatializer.isAvailable -> R.string.fx_state_not_available
-        spatializer.isEnabled -> R.string.fx_state_on
-        else -> R.string.fx_state_off
-    }
-}.getOrDefault(R.string.fx_state_unknown)
-
-@Composable
-private fun SupportPill(label: String, value: String) {
-    Column {
-        Text(label.uppercase(), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.sp,
-            letterSpacing = 1.sp, color = LabColors.Faint)
-        Text(value, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = LabColors.Secondary)
     }
 }
 
@@ -476,47 +358,4 @@ private fun StepButton(label: String, onClick: () -> Unit) {
     ) {
         Text(label, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
     }
-}
-
-// ---- volume curve --------------------------------------------------------------------------
-
-private class CurveShape(val key: String, @StringRes val label: Int, val exponent: Float)
-
-private val CurveShapes = listOf(
-    CurveShape("gentle", R.string.fx_curve_gentle, 1.6f),
-    CurveShape("exponential", R.string.fx_curve_exponential, 2.2f),
-    CurveShape("steep", R.string.fx_curve_steep, 3.2f),
-)
-
-@Composable
-private fun VolumeCard(viewModel: AudioLabViewModel) {
-    val volume by viewModel.volume.collectAsState()
-    val playerVolume = LocalPlayerConnection.current?.service?.playerVolume?.collectAsState()
-    EffectCard(
-        picture = { VolumeCurvePicture(volume, playerVolume?.value ?: 0.6f) },
-        header = {
-            LabToggleRow(stringResource(R.string.fx_volume_title), stringResource(R.string.fx_volume_sub), volume.enabled,
-                { on -> viewModel.updateVolume { it.copy(enabled = on) } }, highlightKey = "Exponential volume")
-        },
-        expanded = volume.enabled,
-        options = {
-            LabChips(
-                chips = CurveShapes.map { LabChip(it.key, stringResource(it.label)) },
-                selectedKey = CurveShapes.firstOrNull { it.exponent == volume.exponent }?.key,
-                onSelect = { key -> CurveShapes.firstOrNull { it.key == key }?.let { s -> viewModel.updateVolume { it.copy(exponent = s.exponent) } } },
-            )
-            Spacer(Modifier.height(10.dp))
-            LabPanel {
-                LabSlider(stringResource(R.string.fx_curve), String.format("x^%.1f", volume.exponent), volume.exponent,
-                    { v -> viewModel.updateVolume { it.copy(exponent = (v * 10).roundToInt() / 10f) } }, 1f..4f)
-                LabSlider(stringResource(R.string.fx_volume_limit), pct(volume.limit), volume.limit,
-                    { v -> viewModel.updateVolume { it.copy(limit = (v * 100).roundToInt() / 100f) } }, 0.2f..1f)
-                Text(
-                    stringResource(R.string.fx_volume_note),
-                    fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = LabColors.Secondary,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-        },
-    )
 }

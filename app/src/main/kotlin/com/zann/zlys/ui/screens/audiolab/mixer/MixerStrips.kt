@@ -53,7 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zann.zlys.R
+import com.zann.music.R
 import com.zann.zlys.eq.mixer.MixBus
 import com.zann.zlys.eq.mixer.MixerNative
 import com.zann.zlys.eq.mixer.MixerState

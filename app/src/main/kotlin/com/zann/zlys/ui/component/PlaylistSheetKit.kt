@@ -53,11 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
-import androidx.media3.exoplayer.offline.Download
-import coil3.compose.AsyncImage
-import com.zann.zlys.R
-import com.zann.zlys.ui.utils.resize
-import com.zann.zlys.ui.player.menu.MenuRowSurface
+import com.zann.music.R
 
 /*
  * The small pieces the sheets are built from, taken from the reference mocks: a labelled field, a
@@ -330,31 +326,6 @@ internal fun Modifier.bleedHorizontally(amount: Dp): Modifier = layout { measura
     }
 }
 
-/**
- * The top of an item's sheet, as in the song-menu mock: a rounded square cover, the title and a
- * second line under it, and a round button at the end ([trailing]). Wraps to a taller row, never
- * clips, when the text is large.
- */
-@Composable
-internal fun SheetHeader(
-    thumbnailUrl: String?,
-    title: String,
-    subtitle: String?,
-    modifier: Modifier = Modifier,
-    trailing: (@Composable () -> Unit)? = null,
-) {
-    SheetHeaderRow(title, subtitle, modifier, trailing) {
-        AsyncImage(
-            model = thumbnailUrl?.resize(240, 240),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(HeaderTileSize)
-                .clip(HeaderTileShape)
-                .background(MenuRowSurface),
-        )
-    }
-}
 
 /** the same header with an icon on the tile where a cover would go, for a sheet about a setting rather than a song */
 @Composable
@@ -530,45 +501,6 @@ internal fun SheetActionCard(
     }
 }
 
-/**
- * The Download card, following the download as it goes: "Download" to start it, a spinner while
- * it runs (tap to cancel), and "Remove download" once the song is saved. [downloadState] is a
- * media3 `Download.STATE_*`, or null when nothing was ever downloaded.
- */
-@Composable
-internal fun SheetDownloadCard(
-    downloadState: Int?,
-    onDownload: () -> Unit,
-    onRemove: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    when (downloadState) {
-        Download.STATE_COMPLETED -> SheetActionCard(
-            icon = R.drawable.offline,
-            title = stringResource(R.string.remove_download),
-            onClick = onRemove,
-            modifier = modifier,
-        )
-        Download.STATE_QUEUED, Download.STATE_DOWNLOADING -> SheetActionCard(
-            icon = {
-                CircularProgressIndicator(
-                    color = Color.White,
-                    strokeWidth = 2.dp,
-                    modifier = Modifier.size(24.dp),
-                )
-            },
-            title = stringResource(R.string.downloading),
-            onClick = onRemove,
-            modifier = modifier,
-        )
-        else -> SheetActionCard(
-            icon = R.drawable.download,
-            title = stringResource(R.string.action_download),
-            onClick = onDownload,
-            modifier = modifier,
-        )
-    }
-}
 
 /**
  * Looks like [SheetSearchField] but is a button: for a sheet whose search happens on the screen

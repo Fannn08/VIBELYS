@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="sc_title">Import dari SoundCloud</string>
+    <string name="sc_intro">Tempel link playlist, album, atau lagu SoundCloud yang publik. VIBELYS menampilkan dulu cover, judul, dan artisnya. Setelah itu lagu disimpan sebagai playlist dengan urutan yang sama, dan tiap lagu diputar langsung dari SoundCloud.</string>
+    <string name="sc_footer">Tidak perlu akun SoundCloud. Lagu tanpa link SoundCloud yang bisa dipakai dilewati dan ditampilkan setelahnya.</string>
+    <string name="sc_link">Link SoundCloud</string>
+    <string name="sc_find">Lihat isinya</string>
+    <string name="sc_reading">Membaca SoundCloud…</string>
+    <string name="sc_summary">%1$d lagu · %2$s</string>
+    <string name="sc_single">Satu lagu</string>
+    <string name="sc_import">Import ke Perpustakaan</string>
+    <string name="sc_other">Pakai link lain</string>
+    <string name="sc_matching">Menambahkan lagu: %1$d dari %2$d</string>
+    <string name="sc_done">“%1$s” berhasil diimport: %2$d dari %3$d lagu ditemukan.</string>
+    <string name="sc_open">Buka playlist</string>
+    <string name="sc_missing">Tidak bisa ditambahkan:</string>
+    <string name="sc_more">…dan %1$d lagi</string>
+    <string name="sc_tracks">Lagu sesuai urutan aslinya</string>
+    <string name="sc_bad_link">Itu bukan link SoundCloud.</string>
+    <string name="sc_profile">Itu link profil. Buka playlist, album, atau lagu di SoundCloud lalu bagikan link-nya.</string>
+    <string name="sc_not_found">Tidak ditemukan. Apakah bersifat publik?</string>
+    <string name="sc_empty">Tidak ada yang bisa diimport di sini.</string>
+    <string name="sc_network">Tidak bisa tersambung ke SoundCloud atau YouTube Music. Periksa koneksi internet.</string>
+    <string name="sc_no_match">Tidak satu pun lagu ini bisa ditambahkan.</string>
+</resources>

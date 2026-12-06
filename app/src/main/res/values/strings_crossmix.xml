@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transition_mode">Mode</string>
+    <string name="transition_off_desc">Songs end and the next one starts as usual</string>
+    <string name="transition_auto">Auto crossfade</string>
+    <string name="transition_auto_desc">A 5 second fade between songs</string>
+    <string name="transition_manual">Manual crossfade</string>
+    <string name="transition_manual_desc">A fade as long as you set it</string>
+    <string name="transition_crossmix">Crossmix</string>
+    <string name="transition_crossmix_desc">Listens to both songs and blends them beat to beat, like a DJ</string>
+    <string name="crossmix_options">Crossmix</string>
+    <string name="crossmix_length">Overlap length</string>
+    <string name="crossmix_length_short">Short</string>
+    <string name="crossmix_length_medium">Medium</string>
+    <string name="crossmix_length_long">Long</string>
+    <string name="crossmix_tempo">Tempo matching</string>
+    <string name="crossmix_tempo_off">Off</string>
+    <string name="crossmix_tempo_gentle">Gentle</string>
+    <string name="crossmix_tempo_full">Full</string>
+    <string name="crossmix_tempo_footer">How far the slower song may be sped up to meet the other.</string>
+    <string name="crossmix_style">Style</string>
+    <string name="crossmix_style_auto">Auto (best fit)</string>
+    <string name="crossmix_stunts">Stunts</string>
+    <string name="crossmix_stunts_desc">Backspins, tape stops and risers when the energy jumps</string>
+    <string name="crossmix_always_mix">Always mix</string>
+    <string name="crossmix_always_mix_desc">Every hand-over is a real blend, never a plain fade</string>
+    <string name="crossmix_gapless">Gapless albums</string>
+    <string name="crossmix_gapless_desc">Songs that run into each other play straight through</string>
+    <string name="crossmix_status">Status</string>
+    <string name="crossmix_status_idle">Nothing planned yet. Play a song with another one queued.</string>
+    <string name="crossmix_mixing">Mixing two songs now…</string>
+    <string name="crossmix_try">Try the next mix now</string>
+    <string name="crossmix_limits">Crossmix skips hi-res or float output, surround files, repeat one, casting, and skip silence. Those play normally.</string>
+    <string name="transport_fade_heading">Pause, play, forward and backward transitions</string>
+    <string name="transport_fade_title">Enable fade</string>
+    <string name="transport_fade_desc">Eases the music out when you pause, skip or pick another song, and back in when you play</string>
+    <string name="transport_fade_length">Length</string>
+    <string name="transport_effect_title">Layered effect</string>
+    <string name="transport_effect_desc">A CrossMix effect over the fade, like an echo trail or the record spinning back</string>
+    <string name="transport_effect_choose">Choose an effect</string>
+</resources>

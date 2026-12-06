@@ -39,7 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zann.zlys.R
+import com.zann.music.R
 import com.zann.zlys.eq.data.FilterType
 import com.zann.zlys.eq.data.ParametricEQBand
 import com.zann.zlys.ui.screens.audiolab.LabCard

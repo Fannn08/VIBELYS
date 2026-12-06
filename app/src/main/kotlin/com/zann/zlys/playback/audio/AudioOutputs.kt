@@ -16,7 +16,7 @@ import androidx.annotation.RequiresApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import timber.log.Timber
+import com.zann.zlys.utils.Timber
 
 /** where the music comes out: picked device, usb dac first, the dac's own mixer on android 14+ (why: docs/notes/audio-output.md) */
 class AudioOutputs(private val context: Context) {

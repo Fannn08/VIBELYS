@@ -1,18 +1,9 @@
-// StringExt.kt
-
 package com.zann.zlys.extensions
 
-import androidx.sqlite.db.SimpleSQLiteQuery
-
 inline fun <reified T : Enum<T>> String?.toEnum(defaultValue: T): T =
-    if (this == null) {
+    if (this == null) defaultValue
+    else try {
+        enumValueOf<T>(this)
+    } catch (e: IllegalArgumentException) {
         defaultValue
-    } else {
-        try {
-            enumValueOf(this)
-        } catch (e: IllegalArgumentException) {
-            defaultValue
-        }
     }
-
-fun String.toSQLiteQuery(): SimpleSQLiteQuery = SimpleSQLiteQuery(this)

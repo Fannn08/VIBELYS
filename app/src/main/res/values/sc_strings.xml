@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="sc_title">Import from SoundCloud</string>
+    <string name="sc_intro">Paste the link of a public SoundCloud playlist, album or track. VIBELYS first shows the cover, titles and artists. Then it saves them as a playlist in the same order, and every song plays straight from SoundCloud.</string>
+    <string name="sc_footer">No SoundCloud account needed. Songs without a usable SoundCloud link are skipped and listed afterwards.</string>
+    <string name="sc_link">SoundCloud link</string>
+    <string name="sc_find">Show contents</string>
+    <string name="sc_reading">Reading SoundCloud…</string>
+    <string name="sc_summary">%1$d songs · %2$s</string>
+    <string name="sc_single">Single track</string>
+    <string name="sc_import">Import to library</string>
+    <string name="sc_other">Use another link</string>
+    <string name="sc_matching">Adding songs: %1$d of %2$d</string>
+    <string name="sc_done">“%1$s” imported: %2$d of %3$d songs found.</string>
+    <string name="sc_open">Open playlist</string>
+    <string name="sc_missing">Could not be added:</string>
+    <string name="sc_more">…and %1$d more</string>
+    <string name="sc_tracks">Songs in the original order</string>
+    <string name="sc_bad_link">That is not a SoundCloud link.</string>
+    <string name="sc_profile">That is a profile link. Open a playlist, album or track on SoundCloud and share its link.</string>
+    <string name="sc_not_found">Not found. Is it public?</string>
+    <string name="sc_empty">Nothing to import here.</string>
+    <string name="sc_network">Could not reach SoundCloud or YouTube Music. Check your connection.</string>
+    <string name="sc_no_match">None of these songs could be added.</string>
+</resources>

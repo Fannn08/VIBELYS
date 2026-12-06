@@ -164,10 +164,8 @@ fun LabToggleRow(
     leadingDot: Boolean = false,
     highlightKey: String? = null,
 ) {
-    val (hideDescriptions) = com.zann.zlys.utils.rememberPreference(
-        com.zann.zlys.constants.HideSettingsDescriptionsKey,
-        defaultValue = true,
-    )
+    // keterangan kecil selalu tampil: 2.1.13 tidak punya pengaturan "sembunyikan deskripsi"
+    val hideDescriptions = false
     val requester = remember { BringIntoViewRequester() }
     val settingsScroll = com.zann.zlys.ui.component.LocalSettingsScroll.current
     val density = LocalDensity.current
@@ -618,7 +616,7 @@ fun LabSelect(
                 modifier = Modifier.weight(1f),
             )
             Icon(
-                painter = painterResource(com.zann.zlys.R.drawable.expand_more),
+                painter = painterResource(com.zann.music.R.drawable.expand_more),
                 contentDescription = contentDescription,
                 tint = if (open) Color.White else LabColors.Secondary,
                 modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = chevron },
@@ -678,7 +676,7 @@ private fun LabSelectRow(label: String, picked: Boolean, onClick: () -> Unit) {
         )
         if (picked) {
             Box(Modifier.size(20.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                Icon(painterResource(com.zann.zlys.R.drawable.check), contentDescription = null, tint = Color.Black, modifier = Modifier.size(14.dp))
+                Icon(painterResource(com.zann.music.R.drawable.check), contentDescription = null, tint = Color.Black, modifier = Modifier.size(14.dp))
             }
         }
     }

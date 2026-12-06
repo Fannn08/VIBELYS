@@ -4,17 +4,13 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import com.zann.zlys.eq.mixer.MixerStore
-import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
 
 /** the mixer pages' way to the mixer, plus reading and writing script files */
-@HiltViewModel
-class MixerViewModel @Inject constructor(
+class MixerViewModel constructor(
     val store: MixerStore,
-    @ApplicationContext private val context: Context,
+    private val context: Context,
 ) : ViewModel() {
 
     val state = store.state

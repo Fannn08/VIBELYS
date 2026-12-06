@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontStyle
@@ -55,23 +56,15 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
-import androidx.hilt.navigation.compose.hiltViewModel
+import com.zann.zlys.viewmodels.audioLabViewModel
+import com.zann.zlys.viewmodels.mixerViewModel
 import androidx.navigation.NavController
-import com.zann.zlys.LocalPlayerConnection
-import com.zann.zlys.R
-import com.zann.zlys.constants.AudioQuality
-import com.zann.zlys.constants.AudioQualityKey
-import com.zann.zlys.constants.CrossmixMode
-import com.zann.zlys.constants.CrossmixModeKey
-import com.zann.zlys.constants.DefaultTransitionMode
+import com.zann.music.R
 import com.zann.zlys.eq.EqPresets
 import com.zann.zlys.eq.EqSettings
-import com.zann.zlys.playback.audio.AudioOutputs
 import com.zann.zlys.ui.component.damageBoundary
 import com.zann.zlys.ui.component.pressBounce
 import com.zann.zlys.ui.theme.InterFontFamily
-import com.zann.zlys.utils.rememberEnumPreference
-import com.zann.zlys.utils.rememberPreference
 import com.zann.zlys.viewmodels.AudioLabViewModel
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -82,7 +75,7 @@ private val Sketch = Color(0xFF6A6A70)
 @Composable
 fun AudioLabScreen(
     navController: NavController,
-    viewModel: AudioLabViewModel = hiltViewModel(),
+    viewModel: AudioLabViewModel = audioLabViewModel(),
 ) {
     val eq by viewModel.eq.collectAsState()
     val presets by viewModel.presets.collectAsState()
@@ -92,18 +85,6 @@ fun AudioLabScreen(
     val eightD by viewModel.eightD.collectAsState()
     val playback by viewModel.playback.collectAsState()
     val volume by viewModel.volume.collectAsState()
-    val (quality) = rememberEnumPreference(AudioQualityKey, defaultValue = AudioQuality.AUTO)
-    val order by viewModel.sources.order.collectAsState()
-    val modules by viewModel.sources.entries.collectAsState()
-    val youTubeOn by viewModel.sources.youTubeEnabled.collectAsState()
-    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.sources.refresh() }
-    // whichever provider plays first sets what "quality" means
-    val firstProvider = order.firstOrNull { id ->
-        if (id == com.zann.zlys.modules.SourceModules.YouTubeId) youTubeOn
-        else modules.any { it.module.info.id == id && it.enabled && it.account is com.zann.zlys.module.AccountState.SignedIn }
-    }
-    val (mode) = rememberEnumPreference(CrossmixModeKey, defaultValue = DefaultTransitionMode)
-
     val stage by viewModel.stage.collectAsState()
     val effects = activeEffects(reverb, loudness, spatial, eightD, playback, volume, stage)
 
@@ -129,42 +110,32 @@ fun AudioLabScreen(
                 modifier = modifier,
             ) { FxSketch(active = effects.isNotEmpty()) }
         }
+        val appSettings by com.zann.music.data.settings.SettingsRepository.settings.collectAsState()
+        val usb by com.zann.music.data.local.LosslessOutput.state.collectAsState()
         val qualityCard: @Composable (Modifier) -> Unit = { modifier ->
             SmallHubCard(
                 title = stringResource(R.string.lab_audio_quality),
-                status = qualityName(quality, firstProvider),
+                status = com.zann.music.ui.screens.settings.qualityLabel(appSettings.audioQuality),
                 onClick = { navController.navigate("audio_quality") },
                 modifier = modifier,
-            ) { QualitySketch(quality, firstProvider) }
+            ) { QualitySketch() }
         }
         val transition: @Composable (Modifier) -> Unit = { modifier ->
+            val transitionMode = rememberTransitionMode()
             SmallHubCard(
                 title = stringResource(R.string.lab_transition),
-                status = when (mode) {
-                    CrossmixMode.OFF -> stringResource(R.string.lab_transition_off)
-                    CrossmixMode.AUTO_CROSSFADE -> stringResource(R.string.lab_transition_auto)
-                    CrossmixMode.MANUAL_CROSSFADE -> stringResource(R.string.lab_transition_manual)
-                    CrossmixMode.CROSSMIX -> stringResource(R.string.lab_transition_crossmix)
-                },
-                onClick = { navController.navigate("crossmix_settings") },
+                status = transitionStatusLine(transitionMode, appSettings.crossfadeSeconds),
+                onClick = { navController.navigate("audio_transition") },
                 modifier = modifier,
-            ) { TransitionSketch(active = mode != CrossmixMode.OFF) }
+            ) { TransitionSketch(active = transitionMode != com.zann.zlys.constants.CrossmixMode.OFF) }
         }
-
-        val outputs = LocalPlayerConnection.current?.service?.audioOutputs
-        val devices by remember(outputs) { outputs?.devices ?: kotlinx.coroutines.flow.MutableStateFlow(emptyList()) }.collectAsState()
-        val usbDac = devices.firstOrNull { it.kind == AudioOutputs.Kind.USB }
         val pass: @Composable (Modifier) -> Unit = { modifier ->
             SmallHubCard(
                 title = stringResource(R.string.audiopass_hub_title),
-                status = when {
-                    usbDac != null -> usbDac.name.ifBlank { stringResource(R.string.audiopass_kind_usb) }
-                    devices.any { it.isActive && it.kind == AudioOutputs.Kind.BLUETOOTH } -> stringResource(R.string.audiopass_status_bluetooth)
-                    else -> stringResource(R.string.audiopass_status_none)
-                },
+                status = if (usb.usbConnected) stringResource(R.string.connected) else stringResource(R.string.vyora_off),
                 onClick = { navController.navigate("audio_pass") },
                 modifier = modifier,
-            ) { PassSketch(plugged = usbDac != null) }
+            ) { PassSketch(plugged = usb.usbConnected) }
         }
 
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -212,23 +183,6 @@ private fun equalizerStatus(eq: EqSettings, userPresets: Map<String, String>): S
     val curve = eq.presetId?.let { id -> EqPresets.BuiltIn.firstOrNull { it.id == id }?.name ?: userPresets[id] } ?: custom
     val correction = eq.correction?.takeIf { eq.correctionEnabled }?.model
     return (if (correction != null) "$curve · $correction" else curve).uppercase()
-}
-
-@Composable
-private fun qualityName(q: AudioQuality, firstProvider: String?): String = when (firstProvider) {
-    com.zann.zlys.module.monochrome.MonochromeModule.Id -> stringResource(R.string.lab_quality_monochrome)
-    com.zann.zlys.module.applemusic.AppleMusicModule.Id -> stringResource(R.string.lab_quality_apple_music)
-    else -> stringResource(
-        R.string.lab_quality_youtube,
-        stringResource(
-            when (q) {
-                AudioQuality.LOW -> R.string.lab_quality_low
-                AudioQuality.MEDIUM -> R.string.lab_quality_medium
-                AudioQuality.HIGH -> R.string.lab_quality_high
-                else -> R.string.lab_quality_auto
-            },
-        ),
-    )
 }
 
 /** the equalizer's and effects' card, a green dot and the state in small type with the name under it */
@@ -390,14 +344,8 @@ private fun BoxScope.FxSketch(active: Boolean) {
 
 /** a little waveform, as coarse as what's streaming */
 @Composable
-private fun BoxScope.QualitySketch(quality: AudioQuality, firstProvider: String?) {
-    val fine = when {
-        firstProvider == com.zann.zlys.module.monochrome.MonochromeModule.Id -> 1f
-        firstProvider == com.zann.zlys.module.applemusic.AppleMusicModule.Id -> 0.65f
-        quality == AudioQuality.LOW -> 0f
-        quality == AudioQuality.MEDIUM -> 0.35f
-        else -> 0.65f
-    }
+private fun BoxScope.QualitySketch() {
+    val fine = 0.65f
     val resolution by animateFloatAsState(fine, tween(600), label = "res")
     Canvas(Modifier.fillMaxHeight().width(120.dp).align(Alignment.CenterEnd).padding(end = 14.dp)) {
         val step = (5f - 3.6f * resolution).dp.toPx()

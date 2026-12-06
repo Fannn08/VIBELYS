@@ -21,7 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.zann.zlys.R
+import com.zann.music.R
 import com.zann.zlys.eq.mixer.FxKind
 import com.zann.zlys.eq.mixer.KindOrigin
 import com.zann.zlys.ui.component.PopupSheetHandle

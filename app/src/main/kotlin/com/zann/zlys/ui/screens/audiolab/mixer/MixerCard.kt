@@ -23,8 +23,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
-import com.zann.zlys.R
+import com.zann.zlys.viewmodels.audioLabViewModel
+import com.zann.zlys.viewmodels.mixerViewModel
+import com.zann.music.R
 import com.zann.zlys.eq.mixer.MixerNative
 import com.zann.zlys.ui.screens.audiolab.EffectCard
 import com.zann.zlys.ui.screens.audiolab.LabColors
@@ -34,7 +35,7 @@ import com.zann.zlys.ui.theme.InterFontFamily
 import com.zann.zlys.viewmodels.MixerViewModel
 
 @Composable
-internal fun MixerCard(onOpen: () -> Unit, viewModel: MixerViewModel = hiltViewModel()) {
+internal fun MixerCard(onOpen: () -> Unit, viewModel: MixerViewModel = mixerViewModel()) {
     val state by viewModel.state.collectAsState()
     val meters = rememberMixerMeters(active = state.enabled)
     val effects = (state.buses + state.master).sumOf { it.slots.size }

@@ -23,7 +23,6 @@ import com.zann.zlys.eq.stage.StageObject
 import com.zann.zlys.eq.stage.StagePresets
 import com.zann.zlys.eq.stage.StageSettings
 import com.zann.zlys.eq.stage.StageSource
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -37,7 +36,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
 import kotlin.math.abs
 
 sealed interface AutoEqIndex {
@@ -47,14 +45,11 @@ sealed interface AutoEqIndex {
 }
 
 /** Every Audio Lab page: the equalizer's editing, its presets, the AutoEq database and Audio FX. */
-@HiltViewModel
-class AudioLabViewModel @Inject constructor(
+class AudioLabViewModel constructor(
     val store: AudioLabStore,
     private val autoEq: AutoEqRepository,
     /** what the effects are doing right now, for the pictures' meters */
     val fx: com.zann.zlys.eq.AudioFxService,
-    /** the providers and their order, for the hub's quality tile */
-    val sources: com.zann.zlys.modules.SourceModules,
 ) : ViewModel() {
 
     val eq = store.eq

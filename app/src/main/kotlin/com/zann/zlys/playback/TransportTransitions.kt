@@ -72,7 +72,7 @@ class TransportTransitions(
     @Volatile var effect = TransportEffect.OFF
 
     // the buttons' meaning while a fade runs (the player only catches up once it's over); null follows the player
-    private val _playIntent = MutableStateFlow<Boolean?>(null)
+    private val _playIntent = TransportState.intent
     val playIntent: StateFlow<Boolean?> = _playIntent.asStateFlow()
 
     private enum class Phase { Idle, Pausing, Skipping, Resuming }
@@ -509,3 +509,8 @@ class TransportTransitions(
 fun tailFade(p: Float): Float = 1f - smoothstep(((p - TailFadeFrom) / (1f - TailFadeFrom)).coerceIn(0f, 1f))
 
 private fun smoothstep(x: Float): Float = x * x * (3f - 2f * x)
+
+// satu aliran untuk seluruh proses: layanan dan layar sama-sama membacanya, jadi ikon putar/jeda tidak menunggu fade
+object TransportState {
+    val intent = MutableStateFlow<Boolean?>(null)
+}

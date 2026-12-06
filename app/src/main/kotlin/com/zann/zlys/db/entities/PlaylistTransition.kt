@@ -1,11 +1,7 @@
-// PlaylistTransition.kt
+// PlaylistTransition.kt (2.1.15: kelas data biasa, tanpa Room; transisi buatan sendiri belum dibawa)
 
 package com.zann.zlys.db.entities
 
-import androidx.compose.runtime.Immutable
-import androidx.room.Entity
-import androidx.room.ForeignKey
-import androidx.room.Index
 
 /**
  * One user-crafted Mix It transition between [fromSongId] and [toSongId] inside [playlistId].
@@ -14,22 +10,6 @@ import androidx.room.Index
  * their pair and playback can look them up directly from the queue's media ids. Unconfigured pairs
  * have no row here and fall back to CrossMix (or the listener's chosen transition mode).
  */
-@Immutable
-@Entity(
-    tableName = "playlist_transition",
-    primaryKeys = ["playlistId", "fromSongId", "toSongId"],
-    foreignKeys = [
-        ForeignKey(
-            entity = PlaylistEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["playlistId"],
-            onDelete = ForeignKey.CASCADE,
-        ),
-    ],
-    indices = [
-        Index(value = ["playlistId"]),
-    ],
-)
 data class PlaylistTransition(
     val playlistId: String,
     val fromSongId: String,

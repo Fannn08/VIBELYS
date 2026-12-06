@@ -17,11 +17,10 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.ColorUtils
-import coil3.imageLoader
-import coil3.request.ImageRequest
-import coil3.request.allowHardware
-import coil3.toBitmap
-import com.zann.zlys.ui.utils.resize
+import android.graphics.drawable.BitmapDrawable
+import coil.Coil
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
@@ -177,12 +176,12 @@ suspend fun pictureTones(context: Context, url: String): List<Color>? {
     val bitmap = withContext(Dispatchers.IO) {
         runCatching {
             val request = ImageRequest.Builder(context)
-                .data(url.resize(PicturePx * 2, PicturePx * 2))
+                .data(url)
                 .size(PicturePx, PicturePx)
                 .allowHardware(false)
-                .memoryCachePolicy(coil3.request.CachePolicy.DISABLED)
+                .memoryCachePolicy(CachePolicy.DISABLED)
                 .build()
-            context.imageLoader.execute(request).image?.toBitmap()
+            (Coil.imageLoader(context).execute(request).drawable as? BitmapDrawable)?.bitmap
         }.getOrNull()
     } ?: return null
     return withContext(Dispatchers.Default) {

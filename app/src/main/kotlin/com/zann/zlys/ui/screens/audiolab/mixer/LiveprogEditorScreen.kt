@@ -42,9 +42,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
+import com.zann.zlys.viewmodels.audioLabViewModel
+import com.zann.zlys.viewmodels.mixerViewModel
 import androidx.navigation.NavController
-import com.zann.zlys.R
+import com.zann.music.R
 import com.zann.zlys.eq.mixer.MixerNative
 import com.zann.zlys.ui.component.SubSettingsScaffold
 import com.zann.zlys.ui.screens.audiolab.LabCard
@@ -62,7 +63,7 @@ private val CodeStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 
 fun LiveprogEditorScreen(
     navController: NavController,
     uid: Long,
-    viewModel: MixerViewModel = hiltViewModel(),
+    viewModel: MixerViewModel = mixerViewModel(),
 ) {
     val store = viewModel.store
     val state by viewModel.state.collectAsState()

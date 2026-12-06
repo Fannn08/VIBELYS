@@ -48,7 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zann.zlys.R
+import com.zann.music.R
 import com.zann.zlys.eq.stage.StageSettings
 import com.zann.zlys.eq.stage.StageSource
 import com.zann.zlys.ui.component.damageBoundary

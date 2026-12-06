@@ -25,9 +25,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import com.zann.zlys.viewmodels.audioLabViewModel
+import com.zann.zlys.viewmodels.mixerViewModel
 import androidx.navigation.NavController
-import com.zann.zlys.R
+import com.zann.music.R
 import com.zann.zlys.eq.EqPreset
 import com.zann.zlys.eq.EqPresets
 import com.zann.zlys.eq.EqSettings
@@ -53,7 +54,7 @@ import kotlin.math.roundToInt
 @Composable
 fun EqualizerScreen(
     navController: NavController,
-    viewModel: AudioLabViewModel = hiltViewModel(),
+    viewModel: AudioLabViewModel = audioLabViewModel(),
 ) {
     val tabs = listOf(stringResource(R.string.eqx_tab_graph), stringResource(R.string.eqx_tab_bands), stringResource(R.string.eqx_tab_autoeq))
     val eq by viewModel.eq.collectAsState()

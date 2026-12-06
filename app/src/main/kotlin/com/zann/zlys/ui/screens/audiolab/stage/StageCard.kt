@@ -15,7 +15,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import com.zann.zlys.R
+import com.zann.music.R
 import com.zann.zlys.eq.stage.StageSettings
 import com.zann.zlys.eq.stage.StageSource
 import com.zann.zlys.ui.screens.audiolab.EffectCard

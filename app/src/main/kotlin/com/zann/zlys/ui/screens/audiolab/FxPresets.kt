@@ -29,7 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.zann.zlys.R
+import com.zann.music.R
 import com.zann.zlys.ui.component.LocalZoomOutOverlayState
 import com.zann.zlys.ui.component.RemoteFocus
 import com.zann.zlys.ui.theme.InterFontFamily

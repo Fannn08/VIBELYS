@@ -5,13 +5,10 @@ import androidx.media3.common.util.UnstableApi
 import com.zann.zlys.eq.audio.CustomEqualizerAudioProcessor
 import com.zann.zlys.eq.data.ParametricEQ
 import java.util.concurrent.CopyOnWriteArrayList
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /** hands the current equalizer design to every player's processor (a crossmix runs two at once), one added later picks up the current design */
-@Singleton
 @OptIn(UnstableApi::class)
-class EqualizerService @Inject constructor() {
+class EqualizerService constructor() {
 
     private val audioProcessors = CopyOnWriteArrayList<CustomEqualizerAudioProcessor>()
 

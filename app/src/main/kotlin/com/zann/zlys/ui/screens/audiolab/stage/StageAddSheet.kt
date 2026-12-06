@@ -25,7 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.zann.zlys.R
+import com.zann.music.R
 import com.zann.zlys.eq.stage.StageNative
 import com.zann.zlys.eq.stage.StageSettings
 import com.zann.zlys.eq.stage.StageSource

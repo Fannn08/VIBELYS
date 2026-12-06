@@ -66,7 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.zann.zlys.LocalPlayerAwareWindowInsets
-import com.zann.zlys.R
+import com.zann.music.R
 import com.zann.zlys.ui.component.BlurEffectCache
 import com.zann.zlys.ui.theme.InterFontFamily
 import kotlin.math.roundToInt

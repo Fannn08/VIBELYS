@@ -21,10 +21,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
+import com.zann.zlys.viewmodels.audioLabViewModel
+import com.zann.zlys.viewmodels.mixerViewModel
 import androidx.navigation.NavController
 import com.zann.zlys.LocalPlayerConnection
-import com.zann.zlys.R
+import com.zann.music.R
 import com.zann.zlys.eq.stage.StageOutput
 import com.zann.zlys.eq.stage.StagePresets
 import com.zann.zlys.eq.stage.StageSettings
@@ -51,7 +52,7 @@ import kotlin.math.roundToInt
 @Composable
 fun StageScreen(
     navController: NavController,
-    viewModel: AudioLabViewModel = hiltViewModel(),
+    viewModel: AudioLabViewModel = audioLabViewModel(),
 ) {
     val stage = viewModel.stage.collectAsState()
     val playing = LocalPlayerConnection.current?.isPlaying?.collectAsState()

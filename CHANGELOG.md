@@ -1,11 +1,73 @@
 # Changelog
 
-## 2.1.8
-### 🎨 Tampilan dan mesin baru dari Zlys
-- 🔄 Seluruh aplikasi diganti dengan basis kode Zlys: pemutar, Beranda, Pustaka, Pencarian, dan Pengaturan
-- 🖤 Tema hitam-putih ala Zlys dengan font Inter
-- 🗑️ Masuk akun / daftar akun VIBELYS dan streak dihapus
-- 📦 Kode VIBELYS lama disimpan di folder _arsip-vibelys-2.1.7 (tidak ikut build)
+## 2.1.17
+### 📺 Nobar: semua tautan web + layar penuh
+- 🌐 Host bisa menempel tautan halaman web https apa saja (situs streaming, pemutar pihak ketiga, atau video langsung): video aslinya dicari otomatis di latar belakang (Universal Web Stream Sniffer), lengkap dengan Referer dan User-Agent supaya tidak 403
+- 🛡️ Pemblokir iklan dan popup dasar saat mencari video
+- ▶️ Pemutar ala YouTube: kontrol transparan hilang sendiri setelah 3 detik, tampil saat disentuh (Play/Pause untuk Host, waktu 0:06 / 5:25, seekbar tipis di tepi bawah)
+- ⛶ Ikon Layar Penuh: landscape, System Bars tersembunyi; keluar lewat tombol atau Back HP dan kembali ke portrait tanpa memutus video maupun voice chat
+- ⏩ Host: ketuk dua kali sisi kiri / kanan video untuk mundur / maju 10 detik
+- 🎯 Tautan situs streaming kini memutar FILM-nya, bukan iklan pra-tayang: kandidat stream dinilai (nama iklan, durasi HLS, ukuran berkas), iklan dilewati otomatis (tombol Lewati / lompat ke akhir), batas pencarian 60 detik
+
+### 🔀 Crossfade & transisi
+- 🔀 Crossfade ditulis ulang: lagu berikutnya mulai di pemutar kedua lalu dicampur halus saat lagu sekarang hampir habis
+- 🎚️ Jeda, putar, dan lewati kini memudar lembut (bisa diatur di Audio Lab > Transisi)
+
+### 🎨 Kustomisasi gaya
+- 🖌️ Halaman baru Pengaturan > Tampilan > Kustomisasi: pilih gaya playlist, gaya pemutar, dan gaya beranda
+- 🌈 Latar pemutar penuh kini bergeser pelan mengikuti warna sampul
+
+## 2.1.16
+### 🎛️ Audio Lab
+- 🏷️ Menu Equalizer di halaman Kamu diganti namanya menjadi Audio Lab
+- 🎚️ Audio Quality aktif: pilih kualitas Wi-Fi, data seluler, dan unduhan langsung dari Audio Lab
+- 🔀 Transition aktif: atur crossfade dan durasinya dari Audio Lab
+- 🔌 Audio Pass aktif: pilih format keluaran (16-bit atau float 32-bit) dan utamakan USB DAC
+- 📊 Kartu di Audio Lab menampilkan status terkini, tidak lagi "Segera hadir"
+- 🎧 Crossmix penuh: lagu dicampur mengikuti beat dengan puluhan gaya (silk blend, bass swap, echo out, backspin, tape stop, dll.)
+- 🔀 Transition punya empat mode: Off, Auto crossfade, Manual crossfade, dan Crossmix, lengkap dengan panjang, tempo, gaya, stunts, dan album tanpa jeda
+- ⚠️ Crossmix dilewati untuk keluaran hi-res/float, file surround, ulang satu lagu, casting, dan skip silence
+
+## 2.1.15
+### 👤 Profil di room chat
+- 🖼️ Ketuk foto atau nama di atas room chat, lalu pilih Lihat Profil atau Lihat Foto Profil
+- 🔍 Foto profil layar penuh: cubit untuk zoom, ketuk dua kali untuk perbesar, geser saat diperbesar
+- ↩️ Tombol kembali di profil teman langsung membawamu ke room chat yang sama
+
+### ✏️ Nama kontak
+- 🏷️ Ganti nama kontak sesukamu: tekan lama nama di daftar Teman atau Pesan, atau lewat menu titik tiga di room chat
+- 🔒 Hanya terlihat olehmu, nama asli akun orang lain tidak berubah
+
+### 🔔 Notifikasi instan
+- ⚡ Pesan baru, permintaan pertemanan, dan permintaan diterima langsung muncul dalam hitungan detik
+- 👆 Ketuk notifikasi untuk langsung masuk ke room chat
+- 🛡️ Isi pesan tidak pernah lewat server notifikasi
+
+### 🔄 Update
+- 📲 Nama paket tetap sama, jadi bisa langsung diperbarui di atas versi lama tanpa hapus data
+
+## 2.1.14
+### 💬 Chat media
+- 📷 Kirim foto dan pesan suara di chat
+- 🗑️ Tekan lama pesan: Hapus untuk Saya atau Hapus untuk Semua (pesan diganti "Pesan ini telah dihapus")
+
+### 📥 Import
+- ☁️ Import dari SoundCloud di menu Perpustakaan: lihat cover, judul, artis, dan urutan playlist/album aslinya, lalu simpan sebagai playlist
+
+### 🎨 Fase 3
+- ✨ 15 animasi baru dan 10 sampul eksklusif
+- 🏅 Badge 3D, warna centang dan tag bebas
+- 🔔 Notifikasi baru: pesan, pertemanan, hadiah, streak
+
+### 🔄 Update
+- 📲 Nama paket tetap sama, jadi bisa langsung diperbarui di atas versi lama tanpa hapus data
+
+## 2.1.13
+### 🧹 Profil
+- 🗑️ Kartu ID dihapus dari halaman profil
+
+### 🔄 Update
+- 📲 Nama paket tetap sama, jadi bisa langsung diperbarui di atas versi lama tanpa hapus data
 
 ## 2.1.7
 ### 🎭 Animasi profil baru (26 animasi)

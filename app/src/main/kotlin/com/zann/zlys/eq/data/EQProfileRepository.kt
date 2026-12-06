@@ -3,7 +3,6 @@ package com.zann.zlys.eq.data
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,8 +10,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import javax.inject.Inject
-import javax.inject.Singleton
 
 @Serializable
 data class SavedEQProfile(
@@ -26,9 +23,8 @@ data class SavedEQProfile(
     val addedTimestamp: Long = System.currentTimeMillis()
 )
 
-@Singleton
-class EQProfileRepository @Inject constructor(
-    @ApplicationContext private val context: Context
+class EQProfileRepository constructor(
+    private val context: Context
 ) {
     private val prefs: SharedPreferences = context.getSharedPreferences(
         "nanosonic_eq_profiles",

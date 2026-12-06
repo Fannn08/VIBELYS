@@ -1,68 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Greetings -->
-    <string name="profile_greeting_hello_again">Hello again</string>
-    <string name="profile_greeting_hey">Hey</string>
-    <string name="profile_greeting_welcome_back">Welcome back</string>
-    <string name="profile_greeting_good_to_see_you">Good to see you</string>
-    <string name="profile_greeting_fallback">there</string>
-    <string name="profile_greeting_format">%1$s, %2$s!</string>
-
-    <!-- Profile Header & ID Card -->
-    <string name="profile_joined_at">joined at %1$s</string>
-    <string name="profile_pull_down_cd">Pull down</string>
-    <string name="profile_swipe_down_hint">swipe down here!!</string>
-    <string name="profile_scratch_hint">scratch!</string>
-    <string name="profile_come_back_later">come back later</string>
-    <string name="profile_swipe_up_to_close">swipe up to close</string>
-
-    <!-- Listening Time Card & Stats -->
-    <string name="profile_total_listening_time">"Total Listening\ntime"</string>
-    <string name="profile_view_stats">"View Stats  &gt;"</string>
-    <string name="profile_unit_hour_short">h</string>
-    <string name="profile_unit_minute_short">m</string>
-
-    <!-- Version & About Card -->
-    <string name="profile_version_about_app">Version &amp; about app</string>
-    <string name="profile_capsule_about">About app</string>
-    <string name="profile_capsule_update">Update</string>
-
-    <!-- Community & Settings -->
-    <string name="profile_meet_dev_contributors">meet the developer :3</string>
-    <string name="profile_join_discord">Join zlys’s discord server!</string>
-    <string name="profile_discord_cd">Discord</string>
-    <string name="profile_settings_title">Settings</string>
-    <string name="profile_open_settings">Open settings</string>
-
-    <!-- Edit Profile Sheet -->
-    <string name="profile_edit_title">Edit profile</string>
-    <string name="profile_data_privacy_hint">Zlys will never store your data online!</string>
-    <string name="profile_done">Done</string>
-    <string name="profile_username_label">username</string>
-    <string name="profile_username_placeholder">username</string>
-    <string name="profile_picture_label">profile picture</string>
-    <string name="profile_picture_cd">Profile picture</string>
-    <string name="profile_picture_add_cd">Add a profile picture</string>
-
-    <!-- User Profile Page -->
-    <string name="profile_tag">PROFILE USR#%1$s</string>
-    <string name="profile_edit_button">Edit profile</string>
-    <string name="profile_total_listens">Total listens</string>
-    <plurals name="profile_unit_songs">
-        <item quantity="one">Song</item>
-        <item quantity="other">Songs</item>
-    </plurals>
-    <plurals name="profile_unit_minutes">
-        <item quantity="one">Min</item>
-        <item quantity="other">Mins</item>
-    </plurals>
-    <plurals name="profile_unit_hours">
-        <item quantity="one">Hour</item>
-        <item quantity="other">Hours</item>
-    </plurals>
-    <string name="profile_listening_to">Listening to</string>
-    <string name="profile_recent_empty">Songs you play will show up here.</string>
-    <string name="profile_your_playlists">Your playlists</string>
-    <string name="profile_top_artists">Top artists</string>
-    <string name="profile_top_artists_empty">The artists you play the most will show up here.</string>
+    <string name="profile_title">Profile</string>
+    <string name="profile_edit">Edit profile</string>
+    <string name="profile_close">Close</string>
+    <string name="profile_listener_no">Listener #%1$d</string>
+    <string name="profile_joined">Joined %1$s</string>
+    <string name="profile_stat_time">Listening time</string>
+    <string name="profile_stat_songs">Songs</string>
+    <string name="profile_stat_month">This month</string>
+    <string name="profile_time_hm">%1$d h %2$d min</string>
+    <string name="profile_time_m">%1$d min</string>
+    <string name="profile_streak_days">day streak</string>
+    <string name="profile_streak_alive">You listened today. The flame is lit.</string>
+    <string name="profile_streak_todo">Listen to music today to keep the flame alive.</string>
+    <string name="profile_streak_best">Best: %1$d</string>
+    <string name="profile_favs">FAVORITE SONGS</string>
+    <string name="profile_favs_empty">No favorite songs yet. Add some from Edit profile.</string>
+    <string name="edit_cover">Cover</string>
+    <string name="edit_avatar">Change profile photo</string>
+    <string name="edit_bg">BACKGROUND</string>
+    <string name="edit_bio">BIO</string>
+    <string name="edit_bio_hint">Describe your music taste</string>
+    <string name="edit_favs">FAVORITE SONGS</string>
+    <string name="edit_favs_hint">Show up to 3 songs on your profile</string>
+    <string name="edit_add_song">Add song</string>
+    <string name="edit_add_song_empty">No listening history yet. Play a few songs and they will show up here.</string>
+    <string name="edit_badges">BADGES</string>
+    <string name="edit_badges_hint">Tap a badge to show it on your profile (%1$d of %2$d)</string>
+    <string name="edit_effects">NAME EFFECT</string>
+    <string name="edit_effects_hint">Name effects are given by the admin. Locked ones are previews only.</string>
+    <string name="edit_verified">VERIFIED</string>
+    <string name="edit_verified_title">Verified is given by the admin</string>
+    <string name="edit_verified_desc">There is no request button. Message the admin on Telegram or ask in the channel, and the team will decide.</string>
+    <string name="edit_saved">Saved.</string>
+    <string name="edit_save_failed">Could not save the photo.</string>
+    <string name="edit_locked">Locked</string>
+    <string name="badge_early">Early listener</string>
+    <string name="badge_streak7">7-day streak</string>
+    <string name="badge_streak30">30-day streak</string>
+    <string name="badge_streak100">100-day streak</string>
+    <string name="badge_listen10h">10 hours listened</string>
+    <string name="badge_songs100">100 songs</string>
+    <string name="effect_none">No effect</string>
+    <string name="effect_gradient">Gradient</string>
+    <string name="effect_glow">Glow</string>
+    <string name="effect_shimmer">Shimmer</string>
+    <string name="effect_rainbow">Rainbow</string>
+    <string name="effect_fire">Fire</string>
+    <string name="effect_neon">Neon</string>
+    <string name="sync_channel">Messages from VIBELYS</string>
+    <string name="chat_channel">Chat messages</string>
+    <string name="social_channel">Friends</string>
+    <string name="banned_title">Account blocked</string>
+    <string name="banned_text">This VIBELYS account was blocked by the admin.</string>
+    <string name="banned_reason">Reason: %1$s</string>
+    <string name="banned_retry">Check again</string>
+    <string name="banned_checking">Checking…</string>
+    <string name="sync_status_title">Admin sync</string>
+    <string name="sync_footer">Tap to sync now. Your username is sent to the admin panel so the admin can give you badges and effects.</string>
+    <string name="sync_state_ok">Synced</string>
+    <string name="sync_state_taken">Username already owned by another device</string>
+    <string name="sync_state_banned">Blocked</string>
+    <string name="sync_state_offline">Cannot reach server</string>
+    <string name="sync_state_bad">Unexpected server reply</string>
+    <string name="sync_state_restart">Restart the app to sync</string>
+    <string name="sync_state_off">Off in this build</string>
+    <string name="sync_state_none">No account</string>
+    <string name="sync_state_wait">Not synced yet</string>
 </resources>

@@ -4,19 +4,16 @@ import android.content.Context
 import android.net.Uri
 import com.zann.zlys.eq.data.ParametricEQ
 import com.zann.zlys.eq.data.ParametricEQParser
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import timber.log.Timber
+import com.zann.zlys.utils.Timber
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
-import javax.inject.Inject
-import javax.inject.Singleton
 
 enum class HeadphoneForm { OverEar, InEar, Earbud }
 
@@ -52,14 +49,11 @@ class AutoEqMeasurement(
 )
 
 /** the autoeq database: the index is kept on disk for a week so search works offline after the first visit, a headphone's own files are fetched when picked and kept for good */
-@Singleton
-class AutoEqRepository @Inject constructor(
-    @ApplicationContext private val context: Context,
+class AutoEqRepository constructor(
+    private val context: Context,
 ) {
     private val client by lazy {
         OkHttpClient.Builder()
-            .dispatcher(com.zann.zlys.utils.AppProxy.dispatcher)
-            .connectionPool(com.zann.zlys.utils.AppProxy.connectionPool)
             .connectTimeout(12, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .build()
@@ -105,7 +99,7 @@ class AutoEqRepository @Inject constructor(
     }
 
     private fun download(url: String): String {
-        val request = Request.Builder().url(url).header("User-Agent", "Zlys").build()
+        val request = Request.Builder().url(url).header("User-Agent", "VIBELYS").build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("AutoEq ${response.code} for $url")
             return response.body?.string() ?: throw IOException("Empty AutoEq response")

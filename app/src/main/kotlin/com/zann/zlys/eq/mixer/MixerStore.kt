@@ -4,7 +4,6 @@ package com.zann.zlys.eq.mixer
 
 import android.content.Context
 import androidx.core.content.edit
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -17,14 +16,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import timber.log.Timber
-import javax.inject.Inject
-import javax.inject.Singleton
+import com.zann.zlys.utils.Timber
 
 /** the mixer as the pages set it: every change reaches the players right away and is saved a moment later, so faders drag freely (docs/notes/mixer.md) */
-@Singleton
-class MixerStore @Inject constructor(
-    @ApplicationContext private val context: Context,
+class MixerStore constructor(
+    private val context: Context,
     private val modules: ModuleProcessors,
 ) {
     private val prefs = context.getSharedPreferences("mixer", Context.MODE_PRIVATE)

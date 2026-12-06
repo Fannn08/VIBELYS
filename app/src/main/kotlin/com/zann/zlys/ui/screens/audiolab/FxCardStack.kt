@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.zann.zlys.R
+import com.zann.music.R
 import com.zann.zlys.eq.LoudnessSettings
 import com.zann.zlys.eq.EightDSettings
 import com.zann.zlys.eq.PlaybackSettings

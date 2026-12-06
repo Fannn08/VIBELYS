@@ -37,7 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zann.zlys.LocalAppContentObscured
-import com.zann.zlys.R
+import com.zann.music.R
 import com.zann.zlys.eq.EightDSettings
 import com.zann.zlys.ui.component.AppSwitch
 import com.zann.zlys.ui.component.LocalNavAnimatedContentScope
@@ -53,11 +53,6 @@ import kotlin.math.sin
 internal fun EightDAudioCard(viewModel: AudioLabViewModel) {
     val settings by viewModel.eightD.collectAsState()
     val enabled = settings.enabled
-    val space = when {
-        settings.reverbLevel < 0.4f -> stringResource(R.string.eight_d_room_small)
-        settings.reverbLevel < 0.75f -> stringResource(R.string.eight_d_room_medium)
-        else -> stringResource(R.string.eight_d_room_large)
-    }
 
     LabCard {
         Row(
@@ -144,14 +139,6 @@ internal fun EightDAudioCard(viewModel: AudioLabViewModel) {
                 valueText = pct(settings.depth),
                 value = settings.depth,
                 onValueChange = { value -> viewModel.updateEightD { it.copy(depth = value) } },
-                valueRange = 0f..1f,
-                enabled = enabled,
-            )
-            LabSlider(
-                label = stringResource(R.string.eight_d_room_reverb),
-                valueText = "${pct(settings.reverbLevel)} · $space",
-                value = settings.reverbLevel,
-                onValueChange = { value -> viewModel.updateEightD { it.copy(reverbLevel = value) } },
                 valueRange = 0f..1f,
                 enabled = enabled,
             )

@@ -22,7 +22,6 @@ import com.zann.zlys.eq.mixer.MixerStore
 import com.zann.zlys.eq.stage.StageNative
 import com.zann.zlys.eq.stage.StageOutput
 import com.zann.zlys.eq.stage.StageSettings
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -39,9 +38,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import timber.log.Timber
-import javax.inject.Inject
-import javax.inject.Singleton
+import com.zann.zlys.utils.Timber
 import kotlin.math.max
 import kotlin.math.pow
 
@@ -158,9 +155,8 @@ data class EightDSettings(
 }
 
 /** everything audio lab sets (equalizer and audio fx), each change goes to the players live and is saved a moment later, so a slider can be dragged freely */
-@Singleton
-class AudioLabStore @Inject constructor(
-    @ApplicationContext private val context: Context,
+class AudioLabStore constructor(
+    private val context: Context,
     private val equalizerService: EqualizerService,
     private val audioFx: AudioFxService,
     private val legacyProfiles: EQProfileRepository,

@@ -12,6 +12,7 @@ import com.zann.zlys.eq.mixer.MixerAudioProcessor
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
+// versi 2.1.13: tanpa silence/haptic/crossmix (tahap 5)
 // single media3 stage that skips idle fx and inspectors in place instead of copying every buffer ten times
 @UnstableApi
 @Suppress("DEPRECATION")
@@ -23,9 +24,6 @@ class AudioFxChainProcessor(
     private val reverb: ReverbAudioProcessor,
     private val loudness: LoudnessAudioProcessor,
     private val eightD: EightDAudioProcessor,
-    private val silence: SilenceDetectorAudioProcessor,
-    private val haptic: HapticAudioProcessor,
-    private val crossmix: CrossmixTransitionAudioProcessor,
 ) : AudioProcessor {
 
     private var activeMask = 0
@@ -58,9 +56,6 @@ class AudioFxChainProcessor(
         tryConfigure(BitReverb, reverb)
         tryConfigure(BitLoudness, loudness)
         tryConfigure(BitEightD, eightD)
-        tryConfigure(BitSilence, silence)
-        tryConfigure(BitHaptic, haptic)
-        tryConfigure(BitCrossmix, crossmix)
 
         pendingMask = mask
         configuredOutput = if (mask != 0) fmt else AudioProcessor.AudioFormat.NOT_SET
@@ -132,21 +127,6 @@ class AudioFxChainProcessor(
             cur = eightD.getOutput()
             owned = true
         }
-        if ((activeMask and BitSilence) != 0 && !silence.canBypass()) {
-            silence.inspect(cur)
-        }
-        if ((activeMask and BitHaptic) != 0 && !haptic.canBypass()) {
-            haptic.inspect(cur)
-        }
-        if ((activeMask and BitCrossmix) != 0) {
-            if (crossmix.canBypass()) {
-                crossmix.advanceIdleClock(cur.remaining())
-            } else {
-                crossmix.queueInput(cur)
-                cur = crossmix.getOutput()
-                owned = true
-            }
-        }
 
         // never hand back the codec's own input buffer unowned since media3 releases it once consumed
         if (!owned) {
@@ -173,9 +153,6 @@ class AudioFxChainProcessor(
         if ((activeMask and BitReverb) != 0) reverb.queueEndOfStream()
         if ((activeMask and BitLoudness) != 0) loudness.queueEndOfStream()
         if ((activeMask and BitEightD) != 0) eightD.queueEndOfStream()
-        if ((activeMask and BitSilence) != 0) silence.queueEndOfStream()
-        if ((activeMask and BitHaptic) != 0) haptic.queueEndOfStream()
-        if ((activeMask and BitCrossmix) != 0) crossmix.queueEndOfStream()
     }
 
     override fun getOutput(): ByteBuffer {
@@ -199,9 +176,6 @@ class AudioFxChainProcessor(
         if ((activeMask and BitReverb) != 0) reverb.flush()
         if ((activeMask and BitLoudness) != 0) loudness.flush()
         if ((activeMask and BitEightD) != 0) eightD.flush()
-        if ((activeMask and BitSilence) != 0) silence.flush()
-        if ((activeMask and BitHaptic) != 0) haptic.flush()
-        if ((activeMask and BitCrossmix) != 0) crossmix.flush()
     }
 
     override fun reset() {
@@ -217,9 +191,6 @@ class AudioFxChainProcessor(
         reverb.reset()
         loudness.reset()
         eightD.reset()
-        silence.reset()
-        haptic.reset()
-        crossmix.reset()
     }
 
     private companion object {
@@ -231,8 +202,5 @@ class AudioFxChainProcessor(
         private const val BitReverb = 1 shl 4
         private const val BitLoudness = 1 shl 5
         private const val BitEightD = 1 shl 6
-        private const val BitSilence = 1 shl 7
-        private const val BitHaptic = 1 shl 8
-        private const val BitCrossmix = 1 shl 9
     }
 }
