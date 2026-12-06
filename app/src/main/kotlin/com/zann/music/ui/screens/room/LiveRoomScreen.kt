@@ -62,13 +62,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zann.music.data.room.RoomMember
-import com.zann.music.data.room.voice.LiveKitVoiceEngine
 import com.zann.music.data.room.voice.PeerAudio
-import com.zann.music.data.room.voice.PrefsPeerAudioStore
 import com.zann.music.data.room.voice.VoiceConnection
 import com.zann.music.ui.components.LocalBottomBarInset
 import com.zann.music.ui.screens.friends.UserAvatar
@@ -81,21 +76,19 @@ import com.zann.music.ui.theme.VyoraText
 import com.zann.music.ui.theme.VyoraTextMuted
 
 /**
- * Ruang Live Room dengan voice chat. Setiap peserta lain punya menu: volume dan "Bisukan untuk saya" (hanya di HP ini);
+ * Layar penuh Live Room dengan voice chat. Sesinya (suara + polling) dimiliki [RoomSession], bukan layar ini:
+ * [onCollapse] hanya menutup tampilan (mini-bar muncul), sedangkan "Keluar" mengakhiri sesi.
+ * Setiap peserta lain punya menu: volume dan "Bisukan untuk saya" (hanya di HP ini);
  * Host juga mendapat aksi bisukan mic, pindahkan kontrol, dan keluarkan.
  */
 @Composable
 fun LiveRoomScreen(
-    roomId: String,
-    onExit: () -> Unit,
+    vm: LiveRoomViewModel,
+    onCollapse: () -> Unit,
     modifier: Modifier = Modifier,
-    vm: LiveRoomViewModel = liveRoomViewModel(roomId),
 ) {
-    // Dipanggil sebelum state dibaca, supaya room yang pernah ditinggalkan tidak langsung menutup layar lagi.
-    remember(vm, roomId) { vm.start(roomId); true }
     val state by vm.state.collectAsState()
     val ctx = LocalContext.current
-    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     var menuFor by remember { mutableStateOf<String?>(null) }
 
     val micPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
@@ -117,24 +110,16 @@ fun LiveRoomScreen(
         }
     }
 
-    BackHandler(onBack = vm::leave)
+    // Back hanya menciutkan ke mini-bar; tetap terhubung sampai pengguna menekan "Keluar".
+    BackHandler(onBack = onCollapse)
 
-    // Polling dan suara hanya jalan saat layar terlihat (STARTED).
-    LaunchedEffect(vm, roomId, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.runSession() }
-    }
     LaunchedEffect(state.message) {
         state.message?.let {
             Toast.makeText(ctx, messageText(it), Toast.LENGTH_SHORT).show()
             vm.messageShown()
         }
     }
-    LaunchedEffect(state.closed) {
-        vm.state.value.closed?.let { reason ->
-            closedText(reason)?.let { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show() }
-            onExit()
-        }
-    }
+    // Sesi berakhir (keluar / dikeluarkan / room tutup): RoomSession yang menampilkan pesan dan membereskannya.
 
     val room = state.room
     Column(modifier.fillMaxSize().background(VyoraBackground).statusBarsPadding()) {
@@ -159,6 +144,7 @@ fun LiveRoomScreen(
                     )
                 }
             }
+            TextButton(onClick = onCollapse) { Text("Perkecil") }
             TextButton(onClick = vm::leave) { Text("Keluar", color = VyoraDestructive) }
         }
 
@@ -252,14 +238,6 @@ fun LiveRoomScreen(
             },
             dismissButton = { TextButton(onClick = vm::cancelPending) { Text("Batal") } },
         )
-    }
-}
-
-@Composable
-private fun liveRoomViewModel(roomId: String): LiveRoomViewModel {
-    val app = LocalContext.current.applicationContext
-    return viewModel(key = "room:$roomId") {
-        LiveRoomViewModel(voice = LiveKitVoiceEngine(app), audioStore = PrefsPeerAudioStore(app))
     }
 }
 
@@ -412,7 +390,7 @@ private fun SheetAction(label: String, color: Color, onClick: () -> Unit) {
     Text(label, color = color, fontSize = 16.sp, modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp))
 }
 
-private fun messageText(m: RoomMessage): String = when (m) {
+internal fun messageText(m: RoomMessage): String = when (m) {
     RoomMessage.NOT_ALLOWED -> "Hanya Host yang bisa melakukan ini"
     RoomMessage.NETWORK -> "Tidak bisa tersambung ke server"
     RoomMessage.MIC_LOCKED_BY_HOST -> "Mic kamu dibisukan oleh Host"
@@ -420,10 +398,4 @@ private fun messageText(m: RoomMessage): String = when (m) {
     RoomMessage.MIC_FAILED -> "Mic tidak bisa dinyalakan"
     RoomMessage.RATE_LIMITED -> "Terlalu cepat, coba lagi sebentar"
     RoomMessage.UNKNOWN -> "Terjadi kesalahan, coba lagi"
-}
-
-private fun closedText(r: RoomClosedReason): String? = when (r) {
-    RoomClosedReason.KICKED -> "Kamu dikeluarkan dari room oleh Host"
-    RoomClosedReason.ROOM_GONE -> "Room sudah ditutup"
-    RoomClosedReason.LEFT -> null
 }

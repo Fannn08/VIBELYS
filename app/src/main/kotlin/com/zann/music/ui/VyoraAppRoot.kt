@@ -42,6 +42,8 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -897,6 +899,26 @@ fun VyoraAppRoot(settings: AppSettings) {
         com.zann.music.ui.components.PlaylistPickerHost(playlistPicker)
 
         UpdateDialogHost()
+
+        // Live Room: sesi (suara + polling) hidup di RoomSession, jadi tetap tersambung saat pindah menu.
+        // Layar penuh menutupi semuanya; saat diperkecil tinggal mini-bar di atas bottom navigation.
+        val roomVm by com.zann.music.ui.screens.room.RoomSession.active.collectAsState()
+        val roomExpanded by com.zann.music.ui.screens.room.RoomSession.expanded.collectAsState()
+        roomVm?.let { vm ->
+            if (roomExpanded) {
+                // Penyerap sentuhan: layar penuh ini menutupi navigasi di bawahnya, tap di area kosong tidak boleh tembus.
+                Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) {
+                    com.zann.music.ui.screens.room.LiveRoomScreen(vm = vm, onCollapse = com.zann.music.ui.screens.room.RoomSession::collapse)
+                }
+            } else {
+                com.zann.music.ui.screens.room.RoomMiniBar(
+                    vm = vm,
+                    onOpen = com.zann.music.ui.screens.room.RoomSession::expand,
+                    onLeave = com.zann.music.ui.screens.room.RoomSession::leave,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (showChrome) bottomInset else systemNavInset),
+                )
+            }
+        }
 
         // Banner notifikasi di dalam aplikasi (pesan baru / permintaan teman / pertemanan diterima).
         com.zann.music.ui.components.InAppAlertHost(Modifier.align(Alignment.TopCenter))

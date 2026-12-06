@@ -101,6 +101,9 @@ class LiveRoomViewModel(
 
     private var roomId: String? = null
 
+    /** Room yang sedang dipegang sesi ini (null sebelum [start]). */
+    val currentRoomId: String? get() = roomId
+
     private val micPush = Mutex()
     private val retryRequests = MutableStateFlow(0)
 
@@ -113,8 +116,9 @@ class LiveRoomViewModel(
     }
 
     /**
-     * Satu sesi di layar: polling room dan voice chat. Jalankan di dalam `repeatOnLifecycle(STARTED)`.
-     * Saat layar tidak terlihat atau ditutup, suara diputus dan mic dilepas.
+     * Satu sesi room: polling dan voice chat. Dijalankan oleh [RoomSession] (level aplikasi) dan berjalan terus
+     * sampai room ditutup (keluar / dikeluarkan Host / room hilang), TIDAK terikat pada layar yang sedang terbuka.
+     * Saat berakhir, suara diputus dan mic dilepas.
      */
     suspend fun runSession() {
         try {
@@ -294,6 +298,13 @@ class LiveRoomViewModel(
         voice.setPeerGain(target, next.gain)
         audioStore.save(owner, target, next)
         _state.update { it.copy(peerAudio = it.peerAudio + (target.lowercase() to next)) }
+    }
+
+    /** Matikan mic sendiri (mis. saat aplikasi tidak lagi terlihat). Selalu boleh. */
+    fun muteMyMic() {
+        if (!_state.value.micWanted) return
+        _state.update { it.copy(micWanted = false) }
+        pushMicFlag()
     }
 
     fun leave() {

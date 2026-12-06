@@ -57,21 +57,20 @@ fun FriendsScreen(onBack: () -> Unit) {
         }
         com.zann.music.data.notify.DeepLink.consume(t)
     }
-    // Live Room: layar penuh di atas daftar teman.
-    var openRoomId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    // Live Room: sesinya hidup di RoomSession (level aplikasi); layar penuh / mini-bar dipasang di VyoraAppRoot.
+    val roomCtx = androidx.compose.ui.platform.LocalContext.current
     var showJoinRoom by remember { mutableStateOf(false) }
     var showCreateRoom by remember { mutableStateOf(false) }
     if (showCreateRoom) com.zann.music.ui.screens.room.CreateRoomDialog(
         onDismiss = { showCreateRoom = false },
-        onCreated = { room -> showCreateRoom = false; showJoinRoom = false; openRoomId = room.id },
+        onCreated = { room -> showCreateRoom = false; showJoinRoom = false; com.zann.music.ui.screens.room.RoomSession.open(roomCtx, room.id) },
     )
-    openRoomId?.let { id -> com.zann.music.ui.screens.room.LiveRoomScreen(roomId = id, onExit = { openRoomId = null }); return }
     if (showJoinRoom) {
         androidx.activity.compose.BackHandler { showJoinRoom = false }
         com.zann.music.ui.screens.room.JoinRoomScreen(
             onBack = { showJoinRoom = false },
             onCreate = { showCreateRoom = true },
-            onJoined = { room -> showJoinRoom = false; openRoomId = room.id },
+            onJoined = { room -> showJoinRoom = false; com.zann.music.ui.screens.room.RoomSession.open(roomCtx, room.id) },
         )
         return
     }
