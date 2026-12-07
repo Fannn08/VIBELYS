@@ -82,6 +82,7 @@ import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.VolumeMute
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
@@ -1658,6 +1659,12 @@ private fun TransportRow(showShuffleRepeat: Boolean = true) {
     val isBuffering by PlayerManager.isBuffering.collectAsState()
     val shuffle by PlayerManager.shuffle.collectAsState()
     val repeatMode by PlayerManager.repeatMode.collectAsState()
+    // gaya Flagship: ikon play/jeda dan loncat beranimasi dari VIBELYS src-final
+    val settings by com.zann.music.data.settings.SettingsRepository.settings.collectAsState()
+    val flagship = settings.playerStyle == com.zann.music.data.settings.PlayerStyle.FLAGSHIP
+    val previousCycle = remember { com.zann.zlys.ui.player.flagship.SkipCycleState() }
+    val nextCycle = remember { com.zann.zlys.ui.player.flagship.SkipCycleState() }
+    val skipScope = androidx.compose.runtime.rememberCoroutineScope()
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (showShuffleRepeat) Arrangement.SpaceBetween else Arrangement.SpaceEvenly,
@@ -1672,11 +1679,17 @@ private fun TransportRow(showShuffleRepeat: Boolean = true) {
                 )
             }
         }
-        GlyphButton(stringResource(R.string.previous), if (showShuffleRepeat) 60.dp else 72.dp, { PlayerManager.previous() }) {
-            Icon(Icons.Default.FastRewind, null, tint = Color.White, modifier = Modifier.size(42.dp))
+        GlyphButton(stringResource(R.string.previous), if (showShuffleRepeat) 60.dp else 72.dp, {
+            if (flagship) skipScope.launch { previousCycle.step() }
+            PlayerManager.previous()
+        }) {
+            if (flagship) com.zann.zlys.ui.player.flagship.AnimatedSkipGlyph(previousCycle, backwards = true, color = Color.White, width = 40.dp)
+            else Icon(Icons.Default.FastRewind, null, tint = Color.White, modifier = Modifier.size(42.dp))
         }
         GlyphButton(stringResource(if (isPlaying) R.string.pause else R.string.play), if (showShuffleRepeat) 80.dp else 88.dp, { PlayerManager.togglePlayPause() }) {
-            Crossfade(
+            if (flagship && !(isBuffering && !isPlaying)) {
+                com.zann.zlys.ui.player.flagship.AnimatedPlayGlyph(playing = isPlaying, color = Color.White, height = 46.dp)
+            } else Crossfade(
                 targetState = if (isBuffering && !isPlaying) 2 else if (isPlaying) 1 else 0,
                 animationSpec = tween(160),
                 label = "playPause",
@@ -1688,8 +1701,12 @@ private fun TransportRow(showShuffleRepeat: Boolean = true) {
                 }
             }
         }
-        GlyphButton(stringResource(R.string.next), if (showShuffleRepeat) 60.dp else 72.dp, { PlayerManager.next() }) {
-            Icon(Icons.Default.FastForward, null, tint = Color.White, modifier = Modifier.size(42.dp))
+        GlyphButton(stringResource(R.string.next), if (showShuffleRepeat) 60.dp else 72.dp, {
+            if (flagship) skipScope.launch { nextCycle.step() }
+            PlayerManager.next()
+        }) {
+            if (flagship) com.zann.zlys.ui.player.flagship.AnimatedSkipGlyph(nextCycle, backwards = false, color = Color.White, width = 40.dp)
+            else Icon(Icons.Default.FastForward, null, tint = Color.White, modifier = Modifier.size(42.dp))
         }
         if (showShuffleRepeat) {
             GlyphButton(stringResource(R.string.repeat), 40.dp, { PlayerManager.cycleRepeat() }) {

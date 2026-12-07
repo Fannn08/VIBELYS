@@ -1,5 +1,7 @@
 package com.zann.music.ui.screens.room
 
+import com.zann.music.data.room.watch.WatchSources
+import com.zann.music.data.room.watch.WatchKind
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.ImageDecoder
@@ -200,6 +202,11 @@ fun LiveRoomScreen(
     }
 
     val room = state.room
+    // Id video YouTube yang sedang siaran langsung; null = tidak ada, tab Live Chat disembunyikan.
+    val liveVideoId = state.watch
+        ?.takeIf { it.kind == WatchKind.YOUTUBE && state.watchPlayer.isLive }
+        ?.let { WatchSources.youtubeId(it.url) }
+    LaunchedEffect(liveVideoId) { if (liveVideoId == null && tab == RoomTab.LIVE) tab = RoomTab.MEMBERS }
     Column(modifier.fillMaxSize().background(VyoraBackground).statusBarsPadding()) {
         // Header
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -240,7 +247,7 @@ fun LiveRoomScreen(
         // disembunyikan supaya daftar pesan punya ruang; suara dan posisinya tetap berjalan (pemutar milik RoomSession).
         if (!(imeVisible && tab == RoomTab.CHAT)) WatchSection(vm = vm, state = state)
 
-        RoomTabs(selected = tab, unread = state.chatUnread, onSelect = { tab = it })
+        RoomTabs(selected = tab, unread = state.chatUnread, showLive = liveVideoId != null, onSelect = { tab = it })
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
@@ -259,6 +266,9 @@ fun LiveRoomScreen(
                         )
                     }
                 }
+                tab == RoomTab.LIVE -> {
+                    liveVideoId?.let { YouTubeLiveChatPanel(it, Modifier.fillMaxSize()) }
+                }
                 else -> ChatPanel(
                     messages = state.chat,
                     me = state.me,
@@ -273,7 +283,10 @@ fun LiveRoomScreen(
         }
 
         val mine = state.myMember
-        if (mine != null) {
+        if (tab == RoomTab.LIVE) {
+            // Live chat hanya dibaca: tanpa kolom ketik dan tombol mic besar supaya daftar pesannya lega.
+            Spacer(Modifier.navigationBarsPadding().padding(bottom = LocalBottomBarInset.current))
+        } else if (mine != null) {
             val locked = mine.mutedByHost
             if (tab == RoomTab.CHAT) {
                 // Tab Chat: kolom ketik, dengan tombol mic kecil di kirinya (tombol mic besar hanya di tab Peserta).
@@ -356,17 +369,18 @@ fun LiveRoomScreen(
     }
 }
 
-private enum class RoomTab { MEMBERS, CHAT }
+private enum class RoomTab { MEMBERS, CHAT, LIVE }
 
 /** Toggle "Peserta | Chat". Lencana merah di Chat = jumlah pesan orang lain yang belum dilihat. */
 @Composable
-private fun RoomTabs(selected: RoomTab, unread: Int, onSelect: (RoomTab) -> Unit) {
+private fun RoomTabs(selected: RoomTab, unread: Int, showLive: Boolean, onSelect: (RoomTab) -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)
             .clip(RoundedCornerShape(12.dp)).background(VyoraSurface).padding(3.dp),
     ) {
         TabPill("Peserta", selected == RoomTab.MEMBERS, badge = 0, modifier = Modifier.weight(1f)) { onSelect(RoomTab.MEMBERS) }
         TabPill("Chat", selected == RoomTab.CHAT, badge = unread, modifier = Modifier.weight(1f)) { onSelect(RoomTab.CHAT) }
+        if (showLive) TabPill("Live Chat", selected == RoomTab.LIVE, badge = 0, modifier = Modifier.weight(1f)) { onSelect(RoomTab.LIVE) }
     }
 }
 

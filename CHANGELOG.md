@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2.1.17
+### 🔴 Nobar: Siaran Langsung + Live Chat
+- ▶️ Video YouTube yang sedang live diputar lewat manifes HLS
+- 💬 Tab **Live Chat** (hanya baca) muncul di room saat video sedang live
+- 🎛️ Gaya Flagship: ikon play/jeda dan loncat beranimasi dari src-final
+
 ### 🖼️ Live Room: Kirim Foto di Chat
 - 📎 Ikon galeri di kolom `Tulis pesan…`: pilih foto dari HP (`GetContent`), lihat pratinjau, tambahkan keterangan (boleh kosong), lalu kirim
 - 💬 Foto tampil rapi di gelembung chat lengkap dengan foto profil, bingkai, dan aura pengirim; muncul langsung dengan status "Mengirim…", gagal bisa "Coba lagi" tanpa foto ganda

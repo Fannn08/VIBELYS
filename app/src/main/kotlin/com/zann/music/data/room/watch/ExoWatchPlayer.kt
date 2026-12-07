@@ -76,6 +76,9 @@ class ExoWatchPlayer(
     private val resolveAdaptive: suspend (videoId: String) -> AdaptiveStreams? = { id ->
         withContext(Dispatchers.IO) { StreamResolver.resolveAdaptive(id) }
     },
+    private val resolveLive: suspend (videoId: String) -> Pair<String, Map<String, String>>? = { id ->
+        withContext(Dispatchers.IO) { StreamResolver.resolveLive(id)?.let { it.url to it.headers } }
+    },
 ) : WatchPlayer {
     private val app = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -104,6 +107,9 @@ class ExoWatchPlayer(
     private var loadJob: Job? = null
     private var pendingStartMs = 0L
     private var released = false
+
+    /** YouTube siaran langsung (HLS): posisi mengikuti tepi siaran, bukan posisi Host. */
+    private var youtubeLive = false
 
     /** Sumber yang sedang dimuat: dipakai untuk mencoba sniffer sebagai cadangan kalau pemutaran langsung gagal. */
     private var curKind: WatchKind? = null
@@ -139,6 +145,12 @@ class ExoWatchPlayer(
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                // Siaran langsung tertinggal terlalu jauh (mis. sempat dijeda): loncat ke tepi siaran.
+                if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW && !released) {
+                    player.seekToDefaultPosition()
+                    player.prepare()
+                    return
+                }
                 // Tautan "langsung" yang ternyata dilindungi / halaman web: coba cari stream aslinya satu kali.
                 if (curKind == WatchKind.DIRECT && !sniffTried && !released && !_status.value.loading &&
                     DirectStreamProbe.fromExtension(curUrl) == null
@@ -222,6 +234,7 @@ class ExoWatchPlayer(
         sniffTried = false
         usingAdaptive = false
         muxedTried = false
+        youtubeLive = false
         videoGroup = null
         _status.value = WatchPlayerStatus(loadedKey = key, loading = true, playWhenReady = playWhenReady, quality = chosenQuality)
         loadJob = scope.launch {
@@ -233,7 +246,7 @@ class ExoWatchPlayer(
                 _status.update { it.copy(loading = false, error = WatchPlayerError.RESOLVE_FAILED) }
                 return@launch
             }
-            player.setMediaSource(source, pendingStartMs)
+            if (youtubeLive) player.setMediaSource(source) else player.setMediaSource(source, pendingStartMs)
             player.playWhenReady = _status.value.playWhenReady
             player.prepare()
             _status.update { it.copy(loading = false) }
@@ -315,9 +328,23 @@ class ExoWatchPlayer(
         .setUserAgent(userAgent)
         .setDefaultRequestProperties(headers)
 
-    private suspend fun buildSource(kind: WatchKind, url: String): MediaSource = when (kind) {
+    private suspend fun buildSource(kind: WatchKind, url: String): MediaSource {
+        return when (kind) {
         WatchKind.YOUTUBE -> {
             val id = WatchSources.youtubeId(url) ?: throw IllegalArgumentException("bukan tautan YouTube")
+            // Siaran langsung diputar lewat manifes HLS; video biasa lanjut ke jalur di bawah.
+            val live = try {
+                resolveLive(id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            if (live != null) {
+                youtubeLive = true
+                val factory = DefaultMediaSourceFactory(DefaultDataSource.Factory(app, httpFactory(live.second)))
+                return factory.createMediaSource(MediaItem.Builder().setUri(live.first).setMimeType(MimeTypes.APPLICATION_M3U8).build())
+            }
             // Adaptif dulu (pemilih kualitas bekerja); kalau tidak lengkap / gagal disusun, stream gabungan seperti dulu.
             val adaptive = try {
                 adaptiveSource(id)
@@ -339,6 +366,7 @@ class ExoWatchPlayer(
                 DirectStreamProbe.Kind.NOT_MEDIA -> sniffedSource(url)
                 DirectStreamProbe.Kind.UNSUPPORTED -> throw IllegalArgumentException("format DASH / Smooth Streaming belum didukung")
             }
+        }
         }
     }
 
@@ -379,6 +407,8 @@ class ExoWatchPlayer(
     }
 
     override fun seekTo(ms: Long) {
+        // Siaran langsung: sinkron posisi Host diabaikan, kalau tidak penonton terus meloncat.
+        if (youtubeLive) return
         val target = ms.coerceAtLeast(0L)
         if (_status.value.loading) {
             pendingStartMs = target
@@ -403,6 +433,7 @@ class ExoWatchPlayer(
         player.clearMediaItems()
         videoGroup = null
         usingAdaptive = false
+        youtubeLive = false
         _status.value = WatchPlayerStatus(quality = chosenQuality)
     }
 

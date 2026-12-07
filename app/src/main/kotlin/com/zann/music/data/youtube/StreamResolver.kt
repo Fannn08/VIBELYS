@@ -12,6 +12,7 @@ import org.schabi.newpipe.extractor.stream.AudioStream
 import org.schabi.newpipe.extractor.stream.AudioTrackType
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.extractor.stream.VideoStream
 
 /** Trek video-only (urut naik menurut tinggi) + audio untuk nobar adaptif, plus durasi untuk manifes DASH. */
@@ -59,6 +60,8 @@ object StreamResolver {
         val uploaderAvatar: String? = null,
         /** Id channel (`UC...`) pemilik video; null = tidak diketahui (mis. alamat channel berbentuk @handle). */
         val uploaderId: String? = null,
+        /** Manifes HLS siaran langsung; null = bukan siaran langsung. */
+        val liveHls: String? = null,
     )
 
     /**
@@ -104,6 +107,15 @@ object StreamResolver {
     }
 
     private const val MUXED_MAX_HEIGHT = 720
+
+    /** Siaran langsung tidak punya trek gabungan / adaptif: yang bisa diputar adalah manifes HLS-nya. Null = bukan siaran langsung. */
+    @Throws(IOException::class)
+    fun resolveLive(videoId: String): ResolvedStream? {
+        val url = entry(videoId).liveHls ?: return null
+        return ResolvedStream(videoId, 0, url, headersFor(url), "application/x-mpegURL")
+    }
+
+    private const val LIVE_TTL_MS = 30L * 60 * 1000
 
     /**
      * Nama + foto profil channel pemilik [videoId]. Memakai ekstraksi yang sama dengan [resolveMuxed] /
@@ -207,7 +219,24 @@ object StreamResolver {
 
     private fun extract(videoId: String): Entry {
         val extractor = ServiceList.YouTube.getStreamExtractor(SimpleItem.watchUrl(videoId))
-        val info = StreamInfo.getInfo(extractor)
+        extractor.fetchPage()
+        val live = extractor.streamType == StreamType.LIVE_STREAM || extractor.streamType == StreamType.AUDIO_LIVE_STREAM
+        val liveHls = if (live) runCatching { extractor.hlsUrl }.getOrNull()?.takeIf { it.isNotBlank() } else null
+        val info = try {
+            StreamInfo.getInfo(extractor)
+        } catch (e: Exception) {
+            // Siaran langsung sering tidak punya daftar trek sama sekali; manifes HLS saja sudah cukup untuk memutarnya.
+            if (liveHls == null) throw e
+            val name = runCatching { extractor.uploaderName }.getOrNull().orEmpty().removeSuffix(YouTubeConfig.TOPIC_SUFFIX).trim()
+            val avatar = runCatching {
+                YtAvatars.pick(extractor.uploaderAvatars.map { YtAvatars.Candidate(it.url, it.height, it.width) })
+            }.getOrNull()
+            val channelId = runCatching { YouTubeClient.channelIdOf(extractor.uploaderUrl) }.getOrNull()
+            return Entry(
+                emptyList(), emptyList(), emptyList(), System.currentTimeMillis() + LIVE_TTL_MS,
+                0L, name, avatar, channelId, liveHls,
+            )
+        }
         Loudness.read(extractor)?.let { db -> LoudnessStore.put(videoId, db) }
         val audio = info.audioStreams.map { it.toCandidate() }
         val video = info.videoOnlyStreams.map { it.toCandidate() }
@@ -215,7 +244,8 @@ object StreamResolver {
         val urls = audio.map { it.url } + video.map { it.url } + muxed.map { it.url }
         val expiry = urls.mapNotNull(::expiryOf).minOrNull()
         val now = System.currentTimeMillis()
-        val expiresAt = expiry?.let { it - EXPIRY_MARGIN_MS }?.coerceAtLeast(now + EXPIRY_MARGIN_MS) ?: (now + DEFAULT_TTL_MS)
+        val normalExpiry = expiry?.let { it - EXPIRY_MARGIN_MS }?.coerceAtLeast(now + EXPIRY_MARGIN_MS) ?: (now + DEFAULT_TTL_MS)
+        val expiresAt = if (liveHls != null) minOf(normalExpiry, now + LIVE_TTL_MS) else normalExpiry
         Log.d(TAG, "$videoId: ${audio.size} audio, ${video.size} video, ${muxed.size} muxed renditions")
         val durationMs = info.duration.takeIf { it > 0L }?.times(1000L) ?: 0L
         val uploaderName = info.uploaderName.orEmpty().removeSuffix(YouTubeConfig.TOPIC_SUFFIX).trim()
@@ -224,7 +254,7 @@ object StreamResolver {
             YtAvatars.pick(info.uploaderAvatars.map { YtAvatars.Candidate(it.url, it.height, it.width) })
         }.getOrNull()
         val uploaderId = runCatching { YouTubeClient.channelIdOf(info.uploaderUrl) }.getOrNull()
-        return Entry(audio, video, muxed, expiresAt, durationMs, uploaderName, uploaderAvatar, uploaderId)
+        return Entry(audio, video, muxed, expiresAt, durationMs, uploaderName, uploaderAvatar, uploaderId, liveHls)
     }
 
     private fun AudioStream.toCandidate() = AudioCandidate(
