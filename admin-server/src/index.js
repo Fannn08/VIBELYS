@@ -13,6 +13,8 @@ import { avatarSet, avatarGet, bannerSet, bannerGet, bannerVideoSet, bannerVideo
 import { recoverRequest, recoverConfirm, emailStatus, emailSet, emailVerify, adminRecover, adminMailTest } from "./recovery.js";
 import { friendsSearch, friendsAdd, friendsRespond, friendsRemove, friendsList, friendsProfile, friendsPresence } from "./friends.js";
 import { authLogin } from "./auth.js";
+import { ownerFlameSet, adminFlameSet } from "./flame.js";
+import { updateLatest, updateApk, adminReleaseUpload, adminReleasePublish, adminReleaseList } from "./update.js";
 import { profileMine } from "./profile.js";
 import { pushRegister, pushUnregister } from "./push.js";
 import { chatRooms, chatMessages, chatSend, chatMedia, chatWallSet, chatWallGet, chatDelete } from "./chat.js";
@@ -196,6 +198,10 @@ export default {
     if (request.method === "POST" && pathname === "/v1/room/chat/image") return roomChatImage(request, env);
     if (request.method === "POST" && pathname === "/v1/room/chat/media") return roomChatMedia(request, env);
 
+    if (request.method === "POST" && pathname === "/v1/owner/flame") return ownerFlameSet(request, env, ctx);
+    if ((request.method === "POST" || request.method === "GET") && pathname === "/v1/update/latest") return updateLatest(request, env);
+    if ((request.method === "GET" || request.method === "HEAD") && pathname.startsWith("/v1/update/apk/")) return updateApk(request, env, decodeURIComponent(pathname.slice(15)));
+
     if (request.method === "GET" && (pathname === "/admin" || pathname === "/admin/")) {
       return new Response(ADMIN_HTML, {
         headers: {
@@ -252,6 +258,11 @@ export default {
         if (post && pathname === "/admin/api/notify") return can(who, "notify") ? await adminNotify(request, env) : deny();
         if (get && pathname === "/admin/api/notifications") return can(who, "notify") ? json(await adminNotifications(env)) : deny();
         if (post && pathname === "/admin/api/notifications/delete") return can(who, "notify") ? await adminNotificationDelete(request, env) : deny();
+        // Hanya owner: API Streak + rilis update OTA.
+        if (post && pathname === "/admin/api/flame") return who.role === "owner" ? await adminFlameSet(request, env, who, ctx) : deny();
+        if (get && pathname === "/admin/api/releases") return who.role === "owner" ? json(await adminReleaseList(env)) : deny();
+        if (post && pathname === "/admin/api/release") return who.role === "owner" ? await adminReleasePublish(request, env) : deny();
+        if (request.method === "PUT" && pathname === "/admin/api/release/apk") return who.role === "owner" ? await adminReleaseUpload(request, env, url) : deny();
         // Hanya owner: kelola admin/staf.
         if (get && pathname === "/admin/api/admins") return who.role === "owner" ? json(await adminList(env)) : deny();
         if (post && pathname === "/admin/api/admins") return who.role === "owner" ? await adminUpsert(request, env, who) : deny();

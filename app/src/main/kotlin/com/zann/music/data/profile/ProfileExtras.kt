@@ -196,6 +196,10 @@ data class ProfileData(
     val grantedEffects: Set<String> = emptySet(),
     val listenerNo: Int? = null,
     val rank: Int? = null,
+    /** API Streak dari owner (null = tidak ada). Hanya diisi server lewat [ProfileExtras.applyFlame]. */
+    val flame: FlameGrant? = null,
+    /** Akun ini owner menurut server; dipakai hanya untuk menampilkan tombol owner (server tetap memeriksa sendiri). */
+    val owner: Boolean = false,
     /** Naik tiap foto diganti, supaya gambar dimuat ulang. */
     val imageVersion: Long = 0L,
 ) {
@@ -326,6 +330,12 @@ object ProfileExtras {
         )
     }
 
+    /** API Streak dari owner (server). null = dicabut. Dipanggil sinkron server dan pemulihan cadangan. */
+    fun applyFlame(flame: FlameGrant?) = update { if (it.flame == flame) it else it.copy(flame = flame) }
+
+    /** Status owner dari server; hanya memunculkan tombol, bukan hak akses. */
+    fun setOwner(owner: Boolean) = update { if (it.owner == owner) it else it.copy(owner = owner) }
+
     /**
      * Pulihkan pilihan profil dari server (HP baru / instal ulang). Hak admin (centang, tag, badge) TIDAK disentuh:
      * itu datang dari [applyAdminGrants]. Dipanggil setelah hak admin diterapkan, jadi pilihan tersimpan menang atas pilihan otomatis.
@@ -453,6 +463,8 @@ object ProfileExtras {
             .put("tags", JSONArray().also { a -> d.tags.forEach { t -> a.put(JSONObject().put("n", t.name).put("c", t.color)) } })
             .put("gb", JSONArray(d.grantedBadges.toList())).put("ge", JSONArray(d.grantedEffects.toList()))
             .put("no", d.listenerNo ?: -1).put("rank", d.rank ?: -1).put("v", d.imageVersion)
+            .put("own", d.owner)
+            .apply { d.flame?.let { put("fl", it.toJson()) } }
             .toString()
     }
 
@@ -493,6 +505,8 @@ object ProfileExtras {
             grantedEffects = strings("ge").toSet(),
             listenerNo = o.optInt("no", -1).takeIf { it > 0 },
             rank = o.optInt("rank", -1).takeIf { it > 0 },
+            flame = FlameGrant.fromJson(o.optJSONObject("fl")),
+            owner = o.optBoolean("own"),
             imageVersion = o.optLong("v"),
         )
     }

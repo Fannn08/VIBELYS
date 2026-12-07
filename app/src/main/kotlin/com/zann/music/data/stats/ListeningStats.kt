@@ -157,6 +157,10 @@ object ListeningStats {
 
     private fun save() {
         prune()
+        prefs?.edit()?.putString(KEY, serialize().toString())?.apply()
+    }
+
+    private fun serialize(): JSONObject {
         val root = JSONObject()
         val daysJson = JSONObject()
         for ((date, stat) in days) {
@@ -166,13 +170,52 @@ object ListeningStats {
         }
         val metaJson = JSONObject()
         for ((id, m) in meta) metaJson.put(id, JSONArray().put(m.title).put(m.artist).put(m.thumbnail ?: ""))
-        root.put("days", daysJson).put("meta", metaJson)
-        prefs?.edit()?.putString(KEY, root.toString())?.apply()
+        return root.put("days", daysJson).put("meta", metaJson)
+    }
+
+    /**
+     * Seluruh riwayat dengar harian (dasar streak dan streak terbaik), untuk file Backup. Format sama dengan
+     * penyimpanan lokal, jadi [restoreFrom] bisa memulihkannya persis.
+     */
+    @Synchronized
+    fun exportJson(): JSONObject {
+        if (inited) commit()
+        prune()
+        return serialize()
+    }
+
+    /**
+     * Gabungkan riwayat dari Backup. Per hari dipakai nilai yang LEBIH BESAR, jadi memulihkan tidak pernah
+     * menurunkan data yang sudah ada dan streak tidak ikut ter-reset. Mengembalikan jumlah hari yang ditambah/diperbarui.
+     */
+    @Synchronized
+    fun restoreFrom(root: JSONObject): Int {
+        if (!inited) return 0
+        val inDays = HashMap<LocalDate, DayStat>()
+        val inMeta = HashMap<String, SongMeta>()
+        runCatching { parse(root, inDays, inMeta) }.onFailure { return 0 }
+        var changed = 0
+        for ((date, stat) in inDays) {
+            val cur = days[date]
+            if (cur == null || stat.ms > cur.ms) {
+                days[date] = stat
+                changed++
+            }
+        }
+        for ((id, m) in inMeta) if (id !in meta) meta[id] = m
+        if (changed > 0) {
+            publish()
+            save()
+        }
+        return changed
     }
 
     private fun load(raw: String?) {
         if (raw.isNullOrBlank()) return
-        val root = JSONObject(raw)
+        parse(JSONObject(raw), days, meta)
+    }
+
+    private fun parse(root: JSONObject, outDays: MutableMap<LocalDate, DayStat>, outMeta: MutableMap<String, SongMeta>) {
         root.optJSONObject("days")?.let { dj ->
             for (key in dj.keys()) {
                 val d = dj.getJSONObject(key)
@@ -183,13 +226,13 @@ object ListeningStats {
                         songs[id] = SongDay(a.getLong(0), a.getInt(1))
                     }
                 }
-                days[LocalDate.parse(key)] = DayStat(d.getLong("ms"), songs)
+                outDays[LocalDate.parse(key)] = DayStat(d.getLong("ms"), songs)
             }
         }
         root.optJSONObject("meta")?.let { mj ->
             for (id in mj.keys()) {
                 val a = mj.getJSONArray(id)
-                meta[id] = SongMeta(a.getString(0), a.getString(1), a.getString(2).ifBlank { null })
+                outMeta[id] = SongMeta(a.getString(0), a.getString(1), a.getString(2).ifBlank { null })
             }
         }
     }

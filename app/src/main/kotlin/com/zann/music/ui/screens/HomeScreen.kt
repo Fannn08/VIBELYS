@@ -95,6 +95,7 @@ object Collections {
 @Composable
 fun HomeScreen(
     onPlayList: (List<SimpleItem>, Int) -> Unit,
+    onPlaySong: (SimpleItem) -> Unit,
     modifier: Modifier = Modifier,
     onOpenSearch: () -> Unit = {},
     onOpenCollection: (String) -> Unit = {},
@@ -206,9 +207,9 @@ fun HomeScreen(
         if (quick.size >= 2 && homeStyle != com.zann.music.data.settings.HomeStyle.ZLYS) {
             item(key = "quick_picks") {
                 if (homeStyle == com.zann.music.data.settings.HomeStyle.LISTEN_NOW) {
-                    ListenNowList(quick) { i -> onPlayList(quick, i) }
+                    ListenNowList(quick) { i -> quick.getOrNull(i)?.let(onPlaySong) }
                 } else {
-                    QuickPicks(quick) { i -> onPlayList(quick, i) }
+                    QuickPicks(quick) { i -> quick.getOrNull(i)?.let(onPlaySong) }
                 }
             }
         }
@@ -255,7 +256,7 @@ fun HomeScreen(
                     title = stringResource(R.string.recently_played),
                     items = recent.take(15),
                     onTitle = { onOpenCollection(Collections.RECENT) },
-                    onPlay = { i -> onPlayList(recent.take(15), i) },
+                    onPlay = { i -> recent.getOrNull(i)?.let(onPlaySong) },
                 )
             }
         }
@@ -402,7 +403,7 @@ fun HomeScreen(
                     title = stringResource(R.string.home_replay),
                     items = replay,
                     onTitle = onOpenRecap,
-                    onPlay = { i -> onPlayList(replay, i) },
+                    onPlay = { i -> replay.getOrNull(i)?.let(onPlaySong) },
                 )
             }
         }
@@ -413,7 +414,7 @@ fun HomeScreen(
                     title = stringResource(R.string.favorite_songs),
                     items = liked.take(15),
                     onTitle = { onOpenCollection(Collections.LIKED) },
-                    onPlay = { i -> onPlayList(liked.take(15), i) },
+                    onPlay = { i -> liked.getOrNull(i)?.let(onPlaySong) },
                 )
             }
         }

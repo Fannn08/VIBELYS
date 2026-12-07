@@ -225,6 +225,7 @@ object AccountSync {
                     _ban.value = null
                     val oldGrants = ProfileExtras.data.value
                     applyGrants(json.optJSONObject("grants"))
+                    if (json.has("owner")) ProfileExtras.setOwner(json.optBoolean("owner"))
                     // Notifikasi 3: hadiah baru dari owner (HP baru yang baru dipulihkan tidak dianggap hadiah).
                     runCatching { notifyGifts(ctx, p, id, oldGrants, skip = restorePending) }
                     if (restorePending) {
@@ -288,6 +289,8 @@ object AccountSync {
             checks = g.optInt("checks", 0),
             checkColor = g.optString("check_color", ""),
         )
+        // API Streak dari owner. Kunci "flame" ada = server yang menentukan (null = dicabut); tidak ada = server lama, biarkan.
+        if (g.has("flame")) ProfileExtras.applyFlame(FlameGrant.fromJson(g.optJSONObject("flame")))
     }
 
     @SuppressLint("MissingPermission")
@@ -524,6 +527,7 @@ object AccountSync {
         (now.grantedEffects - old.grantedEffects).sorted().mapNotNullTo(names) { giftName(it) }
         (now.grantedBadges - old.grantedBadges).sorted().mapTo(names) { badgeName(ctx, it) }
         if (now.checkColor.isNotBlank() && now.checkColor != old.checkColor && now.verified) names.add("Warna centang baru")
+        now.flame?.let { f -> if (f != old.flame) names.add("API Streak ${f.value}") }
         if (now.tags.map { it.name to it.color }.toSet() != old.tags.map { it.name to it.color }.toSet() && now.tags.isNotEmpty() && old.tags.isNotEmpty()) names.add("Tag nama diperbarui")
         if (names.isEmpty()) return
         val shown = names.take(3).joinToString(", ") + if (names.size > 3) " dan ${names.size - 3} lainnya" else ""

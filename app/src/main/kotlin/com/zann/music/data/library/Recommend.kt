@@ -26,6 +26,7 @@ object Recommend {
         limit: Int,
         songsOnly: Boolean = true,
         exclude: Set<String> = emptySet(),
+        relaxed: Boolean = false,
     ): List<SimpleItem> {
         val taken = existing.toMutableList()
         val perArtist = mutableMapOf<String, Int>()
@@ -39,7 +40,8 @@ object Recommend {
             if (taken.any { isSameRecording(it, candidate) }) continue
             val artists = artistSet(candidate.artist)
             val key = artists.minOrNull()
-            if (key != null) {
+            // relaxed: tidak ada batas per artis, untuk radio kecil yang hampir seluruhnya satu penyanyi
+            if (key != null && !relaxed) {
                 val cap = if (artists.any { it in seedArtists }) SEED_ARTIST_LIMIT else PER_ARTIST_LIMIT
                 val played = perArtist[key] ?: 0
                 if (played >= cap) continue
@@ -49,6 +51,19 @@ object Recommend {
             out += candidate
         }
         return out
+    }
+
+    /**
+     * Untuk antrean asli YouTube Music: urutan dan isinya dipertahankan (tanpa batas per artis, video tidak
+     * dibuang). Yang dilewati hanya lagu yang disembunyikan/sudah dipakai dan rekaman yang sama.
+     */
+    fun keepOrder(existing: List<SimpleItem>, candidates: List<SimpleItem>, exclude: Set<String>): List<SimpleItem> {
+        val taken = existing.toMutableList()
+        return candidates.filter { c ->
+            val keep = c.id.isNotBlank() && c.id !in exclude && taken.none { isSameRecording(it, c) }
+            if (keep) taken += c
+            keep
+        }
     }
 
     fun isSameRecording(a: SimpleItem, b: SimpleItem): Boolean {

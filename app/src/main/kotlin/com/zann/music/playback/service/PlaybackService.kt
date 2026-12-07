@@ -155,6 +155,7 @@ class PlaybackService : MediaLibraryService() {
     private var tickerJob: Job? = null
     private var autoplayJob: Job? = null
     private val autoplayed = LinkedHashSet<String>()
+    private val autoplayEngine = com.zann.music.data.library.AutoplayEngine.shared
     private var autoplayFailedSeed: String? = null
     private var castPlayer: RemoteCastPlayer? = null
     private var castSnapshot: QueueSnapshot? = null
@@ -993,6 +994,7 @@ class PlaybackService : MediaLibraryService() {
         if (!SettingsRepository.current.autoplay) return
         if (player.repeatMode != Player.REPEAT_MODE_OFF || player.mediaItemCount == 0) return
         if (autoplayJob?.isActive == true) return
+        if (autoplayEngine.isStarting(player.currentMediaItem?.mediaId)) return
         val timeline = player.currentTimeline
         val shuffle = player.shuffleModeEnabled
         var left = 0
@@ -1014,7 +1016,7 @@ class PlaybackService : MediaLibraryService() {
             queueTail = tail,
             recent = LibraryManager.recentSongs.value,
             liked = LibraryManager.likedSongs.value,
-        ).filter { it.id != autoplayFailedSeed }
+        ).filter { it.id != autoplayFailedSeed && it.id !in com.zann.music.data.library.NotRecommended }
         val seed = seeds.firstOrNull() ?: return
 
         autoplayJob = scope.launch {
@@ -1022,29 +1024,15 @@ class PlaybackService : MediaLibraryService() {
             val existing = (0 until player.mediaItemCount).mapNotNull { MediaItems.toSimpleItem(player.getMediaItemAt(it)) }
             val inQueue = existing.mapTo(HashSet()) { it.id }
             val exclude = if (s.dontRepeatSuggestions) inQueue + autoplayed else inQueue
-            // Hanya lagu yang memang dikenal pengguna (antrean, favorit, riwayat, playlist) yang boleh masuk otomatis.
-            // Lagu radio asing tidak lagi dipakai sebagai cadangan.
-            val known = buildSet {
-                existing.forEach { add(it.id) }
-                LibraryManager.likedSongs.value.forEach { add(it.id) }
-                LibraryManager.recentSongs.value.forEach { add(it.id) }
-                LibraryManager.playlists.value.forEach { pl -> pl.songs.forEach { add(it.id) } }
-            }
-            var picks = emptyList<SimpleItem>()
-            // An exhausted or failing station falls through to the next seed instead of ending playback.
-            for (candidate in seeds) {
-                val songs = YouTubeClient.radio(candidate.id).getOrNull().orEmpty().filter { it.id in known }
-                if (songs.isEmpty()) continue
-                val orderedExisting = existing.filter { it.id != candidate.id } + candidate
-                picks = com.zann.music.data.library.Recommend.extend(
-                    existing = orderedExisting,
-                    candidates = songs,
-                    limit = AUTOPLAY_BATCH,
-                    songsOnly = s.preferSongsOverVideos,
-                    exclude = exclude,
-                )
-                if (picks.isNotEmpty()) break
-            }
+            // Radio lanjut halaman demi halaman, seed bergeser maju, dengan cadangan related dan lagu artis
+            // (lihat AutoplayEngine). Lagu baru dari radio boleh masuk, tidak hanya yang sudah dikenal.
+            val picks = autoplayEngine.next(
+                existing = existing,
+                seeds = seeds,
+                limit = AUTOPLAY_BATCH,
+                songsOnly = s.preferSongsOverVideos,
+                exclude = exclude,
+            )
             if (picks.isEmpty()) {
                 autoplayFailedSeed = seed.id
                 return@launch
@@ -1066,6 +1054,7 @@ class PlaybackService : MediaLibraryService() {
 
     private fun removeUpcomingAutoplay() {
         autoplayJob?.cancel()
+        autoplayEngine.reset()
         val current = player.currentMediaItemIndex
         for (i in player.mediaItemCount - 1 downTo 0) {
             if (i != current && i > current && MediaItems.isAutoplay(player.getMediaItemAt(i))) player.removeMediaItem(i)

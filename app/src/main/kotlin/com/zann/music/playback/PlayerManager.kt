@@ -417,42 +417,48 @@ object PlayerManager {
     }
 
     fun startRadio(item: SimpleItem) {
-        if (!item.isYouTube) return
-        setQueue(listOf(item), 0, shuffle = false)
-        scope.launch {
-            val songs = YouTubeClient.radio(item.id).getOrNull().orEmpty()
-            val controller = mediaController ?: return@launch
-            if (controller.currentMediaItem?.mediaId != item.id || songs.isEmpty()) return@launch
-            for (i in controller.mediaItemCount - 1 downTo controller.currentMediaItemIndex + 1) {
-                if (MediaItems.isAutoplay(controller.getMediaItemAt(i))) controller.removeMediaItem(i)
-            }
-            controller.addMediaItems(songs.take(RADIO_SIZE).map { it.toMediaItem() })
-        }
+        if (item.isYouTube) playRadio(item)
     }
 
     private const val RADIO_SIZE = 25
 
     /**
-     * Plays [item] and queues YouTube's own recommendations after it, with no station screen. Unlike a
-     * search-result queue, the songs that follow are never the other search hits: they come from the
-     * song's radio, minus the song itself and duplicates.
+     * Plays [item] and queues YouTube Music's own radio after it, with no station screen. Unlike a
+     * search-result queue, the songs that follow are never the other search hits.
      */
     fun playWithRecommendations(item: SimpleItem) {
         if (!item.isYouTube) {
             setQueue(listOf(item), 0)
             return
         }
+        playRadio(item)
+    }
+
+    private fun playRadio(item: SimpleItem) {
+        val engine = com.zann.music.data.library.AutoplayEngine.shared
+        val token = engine.beginStart(item.id)
         setQueue(listOf(item), 0, shuffle = false)
         scope.launch {
-            val songs = YouTubeClient.radio(item.id).getOrNull().orEmpty()
-            val controller = mediaController ?: return@launch
-            if (controller.currentMediaItem?.mediaId != item.id || songs.isEmpty()) return@launch
-            for (i in controller.mediaItemCount - 1 downTo controller.currentMediaItemIndex + 1) {
-                if (MediaItems.isAutoplay(controller.getMediaItemAt(i))) controller.removeMediaItem(i)
+            try {
+                val songsOnly = com.zann.music.data.settings.SettingsRepository.current.preferSongsOverVideos
+                val songs = engine.start(item, token, RADIO_SIZE, songsOnly)
+                val controller = mediaController ?: return@launch
+                if (controller.currentMediaItem?.mediaId != item.id || songs.isEmpty()) return@launch
+                for (i in controller.mediaItemCount - 1 downTo controller.currentMediaItemIndex + 1) {
+                    if (MediaItems.isAutoplay(controller.getMediaItemAt(i))) controller.removeMediaItem(i)
+                }
+                val ended = controller.playbackState == Player.STATE_ENDED
+                val firstNew = controller.mediaItemCount
+                controller.addMediaItems(songs.map { it.toMediaItem() })
+                // Lagunya keburu habis sebelum radio datang: lanjutkan ke lagu pertama radio.
+                if (ended) {
+                    controller.seekTo(firstNew, 0L)
+                    controller.prepare()
+                    controller.play()
+                }
+            } finally {
+                engine.endStart(token)
             }
-            val seen = HashSet<String>().apply { add(item.id) }
-            val picks = songs.filter { seen.add(it.id) }.take(RADIO_SIZE)
-            if (picks.isNotEmpty()) controller.addMediaItems(picks.map { it.toMediaItem() })
         }
     }
 

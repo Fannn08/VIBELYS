@@ -24,6 +24,7 @@ class VyoraApp : Application(), ImageLoaderFactory {
         com.zann.music.core.CrashLog.install(this)
         LibraryManager.init(this)
         SearchHistory.init(this)
+        com.zann.music.data.library.NotRecommended.init(this)
         SyncEngine.init(this)
         SettingsRepository.init(this)
         UpdateManager.init(this)

@@ -432,6 +432,7 @@ fun VyoraAppRoot(settings: AppSettings) {
                     onPlayList = { list, index ->
                         PlayerManager.setQueue(list, index)
                     },
+                    onPlaySong = { song -> PlayerManager.playWithRecommendations(song) },
                     onOpenSearch = { navigateToTab(searchTab) },
                     onOpenCollection = { kind -> navController.navigate("collection/$kind") },
                     onOpenSettings = { navController.navigate("settings") },

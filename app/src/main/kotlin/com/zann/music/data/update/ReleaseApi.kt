@@ -1,7 +1,7 @@
 package com.zann.music.data.update
 
+import com.zann.music.BuildConfig
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -14,62 +14,55 @@ data class ReleaseInfo(
     val apkUrl: String,
     val apkName: String,
     val apkSize: Long,
-    val pageUrl: String,
-    val checksumUrl: String? = null,
+    /** SHA-256 (hex kecil) dari APK, diberikan server. Unduhan ditolak kalau tidak cocok. */
+    val sha256: String? = null,
 )
 
+/**
+ * Pemeriksaan versi baru langsung ke server VIBELYS sendiri (Cloudflare Worker, [BuildConfig.ANALYTICS_URL]).
+ * Tidak ada permintaan ke GitHub sama sekali: info rilis dari /v1/update/latest, APK dari /v1/update/apk/<versi>.
+ */
 object ReleaseApi {
-    const val REPO = "Fannn08/VIBELYS"
-    const val RELEASES_PAGE = "https://github.com/$REPO/releases"
-    private const val LATEST = "https://api.github.com/repos/$REPO/releases/latest"
+    private val HEX64 = Regex("[0-9a-f]{64}")
 
     val client: OkHttpClient = com.zann.music.core.Http.with(10, 30)
 
-    /** Rilis terbaru di repo VIBELYS (harus publik); null kalau belum ada rilis atau tidak ada APK-nya. */
+    private val base: String get() = BuildConfig.ANALYTICS_URL.trimEnd('/')
+
+    /** Permintaan ke server update dengan kunci aplikasi. Alamat harus di server kita sendiri; kunci tidak dikirim ke host lain. */
+    fun request(url: String): Request.Builder = Request.Builder().url(url)
+        .header("x-zann-key", BuildConfig.ANALYTICS_KEY)
+        .header("User-Agent", "VIBELYS-Android")
+
+    /** Rilis terbaru di server; null kalau belum ada rilis. */
     @Throws(IOException::class)
     fun latest(): ReleaseInfo? {
-        val request = Request.Builder().url(LATEST)
-            .header("Accept", "application/vnd.github+json")
-            .header("User-Agent", "VIBELYS-Android")
-            .build()
-        client.newCall(request).execute().use { response ->
+        if (base.isBlank()) throw IOException("ANALYTICS_URL kosong")
+        val req = request("$base/v1/update/latest?vc=${BuildConfig.VERSION_CODE}").get().build()
+        client.newCall(req).execute().use { response ->
             if (response.code == 404) return null
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            return parse(response.body?.string().orEmpty())
+            return parse(response.body?.string().orEmpty(), base)
         }
     }
 
-    fun parse(json: String): ReleaseInfo? {
-        val root = JSONObject(json)
-        if (root.optBoolean("draft") || root.optBoolean("prerelease")) return null
-        val tag = root.optString("tag_name")
-        val version = AppVersion.parse(tag) ?: return null
-        val assets = root.optJSONArray("assets") ?: return null
-        var best: JSONObject? = null
-        for (i in 0 until assets.length()) {
-            val asset = assets.optJSONObject(i) ?: continue
-            if (!asset.optString("name").endsWith(".apk", ignoreCase = true)) continue
-            if (best == null || asset.optString("name").contains("release", ignoreCase = true)) best = asset
-        }
-        val apk = best ?: return null
-        val checksumName = apk.optString("name") + ".sha256"
-        var checksumUrl: String? = null
-        for (i in 0 until assets.length()) {
-            val asset = assets.optJSONObject(i) ?: continue
-            if (asset.optString("name").equals(checksumName, ignoreCase = true)) {
-                checksumUrl = asset.optString("browser_download_url").takeIf { it.startsWith("https://") }
-            }
-        }
+    fun parse(json: String, baseUrl: String = base): ReleaseInfo? {
+        val release = JSONObject(json).optJSONObject("release") ?: return null
+        val versionName = release.optString("version")
+        val version = AppVersion.parse(versionName) ?: return null
+        // Alamat unduh selalu relatif terhadap server kita, supaya kunci aplikasi tidak pernah ikut ke host lain.
+        val path = release.optString("url")
+        if (!path.startsWith("/") || !baseUrl.startsWith("https://")) return null
+        val sha = release.optString("sha256").lowercase().takeIf { HEX64.matches(it) }
         return ReleaseInfo(
             version = version,
-            tag = tag,
-            name = root.optString("name").ifBlank { tag },
-            notes = cleanNotes(root.optString("body")),
-            apkUrl = apk.optString("browser_download_url").takeIf { it.startsWith("https://") } ?: return null,
-            apkName = apk.optString("name"),
-            apkSize = apk.optLong("size"),
-            pageUrl = root.optString("html_url").ifBlank { RELEASES_PAGE },
-            checksumUrl = checksumUrl,
+            tag = "v$versionName",
+            name = "VIBELYS $versionName",
+            notes = cleanNotes(release.optString("notes")),
+            apkUrl = baseUrl.trimEnd('/') + path,
+            apkName = "VIBELYS-$versionName.apk",
+            apkSize = release.optLong("size"),
+            sha256 = sha,
         )
     }
 

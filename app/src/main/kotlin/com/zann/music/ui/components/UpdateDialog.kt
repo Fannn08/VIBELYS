@@ -1,7 +1,5 @@
 package com.zann.music.ui.components
 
-import android.content.Intent
-import android.net.Uri
 import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,7 +38,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.zann.music.R
-import com.zann.music.data.update.ReleaseApi
 import com.zann.music.data.update.UpdateError
 import com.zann.music.data.update.UpdateManager
 import com.zann.music.data.update.UpdateState
@@ -139,15 +136,10 @@ fun UpdateDialogHost() {
                     Text(stringResource(R.string.update_install), color = VyoraAccent)
                 }
                 is UpdateState.Failed -> if (s.reason == UpdateError.SIGNATURE) {
-                    TextButton(onClick = {
-                        runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse(release.pageUrl.ifBlank { ReleaseApi.RELEASES_PAGE }))
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            )
-                        }
-                        UpdateManager.hidePrompt()
-                    }) { Text(stringResource(R.string.update_open_releases), color = VyoraAccent) }
+                    // Kunci tanda tangan beda: mencoba ulang tidak membantu, jadi cukup tutup (tidak ada tautan ke luar aplikasi).
+                    TextButton(onClick = { UpdateManager.hidePrompt() }) {
+                        Text(stringResource(R.string.cancel), color = VyoraText)
+                    }
                 } else {
                     TextButton(onClick = { UpdateManager.download(context) }) {
                         Text(stringResource(R.string.update_retry), color = VyoraAccent)

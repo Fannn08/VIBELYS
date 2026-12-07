@@ -1,5 +1,7 @@
 package com.zann.music.ui.screens.friends
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.collectAsState
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.foundation.background
@@ -66,10 +68,18 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
     var failed by remember(username) { mutableStateOf(false) }
     var showFriends by remember(username) { mutableStateOf(false) }
     var renaming by remember(username) { mutableStateOf(false) }
+    var flameDialog by remember(username) { mutableStateOf(false) }
+    val selfProfile by com.zann.music.data.profile.ProfileExtras.data.collectAsState()
+    val ownerMode = selfProfile.owner
     if (renaming) com.zann.music.ui.components.RenameContactDialog(username, onDismiss = { renaming = false })
     if (showFriends) { FriendListScreen(username, onBack = { showFriends = false }, onOpen = onOpen); return }
     suspend fun load() { FriendsApi.profile(username)?.let { state = it; failed = false } ?: run { failed = true } }
     LaunchedEffect(username) { load() }
+    if (flameDialog) com.zann.music.ui.components.OwnerFlameDialog(
+        username = username, current = state?.user?.flame,
+        onDismiss = { flameDialog = false },
+        onSaved = { scope.launch { load() } },
+    )
     val muted = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
     val card = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
     val bg = MaterialTheme.colorScheme.background
@@ -191,6 +201,17 @@ fun FriendProfileScreen(username: String, onBack: () -> Unit, onOpen: (String) -
                                 FriendStatTile(Modifier.weight(1f), st.songs.toString(), "Lagu diputar", card, muted)
                                 FriendStatTile(Modifier.weight(1f), "${st.streak} hari", "Streak (terbaik ${st.best})", card, muted)
                             }
+                        }
+                        // API Streak pemberian owner: api hidup di profil, terlihat oleh semua orang.
+                        p.user.flame?.let { fl ->
+                            com.zann.music.ui.components.ApiStreakCard(fl, Modifier.padding(top = 14.dp).fillMaxWidth())
+                        }
+                        if (ownerMode) {
+                            Text(
+                                if (p.user.flame != null) "Ubah API Streak (owner)" else "Beri API Streak (owner)",
+                                color = MaterialTheme.colorScheme.primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(top = 8.dp).clickable { flameDialog = true }.padding(vertical = 6.dp),
+                            )
                         }
                         // Lagu yang sedang didengarkan teman: di sini (di atas favorit), sama seperti di profil sendiri.
                         p.listening?.let { lis ->

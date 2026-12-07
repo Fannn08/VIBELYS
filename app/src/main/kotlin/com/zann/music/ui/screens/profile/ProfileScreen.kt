@@ -321,6 +321,10 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
                     }
                 }
             }
+            if (data.flame != null) item(key = "api_streak") {
+                // API Streak pemberian owner, dengan api hidup. Terpisah dari streak dengar-lagu di atas.
+                com.zann.music.ui.components.ApiStreakCard(data.flame!!, Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp).fillMaxWidth())
+            }
             item(key = "listening") {
                 // Lagu yang sedang kamu putar, tampil seperti Rich Presence Discord, di atas lagu favorit.
                 val np by com.zann.music.data.profile.ListeningPresence.now.collectAsState()

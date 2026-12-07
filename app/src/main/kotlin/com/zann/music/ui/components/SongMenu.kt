@@ -30,8 +30,8 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Downloading
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.IosShare
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -154,8 +154,9 @@ fun BoxScope.SongMenu(
     val playNext = stringResource(R.string.play_next)
     val playLast = stringResource(R.string.play_last)
     val favorite = stringResource(if (isLiked) R.string.unfavorite else R.string.favorite)
-    val createStation = stringResource(R.string.create_station)
     val editSong = stringResource(R.string.edit_song)
+    val dontRecommend = stringResource(R.string.dont_recommend)
+    val dontRecommendMsg = stringResource(R.string.toast_dont_recommend)
     var editing by remember { mutableStateOf(false) }
     val downloads by Downloads.entries.collectAsState()
     val downloadStatus = downloads[item.id]?.status
@@ -194,7 +195,10 @@ fun BoxScope.SongMenu(
         artist.takeIf { it.isNotBlank() && item.isYouTube }?.let { name ->
             MenuAction(goToArtist, Icons.Default.Person) { app.openArtist(name, null, item.artistId) }
         },
-        if (item.isYouTube) MenuAction(createStation, Icons.Default.Radio) { PlayerManager.startRadio(item) } else null,
+        if (item.isSong && item.isYouTube) MenuAction(dontRecommend, Icons.Default.Block) {
+            com.zann.music.data.library.NotRecommended.add(item.id)
+            Toast.makeText(context, dontRecommendMsg, Toast.LENGTH_SHORT).show()
+        } else null,
         if (item.isSong && (item.isYouTube || item.isServer)) {
             MenuAction(downloadLabel, downloadIcon, accent = downloadStatus == DownloadStatus.COMPLETED) {
                 when (downloadStatus) {

@@ -228,7 +228,8 @@
     <string name="sleep_timer_off">Desactivar temporizador</string>
     <string name="sleep_timer_set">Temporizador activado</string>
     <string name="sleep_timer_off_toast">Temporizador desactivado</string>
-    <string name="create_station">Crear emisora</string>
+    <string name="dont_recommend">No recomendar esta canción</string>
+    <string name="toast_dont_recommend">No volveremos a sugerir esta canción en reproducción automática ni en radio</string>
     <string name="crossfade">Fundido</string>
     <string name="crossfade_duration">Duración</string>
     <string name="crossfade_footer">El fundido mezcla el final de cada canción con el inicio de la siguiente.</string>
@@ -282,7 +283,7 @@
     <string name="settings_updates">Actualizaciones</string>
     <string name="update_check_now">Buscar actualizaciones</string>
     <string name="update_auto_check">Buscar automáticamente</string>
-    <string name="update_footer">VIBELYS busca nuevas versiones en GitHub al abrirse y dos veces al día, y te avisa con una notificación.</string>
+    <string name="update_footer">VIBELYS busca nuevas versiones en el servidor de VIBELYS al abrirse y dos veces al día, y te avisa con una notificación.</string>
     <string name="update_current_version">Versión %1$s</string>
     <string name="update_checking">Buscando…</string>
     <string name="update_up_to_date">VIBELYS %1$s está actualizado</string>
@@ -298,11 +299,10 @@
     <string name="update_install">Instalar</string>
     <string name="update_retry">Reintentar</string>
     <string name="update_background">Ocultar</string>
-    <string name="update_open_releases">Abrir GitHub</string>
-    <string name="update_error_network">No se pudo conectar con GitHub. Revisa tu conexión.</string>
+    <string name="update_error_network">No se pudo conectar con el servidor de actualizaciones. Revisa tu conexión.</string>
     <string name="update_error_download">La descarga se detuvo. Inténtalo de nuevo.</string>
     <string name="update_error_invalid">El archivo descargado no es una versión más reciente de VIBELYS.</string>
-    <string name="update_error_signature">Esta compilación está firmada con otra clave, así que Android no puede instalarla sobre esta versión. Descárgala desde GitHub y reinstala.</string>
+    <string name="update_error_signature">Esta compilación está firmada con otra clave, así que Android no puede instalarla sobre esta versión. Pide al propietario de VIBELYS una compilación firmada con la clave original y reinstala.</string>
     <string name="update_channel">Actualizaciones de la app</string>
     <string name="update_channel_desc">Te avisa cuando sale una nueva versión de VIBELYS</string>
     <string name="update_notification_title">VIBELYS %1$s disponible</string>

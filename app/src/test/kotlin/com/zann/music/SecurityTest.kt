@@ -44,17 +44,14 @@ class SecurityTest {
         assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", UpdateSignature.sha256(f))
     }
 
-    @Test fun releaseExposesItsChecksumAssetAndRejectsPlainHttp() {
-        val json = """
-            {"tag_name":"v1.7.0","assets":[
-              {"name":"VYORA-1.7.0-release.apk","browser_download_url":"https://example.com/a.apk","size":9},
-              {"name":"VYORA-1.7.0-release.apk.sha256","browser_download_url":"https://example.com/a.apk.sha256","size":1}]}
-        """.trimIndent()
-        assertEquals("https://example.com/a.apk.sha256", ReleaseApi.parse(json)?.checksumUrl)
-        val plain = json.replace("https://example.com/a.apk\"", "http://example.com/a.apk\"")
-        assertNull(ReleaseApi.parse(plain))
-        val noSum = """{"tag_name":"v1.7.0","assets":[{"name":"x.apk","browser_download_url":"https://e/x.apk","size":1}]}"""
-        assertNull(ReleaseApi.parse(noSum)?.checksumUrl)
+    @Test fun releaseExposesItsChecksumAndRejectsPlainHttp() {
+        val hash = "3daaccc77c6346a381113c4148a4f8b6d9254283bafbb811694db0c8fb00f3c7"
+        val json = """{"release":{"version":"1.7.0","url":"/v1/update/apk/1.7.0","size":9,"sha256":"$hash"}}"""
+        assertEquals(hash, ReleaseApi.parse(json, "https://example.com")?.sha256)
+        assertEquals("https://example.com/v1/update/apk/1.7.0", ReleaseApi.parse(json, "https://example.com")?.apkUrl)
+        assertNull(ReleaseApi.parse(json, "http://example.com"))
+        val noSum = """{"release":{"version":"1.7.0","url":"/v1/update/apk/1.7.0","size":1}}"""
+        assertNull(ReleaseApi.parse(noSum, "https://example.com")?.sha256)
     }
 
     @Test fun castProxyServesOnlyVideoIdsAndLocalFiles() {

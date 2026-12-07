@@ -11,6 +11,7 @@ import org.schabi.newpipe.extractor.channel.ChannelInfoItem
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.search.SearchInfo
+import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 
 enum class SearchFilter(val ytFilter: String) {
@@ -230,18 +231,101 @@ object YouTubeClient {
     fun channelIdOf(url: String?): String? =
         url?.substringAfter("/channel/", "")?.substringBefore('/')?.substringBefore('?')?.takeIf { it.startsWith("UC") }
 
-    suspend fun radio(videoId: String): Result<List<SimpleItem>> = withContext(Dispatchers.IO) {
+    /**
+     * Petunjuk halaman radio berikutnya. [token] dari YouTube Music (InnerTube), atau [newPipe] kalau radionya datang
+     * dari cadangan NewPipe.
+     */
+    data class RadioCursor(
+        val videoId: String,
+        val playlistId: String? = null,
+        val params: String? = null,
+        val token: String? = null,
+        val newPipe: Page? = null,
+    )
+
+    /** Satu halaman radio dan petunjuk halaman berikutnya; null kalau sudah habis. */
+    data class RadioPage(
+        val songs: List<SimpleItem>,
+        val next: RadioCursor?,
+        /** true = antrean asli YouTube Music: urutannya dipakai apa adanya. */
+        val curated: Boolean = false,
+    )
+
+    private fun radioUrl(videoId: String) =
+        SimpleItem.watchUrl(videoId) + "&list=" + YouTubeConfig.RADIO_LIST_PREFIX + videoId
+
+    private fun radioSongs(items: List<Any?>, videoId: String): List<SimpleItem> =
+        items.filterIsInstance<StreamInfoItem>()
+            .mapNotNull { streamToSong(it, isVideo = looksLikeVideo(it)) }
+            .filter { it.id != videoId && it.duration in 1..MAX_RADIO_SONG_SEC }
+            .distinctBy { it.id }
+
+    /**
+     * Halaman pertama radio lagu [videoId]. Utama: YouTube Music (`next`, mix RDAMVM) seperti src-final;
+     * kalau gagal atau kosong, cadangan: mix YouTube biasa lewat NewPipe.
+     */
+    suspend fun radioPage(videoId: String): Result<RadioPage> {
+        YtMusicRadio.first(videoId)
+            .onFailure { Log.w(TAG, "YouTube Music radio failed for $videoId", it) }
+            .getOrNull()
+            ?.takeIf { it.songs.isNotEmpty() }
+            ?.let { return Result.success(it) }
+        return withContext(Dispatchers.IO) {
+            try {
+                val info = PlaylistInfo.getInfo(ServiceList.YouTube, radioUrl(videoId))
+                Result.success(
+                    RadioPage(
+                        radioSongs(info.relatedItems, videoId),
+                        info.nextPage?.let { RadioCursor(videoId, newPipe = it) },
+                    )
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "Radio failed for $videoId", e)
+                Result.failure(e)
+            }
+        }
+    }
+
+    /** Halaman radio berikutnya, supaya antrean tidak berputar-putar di 25 lagu yang sama. */
+    suspend fun radioMore(cursor: RadioCursor): Result<RadioPage> {
+        if (cursor.token != null) return YtMusicRadio.more(cursor)
+        val page = cursor.newPipe ?: return Result.failure(IllegalStateException("Tidak ada halaman berikutnya"))
+        return withContext(Dispatchers.IO) {
+            try {
+                val more = PlaylistInfo.getMoreItems(ServiceList.YouTube, radioUrl(cursor.videoId), page)
+                Result.success(
+                    RadioPage(
+                        radioSongs(more.items, cursor.videoId),
+                        more.nextPage?.let { cursor.copy(newPipe = it) },
+                    )
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "Radio page failed for ${cursor.videoId}", e)
+                Result.failure(e)
+            }
+        }
+    }
+
+    suspend fun radio(videoId: String): Result<List<SimpleItem>> =
+        radioPage(videoId).map { it.songs }
+
+    /** Lagu "terkait" milik video [videoId] (tab Related). Cadangan kalau radio kosong. */
+    suspend fun related(videoId: String): Result<List<SimpleItem>> = withContext(Dispatchers.IO) {
         try {
-            val info = PlaylistInfo.getInfo(ServiceList.YouTube, SimpleItem.watchUrl(videoId) + "&list=" + YouTubeConfig.RADIO_LIST_PREFIX + videoId)
-            val songs = info.relatedItems.filterIsInstance<StreamInfoItem>()
-                .mapNotNull { streamToSong(it, isVideo = looksLikeVideo(it)) }
-                .filter { it.id != videoId && it.duration in 1..MAX_RADIO_SONG_SEC }
-                .distinctBy { it.id }
-            Result.success(songs)
+            val info = StreamInfo.getInfo(ServiceList.YouTube, SimpleItem.watchUrl(videoId))
+            Result.success(radioSongs(info.relatedItems, videoId))
         } catch (e: Exception) {
-            Log.e(TAG, "Radio failed for $videoId", e)
+            Log.e(TAG, "Related failed for $videoId", e)
             Result.failure(e)
         }
+    }
+
+    /** Lagu-lagu artis [artist], cadangan terakhir kalau radio dan related sama-sama kosong. */
+    suspend fun artistSongs(artist: String): List<SimpleItem> {
+        val name = artist.trim()
+        if (name.isEmpty()) return emptyList()
+        val page = search(name, SearchFilter.SONGS).getOrNull() ?: return emptyList()
+        return page.items.filter { it.isSong && it.duration in 1..MAX_RADIO_SONG_SEC }
     }
 
     private const val MAX_RADIO_SONG_SEC = 15L * 60

@@ -5,6 +5,11 @@ import android.net.Uri
 import com.zann.music.BuildConfig
 import com.zann.music.data.db.PlayEventEntity
 import com.zann.music.data.library.LibraryManager
+import com.zann.music.data.profile.FlameGrant
+import com.zann.music.data.profile.ProfileExtras
+import com.zann.music.data.stats.ListeningStats
+import com.zann.music.data.stats.StreakCalculator
+import com.zann.music.data.stats.activeDates
 import com.zann.music.data.settings.SettingsRepository
 import com.zann.music.data.youtube.SimpleItem
 import com.zann.music.data.youtube.SimpleItemJson
@@ -15,12 +20,28 @@ import org.json.JSONObject
 
 /**
  * Backup and restore to a single JSON file the user picks (Storage Access Framework): settings, favourites,
- * saved albums/playlists, your own playlists and the listening history behind Rekap. Secrets (account cookies,
+ * saved albums/playlists, your own playlists, the listening history behind Rekap and the whole streak
+ * (daily history, current/best streak, and the owner-given API Streak). Secrets (account cookies,
  * scrobbling tokens, server passwords) are deliberately left out.
  */
 object Backup {
-    const val FORMAT = 1
+    const val FORMAT = 2
     const val MIME = "application/json"
+
+    /**
+     * Semua yang berhubungan dengan streak. [history] = riwayat dengar harian (JSON ListeningStats, dasar streak dan
+     * streak terbaik). [flame] = API Streak pemberian owner. Angka [current]..[activeDays] adalah ringkasan status saat
+     * dicadangkan (hanya informasi; streak dihitung ulang dari [history] setelah dipulihkan).
+     */
+    data class StreakBackup(
+        val history: String? = null,
+        val flame: FlameGrant? = null,
+        val current: Int = 0,
+        val longest: Int = 0,
+        val todayActive: Boolean = false,
+        val activeDays: Int = 0,
+        val lastActive: String? = null,
+    )
 
     data class Contents(
         val settings: Map<String, Any?>,
@@ -28,6 +49,7 @@ object Backup {
         val saved: List<SimpleItem>,
         val playlists: List<Pair<String, List<SimpleItem>>>,
         val events: List<PlayEventEntity>,
+        val streak: StreakBackup? = null,
     )
 
     fun fileName(now: Long = System.currentTimeMillis()): String =
@@ -39,7 +61,51 @@ object Backup {
         saved = LibraryManager.savedCollections.value,
         playlists = LibraryManager.playlists.value.map { it.name to it.songs },
         events = LibraryManager.allPlayEvents(),
+        streak = collectStreak(),
     )
+
+    private fun collectStreak(): StreakBackup {
+        val history = runCatching { ListeningStats.exportJson().toString() }.getOrNull()
+        val active = ListeningStats.snapshot.value.activeDates()
+        val info = StreakCalculator.compute(active, java.time.LocalDate.now())
+        return StreakBackup(
+            history = history,
+            flame = ProfileExtras.data.value.flame,
+            current = info.current, longest = info.longest, todayActive = info.todayActive, activeDays = info.activeDays,
+            lastActive = active.maxOrNull()?.toString(),
+        )
+    }
+
+    private fun encodeStreak(st: StreakBackup): JSONObject = JSONObject()
+        .put("history", st.history?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject.NULL)
+        .put("flame", st.flame?.toJson() ?: JSONObject.NULL)
+        .put("status", JSONObject()
+            .put("current", st.current).put("longest", st.longest).put("today_active", st.todayActive)
+            .put("active_days", st.activeDays).put("last_active", st.lastActive ?: JSONObject.NULL))
+
+    private fun decodeStreak(o: JSONObject?): StreakBackup? {
+        if (o == null) return null
+        val status = o.optJSONObject("status")
+        return StreakBackup(
+            history = o.optJSONObject("history")?.toString(),
+            flame = FlameGrant.fromJson(o.optJSONObject("flame")),
+            current = status?.optInt("current") ?: 0,
+            longest = status?.optInt("longest") ?: 0,
+            todayActive = status?.optBoolean("today_active") ?: false,
+            activeDays = status?.optInt("active_days") ?: 0,
+            lastActive = status?.optString("last_active")?.takeIf { it.isNotBlank() && it != "null" },
+        )
+    }
+
+    /** Pulihkan streak: riwayat digabung (nilai terbesar per hari), API Streak owner tampil lagi sampai sinkron server berikutnya. */
+    private fun restoreStreak(st: StreakBackup): Int {
+        var days = 0
+        st.history?.let { days = runCatching { ListeningStats.restoreFrom(JSONObject(it)) }.getOrDefault(0) }
+        // API Streak datang dari owner lewat server dan tidak pernah dikirim balik oleh app, jadi cadangan hanya menghidupkan
+        // kembali tampilan lokal (tanpa menunggu sinkron). Sinkron berikutnya tetap menimpa / mencabutnya sesuai server.
+        if (st.flame != null && ProfileExtras.data.value.flame == null) ProfileExtras.applyFlame(st.flame)
+        return days
+    }
 
     fun encode(c: Contents): String = JSONObject()
         .put("app", "VYORA")
@@ -64,6 +130,7 @@ object Backup {
                 put(JSONArray().put(e.itemId).put(e.title).put(e.artist).put(e.thumbnail ?: JSONObject.NULL).put(e.playedAt).put(e.listenedMs))
             }
         })
+        .apply { c.streak?.let { put("streak", encodeStreak(it)) } }
         .toString()
 
     fun decode(raw: String): Contents {
@@ -106,6 +173,7 @@ object Backup {
             saved = SimpleItemJson.decode(o.optJSONArray("saved") ?: JSONArray()),
             playlists = playlists,
             events = events,
+            streak = decodeStreak(o.optJSONObject("streak")),
         )
     }
 
@@ -126,6 +194,7 @@ object Backup {
         }
         val c = decode(raw)
         if (c.settings.isNotEmpty()) SettingsRepository.importRaw(c.settings)
-        LibraryManager.restore(c.liked, c.saved, c.playlists, c.events)
+        val library = LibraryManager.restore(c.liked, c.saved, c.playlists, c.events)
+        library + (c.streak?.let { restoreStreak(it) } ?: 0)
     }
 }

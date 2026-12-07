@@ -3,6 +3,7 @@
 import { json, clip, int, readBody, authIngest, all, sha256 } from "./util.js";
 import { isOwner } from "./admins.js";
 import { buildAlerts } from "./alerts.js";
+import { flameMap } from "./flame.js";
 
 const USERNAME_RE = /^[A-Za-z0-9_.]{3,20}$/;
 const SECRET_RE = /^[0-9a-f]{32,64}$/;
@@ -83,10 +84,11 @@ export async function decorate(env, list) {
   const m = await tagMap(env, lcs);
   const av = await avatarVersions(env, lcs);
   const fx = await animationKeys(env, lcs);
+  const fl = await flameMap(env, lcs);
   for (const x of list) {
     const k = String(x.username).toLowerCase();
     const t = m[k] || { tags: [], checks: 0, check_color: "" };
-    x.tags = t.tags; x.checks = t.checks; x.check_color = t.check_color || ""; x.av = av[k] || 0; x.fx = fx[k] || "";
+    x.tags = t.tags; x.checks = t.checks; x.check_color = t.check_color || ""; x.av = av[k] || 0; x.fx = fx[k] || ""; x.flame = fl[k] || null;
   }
   return list;
 }
@@ -235,7 +237,9 @@ export async function handleSync(request, env) {
     return json({ ok: true, status: "banned", banned: true, ban_reason: row.ban_reason || "" });
   }
 
-  if (await isOwner(env, lc)) await grantOwner(env, lc, row);
+  const owner = await isOwner(env, lc);
+  if (owner) await grantOwner(env, lc, row);
+  const flame = (await flameMap(env, [lc]))[lc] || null;
   const tg = (await tagMap(env, [lc]))[lc] || { tags: [], checks: 0, check_color: "" };
   let friendRequests = [];
   try {
@@ -281,7 +285,9 @@ export async function handleSync(request, env) {
       tags: tg.tags,
       checks: tg.checks,
       check_color: tg.check_color || "",
+      flame,
     },
+    owner,
     notifications: notifs,
     friend_requests: friendRequests,
     alerts: await buildAlerts(env, lc),

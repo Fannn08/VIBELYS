@@ -28,6 +28,8 @@ data class FriendUser(
     val av: Long = 0L,
     /** Animasi (aura) yang dipakai pengguna ini; kosong = tidak ada / profil privat. */
     val fx: String = "",
+    /** API Streak pemberian owner; null = tidak punya. */
+    val flame: com.zann.music.data.profile.FlameGrant? = null,
 )
 
 /** Profil publik pengguna + daftar temannya. Terbuka untuk semua pengguna yang sudah login. */
@@ -84,7 +86,7 @@ object FriendsApi {
         val body = JSONObject().put("u", cred.username).put("s", cred.secret).apply(extra)
         runCatching {
             val req = Request.Builder()
-                .url(cred.baseUrl.trimEnd('/') + (if (path.startsWith("chat/") || path.startsWith("push/")) "/v1/" else "/v1/friends/") + path)
+                .url(cred.baseUrl.trimEnd('/') + (if (path.startsWith("chat/") || path.startsWith("push/") || path.startsWith("owner/")) "/v1/" else "/v1/friends/") + path)
                 .header("x-zann-key", cred.key)
                 .post(body.toString().toRequestBody(JSON))
                 .build()
@@ -112,6 +114,7 @@ object FriendsApi {
                 checkColor = o.optString("check_color", ""),
                 av = o.optLong("av", 0L),
                 fx = o.optString("fx", ""),
+                flame = com.zann.music.data.profile.FlameGrant.fromJson(o.optJSONObject("flame")),
             )
         }
 
@@ -135,6 +138,26 @@ object FriendsApi {
             put("playing", now.playing)
         }
     } != null
+
+    /**
+     * Khusus owner: atur API Streak akun [to]. Pilih salah satu: [value] (nilai mutlak), [delta] (tambah/kurang) atau [clear].
+     * Server menolak (403) kalau akun ini bukan owner. Hasil null = gagal / ditolak.
+     */
+    suspend fun ownerSetFlame(
+        to: String, value: Int? = null, delta: Int? = null, style: String? = null, label: String? = null, clear: Boolean = false,
+    ): com.zann.music.data.profile.FlameGrant? = withContext(Dispatchers.IO) {
+        val r = call("owner/flame") {
+            put("to", to)
+            if (clear) put("clear", true) else {
+                value?.let { put("value", it) }
+                delta?.let { put("delta", it) }
+                style?.let { put("style", it) }
+                label?.let { put("label", it) }
+            }
+        } ?: return@withContext null
+        if (!r.optBoolean("ok")) return@withContext null
+        com.zann.music.data.profile.FlameGrant.fromJson(r.optJSONObject("flame")) ?: com.zann.music.data.profile.FlameGrant(0)
+    }
 
     suspend fun list(): FriendLists? = call("list")?.let {
         FriendLists(parse(it.optJSONArray("friends"), "friends"), parse(it.optJSONArray("incoming"), "incoming"), parse(it.optJSONArray("sent"), "sent"))

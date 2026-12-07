@@ -18,23 +18,34 @@ class UpdateTest {
         assertNull(AppVersion.parse("nightly"))
     }
 
-    @Test fun parsesLatestRelease() {
+    private val BASE = "https://vibelys.example.workers.dev"
+    private val SHA = "a".repeat(64)
+
+    @Test fun parsesLatestReleaseFromOwnServer() {
         val json = """
-            {"tag_name":"v1.5.0","name":"VYORA 1.5.0","draft":false,"prerelease":false,
-             "html_url":"https://github.com/Yenalie/VYORA/releases/tag/v1.5.0",
-             "body":"## VYORA 1.5.0\n\n### Yang baru\n- **Update** otomatis\n\n> Build uji coba",
-             "assets":[{"name":"notes.txt","browser_download_url":"x","size":1},
-                       {"name":"VYORA-1.5.0-release.apk","browser_download_url":"https://example.com/a.apk","size":8000000}]}
+            {"ok":true,"release":{"version":"2.1.18","version_code":2118,"size":8000000,"sha256":"$SHA",
+             "url":"/v1/update/apk/2.1.18","notes":"### Yang baru\n- **API Streak** dari owner"}}
         """.trimIndent()
-        val r = requireNotNull(ReleaseApi.parse(json))
-        assertEquals("1.5.0", r.version.toString())
-        assertEquals("VYORA-1.5.0-release.apk", r.apkName)
+        val r = requireNotNull(ReleaseApi.parse(json, BASE))
+        assertEquals("2.1.18", r.version.toString())
+        assertEquals("$BASE/v1/update/apk/2.1.18", r.apkUrl)
         assertEquals(8000000L, r.apkSize)
-        assertEquals("VYORA 1.5.0\n\nYang baru\n• Update otomatis", r.notes)
+        assertEquals(SHA, r.sha256)
+        assertEquals("Yang baru\n• API Streak dari owner", r.notes)
+        assertTrue("tidak ada GitHub di alamat unduh", !r.apkUrl.contains("github", ignoreCase = true))
     }
 
-    @Test fun ignoresPreReleaseAndReleaseWithoutApk() {
-        assertNull(ReleaseApi.parse("""{"tag_name":"v2.0.0","prerelease":true,"assets":[{"name":"a.apk"}]}"""))
-        assertNull(ReleaseApi.parse("""{"tag_name":"v2.0.0","assets":[]}"""))
+    @Test fun noReleaseOrUnsafeUrlIsIgnored() {
+        assertNull(ReleaseApi.parse("""{"ok":true,"release":null}""", BASE))
+        // Alamat absolut ke host lain tidak boleh dipakai (kunci app tidak boleh keluar dari server kita).
+        assertNull(ReleaseApi.parse("""{"release":{"version":"2.1.18","url":"https://evil.example/a.apk","size":1,"sha256":"$SHA"}}""", BASE))
+        // Server tanpa HTTPS ditolak.
+        assertNull(ReleaseApi.parse("""{"release":{"version":"2.1.18","url":"/v1/update/apk/2.1.18","size":1,"sha256":"$SHA"}}""", "http://x"))
+        assertNull(ReleaseApi.parse("""{"release":{"version":"nightly","url":"/v1/update/apk/x","size":1,"sha256":"$SHA"}}""", BASE))
+    }
+
+    @Test fun badChecksumIsDroppedSoDownloadFailsClosed() {
+        val r = requireNotNull(ReleaseApi.parse("""{"release":{"version":"2.1.18","url":"/v1/update/apk/2.1.18","size":1,"sha256":"zzz"}}""", BASE))
+        assertNull(r.sha256)
     }
 }

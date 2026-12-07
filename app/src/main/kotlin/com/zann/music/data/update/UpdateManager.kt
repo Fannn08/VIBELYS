@@ -33,7 +33,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import okhttp3.Request
 
 sealed interface UpdateState {
     data object Idle : UpdateState
@@ -174,7 +173,7 @@ object UpdateManager {
             val target = File(dir, "VYORA-${release.version}.apk")
             val part = File(dir, target.name + ".part")
             val ok = runCatching {
-                val request = Request.Builder().url(release.apkUrl).header("User-Agent", "VYORA-Android").build()
+                val request = ReleaseApi.request(release.apkUrl).get().build()
                 ReleaseApi.client.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) error("HTTP ${response.code}")
                     val body = response.body ?: error("empty body")
@@ -247,17 +246,10 @@ object UpdateManager {
         return null
     }
 
-    /** When the release publishes a `.sha256` file, the download must match it exactly. */
+    /** The server always publishes the APK's SHA-256; a download that does not match it exactly (or has none) is rejected. */
     private fun checksumMatches(release: ReleaseInfo, apk: File): Boolean {
-        val url = release.checksumUrl ?: return true
-        val expected = runCatching {
-            val request = Request.Builder().url(url).header("User-Agent", "VYORA-Android").build()
-            ReleaseApi.client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) error("HTTP ${response.code}")
-                UpdateSignature.parseChecksum(response.body?.string().orEmpty())
-            }
-        }.getOrNull() ?: return false
-        return expected == UpdateSignature.sha256(apk)
+        val expected = release.sha256 ?: return false
+        return expected.equals(UpdateSignature.sha256(apk), ignoreCase = true)
     }
 
     fun install(context: Context) {
