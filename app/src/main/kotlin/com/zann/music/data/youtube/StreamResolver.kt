@@ -14,6 +14,15 @@ import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.VideoStream
 
+/** Trek video-only (urut naik menurut tinggi) + audio untuk nobar adaptif, plus durasi untuk manifes DASH. */
+data class AdaptiveStreams(
+    val videoId: String,
+    val durationMs: Long,
+    val video: List<VideoCandidate>,
+    val audio: AudioCandidate,
+    val headers: Map<String, String>,
+)
+
 data class ResolvedStream(
     val videoId: String,
     val itag: Int,
@@ -36,6 +45,8 @@ object StreamResolver {
         /** Stream gabungan video+audio (mis. itag 18/22). Dipakai nobar; `video` di atas video-only. */
         val muxed: List<VideoCandidate>,
         val expiresAt: Long,
+        /** Durasi video dalam milidetik; 0 = tidak diketahui / siaran langsung. */
+        val durationMs: Long = 0L,
     )
 
     /**
@@ -81,6 +92,19 @@ object StreamResolver {
     }
 
     private const val MUXED_MAX_HEIGHT = 720
+
+    /**
+     * Trek terpisah (video-only per resolusi + audio) untuk nobar adaptif, supaya pemilih kualitas bisa memilih
+     * 360p / 720p / 1080p lewat TrackSelector. Null kalau tidak lengkap (tanpa rentang init/indeks, tanpa durasi,
+     * siaran langsung): pemanggil lalu memakai [resolveMuxed].
+     */
+    @Throws(IOException::class)
+    fun resolveAdaptive(videoId: String, maxHeight: Int = StreamSelector.ADAPTIVE_MAX_HEIGHT): AdaptiveStreams? {
+        val e = entry(videoId)
+        if (e.durationMs <= 0L) return null
+        val pick = StreamSelector.pickAdaptive(e.video, e.audio, maxHeight) ?: return null
+        return AdaptiveStreams(videoId, e.durationMs, pick.video, pick.audio, headersFor(pick.video.last().url))
+    }
 
     private class ScEntry(val url: String, val mimeType: String, val expiresAt: Long)
     private val scEntries = java.util.Collections.synchronizedMap(object : LinkedHashMap<String, ScEntry>(16, 0.75f, true) {
@@ -168,7 +192,8 @@ object StreamResolver {
         val now = System.currentTimeMillis()
         val expiresAt = expiry?.let { it - EXPIRY_MARGIN_MS }?.coerceAtLeast(now + EXPIRY_MARGIN_MS) ?: (now + DEFAULT_TTL_MS)
         Log.d(TAG, "$videoId: ${audio.size} audio, ${video.size} video, ${muxed.size} muxed renditions")
-        return Entry(audio, video, muxed, expiresAt)
+        val durationMs = info.duration.takeIf { it > 0L }?.times(1000L) ?: 0L
+        return Entry(audio, video, muxed, expiresAt, durationMs)
     }
 
     private fun AudioStream.toCandidate() = AudioCandidate(
@@ -187,6 +212,12 @@ object StreamResolver {
         },
         progressive = deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP,
         contentLength = itagItem?.contentLength ?: -1L,
+        initStart = itagItem?.initStart?.toLong() ?: -1L,
+        initEnd = itagItem?.initEnd?.toLong() ?: -1L,
+        indexStart = itagItem?.indexStart?.toLong() ?: -1L,
+        indexEnd = itagItem?.indexEnd?.toLong() ?: -1L,
+        sampleRate = itagItem?.sampleRate ?: 0,
+        channels = itagItem?.audioChannels ?: 0,
     )
 
     private fun VideoStream.toCandidate() = VideoCandidate(
@@ -197,6 +228,12 @@ object StreamResolver {
         codec = codec.orEmpty(),
         mimeType = format?.mimeType.orEmpty(),
         progressive = deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP,
+        width = width,
+        fps = fps,
+        initStart = itagItem?.initStart?.toLong() ?: -1L,
+        initEnd = itagItem?.initEnd?.toLong() ?: -1L,
+        indexStart = itagItem?.indexStart?.toLong() ?: -1L,
+        indexEnd = itagItem?.indexEnd?.toLong() ?: -1L,
     )
 
     private fun isDrcUrl(url: String?): Boolean =

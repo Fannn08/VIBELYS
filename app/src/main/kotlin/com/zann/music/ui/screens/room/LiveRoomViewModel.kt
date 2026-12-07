@@ -23,6 +23,7 @@ import com.zann.music.data.room.voice.VoiceSnapshot
 import com.zann.music.data.room.watch.NoopWatchPlayer
 import com.zann.music.data.room.watch.WatchClock
 import com.zann.music.data.room.watch.WatchCommand
+import com.zann.music.data.room.watch.WatchKind
 import com.zann.music.data.room.watch.WatchPlayer
 import com.zann.music.data.room.watch.WatchPlayerStatus
 import com.zann.music.data.room.watch.WatchSources
@@ -413,8 +414,26 @@ class LiveRoomViewModel(
         }
     }
 
-    /** Host memuat video baru. Server dulu: kalau ditolak, pemutar Host tidak berubah. */
-    fun hostLoadSource(raw: String) {
+    /** Host memuat video dari teks tautan. Server dulu: kalau ditolak, pemutar Host tidak berubah. */
+    fun hostLoadSource(raw: String) = loadParsedSource(WatchSources.parse(raw))
+
+    /**
+     * Host memutar video YouTube yang dipilih dari Beranda YouTube Nobar. [title] = judul asli video
+     * (disimpan di server, maks 120 karakter, dan dilihat semua anggota room); [channel] = nama channel pemilik
+     * video (maks 80 karakter) untuk panel Detail Nonton semua anggota.
+     */
+    fun hostLoadYouTube(videoId: String, title: String, channel: String = "") {
+        val clean = WatchSources.youtubeId(videoId)
+        val src = if (clean == null) null else WatchSources.Parsed(
+            kind = WatchKind.YOUTUBE,
+            url = "https://www.youtube.com/watch?v=$clean",
+            suggestedTitle = title.trim().ifBlank { "YouTube" }.take(YOUTUBE_TITLE_MAX),
+            suggestedChannel = channel.trim().take(YOUTUBE_CHANNEL_MAX),
+        )
+        loadParsedSource(src)
+    }
+
+    private fun loadParsedSource(src: WatchSources.Parsed?) {
         val id = roomId ?: return
         val s = _state.value
         if (!s.isHost) {
@@ -422,7 +441,6 @@ class LiveRoomViewModel(
             return
         }
         if (s.watchBusy) return
-        val src = WatchSources.parse(raw)
         if (src == null) {
             _state.update { it.copy(message = RoomMessage.INVALID_SOURCE) }
             return
@@ -431,7 +449,7 @@ class LiveRoomViewModel(
         hostQuietUntil = clock() + WatchSync.HOST_QUIET_MS
         viewModelScope.launch {
             watchPush.withLock {
-                when (val r = repo.watch(id, WatchCommand.Load(src.kind, src.url, src.suggestedTitle, posMs = 0L, playing = true))) {
+                when (val r = repo.watch(id, WatchCommand.Load(src.kind, src.url, src.suggestedTitle, posMs = 0L, playing = true, channel = src.suggestedChannel))) {
                     is RoomResult.Ok -> {
                         val w = r.value
                         if (w != null) {
@@ -737,5 +755,9 @@ class LiveRoomViewModel(
         const val RETRY_MAX_MS = 30_000L
         const val HOST_QUIET_AFTER_OK_MS = 1_500L
         const val CHAT_MAX_ROUNDS = 5
+
+        /** Sama dengan WATCH_TITLE_MAX di admin-server/src/room.js. */
+        const val YOUTUBE_TITLE_MAX = 120
+        const val YOUTUBE_CHANNEL_MAX = 80
     }
 }

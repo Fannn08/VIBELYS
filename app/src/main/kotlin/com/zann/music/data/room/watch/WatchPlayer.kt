@@ -20,6 +20,12 @@ data class WatchPlayerStatus(
     /** Siaran langsung (HLS live): tidak punya durasi tetap, jadi tidak ada seekbar. */
     val isLive: Boolean = false,
     val error: WatchPlayerError? = null,
+    /** Pilihan kualitas perangkat ini (tidak disinkronkan ke room). */
+    val quality: WatchQuality = WatchQuality.AUTO,
+    /** Trek video yang tersedia di sumber ini (kosong = belum diketahui / hanya satu kualitas tanpa trek). */
+    val rungs: List<VideoRung> = emptyList(),
+    /** Tinggi video yang sedang tampil (0 = belum diketahui). Berguna untuk label "Auto · 720p". */
+    val videoHeight: Int = 0,
 ) {
     val busy: Boolean get() = loading || buffering
 }
@@ -36,6 +42,9 @@ interface WatchPlayer {
 
     /** Sampai posisi mana video sudah terunduh (untuk garis penyangga di seekbar). 0 = tidak diketahui. */
     fun bufferedMs(): Long = 0L
+
+    /** Ubah kualitas video (hanya di perangkat ini). Pilihan diingat untuk video berikutnya. */
+    fun setQuality(quality: WatchQuality) = Unit
 
     fun stop()
     fun release()

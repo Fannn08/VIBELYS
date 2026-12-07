@@ -52,6 +52,13 @@ async function ensureTables(env) {
   await run(
     "CREATE TABLE IF NOT EXISTS live_room_watch (room_id TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', playing INTEGER NOT NULL DEFAULT 0, pos_ms INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL DEFAULT 0, seq INTEGER NOT NULL DEFAULT 0)"
   );
+  // Migrasi: nama channel pemilik video (Detail Nonton). Aman dijalankan berulang.
+  {
+    const cols = new Set((await all(env, "PRAGMA table_info(live_room_watch)")).map((c) => c.name));
+    if (!cols.has("channel")) {
+      try { await run("ALTER TABLE live_room_watch ADD COLUMN channel TEXT NOT NULL DEFAULT ''"); } catch {}
+    }
+  }
   await run(
     "CREATE TABLE IF NOT EXISTS live_room_chat (id INTEGER PRIMARY KEY AUTOINCREMENT, room_id TEXT NOT NULL, user_lc TEXT NOT NULL, text TEXT NOT NULL, ts INTEGER NOT NULL, cid TEXT NOT NULL DEFAULT '')"
   );
@@ -446,6 +453,7 @@ export async function roomVoice(request, env) {
 
 const WATCH_URL_MAX = 2000;
 const WATCH_TITLE_MAX = 120;
+const WATCH_CHANNEL_MAX = 80;
 const WATCH_POS_MAX = 48 * 3600 * 1000;
 // Tautan langsung: ekstensi apa pun boleh (.mp4 .mov .webm .mkv .m3u8 .ts ...) dan tautan tanpa ekstensi (stream) juga,
 // KECUALI yang jelas bukan video. Aturan yang sama dipakai klien (WatchSources di WatchModels.kt). Apakah isinya
@@ -498,12 +506,12 @@ async function watchView(env, roomId, now) {
   if (!w || !w.kind) return null;
   // pos_ms dikirim sudah dimajukan sampai "now", jadi penonton tinggal menambah waktu sejak respons diterima.
   const pos = w.playing ? w.pos_ms + Math.max(0, now - w.updated) : w.pos_ms;
-  return { seq: w.seq, kind: w.kind, url: w.url, title: w.title, playing: !!w.playing, pos_ms: Math.min(pos, WATCH_POS_MAX), now };
+  return { seq: w.seq, kind: w.kind, url: w.url, title: w.title, channel: w.channel || "", playing: !!w.playing, pos_ms: Math.min(pos, WATCH_POS_MAX), now };
 }
 
 /**
  * POST /v1/room/watch {room, action, ...} -> {watch}. HANYA Host (dicek di server).
- *   load  {kind:"youtube"|"direct", url, title?, pos_ms?, playing?}  ganti sumber
+ *   load  {kind:"youtube"|"direct", url, title?, channel?, pos_ms?, playing?}  ganti sumber
  *   play  {pos_ms}   pause {pos_ms}   seek {pos_ms}
  *   sync  {pos_ms}   detak Host (posisi sebenarnya), tidak menambah seq
  *   clear            hentikan nobar
@@ -530,10 +538,11 @@ export async function roomWatch(request, env) {
     const src = parseSource(String(m.b.kind || ""), m.b.url);
     if (!src) return fail("invalid_source", 400);
     const title = String(m.b.title || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, WATCH_TITLE_MAX);
+    const channel = String(m.b.channel || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, WATCH_CHANNEL_MAX);
     const startPos = posOk ? Math.floor(pos) : 0;
     await env.DB.prepare(
-      "INSERT INTO live_room_watch (room_id, kind, url, title, playing, pos_ms, updated, seq) VALUES (?1,?2,?3,?4,?5,?6,?7,?8) ON CONFLICT(room_id) DO UPDATE SET kind=?2, url=?3, title=?4, playing=?5, pos_ms=?6, updated=?7, seq=?8"
-    ).bind(id, src.kind, src.url, title, m.b.playing === false ? 0 : 1, startPos, now, seq + 1).run();
+      "INSERT INTO live_room_watch (room_id, kind, url, title, channel, playing, pos_ms, updated, seq) VALUES (?1,?2,?3,?4,?9,?5,?6,?7,?8) ON CONFLICT(room_id) DO UPDATE SET kind=?2, url=?3, title=?4, channel=?9, playing=?5, pos_ms=?6, updated=?7, seq=?8"
+    ).bind(id, src.kind, src.url, title, m.b.playing === false ? 0 : 1, startPos, now, seq + 1, channel).run();
   } else if (action === "play" || action === "pause" || action === "seek" || action === "sync") {
     if (!hasSource) return fail("no_source", 409);
     if (!posOk) return fail("invalid_position", 400);
@@ -545,7 +554,7 @@ export async function roomWatch(request, env) {
       await env.DB.prepare("UPDATE live_room_watch SET playing=?2, pos_ms=?3, updated=?4, seq=?5 WHERE room_id=?1").bind(id, playing, p, now, seq + 1).run();
     }
   } else if (action === "clear") {
-    if (hasSource) await env.DB.prepare("UPDATE live_room_watch SET kind='', url='', title='', playing=0, pos_ms=0, updated=?2, seq=?3 WHERE room_id=?1").bind(id, now, seq + 1).run();
+    if (hasSource) await env.DB.prepare("UPDATE live_room_watch SET kind='', url='', title='', channel='', playing=0, pos_ms=0, updated=?2, seq=?3 WHERE room_id=?1").bind(id, now, seq + 1).run();
   } else {
     return fail("bad_action", 400);
   }

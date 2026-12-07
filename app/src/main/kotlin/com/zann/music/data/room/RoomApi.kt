@@ -235,6 +235,7 @@ object RoomApi : RoomRepository {
             is WatchCommand.Load -> {
                 put("action", "load"); put("kind", c.kind.wire); put("url", c.url)
                 if (c.title.isNotBlank()) put("title", c.title)
+                if (c.channel.isNotBlank()) put("channel", c.channel)
                 put("pos_ms", c.posMs); put("playing", c.playing)
             }
             is WatchCommand.Play -> { put("action", "play"); put("pos_ms", c.posMs) }
@@ -257,6 +258,7 @@ object RoomApi : RoomRepository {
             playing = o.optBoolean("playing"),
             posMs = o.optLong("pos_ms").coerceAtLeast(0L),
             receivedAt = receivedAt,
+            channel = o.optString("channel"),
         )
     }
 

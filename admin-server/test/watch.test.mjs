@@ -53,6 +53,29 @@ for (const u of [YT, `https://youtu.be/${YT}?t=5`, `https://www.youtube.com/watc
   assert.equal(w.playing, true);
 }
 
+// Detail Nonton: nama channel ikut tersimpan, dibersihkan, dipotong 80 karakter, dan terbaca penonton
+{
+  const w = ok(await W("Alice", { action: "load", kind: "youtube", url: YT, title: "Judul asli", channel: "  Nama\tChannel \n" })).watch;
+  assert.equal(w.title, "Judul asli");
+  assert.equal(w.channel, "Nama Channel");
+  const seen = ok(await call(roomState, "Bobby", { room })).watch;
+  assert.equal(seen.channel, "Nama Channel");
+  assert.equal(seen.title, "Judul asli");
+  const long = ok(await W("Alice", { action: "load", kind: "youtube", url: YT, title: "x", channel: "c".repeat(300) })).watch;
+  assert.equal(long.channel.length, 80);
+  // tanpa channel (klien lama): kosong, bukan error
+  assert.equal(ok(await W("Alice", { action: "load", kind: "youtube", url: YT, title: "x" })).watch.channel, "");
+  // play / pause / sync / seek tidak menghapus channel
+  ok(await W("Alice", { action: "load", kind: "youtube", url: YT, title: "T", channel: "Kanal" }));
+  ok(await W("Alice", { action: "pause", pos_ms: 1000 }));
+  ok(await W("Alice", { action: "sync", pos_ms: 2000 }));
+  assert.equal(ok(await W("Alice", { action: "seek", pos_ms: 3000 })).watch.channel, "Kanal");
+  // clear mengosongkan semuanya; load berikutnya tidak mewarisi channel lama
+  ok(await W("Alice", { action: "clear" }));
+  assert.equal(ok(await call(roomState, "Bobby", { room })).watch, null);
+  assert.equal(ok(await W("Alice", { action: "load", kind: "youtube", url: YT, title: "Baru" })).watch.channel, "");
+}
+
 // sumber yang ditolak
 for (const [kind, url] of [
   ["youtube", "https://evil.com/watch?v=" + YT], ["youtube", "http://www.youtube.com/watch?v=" + YT],

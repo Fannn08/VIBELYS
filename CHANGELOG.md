@@ -1,6 +1,20 @@
 # Changelog
 
 ## 2.1.17
+### 📺 Nobar Bagian 2: Detail Nonton + Kualitas Video
+- 🧾 Panel **Detail Nonton** di bawah pemutar: judul lengkap video (ketuk "Selengkapnya" untuk membuka semua baris), nama channel pemilik video, dan siapa yang mengontrol putaran. Judul dan channel disimpan di server saat Host memilih video, jadi semua anggota room melihat yang sama
+- 🎚️ **Pilihan kualitas** Auto / 360p / 720p / 1080p lewat TrackSelector ExoPlayer: tombol roda gigi di kontrol pemutar (kecil maupun layar penuh) dan baris "Kualitas" di Detail Nonton. Pilihan hanya berlaku di HP sendiri dan diingat; posisi dan putar/jeda tetap mengikuti Host
+- 🔧 YouTube kini diputar adaptif (trek video-only per resolusi + audio disusun jadi manifes DASH di perangkat); kalau gagal otomatis kembali ke stream gabungan seperti sebelumnya
+- 💬 Layar penuh: pesan chat baru muncul sebentar di atas video, tombol **Chat** di bar atas menyematkannya terus
+- 🗄️ Server: kolom `channel` di tabel nobar (migrasi otomatis, aman untuk tabel lama; klien lama tetap jalan)
+- 📦 Dependensi baru: `media3-exoplayer-dash`
+
+### 📺 Nobar: Beranda YouTube
+- 🏠 Tombol Nobar di Live Room kini membuka Beranda YouTube (kolom cari + chip kategori + kartu video dengan thumbnail, durasi, judul, nama channel, jumlah tonton); kolom tempel tautan dihapus
+- 🔎 Cari video langsung di dalam aplikasi, lengkap dengan saran ketikan; menggulir sampai dekat ujung memuat halaman berikutnya
+- 🔴 Siaran langsung ditandai LANGSUNG dan punya kategori sendiri
+- ▶️ Mengetuk kartu memutar video itu untuk semua anggota room (judul asli ikut tersimpan di server)
+
 ### 📺 Nobar: semua tautan web + layar penuh
 - 🌐 Host bisa menempel tautan halaman web https apa saja (situs streaming, pemutar pihak ketiga, atau video langsung): video aslinya dicari otomatis di latar belakang (Universal Web Stream Sniffer), lengkap dengan Referer dan User-Agent supaya tidak 403
 - 🛡️ Pemblokir iklan dan popup dasar saat mencari video

@@ -11,7 +11,9 @@ import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,10 +28,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Fullscreen
@@ -37,11 +41,10 @@ import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -61,7 +64,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,16 +78,26 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.zann.music.data.room.ChatMessage
+import com.zann.music.data.room.watch.WatchKind
 import com.zann.music.data.room.watch.WatchPlayerError
+import com.zann.music.data.room.watch.WatchPlayerStatus
+import com.zann.music.data.room.watch.WatchQuality
+import com.zann.music.data.room.watch.WatchQualityPicker
 import com.zann.music.data.room.watch.WatchTime
 import com.zann.music.ui.theme.VyoraAccent
+import com.zann.music.data.youtube.YtFormat
 import com.zann.music.ui.theme.VyoraDestructive
+import com.zann.music.ui.theme.VyoraSurface
 import com.zann.music.ui.theme.VyoraText
 import com.zann.music.ui.theme.VyoraTextMuted
 import kotlinx.coroutines.delay
 
 /** Kontrol pemutar tersembunyi otomatis setelah sekian milidetik tanpa sentuhan (saat video diputar), seperti YouTube. */
 private const val CONTROLS_HIDE_MS = 3_000L
+
+/** Lama pesan chat baru tampil di atas video layar penuh. */
+private const val CHAT_FLASH_MS = 7_000L
 
 /**
  * Area nobar di atas daftar peserta. Pemutarnya milik [RoomSession], jadi menutup layar ini hanya melepas
@@ -103,8 +119,12 @@ fun WatchSection(vm: LiveRoomViewModel, state: LiveRoomUiState, modifier: Modifi
     if (watch == null) {
         if (state.isHost) {
             Row(modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Nobar", color = VyoraTextMuted, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                TextButton(onClick = { showLoad = true }, enabled = !state.watchBusy) { Text("Mulai nobar", color = VyoraAccent) }
+                Text("Nonton bareng dari YouTube", color = VyoraTextMuted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                TextButton(onClick = { showLoad = true }, enabled = !state.watchBusy) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = VyoraAccent, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Nobar", color = VyoraAccent, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     } else {
@@ -120,6 +140,7 @@ fun WatchSection(vm: LiveRoomViewModel, state: LiveRoomUiState, modifier: Modifi
             }
         }
         val title = watch.title.ifBlank { "Nobar" }
+        val channel = watch.channel
 
         Column(modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
             val frame = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp))
@@ -130,58 +151,39 @@ fun WatchSection(vm: LiveRoomViewModel, state: LiveRoomUiState, modifier: Modifi
                 }
             } else {
                 WatchVideoPlayer(
-                    vm = vm, state = state, title = title, positionMs = pos, bufferedMs = buffered,
+                    vm = vm, state = state, title = title, channel = channel, positionMs = pos, bufferedMs = buffered,
                     fullscreen = false, onToggleFullscreen = { fullscreen = true }, modifier = frame,
                 )
             }
 
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    title,
-                    color = VyoraText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                )
-                if (state.isHost) {
-                    TextButton(onClick = { showLoad = true }, enabled = !state.watchBusy) { Text("Ganti", color = VyoraAccent, fontSize = 13.sp) }
-                    IconButton(onClick = vm::hostStopWatch) { Icon(Icons.Filled.Close, "Hentikan nobar", tint = VyoraDestructive) }
-                }
-            }
-            if (!state.isHost) {
-                Text("Dikontrol oleh Host", color = VyoraTextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
-            }
+            WatchDetailPanel(
+                title = title, channel = channel, kind = watch.kind, isHost = state.isHost, busy = state.watchBusy,
+                st = state.watchPlayer,
+                onQuality = { q -> vm.player.setQuality(q) },
+                onChange = { showLoad = true },
+                onStop = vm::hostStopWatch,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
 
         if (fullscreen) {
             WatchFullscreenDialog(onExit = { fullscreen = false }) {
                 WatchVideoPlayer(
-                    vm = vm, state = state, title = title, positionMs = pos, bufferedMs = buffered,
+                    vm = vm, state = state, title = title, channel = channel, positionMs = pos, bufferedMs = buffered,
                     fullscreen = true, onToggleFullscreen = { fullscreen = false }, modifier = Modifier.fillMaxSize(),
                 )
             }
         }
     }
 
+    // Tombol Nobar / Ganti membuka Beranda YouTube (cari + kategori); tidak ada lagi kolom tempel tautan.
     if (showLoad) {
-        var link by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { showLoad = false },
-            title = { Text("Tempel tautan video", fontWeight = FontWeight.Bold) },
-            text = {
-                Column {
-                    OutlinedTextField(value = link, onValueChange = { link = it }, singleLine = true, placeholder = { Text("youtube.com/… atau https://…") })
-                    Text(
-                        "YouTube, tautan video langsung https (.mp4, .webm, .mkv, .m3u8, siaran langsung, dll.), atau halaman web https apa saja " +
-                            "(situs streaming, pemutar pihak ketiga): video aslinya dicari otomatis di latar belakang",
-                        color = VyoraTextMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
+        YouTubeHomeDialog(
+            onDismiss = { showLoad = false },
+            onPick = { video ->
+                showLoad = false
+                vm.hostLoadYouTube(video.id, video.title, video.channel)
             },
-            confirmButton = {
-                TextButton(onClick = { vm.hostLoadSource(link); showLoad = false }, enabled = link.isNotBlank()) {
-                    Text("Putar untuk semua", color = VyoraAccent, fontWeight = FontWeight.SemiBold)
-                }
-            },
-            dismissButton = { TextButton(onClick = { showLoad = false }) { Text("Batal") } },
         )
     }
 }
@@ -201,6 +203,7 @@ private fun WatchVideoPlayer(
     vm: LiveRoomViewModel,
     state: LiveRoomUiState,
     title: String,
+    channel: String,
     positionMs: Long,
     bufferedMs: Long,
     fullscreen: Boolean,
@@ -216,10 +219,12 @@ private fun WatchVideoPlayer(
     var controlsVisible by remember { mutableStateOf(true) }
     var touchNonce by remember { mutableIntStateOf(0) }
     var dragFraction by remember { mutableStateOf<Float?>(null) }
+    var qualityOpen by remember { mutableStateOf(false) }
+    var chatPinned by remember { mutableStateOf(false) }
 
-    // Auto-hide: hitung mundur 3 detik; sentuhan (touchNonce), jeda, atau menggeser seekbar mengulang / membatalkannya.
-    LaunchedEffect(controlsVisible, touchNonce, playing, dragFraction != null, st.error) {
-        if (controlsVisible && playing && dragFraction == null && st.error == null) {
+    // Auto-hide: hitung mundur 3 detik; sentuhan (touchNonce), jeda, menu kualitas, atau menggeser seekbar mengulang / membatalkannya.
+    LaunchedEffect(controlsVisible, touchNonce, playing, dragFraction != null, st.error, qualityOpen) {
+        if (controlsVisible && playing && dragFraction == null && st.error == null && !qualityOpen) {
             delay(CONTROLS_HIDE_MS)
             controlsVisible = false
         }
@@ -244,7 +249,11 @@ private fun WatchVideoPlayer(
         Box(
             Modifier.fillMaxSize().pointerInput(isHost, st.isLive) {
                 detectTapGestures(
-                    onTap = { controlsVisible = !controlsVisible; touchNonce++ },
+                    onTap = {
+                        // Menu kualitas terbuka: ketuk di luar menutupnya saja, kontrol tidak ikut berganti.
+                        if (qualityOpen) qualityOpen = false else controlsVisible = !controlsVisible
+                        touchNonce++
+                    },
                     onDoubleTap = { offset ->
                         if (isHost && !st.isLive) {
                             vm.hostSeekBy(if (offset.x < size.width / 2f) -10_000L else 10_000L)
@@ -310,10 +319,21 @@ private fun WatchVideoPlayer(
                         IconButton(onClick = { touched(); onToggleFullscreen() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, "Keluar layar penuh", tint = Color.White)
                         }
-                        Text(
-                            title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                            if (channel.isNotBlank()) {
+                                Text(
+                                    channel, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        TextButton(onClick = { touched(); chatPinned = !chatPinned }) {
+                            Text("Chat", color = if (chatPinned) VyoraAccent else Color.White, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
 
@@ -358,6 +378,11 @@ private fun WatchVideoPlayer(
                             Text(" / $total", color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
                         }
                         Spacer(Modifier.weight(1f))
+                        QualityChip(
+                            text = WatchQualityPicker.badge(st.quality, st.videoHeight),
+                            active = qualityOpen,
+                            onClick = { touched(); qualityOpen = !qualityOpen },
+                        )
                         IconButton(onClick = { touched(); onToggleFullscreen() }, modifier = Modifier.size(36.dp)) {
                             Icon(
                                 if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
@@ -377,6 +402,196 @@ private fun WatchVideoPlayer(
                         Spacer(Modifier.size(8.dp))
                     }
                 }
+            }
+        }
+
+        // Chat langsung di layar penuh: pesan baru muncul beberapa detik (atau terus kalau "Chat" disematkan).
+        if (fullscreen) {
+            FullscreenChatOverlay(
+                chat = state.chat, pinned = chatPinned,
+                modifier = Modifier.align(Alignment.BottomStart)
+                    .navigationBarsPadding()
+                    .padding(start = pad + 4.dp, bottom = if (controlsVisible) 84.dp else 20.dp),
+            )
+        }
+
+        // Menu kualitas (hanya mempengaruhi perangkat ini). Digambar paling atas supaya ketukannya tidak tertelan lapisan sentuh.
+        if (qualityOpen) {
+            QualityMenu(
+                st = st,
+                onSelect = { q -> vm.player.setQuality(q); qualityOpen = false; touched() },
+                modifier = Modifier.align(Alignment.BottomEnd)
+                    .then(if (fullscreen) Modifier.navigationBarsPadding() else Modifier)
+                    .padding(end = pad, bottom = if (fullscreen) 56.dp else 44.dp),
+            )
+        }
+    }
+}
+
+/** Tombol kecil di bar kontrol: ikon roda gigi + kualitas saat ini ("Auto · 720p", "360p"). */
+@Composable
+private fun QualityChip(text: String, active: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(14.dp))
+            .background(if (active) VyoraAccent.copy(alpha = 0.35f) else Color.Black.copy(alpha = 0.35f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.Settings, contentDescription = "Kualitas video", tint = Color.White, modifier = Modifier.size(14.dp))
+        Text(text, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 4.dp))
+    }
+}
+
+/**
+ * Pemilih kualitas: Auto, 360p, 720p, 1080p dalam satu baris pil (muat di pemutar kecil). Pilihan yang tidak ada pada
+ * sumber ini (mis. 1080p tidak tersedia, atau sumber hanya punya satu kualitas) redup dan tidak bisa diketuk.
+ */
+@Composable
+private fun QualityMenu(st: WatchPlayerStatus, onSelect: (WatchQuality) -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = 0.82f)).padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            for (q in WatchQuality.values()) {
+                val available = WatchQualityPicker.isAvailable(st.rungs, q)
+                val selected = st.quality == q
+                Row(
+                    Modifier.clip(RoundedCornerShape(12.dp))
+                        .background(if (selected) VyoraAccent.copy(alpha = 0.25f) else Color.Transparent)
+                        .clickable(enabled = available) { onSelect(q) }
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (selected) Icon(Icons.Filled.Check, null, tint = VyoraAccent, modifier = Modifier.size(13.dp).padding(end = 2.dp))
+                    Text(
+                        q.label,
+                        color = if (selected) VyoraAccent else Color.White.copy(alpha = if (available) 1f else 0.35f),
+                        fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                    )
+                }
+            }
+        }
+        if (st.rungs.size < 2) {
+            Text("Sumber ini hanya punya satu kualitas", color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp, modifier = Modifier.padding(top = 2.dp, bottom = 2.dp))
+        }
+    }
+}
+
+/**
+ * Chat langsung di atas video layar penuh (hanya baca; mengetik tetap di tab Chat room). Pesan baru muncul 7 detik lalu
+ * memudar, atau tetap tampil selama [pinned]. Data berasal dari polling room di [LiveRoomViewModel] yang berjalan di level
+ * aplikasi, jadi tetap real-time walau layar penuh menutupi tab Chat.
+ */
+@Composable
+private fun FullscreenChatOverlay(chat: List<ChatMessage>, pinned: Boolean, modifier: Modifier = Modifier) {
+    val newest = chat.lastOrNull()?.key
+    var seen by remember { mutableStateOf(newest) } // pesan yang sudah ada saat layar penuh dibuka tidak ikut muncul
+    var flash by remember { mutableStateOf(false) }
+    LaunchedEffect(newest) {
+        if (newest != seen) {
+            seen = newest
+            flash = true
+            delay(CHAT_FLASH_MS)
+            flash = false
+        }
+    }
+    if ((!pinned && !flash) || chat.isEmpty()) return
+    Column(modifier.widthIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (m in chat.takeLast(4)) {
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(color = VyoraAccent, fontWeight = FontWeight.Bold)) { append(m.user) }
+                    append("  ")
+                    append(m.text)
+                },
+                color = Color.White, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Detail Nonton di bawah pemutar: judul LENGKAP video (ketuk untuk melipat / membuka kalau lebih dari 2 baris), nama
+ * channel pemilik video (avatar huruf), kualitas yang dipakai di perangkat ini, dan tombol Host (Ganti / Hentikan).
+ * Judul dan channel disimpan di server saat Host memilih video, jadi semua anggota melihat yang sama.
+ */
+@Composable
+private fun WatchDetailPanel(
+    title: String,
+    channel: String,
+    kind: WatchKind,
+    isHost: Boolean,
+    busy: Boolean,
+    st: WatchPlayerStatus,
+    onQuality: (WatchQuality) -> Unit,
+    onChange: () -> Unit,
+    onStop: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember(title) { mutableStateOf(false) }
+    var overflow by remember(title) { mutableStateOf(false) }
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(VyoraSurface).padding(horizontal = 14.dp, vertical = 12.dp)
+            .animateContentSize(),
+    ) {
+        Text(
+            title,
+            color = VyoraText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp,
+            maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (!expanded) overflow = it.hasVisualOverflow },
+            modifier = Modifier.fillMaxWidth().clickable(enabled = overflow || expanded) { expanded = !expanded },
+        )
+        if (overflow || expanded) {
+            Text(
+                if (expanded) "Sembunyikan" else "Selengkapnya",
+                color = VyoraAccent, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(top = 2.dp).clickable { expanded = !expanded },
+            )
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(34.dp).clip(CircleShape).background(VyoraAccent.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    if (channel.isNotBlank()) YtFormat.initial(channel) else if (kind == WatchKind.YOUTUBE) "Y" else "N",
+                    color = VyoraAccent, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                )
+            }
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(
+                    channel.ifBlank { if (kind == WatchKind.YOUTUBE) "YouTube" else "Tautan langsung" },
+                    color = VyoraText, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    if (isHost) "Kamu mengontrol putaran" else "Dikontrol oleh Host",
+                    color = VyoraTextMuted, fontSize = 11.sp, maxLines = 1,
+                )
+            }
+            if (isHost) {
+                TextButton(onClick = onChange, enabled = !busy) { Text("Ganti", color = VyoraAccent, fontSize = 13.sp) }
+                IconButton(onClick = onStop) { Icon(Icons.Filled.Close, "Hentikan nobar", tint = VyoraDestructive) }
+            }
+        }
+        // Pemilih kualitas juga ada di sini supaya anggota bisa mengubahnya tanpa membuka kontrol pemutar.
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Kualitas", color = VyoraTextMuted, fontSize = 12.sp, modifier = Modifier.padding(end = 10.dp))
+            for (q in WatchQuality.values()) {
+                val available = WatchQualityPicker.isAvailable(st.rungs, q)
+                val selected = st.quality == q
+                Text(
+                    if (q == WatchQuality.AUTO) WatchQualityPicker.badge(q, st.videoHeight) else q.label,
+                    color = if (selected) VyoraAccent else VyoraText.copy(alpha = if (available) 0.9f else 0.35f),
+                    fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                    modifier = Modifier.padding(end = 6.dp).clip(RoundedCornerShape(10.dp))
+                        .background(if (selected) VyoraAccent.copy(alpha = 0.16f) else Color.Transparent)
+                        .clickable(enabled = available) { onQuality(q) }
+                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                )
             }
         }
     }

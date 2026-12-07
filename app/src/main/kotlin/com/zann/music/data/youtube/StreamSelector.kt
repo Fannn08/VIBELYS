@@ -12,7 +12,17 @@ data class AudioCandidate(
     val trackKind: TrackKind,
     val progressive: Boolean,
     val contentLength: Long,
+    /** Rentang byte berkas (init + indeks segmen), dipakai nobar untuk menyusun manifes DASH. -1 = tidak diketahui. */
+    val initStart: Long = -1L,
+    val initEnd: Long = -1L,
+    val indexStart: Long = -1L,
+    val indexEnd: Long = -1L,
+    val sampleRate: Int = 0,
+    val channels: Int = 0,
 ) {
+    /** Berkas ini punya rentang init + indeks yang sah, jadi bisa dimasukkan ke manifes DASH (`SegmentBase`). */
+    val hasRanges: Boolean get() = initStart >= 0 && initEnd > initStart && indexStart > initEnd && indexEnd > indexStart
+
     val kbps: Int get() = (bitrate + 500) / 1000
 }
 
@@ -24,7 +34,19 @@ data class VideoCandidate(
     val codec: String,
     val mimeType: String,
     val progressive: Boolean,
-)
+    val width: Int = 0,
+    val fps: Int = 0,
+    val initStart: Long = -1L,
+    val initEnd: Long = -1L,
+    val indexStart: Long = -1L,
+    val indexEnd: Long = -1L,
+) {
+    /** Lihat [AudioCandidate.hasRanges]. */
+    val hasRanges: Boolean get() = initStart >= 0 && initEnd > initStart && indexStart > initEnd && indexEnd > indexStart
+}
+
+/** Hasil [StreamSelector.pickAdaptive]: satu keluarga kodek video (tiap tinggi satu trek, naik) + satu audio. */
+data class AdaptivePick(val video: List<VideoCandidate>, val audio: AudioCandidate)
 
 enum class TrackKind {
     ORIGINAL,
@@ -65,6 +87,53 @@ object StreamSelector {
             compareBy<VideoCandidate> { it.codecRank }.thenBy { it.height }.thenBy { -it.bitrate }
         ).last()
     }
+
+    /** Tinggi tertinggi yang dimasukkan ke manifes nobar. 1080p cukup untuk layar HP dan menjaga kuota / dekoder. */
+    const val ADAPTIVE_MAX_HEIGHT = 1080
+
+    /** Batas fps pilihan utama: 60 fps hanya dipakai kalau sebuah tinggi tidak punya trek <= 30 fps. */
+    private const val PREFERRED_MAX_FPS = 30
+
+    /**
+     * Pilih trek untuk nobar adaptif (video-only + audio-only, digabung lewat manifes DASH sehingga TrackSelector bisa
+     * memilih resolusi).
+     * - Video: hanya yang punya rentang init/indeks sah, <= [maxHeight]. Satu keluarga kodek saja: H.264 (AVC) lebih
+     *   dulu karena didekode perangkat keras di hampir semua HP, lalu VP9. AV1 dan lainnya dilewati.
+     * - Satu trek per tinggi: fps <= 30 diutamakan, lalu bitrate tertinggi. Hasil urut naik menurut tinggi.
+     * - Audio: M4A (AAC) diutamakan, bukan DRC, trek asli; bitrate tertinggi.
+     * Null kalau tidak ada gabungan yang lengkap (pemutar lalu memakai stream gabungan seperti sebelumnya).
+     */
+    fun pickAdaptive(
+        video: List<VideoCandidate>,
+        audio: List<AudioCandidate>,
+        maxHeight: Int = ADAPTIVE_MAX_HEIGHT,
+    ): AdaptivePick? {
+        val aOk = audio.filter { it.progressive && it.url.isNotBlank() && it.hasRanges && it.bitrate > 0 }
+            .filterNot { it.isDrc }
+            .let { all -> all.filter { it.trackKind == TrackKind.ORIGINAL }.ifEmpty { all } }
+        val bestAudio = (aOk.filter { it.mimeType.contains("mp4", ignoreCase = true) }.ifEmpty { aOk }).maxByOrNull { it.bitrate }
+            ?: return null
+        val vOk = video.filter { it.progressive && it.url.isNotBlank() && it.hasRanges && it.height in 1..maxHeight }
+        for (family in listOf(CodecFamily.AVC, CodecFamily.VP9)) {
+            val inFamily = vOk.filter { it.family == family }
+            if (inFamily.isEmpty()) continue
+            val perHeight = inFamily.groupBy { it.height }.map { (_, group) ->
+                val calm = group.filter { it.fps in 0..PREFERRED_MAX_FPS }.ifEmpty { group }
+                calm.maxByOrNull { it.bitrate }!!
+            }.sortedBy { it.height }
+            return AdaptivePick(perHeight, bestAudio)
+        }
+        return null
+    }
+
+    private enum class CodecFamily { AVC, VP9, OTHER }
+
+    private val VideoCandidate.family: CodecFamily
+        get() = when {
+            codec.startsWith("avc", ignoreCase = true) -> CodecFamily.AVC
+            codec.startsWith("vp9", ignoreCase = true) || codec.startsWith("vp09", ignoreCase = true) -> CodecFamily.VP9
+            else -> CodecFamily.OTHER
+        }
 
     private val AudioCandidate.isOpus get() = codec.contains("opus", ignoreCase = true)
     private val VideoCandidate.codecRank: Int
