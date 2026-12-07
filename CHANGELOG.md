@@ -5,6 +5,7 @@
 - ▶️ Video YouTube yang sedang live diputar lewat manifes HLS
 - 💬 Tab **Live Chat** (hanya baca) muncul di room saat video sedang live
 - 🎛️ Gaya Flagship: ikon play/jeda dan loncat beranimasi dari src-final
+- 🎨 Gaya pemutar bisa dipilih di Kustomisasi: Flagship, Turntable, iPod, Poster, Timeline, Lyrics stage, Bedside clock, Bedside
 
 ### 🖼️ Live Room: Kirim Foto di Chat
 - 📎 Ikon galeri di kolom `Tulis pesan…`: pilih foto dari HP (`GetContent`), lihat pratinjau, tambahkan keterangan (boleh kosong), lalu kirim

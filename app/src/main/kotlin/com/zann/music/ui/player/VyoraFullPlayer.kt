@@ -343,10 +343,14 @@ private fun FullPlayerContent(sheet: PlayerSheetState) {
     // A phone on its side: too short for the stacked layout (the artwork would be squeezed to nothing), so the
     // player splits into artwork on the left and the controls on the right.
     val landscape = configuration.screenWidthDp > configuration.screenHeightDp && configuration.screenHeightDp < 600
-    val heroWanted = appSettings.fullBleedArtwork && mode == MODE_ART && videoItem == null && !landscape
+    // Gaya selain Flagship hanya mengganti area sampul (potret, tanpa video); null = tampilan Flagship seperti biasa.
+    val customStyle = appSettings.playerStyle.takeIf {
+        it != com.zann.music.data.settings.PlayerStyle.FLAGSHIP && it in AvailablePlayerStyles && videoItem == null && !landscape
+    }
+    val heroWanted = appSettings.fullBleedArtwork && mode == MODE_ART && videoItem == null && !landscape && customStyle == null
     // Apple Music motion art / Spotify Canvas: looked up as soon as the song changes (cached), played only
     // on the artwork page of the open player. The still cover steps aside once the first frame is on screen.
-    val motion = rememberMotionArtwork(currentItem?.takeIf { videoItem == null }, appSettings.motionArtwork)
+    val motion = rememberMotionArtwork(currentItem?.takeIf { videoItem == null && customStyle == null }, appSettings.motionArtwork)
     val motionActive = motion != null && mode == MODE_ART && !landscape && videoItem == null && sheet.isVisible
     var motionShown by remember(motion?.url) { mutableStateOf(false) }
     val motionOn = motionActive && motionShown
@@ -365,7 +369,7 @@ private fun FullPlayerContent(sheet: PlayerSheetState) {
     val flightState = LocalArtworkFlight.current
     // No artwork on screen (lyrics / queue): the mini player's cover has nowhere to fly to.
     androidx.compose.runtime.SideEffect {
-        if (mode != MODE_ART) flightState?.full = androidx.compose.ui.geometry.Rect.Zero
+        if (mode != MODE_ART || customStyle != null) flightState?.full = androidx.compose.ui.geometry.Rect.Zero
         flightState?.zoom = heroWanted
     }
     val heroHaptics = LocalHapticFeedback.current
@@ -395,7 +399,7 @@ private fun FullPlayerContent(sheet: PlayerSheetState) {
             )
             // Kept composed on the artwork page even while hidden, so the sharp cover is already decoded when
             // a pinch starts the morph instead of the first frames being blank.
-            if (!landscape && !motionOn && (hero > 0.001f || (mode == MODE_ART && videoItem == null))) {
+            if (!landscape && !motionOn && customStyle == null && (hero > 0.001f || (mode == MODE_ART && videoItem == null))) {
                 HeroArtwork(
                     thumbnail, title, sheet,
                     progress = { heroState.value },
@@ -486,28 +490,40 @@ private fun FullPlayerContent(sheet: PlayerSheetState) {
             ) { m ->
                 if (m == MODE_ART) {
                     Column(Modifier.fillMaxSize()) {
-                        BoxWithConstraints(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                                .pinchToggle(onPinchOut = { setHero(true) }, onPinchIn = { setHero(false) })
-                                .padding(vertical = 14.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            val side = if (videoItem != null) maxWidth else minOf(maxWidth - 52.dp, maxHeight)
-                            SwipeArtwork(
-                                thumbnail, title, isPlaying, side, sheet,
-                                flightEnabled = mode == MODE_ART,
-                                wide = videoItem != null,
-                                videoId = videoId,
-                                hidden = hero > 0.001f,
-                                fadedOut = motionOn,
-                                flightToCard = !heroWanted,
-                                onBounds = { c ->
-                                    val r = rootCoords
-                                    if (r != null && r.isAttached && c.isAttached) cardRect = r.localBoundingBoxOf(c, clipBounds = false)
-                                },
+                        if (customStyle != null) {
+                            PlayerStyleArtwork(
+                                style = customStyle,
+                                thumbnail = thumbnail,
+                                title = title.orEmpty(),
+                                artist = artist.orEmpty(),
+                                isPlaying = isPlaying,
+                                lyrics = { LyricsPanel() },
+                                modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 14.dp),
                             )
+                        } else {
+                            BoxWithConstraints(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                                    .pinchToggle(onPinchOut = { setHero(true) }, onPinchIn = { setHero(false) })
+                                    .padding(vertical = 14.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                val side = if (videoItem != null) maxWidth else minOf(maxWidth - 52.dp, maxHeight)
+                                SwipeArtwork(
+                                    thumbnail, title, isPlaying, side, sheet,
+                                    flightEnabled = mode == MODE_ART,
+                                    wide = videoItem != null,
+                                    videoId = videoId,
+                                    hidden = hero > 0.001f,
+                                    fadedOut = motionOn,
+                                    flightToCard = !heroWanted,
+                                    onBounds = { c ->
+                                        val r = rootCoords
+                                        if (r != null && r.isAttached && c.isAttached) cardRect = r.localBoundingBoxOf(c, clipBounds = false)
+                                    },
+                                )
+                            }
                         }
                         // Audio | Video: hanya untuk lagu yang punya klip (YouTube / video). Memakai flag musicVideo yang sama
                         // dengan tombol "Video musik" di bawah, jadi keduanya selalu sinkron.

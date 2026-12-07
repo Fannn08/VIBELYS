@@ -1,6 +1,5 @@
 package com.zann.music.ui.screens.settings
 
-import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -42,7 +41,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -54,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.zann.music.R
 import com.zann.music.data.settings.HomeStyle
 import com.zann.music.data.settings.PlayerStyle
+import com.zann.music.ui.player.AvailablePlayerStyles
 import com.zann.music.data.settings.PlaylistStyle
 import com.zann.music.data.settings.SettingsRepository
 import com.zann.zlys.ui.component.RemoteFocus
@@ -88,8 +87,6 @@ private fun Modifier.bleedHorizontally(amount: Dp) = layout { measurable, constr
 @Composable
 fun StyleCustomizeScreen(onBack: () -> Unit) {
     val settings by SettingsRepository.settings.collectAsState()
-    val context = LocalContext.current
-    val soon = stringResource(R.string.customise_player_soon)
     SettingsPage(title = stringResource(R.string.customise_title), onBack = onBack) {
         item(key = "style_playlist") {
             Column(Modifier.padding(top = 18.dp)) {
@@ -104,16 +101,15 @@ fun StyleCustomizeScreen(onBack: () -> Unit) {
             }
         }
         item(key = "style_player") {
-            Column(Modifier.padding(top = 22.dp).bleedHorizontally(16.dp)) {
-                Column(Modifier.padding(horizontal = PageMargin)) {
-                    StyleCard(
-                        category = stringResource(R.string.customise_player_styles),
-                        title = settings.playerStyle.displayName,
-                        highlighted = false,
-                        onClick = { Toast.makeText(context, soon, Toast.LENGTH_SHORT).show() },
-                    ) { PlayerStylePreview(settings.playerStyle) }
-                    StyleCaption(stringResource(R.string.customise_player_caption))
-                }
+            Column(Modifier.padding(top = 22.dp)) {
+                StylePagerSection(
+                    category = stringResource(R.string.customise_player_styles),
+                    styles = AvailablePlayerStyles,
+                    selected = settings.playerStyle,
+                    nameOf = { it.displayName },
+                    onSelect = { v -> SettingsRepository.update { it.copy(playerStyle = v) } },
+                    modifier = Modifier.bleedHorizontally(16.dp),
+                ) { PlayerStylePreview(it) }
             }
         }
         item(key = "style_home") {
