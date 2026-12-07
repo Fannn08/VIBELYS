@@ -2,6 +2,8 @@ package com.zann.music.ui.screens.room
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.ImageDecoder
+import android.net.Uri
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -42,6 +44,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
@@ -61,6 +64,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -97,10 +101,18 @@ import com.zann.music.ui.theme.SystemColors
 import com.zann.music.ui.theme.VyoraAccent
 import com.zann.music.ui.theme.VyoraBackground
 import com.zann.music.ui.theme.VyoraDestructive
+import com.zann.music.ui.components.PhotoViewer
+import com.zann.music.ui.screens.chat.ChatFiles
+import com.zann.music.ui.screens.chat.PhotoSendDialog
+import com.zann.music.ui.screens.chat.prepareJpeg
 import com.zann.music.ui.theme.VyoraOnAccent
 import com.zann.music.ui.theme.VyoraSurface
 import com.zann.music.ui.theme.VyoraText
 import com.zann.music.ui.theme.VyoraTextMuted
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -143,6 +155,33 @@ fun LiveRoomScreen(
             micPermissions.launch(wanted.toTypedArray())
         }
     }
+
+    // Kirim foto ke chat: galeri (GetContent) -> dikecilkan jadi JPEG -> pratinjau + keterangan -> kirim.
+    val scope = rememberCoroutineScope()
+    var pickedPhoto by remember { mutableStateOf<ByteArray?>(null) }
+    var viewingPhoto by remember { mutableStateOf<File?>(null) }
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) scope.launch {
+            val bytes = withContext(Dispatchers.IO) { prepareJpeg(ImageDecoder.createSource(ctx.contentResolver, uri), 1280, 72) }
+            if (bytes == null) {
+                Toast.makeText(ctx, "Foto tidak bisa dibuka atau terlalu besar", Toast.LENGTH_SHORT).show()
+            } else {
+                pickedPhoto = bytes
+            }
+        }
+    }
+    fun sendPhoto(bytes: ByteArray, caption: String) {
+        scope.launch {
+            // Simpan salinan lokal supaya gelembung langsung menampilkan foto selagi dikirim (tanpa diunduh balik).
+            val file = withContext(Dispatchers.IO) {
+                RoomChatFiles.newOutgoing(ctx).also { runCatching { it.writeBytes(bytes) } }
+            }
+            vm.sendChatImage(bytes, file.absolutePath, caption)
+        }
+    }
+
+    // Foto chat yang diunduh disimpan di cache; buang yang sudah lebih dari 14 hari (sama seperti chat teman).
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { ChatFiles.trim(ctx) } }
 
     // Back hanya menciutkan ke mini-bar; tetap terhubung sampai pengguna menekan "Keluar".
     BackHandler(onBack = onCollapse)
@@ -226,6 +265,8 @@ fun LiveRoomScreen(
                     members = room.members,
                     onRetry = vm::retryChat,
                     onDiscard = vm::discardChat,
+                    loadImage = { m -> RoomChatFiles.load(ctx, m) { vm.chatImageBytes(it) } },
+                    onOpenImage = { viewingPhoto = it },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -242,6 +283,7 @@ fun LiveRoomScreen(
                     micLocked = locked,
                     imeVisible = imeVisible,
                     onMic = { onMicButton() },
+                    onPickImage = { photoPicker.launch("image/*") },
                     onSend = vm::sendChat,
                 )
             } else {
@@ -267,6 +309,16 @@ fun LiveRoomScreen(
             }
         }
     }
+
+    pickedPhoto?.let { bytes ->
+        PhotoSendDialog(
+            bytes = bytes,
+            onSend = { caption -> pickedPhoto = null; sendPhoto(bytes, caption) },
+            onDismiss = { pickedPhoto = null },
+        )
+    }
+    // Foto chat layar penuh: cubit untuk zoom, ketuk dua kali 2,5x, ketuk sekali (saat 1x) untuk menutup.
+    PhotoViewer(model = viewingPhoto, contentDescription = "Foto chat", onDismiss = { viewingPhoto = null })
 
     val menuMember = menuFor?.let { room?.member(it) }
     if (menuMember != null && !menuMember.username.equals(state.me, ignoreCase = true)) {
@@ -353,6 +405,8 @@ private fun ChatPanel(
     members: List<RoomMember>,
     onRetry: (String) -> Unit,
     onDiscard: (String) -> Unit,
+    loadImage: suspend (ChatMessage) -> RoomImageLoad,
+    onOpenImage: (File) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (messages.isEmpty()) {
@@ -394,6 +448,8 @@ private fun ChatPanel(
                 style = style,
                 onRetry = { m.cid?.let(onRetry) },
                 onDiscard = { m.cid?.let(onDiscard) },
+                loadImage = loadImage,
+                onOpenImage = onOpenImage,
             )
         }
     }
@@ -407,6 +463,7 @@ private fun ChatInputBar(
     micLocked: Boolean,
     imeVisible: Boolean,
     onMic: () -> Unit,
+    onPickImage: () -> Unit,
     onSend: (String) -> Boolean,
 ) {
     var text by rememberSaveable { mutableStateOf("") }
@@ -422,6 +479,9 @@ private fun ChatInputBar(
                 contentDescription = if (micOn) "Matikan mic" else if (micLocked) "Mic dibisukan Host" else "Nyalakan mic",
                 tint = if (micLocked) VyoraDestructive else if (micOn) VyoraAccent else VyoraTextMuted,
             )
+        }
+        IconButton(onClick = onPickImage) {
+            Icon(Icons.Filled.Image, contentDescription = "Kirim foto dari galeri", tint = VyoraTextMuted)
         }
         OutlinedTextField(
             value = text,
@@ -611,4 +671,5 @@ internal fun messageText(m: RoomMessage): String = when (m) {
     RoomMessage.INVALID_SOURCE -> "Tautan tidak didukung. Pakai tautan YouTube atau tautan video langsung https (.mp4, .mov, .webm, .mkv, .m3u8, dll.)"
     RoomMessage.WATCH_FAILED -> "Nobar belum bisa dikontrol, coba muat ulang videonya"
     RoomMessage.INVALID_MESSAGE -> "Pesan tidak valid"
+    RoomMessage.INVALID_IMAGE -> "Foto tidak bisa dikirim (format atau ukuran tidak sah)"
 }

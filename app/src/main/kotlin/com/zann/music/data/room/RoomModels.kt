@@ -61,6 +61,8 @@ enum class RoomError {
     NO_SOURCE,
     /** Pesan chat ditolak server (kosong / karakter tidak sah). */
     INVALID_MESSAGE,
+    /** Foto chat ditolak server (format / ukuran tidak sah). */
+    INVALID_IMAGE,
     UNKNOWN,
 }
 
@@ -85,7 +87,15 @@ data class ChatMessage(
     val ts: Long,
     val cid: String? = null,
     val status: ChatStatus = ChatStatus.SENT,
+    /** [ChatLog.KIND_TEXT] atau [ChatLog.KIND_IMAGE]. Untuk foto, [text] adalah keterangan (boleh kosong). */
+    val kind: String = ChatLog.KIND_TEXT,
+    /** Id foto di server (0 = pesan teks, atau foto yang masih dikirim). */
+    val mediaId: Long = 0L,
+    /** Berkas foto di HP ini untuk foto yang KITA kirim, supaya langsung tampil tanpa diunduh lagi. */
+    val localPath: String? = null,
 ) {
+    val isImage: Boolean get() = kind == ChatLog.KIND_IMAGE
+
     /** Kunci unik & stabil untuk LazyColumn. */
     val key: String get() = cid ?: "s$id"
 }

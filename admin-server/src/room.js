@@ -28,6 +28,11 @@ const CHAT_BURST = 5;             // maks pesan per pengguna per room dalam CHAT
 const CHAT_BURST_MS = 5 * 1000;
 const CHAT_PAGE = 50;             // pesan per panggilan list
 const CHAT_KEEP = 200;            // riwayat yang disimpan per room
+const CHAT_IMG_MAX_B64 = 900000;  // panjang base64 foto chat maksimum (kira-kira 675 KB); D1 membatasi satu baris sekitar 2 MB
+const CHAT_IMG_BODY = 1100000;    // batas badan permintaan kirim foto (karakter)
+const CHAT_IMG_KEEP = 30;         // foto yang disimpan per room; yang lebih lama dihapus (pesannya tetap, fotonya kedaluwarsa)
+const CHAT_IMG_PER_MIN = 6;       // maks foto per pengguna per room per menit
+const CHAT_IMG_MIME = { "image/jpeg": "/9j/", "image/png": "iVBOR", "image/webp": "UklGR" }; // awalan base64 tiap format (cek isi)
 const CID_RE = /^[A-Za-z0-9_-]{8,36}$/;
 
 let ready = false;
@@ -52,26 +57,43 @@ async function ensureTables(env) {
   await run(
     "CREATE TABLE IF NOT EXISTS live_room_watch (room_id TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', playing INTEGER NOT NULL DEFAULT 0, pos_ms INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL DEFAULT 0, seq INTEGER NOT NULL DEFAULT 0)"
   );
-  // Migrasi: nama channel pemilik video (Detail Nonton). Aman dijalankan berulang.
+  // Migrasi: nama channel + alamat foto profil channel pemilik video (Detail Nonton). Aman dijalankan berulang.
   {
     const cols = new Set((await all(env, "PRAGMA table_info(live_room_watch)")).map((c) => c.name));
     if (!cols.has("channel")) {
       try { await run("ALTER TABLE live_room_watch ADD COLUMN channel TEXT NOT NULL DEFAULT ''"); } catch {}
     }
+    if (!cols.has("channel_avatar")) {
+      try { await run("ALTER TABLE live_room_watch ADD COLUMN channel_avatar TEXT NOT NULL DEFAULT ''"); } catch {}
+    }
   }
   await run(
     "CREATE TABLE IF NOT EXISTS live_room_chat (id INTEGER PRIMARY KEY AUTOINCREMENT, room_id TEXT NOT NULL, user_lc TEXT NOT NULL, text TEXT NOT NULL, ts INTEGER NOT NULL, cid TEXT NOT NULL DEFAULT '')"
   );
+  // Migrasi: foto di chat (kind = text | image, media_id = baris live_room_media). Aman dijalankan berulang.
+  {
+    const cols = new Set((await all(env, "PRAGMA table_info(live_room_chat)")).map((c) => c.name));
+    if (!cols.has("kind")) {
+      try { await run("ALTER TABLE live_room_chat ADD COLUMN kind TEXT NOT NULL DEFAULT 'text'"); } catch {}
+    }
+    if (!cols.has("media_id")) {
+      try { await run("ALTER TABLE live_room_chat ADD COLUMN media_id INTEGER NOT NULL DEFAULT 0"); } catch {}
+    }
+  }
+  await run(
+    "CREATE TABLE IF NOT EXISTS live_room_media (id INTEGER PRIMARY KEY AUTOINCREMENT, room_id TEXT NOT NULL, mime TEXT NOT NULL, data TEXT NOT NULL, ts INTEGER NOT NULL)"
+  );
+  await run("CREATE INDEX IF NOT EXISTS idx_lrm_room ON live_room_media(room_id, id)");
   await run("CREATE INDEX IF NOT EXISTS idx_lrc_room ON live_room_chat(room_id, id)");
   await run("CREATE UNIQUE INDEX IF NOT EXISTS idx_lrc_cid ON live_room_chat(room_id, user_lc, cid) WHERE cid <> ''");
   ready = true;
 }
 
 /** Sama seperti me() di chat.js / listen.js: buktikan pemilik akun lewat username + rahasia. */
-async function me(request, env) {
+async function me(request, env, limit = 4000) {
   if (!authIngest(request, env)) return { err: json({ error: "unauthorized" }, 401) };
   let b;
-  try { b = await readBody(request, 4000); } catch { return { err: json({ error: "bad request" }, 400) }; }
+  try { b = await readBody(request, limit); } catch { return { err: json({ error: "bad request" }, 400) }; }
   if (!b || typeof b.u !== "string" || !USERNAME_RE.test(b.u) || typeof b.s !== "string" || !SECRET_RE.test(b.s)) {
     return { err: json({ error: "bad request" }, 400) };
   }
@@ -144,6 +166,7 @@ async function afterDeparture(env, roomId, leavingLcs) {
   if (rest.length === 0) {
     stmts.push(env.DB.prepare("UPDATE live_rooms SET closed=1, rev = rev + 1 WHERE id=?1").bind(roomId));
     stmts.push(env.DB.prepare("DELETE FROM live_room_chat WHERE room_id=?1").bind(roomId));
+    stmts.push(env.DB.prepare("DELETE FROM live_room_media WHERE room_id=?1").bind(roomId));
     return stmts;
   }
   if (!rest.some((r) => r.role === "host")) {
@@ -454,6 +477,10 @@ export async function roomVoice(request, env) {
 const WATCH_URL_MAX = 2000;
 const WATCH_TITLE_MAX = 120;
 const WATCH_CHANNEL_MAX = 80;
+const WATCH_AVATAR_MAX = 400;
+// Foto profil channel dibuka oleh perangkat SEMUA anggota. Host bisa menyelipkan alamat pelacak (membocorkan IP
+// anggota), jadi hanya host gambar milik Google / YouTube yang diterima. Aturan yang sama: YtAvatars.clean di Android.
+const AVATAR_DOMAINS = ["ggpht.com", "googleusercontent.com", "ytimg.com"];
 const WATCH_POS_MAX = 48 * 3600 * 1000;
 // Tautan langsung: ekstensi apa pun boleh (.mp4 .mov .webm .mkv .m3u8 .ts ...) dan tautan tanpa ekstensi (stream) juga,
 // KECUALI yang jelas bukan video. Aturan yang sama dipakai klien (WatchSources di WatchModels.kt). Apakah isinya
@@ -474,6 +501,19 @@ function privateHost(host) {
     return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
   }
   return /^[0-9.x]+$/i.test(h); // bentuk IP tidak lazim (hex / desimal tunggal)
+}
+
+/** Alamat foto profil channel yang aman dimuat anggota, atau "" (https saja, tanpa user:password, port 443, host Google / YouTube). */
+export function cleanAvatar(raw) {
+  let t = String(raw || "").trim();
+  if (!t) return "";
+  if (t.startsWith("//")) t = "https:" + t;
+  else if (/^http:\/\//i.test(t)) t = "https://" + t.slice(7);
+  if (t.length > WATCH_AVATAR_MAX || /[\u0000-\u0020\u007f]/.test(t)) return "";
+  let u; try { u = new URL(t); } catch { return ""; }
+  if (u.protocol !== "https:" || u.username || u.password || (u.port && u.port !== "443")) return "";
+  const h = u.hostname.toLowerCase();
+  return AVATAR_DOMAINS.some((d) => h === d || h.endsWith("." + d)) ? t : "";
 }
 
 /** Kembalikan {kind, url} yang sudah dinormalkan, atau null kalau tidak boleh. */
@@ -506,12 +546,12 @@ async function watchView(env, roomId, now) {
   if (!w || !w.kind) return null;
   // pos_ms dikirim sudah dimajukan sampai "now", jadi penonton tinggal menambah waktu sejak respons diterima.
   const pos = w.playing ? w.pos_ms + Math.max(0, now - w.updated) : w.pos_ms;
-  return { seq: w.seq, kind: w.kind, url: w.url, title: w.title, channel: w.channel || "", playing: !!w.playing, pos_ms: Math.min(pos, WATCH_POS_MAX), now };
+  return { seq: w.seq, kind: w.kind, url: w.url, title: w.title, channel: w.channel || "", channel_avatar: w.channel_avatar || "", playing: !!w.playing, pos_ms: Math.min(pos, WATCH_POS_MAX), now };
 }
 
 /**
  * POST /v1/room/watch {room, action, ...} -> {watch}. HANYA Host (dicek di server).
- *   load  {kind:"youtube"|"direct", url, title?, channel?, pos_ms?, playing?}  ganti sumber
+ *   load  {kind:"youtube"|"direct", url, title?, channel?, channel_avatar?, pos_ms?, playing?}  ganti sumber
  *   play  {pos_ms}   pause {pos_ms}   seek {pos_ms}
  *   sync  {pos_ms}   detak Host (posisi sebenarnya), tidak menambah seq
  *   clear            hentikan nobar
@@ -539,10 +579,12 @@ export async function roomWatch(request, env) {
     if (!src) return fail("invalid_source", 400);
     const title = String(m.b.title || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, WATCH_TITLE_MAX);
     const channel = String(m.b.channel || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, WATCH_CHANNEL_MAX);
+    // Foto profil hanya bermakna untuk video YouTube; alamat di luar host Google / YouTube dibuang (bukan error).
+    const channelAvatar = src.kind === "youtube" ? cleanAvatar(m.b.channel_avatar) : "";
     const startPos = posOk ? Math.floor(pos) : 0;
     await env.DB.prepare(
-      "INSERT INTO live_room_watch (room_id, kind, url, title, channel, playing, pos_ms, updated, seq) VALUES (?1,?2,?3,?4,?9,?5,?6,?7,?8) ON CONFLICT(room_id) DO UPDATE SET kind=?2, url=?3, title=?4, channel=?9, playing=?5, pos_ms=?6, updated=?7, seq=?8"
-    ).bind(id, src.kind, src.url, title, m.b.playing === false ? 0 : 1, startPos, now, seq + 1, channel).run();
+      "INSERT INTO live_room_watch (room_id, kind, url, title, channel, channel_avatar, playing, pos_ms, updated, seq) VALUES (?1,?2,?3,?4,?9,?10,?5,?6,?7,?8) ON CONFLICT(room_id) DO UPDATE SET kind=?2, url=?3, title=?4, channel=?9, channel_avatar=?10, playing=?5, pos_ms=?6, updated=?7, seq=?8"
+    ).bind(id, src.kind, src.url, title, m.b.playing === false ? 0 : 1, startPos, now, seq + 1, channel, channelAvatar).run();
   } else if (action === "play" || action === "pause" || action === "seek" || action === "sync") {
     if (!hasSource) return fail("no_source", 409);
     if (!posOk) return fail("invalid_position", 400);
@@ -554,7 +596,7 @@ export async function roomWatch(request, env) {
       await env.DB.prepare("UPDATE live_room_watch SET playing=?2, pos_ms=?3, updated=?4, seq=?5 WHERE room_id=?1").bind(id, playing, p, now, seq + 1).run();
     }
   } else if (action === "clear") {
-    if (hasSource) await env.DB.prepare("UPDATE live_room_watch SET kind='', url='', title='', channel='', playing=0, pos_ms=0, updated=?2, seq=?3 WHERE room_id=?1").bind(id, now, seq + 1).run();
+    if (hasSource) await env.DB.prepare("UPDATE live_room_watch SET kind='', url='', title='', channel='', channel_avatar='', playing=0, pos_ms=0, updated=?2, seq=?3 WHERE room_id=?1").bind(id, now, seq + 1).run();
   } else {
     return fail("bad_action", 400);
   }
@@ -580,11 +622,14 @@ function cleanChat(raw) {
     .trim();
 }
 
-const chatView = (r) => ({ id: r.id, user: r.username, text: r.text, ts: r.ts });
+const chatView = (r) => ({
+  id: r.id, user: r.username, text: r.text, ts: r.ts,
+  kind: r.kind === "image" ? "image" : "text", media: Number(r.media_id) || 0,
+});
 
 /** Anggota room yang valid, atau {err}. Dipakai send dan list. */
-async function chatGuard(request, env) {
-  const m = await me(request, env); if (m.err) return { err: m.err };
+async function chatGuard(request, env, limit = 4000) {
+  const m = await me(request, env, limit); if (m.err) return { err: m.err };
   const id = String(m.b.room || "");
   if (!ROOM_ID_RE.test(id)) return { err: fail("not_found", 404) };
   const room = await getRoom(env, id);
@@ -612,7 +657,7 @@ export async function roomChatSend(request, env) {
   const now = Date.now();
 
   if (cid) {
-    const dup = (await all(env, "SELECT id, text, ts FROM live_room_chat WHERE room_id=?1 AND user_lc=?2 AND cid=?3", id, m.lc, cid))[0];
+    const dup = (await all(env, "SELECT id, text, ts, kind, media_id FROM live_room_chat WHERE room_id=?1 AND user_lc=?2 AND cid=?3", id, m.lc, cid))[0];
     if (dup) return json({ ok: true, msg: chatView({ ...dup, username: m.row.username }) });
   }
   const recent = (await all(env, "SELECT COUNT(*) AS n FROM live_room_chat WHERE room_id=?1 AND user_lc=?2 AND ts>?3", id, m.lc, now - CHAT_BURST_MS))[0];
@@ -629,12 +674,85 @@ export async function roomChatSend(request, env) {
     await env.DB.prepare("UPDATE live_room_members SET seen=?3 WHERE room_id=?1 AND user_lc=?2").bind(id, m.lc, now).run();
   }
   // Rapikan riwayat sesekali (tiap kelipatan 25 pesan), bukan di setiap kiriman.
-  if (msgId % 25 === 0) {
-    await env.DB.prepare(
-      "DELETE FROM live_room_chat WHERE room_id=?1 AND id <= (SELECT id FROM live_room_chat WHERE room_id=?1 ORDER BY id DESC LIMIT 1 OFFSET ?2)"
-    ).bind(id, CHAT_KEEP).run();
-  }
+  if (msgId % 25 === 0) await trimChat(env, id);
   return json({ ok: true, msg: chatView({ id: msgId, username: m.row.username, text, ts: now }) });
+}
+
+/** Pangkas riwayat ke CHAT_KEEP pesan dan buang foto yatim (pesannya sudah terpangkas). */
+async function trimChat(env, roomId) {
+  await env.DB.prepare(
+    "DELETE FROM live_room_chat WHERE room_id=?1 AND id <= (SELECT id FROM live_room_chat WHERE room_id=?1 ORDER BY id DESC LIMIT 1 OFFSET ?2)"
+  ).bind(roomId, CHAT_KEEP).run();
+  await env.DB.prepare(
+    "DELETE FROM live_room_media WHERE room_id=?1 AND id NOT IN (SELECT media_id FROM live_room_chat WHERE room_id=?1 AND media_id > 0)"
+  ).bind(roomId).run();
+}
+
+/**
+ * POST /v1/room/chat/image {room, data, mime, text?, cid?} -> {msg}. Semua anggota boleh.
+ * `data` = foto base64 (JPEG/PNG/WebP, maks CHAT_IMG_MAX_B64 karakter), `text` = keterangan (boleh kosong).
+ * Aturan `cid` dan anti-spam sama dengan chat/send, ditambah maks CHAT_IMG_PER_MIN foto per menit.
+ * Foto disimpan di live_room_media; hanya CHAT_IMG_KEEP foto terbaru per room yang dipertahankan.
+ */
+export async function roomChatImage(request, env) {
+  const g = await chatGuard(request, env, CHAT_IMG_BODY); if (g.err) return g.err;
+  const { m, id, mine } = g;
+  const mime = String(m.b.mime || "").toLowerCase();
+  const data = typeof m.b.data === "string" ? m.b.data : "";
+  const magic = CHAT_IMG_MIME[mime];
+  if (!magic || data.length < 100 || data.length > CHAT_IMG_MAX_B64 || !data.startsWith(magic) || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) {
+    return fail("bad_media", 400);
+  }
+  const text = cleanChat(m.b.text);
+  const cid = m.b.cid == null ? "" : String(m.b.cid);
+  if (cid && !CID_RE.test(cid)) return fail("invalid_message", 400);
+  const now = Date.now();
+
+  if (cid) {
+    const dup = (await all(env, "SELECT id, text, ts, kind, media_id FROM live_room_chat WHERE room_id=?1 AND user_lc=?2 AND cid=?3", id, m.lc, cid))[0];
+    if (dup) return json({ ok: true, msg: chatView({ ...dup, username: m.row.username }) });
+  }
+  const recent = (await all(env, "SELECT COUNT(*) AS n FROM live_room_chat WHERE room_id=?1 AND user_lc=?2 AND ts>?3", id, m.lc, now - CHAT_BURST_MS))[0];
+  if (Number(recent.n) >= CHAT_BURST) return fail("rate_limited", 429);
+  const imgs = (await all(env, "SELECT COUNT(*) AS n FROM live_room_chat WHERE room_id=?1 AND user_lc=?2 AND kind='image' AND ts>?3", id, m.lc, now - 60 * 1000))[0];
+  if (Number(imgs.n) >= CHAT_IMG_PER_MIN) return fail("rate_limited", 429);
+
+  const mi = (await all(env, "INSERT INTO live_room_media (room_id, mime, data, ts) VALUES (?1,?2,?3,?4) RETURNING id", id, mime, data, now))[0];
+  const mediaId = Number(mi && mi.id);
+  const ins = (await all(
+    env,
+    "INSERT INTO live_room_chat (room_id, user_lc, text, ts, cid, kind, media_id) VALUES (?1,?2,?3,?4,?5,'image',?6) RETURNING id",
+    id, m.lc, text, now, cid, mediaId
+  ))[0];
+  const msgId = Number(ins && ins.id);
+  if (now - mine.seen > TOUCH_EVERY_MS) {
+    await env.DB.prepare("UPDATE live_room_members SET seen=?3 WHERE room_id=?1 AND user_lc=?2").bind(id, m.lc, now).run();
+  }
+  // Batasi jumlah foto tersimpan per room (hemat ruang D1).
+  await env.DB.prepare(
+    "DELETE FROM live_room_media WHERE room_id=?1 AND id <= (SELECT id FROM live_room_media WHERE room_id=?1 ORDER BY id DESC LIMIT 1 OFFSET ?2)"
+  ).bind(id, CHAT_IMG_KEEP).run();
+  if (msgId % 25 === 0) await trimChat(env, id);
+  return json({ ok: true, msg: chatView({ id: msgId, username: m.row.username, text, ts: now, kind: "image", media_id: mediaId }) });
+}
+
+/**
+ * POST /v1/room/chat/media {room, id} -> {mime, data(base64)}. Hanya anggota, dan hanya foto dari pesan sejak ia bergabung.
+ * 404 not_found kalau fotonya sudah kedaluwarsa (terpangkas) atau bukan milik room ini.
+ */
+export async function roomChatMedia(request, env) {
+  const g = await chatGuard(request, env); if (g.err) return g.err;
+  const { m, id, mine } = g;
+  const mediaId = Math.floor(Number(m.b.id));
+  if (!Number.isFinite(mediaId) || mediaId <= 0) return fail("not_found", 404);
+  const row = (await all(
+    env,
+    "SELECT md.mime, md.data FROM live_room_media md JOIN live_room_chat c ON c.media_id = md.id AND c.room_id = md.room_id " +
+    "WHERE md.id=?1 AND md.room_id=?2 AND c.ts>=?3",
+    mediaId, id, mine.joined
+  ))[0];
+  if (!row) return fail("not_found", 404);
+  return json({ ok: true, mime: row.mime, data: row.data });
 }
 
 /**
@@ -648,7 +766,7 @@ export async function roomChatList(request, env) {
   const after = Math.max(0, Math.floor(Number(m.b.after) || 0));
   const head = await chatHead(env, id);
   const base =
-    "SELECT c.id, c.text, c.ts, a.username FROM live_room_chat c JOIN accounts a ON a.username_lc = c.user_lc " +
+    "SELECT c.id, c.text, c.ts, c.kind, c.media_id, a.username FROM live_room_chat c JOIN accounts a ON a.username_lc = c.user_lc " +
     "WHERE c.room_id=?1 AND c.id>?2 AND c.id<=?3 AND c.ts>=?4 ";
   let rows;
   if (after === 0) {

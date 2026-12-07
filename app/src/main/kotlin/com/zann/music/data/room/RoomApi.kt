@@ -1,11 +1,13 @@
 package com.zann.music.data.room
 
+import android.util.Base64
 import com.zann.music.data.profile.AccountSync
 import com.zann.music.data.room.watch.RoomPoll
 import com.zann.music.data.room.watch.WatchClock
 import com.zann.music.data.room.watch.WatchCommand
 import com.zann.music.data.room.watch.WatchKind
 import com.zann.music.data.room.watch.WatchState
+import com.zann.music.data.youtube.YtAvatars
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -62,6 +64,17 @@ interface RoomRepository {
     suspend fun chatSend(roomId: String, text: String, cid: String): RoomResult<ChatMessage> =
         RoomResult.Fail(RoomError.UNKNOWN)
 
+    /**
+     * Kirim foto ke chat ([bytes] = JPEG hasil [com.zann.music.ui.screens.chat.prepareJpeg]; [caption] boleh kosong).
+     * [cid] berlaku sama seperti [chatSend]: kirim ulang dengan cid yang sama tidak membuat foto ganda.
+     */
+    suspend fun chatSendImage(roomId: String, bytes: ByteArray, caption: String, cid: String): RoomResult<ChatMessage> =
+        RoomResult.Fail(RoomError.UNKNOWN)
+
+    /** Unduh isi foto chat. Fail(NOT_FOUND) = fotonya sudah kedaluwarsa di server. */
+    suspend fun chatMedia(roomId: String, mediaId: Long): RoomResult<ByteArray> =
+        RoomResult.Fail(RoomError.UNKNOWN)
+
     /** [after] = 0: 50 pesan terbaru. [after] > 0: pesan sesudah id itu (maks 50), terlama dulu. */
     suspend fun chatList(roomId: String, after: Long): RoomResult<ChatPage> =
         RoomResult.Fail(RoomError.UNKNOWN)
@@ -78,7 +91,10 @@ object RoomApi : RoomRepository {
     private val JSON_TYPE = "application/json; charset=utf-8".toMediaType()
     private val client by lazy { OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).build() }
 
-    private suspend fun call(path: String, extra: JSONObject.() -> Unit = {}): RoomResult<JSONObject> =
+    /** Kirim / unduh foto lebih besar dari JSON biasa, jadi diberi waktu lebih lama. */
+    private val bigClient by lazy { client.newBuilder().callTimeout(45, TimeUnit.SECONDS).build() }
+
+    private suspend fun call(path: String, http: OkHttpClient = client, extra: JSONObject.() -> Unit = {}): RoomResult<JSONObject> =
         withContext(Dispatchers.IO) {
             val cred = AccountSync.credentials() ?: return@withContext RoomResult.Fail(RoomError.NETWORK)
             val body = JSONObject().put("u", cred.username).put("s", cred.secret).apply(extra)
@@ -88,7 +104,7 @@ object RoomApi : RoomRepository {
                     .header("x-zann-key", cred.key)
                     .post(body.toString().toRequestBody(JSON_TYPE))
                     .build()
-                client.newCall(req).execute().use { r ->
+                http.newCall(req).execute().use { r ->
                     val text = r.body?.string().orEmpty()
                     if (r.isSuccessful) RoomResult.Ok(JSONObject(text.ifBlank { "{}" }))
                     else RoomResult.Fail(errorOf(r.code, text))
@@ -115,6 +131,7 @@ object RoomApi : RoomRepository {
             "invalid_source" -> RoomError.INVALID_SOURCE
             "no_source" -> RoomError.NO_SOURCE
             "invalid_message" -> RoomError.INVALID_MESSAGE
+            "bad_media" -> RoomError.INVALID_IMAGE
             else -> when (code) {
                 403 -> RoomError.FORBIDDEN
                 404 -> RoomError.NOT_FOUND
@@ -147,7 +164,7 @@ object RoomApi : RoomRepository {
 
     /** Endpoint yang membalas `{"room": {...}}`. */
     private suspend fun roomCall(path: String, extra: JSONObject.() -> Unit = {}): RoomResult<LiveRoom> =
-        when (val r = call(path, extra)) {
+        when (val r = call(path, extra = extra)) {
             is RoomResult.Ok -> {
                 val room = r.value.optJSONObject("room")
                 if (room == null) RoomResult.Fail(RoomError.UNKNOWN) else RoomResult.Ok(parseRoom(room))
@@ -236,6 +253,7 @@ object RoomApi : RoomRepository {
                 put("action", "load"); put("kind", c.kind.wire); put("url", c.url)
                 if (c.title.isNotBlank()) put("title", c.title)
                 if (c.channel.isNotBlank()) put("channel", c.channel)
+                YtAvatars.clean(c.channelAvatar)?.let { put("channel_avatar", it) }
                 put("pos_ms", c.posMs); put("playing", c.playing)
             }
             is WatchCommand.Play -> { put("action", "play"); put("pos_ms", c.posMs) }
@@ -259,6 +277,8 @@ object RoomApi : RoomRepository {
             posMs = o.optLong("pos_ms").coerceAtLeast(0L),
             receivedAt = receivedAt,
             channel = o.optString("channel"),
+            // Server tidak dipercaya penuh: alamat di luar host Google / YouTube dibuang, UI jatuh ke huruf inisial.
+            channelAvatar = YtAvatars.clean(o.optString("channel_avatar")).orEmpty(),
         )
     }
 
@@ -267,6 +287,27 @@ object RoomApi : RoomRepository {
             is RoomResult.Ok -> {
                 val msg = r.value.optJSONObject("msg")?.let(::parseChat)
                 if (msg == null) RoomResult.Fail(RoomError.UNKNOWN) else RoomResult.Ok(msg)
+            }
+            is RoomResult.Fail -> r
+        }
+
+    override suspend fun chatSendImage(roomId: String, bytes: ByteArray, caption: String, cid: String): RoomResult<ChatMessage> =
+        when (val r = call("chat/image", bigClient) {
+            put("room", roomId); put("text", caption); put("cid", cid)
+            put("mime", "image/jpeg"); put("data", Base64.encodeToString(bytes, Base64.NO_WRAP))
+        }) {
+            is RoomResult.Ok -> {
+                val msg = r.value.optJSONObject("msg")?.let(::parseChat)
+                if (msg == null) RoomResult.Fail(RoomError.UNKNOWN) else RoomResult.Ok(msg)
+            }
+            is RoomResult.Fail -> r
+        }
+
+    override suspend fun chatMedia(roomId: String, mediaId: Long): RoomResult<ByteArray> =
+        when (val r = call("chat/media", bigClient) { put("room", roomId); put("id", mediaId) }) {
+            is RoomResult.Ok -> {
+                val bytes = runCatching { Base64.decode(r.value.optString("data"), Base64.DEFAULT) }.getOrNull()
+                if (bytes == null || bytes.isEmpty()) RoomResult.Fail(RoomError.UNKNOWN) else RoomResult.Ok(bytes)
             }
             is RoomResult.Fail -> r
         }
@@ -285,7 +326,12 @@ object RoomApi : RoomRepository {
         val id = o.optLong("id")
         val user = o.optString("user")
         if (id <= 0L || user.isEmpty()) return null
-        return ChatMessage(id = id, user = user, text = o.optString("text"), ts = o.optLong("ts"))
+        // Server lama tidak punya `kind` / `media`: dianggap pesan teks. Foto tanpa id media (rusak) juga jadi teks kosong yang dibuang.
+        val image = o.optString("kind") == ChatLog.KIND_IMAGE && o.optLong("media") > 0L
+        return ChatMessage(
+            id = id, user = user, text = o.optString("text"), ts = o.optLong("ts"),
+            kind = if (image) ChatLog.KIND_IMAGE else ChatLog.KIND_TEXT, mediaId = if (image) o.optLong("media") else 0L,
+        )
     }
 
     override suspend fun kick(roomId: String, target: String): RoomResult<LiveRoom> =

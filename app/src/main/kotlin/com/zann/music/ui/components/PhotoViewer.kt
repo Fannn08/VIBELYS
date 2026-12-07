@@ -28,7 +28,7 @@ import coil.compose.AsyncImage
  * (ketuk dua kali lagi untuk kembali), dan ketuk sekali (saat 1x) untuk menutup.
  */
 @Composable
-fun PhotoViewer(model: Any?, onDismiss: () -> Unit) {
+fun PhotoViewer(model: Any?, onDismiss: () -> Unit, contentDescription: String = "Foto profil") {
     if (model == null) return
     Dialog(
         onDismissRequest = onDismiss,
@@ -57,7 +57,7 @@ fun PhotoViewer(model: Any?, onDismiss: () -> Unit) {
         ) {
             AsyncImage(
                 model = model,
-                contentDescription = "Foto profil",
+                contentDescription = contentDescription,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize()

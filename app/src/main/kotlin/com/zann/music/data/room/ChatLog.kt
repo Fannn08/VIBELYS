@@ -15,8 +15,18 @@ object ChatLog {
     /** Jumlah pesan per halaman `chat/list` di server. Halaman penuh berarti mungkin masih ada lanjutannya. */
     const val PAGE_SIZE = 50
 
+    const val KIND_TEXT = "text"
+    const val KIND_IMAGE = "image"
+
     fun pending(me: String, text: String, cid: String, now: Long) =
         ChatMessage(id = 0L, user = me, text = text, ts = now, cid = cid, status = ChatStatus.SENDING)
+
+    /** Foto yang baru dipilih: [localPath] = berkas JPEG di HP ini, supaya langsung tampil selagi dikirim. */
+    fun pendingImage(me: String, caption: String, cid: String, now: Long, localPath: String) =
+        ChatMessage(
+            id = 0L, user = me, text = caption, ts = now, cid = cid, status = ChatStatus.SENDING,
+            kind = KIND_IMAGE, localPath = localPath,
+        )
 
     private fun isLocal(m: ChatMessage) = m.status != ChatStatus.SENT
 
@@ -37,13 +47,14 @@ object ChatLog {
         var local = current.filter(::isLocal)
         val adopted = fresh.map { f ->
             if (me == null || !f.user.equals(me, ignoreCase = true)) return@map f
-            val i = local.indexOfFirst { it.status == ChatStatus.SENDING && it.text.trim() == f.text.trim() }
+            // Jenis harus sama: teks "halo" tidak boleh mengambil alih foto berketerangan "halo" (dan sebaliknya).
+            val i = local.indexOfFirst { it.status == ChatStatus.SENDING && it.kind == f.kind && it.text.trim() == f.text.trim() }
             if (i < 0) {
                 f
             } else {
                 val p = local[i]
                 local = local.filterIndexed { idx, _ -> idx != i }
-                f.copy(cid = p.cid)
+                f.copy(cid = p.cid, localPath = p.localPath)
             }
         }
         return (confirmed + adopted).sortedBy { it.id }.takeLast(MAX_LOCAL) + local
@@ -51,13 +62,16 @@ object ChatLog {
 
     /** Balasan `chat/send` tiba: ganti pesan lokal [cid] dengan versi server (kalau belum ada lewat polling). */
     fun confirm(current: List<ChatMessage>, cid: String, msg: ChatMessage): List<ChatMessage> {
+        val pending = current.firstOrNull { it.cid == cid && isLocal(it) }
         val rest = current.filterNot { it.cid == cid && isLocal(it) }
         val confirmed = rest.filterNot(::isLocal)
         val local = rest.filter(::isLocal)
         val list = if (confirmed.any { it.id == msg.id }) {
             confirmed
         } else {
-            (confirmed + msg.copy(cid = cid, status = ChatStatus.SENT)).sortedBy { it.id }.takeLast(MAX_LOCAL)
+            // Berkas foto lokal dipertahankan supaya fotoku sendiri tidak perlu diunduh lagi setelah terkirim.
+            (confirmed + msg.copy(cid = cid, status = ChatStatus.SENT, localPath = pending?.localPath ?: msg.localPath))
+                .sortedBy { it.id }.takeLast(MAX_LOCAL)
         }
         return list + local
     }

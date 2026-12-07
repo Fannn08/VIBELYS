@@ -76,6 +76,40 @@ for (const u of [YT, `https://youtu.be/${YT}?t=5`, `https://www.youtube.com/watc
   assert.equal(ok(await W("Alice", { action: "load", kind: "youtube", url: YT, title: "Baru" })).watch.channel, "");
 }
 
+// Foto profil channel: hanya host gambar Google / YouTube, https saja; tersimpan, terbaca penonton, dan ikut hilang saat clear
+{
+  const AV = "https://yt3.ggpht.com/ytc/AIdro_kAbC123=s68-c-k-c0x00ffffff-no-rj";
+  const w = ok(await W("Alice", { action: "load", kind: "youtube", url: YT, title: "T", channel: "Kanal", channel_avatar: AV })).watch;
+  assert.equal(w.channel_avatar, AV);
+  assert.equal(ok(await call(roomState, "Bobby", { room })).watch.channel_avatar, AV);
+  // play / pause / sync / seek tidak menghapusnya
+  ok(await W("Alice", { action: "pause", pos_ms: 1000 }));
+  ok(await W("Alice", { action: "sync", pos_ms: 2000 }));
+  assert.equal(ok(await W("Alice", { action: "seek", pos_ms: 3000 })).watch.channel_avatar, AV);
+  // "//host" dan http:// dinaikkan ke https
+  assert.equal(ok(await W("Alice", { action: "load", kind: "youtube", url: YT, channel_avatar: "//yt3.googleusercontent.com/a=s88" })).watch.channel_avatar, "https://yt3.googleusercontent.com/a=s88");
+  assert.equal(ok(await W("Alice", { action: "load", kind: "youtube", url: YT, channel_avatar: "http://i.ytimg.com/vi/x/a.jpg" })).watch.channel_avatar, "https://i.ytimg.com/vi/x/a.jpg");
+  // alamat tidak tepercaya dibuang (video tetap termuat, bukan error)
+  for (const bad of [
+    "https://evil.example.com/pixel.png", "https://ggpht.com.evil.com/a", "https://evilggpht.com/a", "https://yt3.ggpht.com@evil.com/a",
+    "https://user:pw@yt3.ggpht.com/a", "https://yt3.ggpht.com:8443/a", "ftp://yt3.ggpht.com/a", "javascript:alert(1)", "https://yt3.ggpht.com/a b",
+    "https://yt3.ggpht.com/" + "a".repeat(400), 42, null, {},
+  ]) {
+    const x = ok(await W("Alice", { action: "load", kind: "youtube", url: YT, title: "T", channel: "Kanal", channel_avatar: bad })).watch;
+    assert.equal(x.channel_avatar, "", `harus ditolak: ${String(bad).slice(0, 40)}`);
+    assert.equal(x.channel, "Kanal");
+  }
+  // klien lama tanpa channel_avatar: kosong, bukan error
+  assert.equal(ok(await W("Alice", { action: "load", kind: "youtube", url: YT, title: "x" })).watch.channel_avatar, "");
+  // clear mengosongkannya; load berikutnya tidak mewarisi avatar lama
+  ok(await W("Alice", { action: "load", kind: "youtube", url: YT, title: "T", channel: "K", channel_avatar: AV }));
+  ok(await W("Alice", { action: "clear" }));
+  assert.equal(ok(await W("Alice", { action: "load", kind: "youtube", url: YT, title: "Baru" })).watch.channel_avatar, "");
+  // tautan langsung tidak punya foto profil
+  assert.equal(ok(await W("Alice", { action: "load", kind: "direct", url: "https://example.com/v.mp4", channel_avatar: AV })).watch.channel_avatar, "");
+  ok(await W("Alice", { action: "load", kind: "youtube", url: YT, title: "T" }));
+}
+
 // sumber yang ditolak
 for (const [kind, url] of [
   ["youtube", "https://evil.com/watch?v=" + YT], ["youtube", "http://www.youtube.com/watch?v=" + YT],

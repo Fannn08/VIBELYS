@@ -79,6 +79,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.zann.music.data.youtube.YtCategories
+import com.zann.music.data.youtube.YtChannelRef
 import com.zann.music.data.youtube.YtFormat
 import com.zann.music.data.youtube.YtVideo
 import com.zann.music.ui.theme.VyoraAccent
@@ -94,7 +95,7 @@ import com.zann.music.ui.theme.VyoraTextMuted
  * Dialog dibuat tanpa lebar bawaan dan edge-to-edge supaya terlihat seperti layar sendiri; tombol Back HP menutupnya.
  */
 @Composable
-fun YouTubeHomeDialog(onDismiss: () -> Unit, onPick: (YtVideo) -> Unit) {
+fun YouTubeHomeDialog(onDismiss: () -> Unit, onPick: (YtVideo) -> Unit, onOpenChannel: (YtChannelRef) -> Unit = {}) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -114,7 +115,7 @@ fun YouTubeHomeDialog(onDismiss: () -> Unit, onPick: (YtVideo) -> Unit) {
             }
             onDispose { }
         }
-        YouTubeHomeScreen(onBack = onDismiss, onPick = onPick)
+        YouTubeHomeScreen(onBack = onDismiss, onPick = onPick, onOpenChannel = onOpenChannel)
     }
 }
 
@@ -122,11 +123,13 @@ fun YouTubeHomeDialog(onDismiss: () -> Unit, onPick: (YtVideo) -> Unit) {
  * Isi Beranda YouTube: kolom cari di atas, chip kategori mendatar, lalu daftar kartu video
  * (thumbnail + durasi / lencana LANGSUNG, judul, nama channel, jumlah tonton). Menggulir sampai dekat ujung
  * memuat halaman berikutnya. Mengetuk kartu memanggil [onPick]; Host-lah yang memutar video untuk semua orang.
+ * Mengetuk foto profil atau nama channel pada kartu memanggil [onOpenChannel] (halaman video khusus channel itu).
  */
 @Composable
 fun YouTubeHomeScreen(
     onBack: () -> Unit,
     onPick: (YtVideo) -> Unit,
+    onOpenChannel: (YtChannelRef) -> Unit = {},
     modifier: Modifier = Modifier,
     vm: YouTubeHomeViewModel = viewModel(key = "yt-nobar-home"),
 ) {
@@ -221,7 +224,11 @@ fun YouTubeHomeScreen(
                 else -> {
                     LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.fillMaxSize()) {
                         items(s.videos, key = { it.id }) { video ->
-                            YtVideoCard(video, onClick = { focus.clearFocus(); onPick(video) })
+                            YtVideoCard(
+                                video,
+                                onClick = { focus.clearFocus(); onPick(video) },
+                                onChannelClick = { focus.clearFocus(); onOpenChannel(YtChannelRef.of(video)) },
+                            )
                         }
                         if (s.loadingMore) {
                             item(key = "loading-more") {
@@ -243,13 +250,14 @@ fun YouTubeHomeScreen(
 private const val LOAD_MORE_AHEAD = 4
 
 @Composable
-private fun SearchField(
+internal fun SearchField(
     value: String,
     onValueChange: (String) -> Unit,
     onSearch: () -> Unit,
     onClear: () -> Unit,
     onFocusChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    placeholder: String = "Cari video YouTube",
 ) {
     Row(
         modifier.height(44.dp).clip(RoundedCornerShape(22.dp)).background(VyoraSurfaceElevated).padding(start = 14.dp, end = 4.dp),
@@ -257,7 +265,7 @@ private fun SearchField(
     ) {
         Icon(Icons.Filled.Search, contentDescription = null, tint = VyoraTextMuted, modifier = Modifier.size(20.dp))
         Box(Modifier.weight(1f).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
-            if (value.isEmpty()) Text("Cari video YouTube", color = VyoraTextFaint, fontSize = 15.sp, maxLines = 1)
+            if (value.isEmpty()) Text(placeholder, color = VyoraTextFaint, fontSize = 15.sp, maxLines = 1)
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
@@ -311,9 +319,21 @@ private fun SuggestionList(suggestions: List<String>, onPick: (String) -> Unit) 
     }
 }
 
-/** Kartu video: thumbnail 16:9 (durasi atau LANGSUNG di pojok), lalu avatar huruf channel, judul, dan baris info. */
+/**
+ * Kartu video: thumbnail 16:9 (durasi atau LANGSUNG di pojok), lalu foto profil channel asli (huruf inisial hanya
+ * kalau fotonya tidak ada / gagal dimuat), judul, dan baris info.
+ *
+ * [onChannelClick] != null: foto profil dan nama channel menjadi tombol sendiri (membuka halaman channel), terpisah dari
+ * ketukan kartu yang memilih video. [showChannel] false (halaman channel): tanpa foto dan nama channel, baris info hanya
+ * jumlah tonton + tanggal.
+ */
 @Composable
-private fun YtVideoCard(video: YtVideo, onClick: () -> Unit) {
+internal fun YtVideoCard(
+    video: YtVideo,
+    onClick: () -> Unit,
+    onChannelClick: (() -> Unit)? = null,
+    showChannel: Boolean = true,
+) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(bottom = 18.dp)) {
         Box(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp).aspectRatio(16f / 9f)
@@ -345,27 +365,45 @@ private fun YtVideoCard(video: YtVideo, onClick: () -> Unit) {
             }
         }
         Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp), verticalAlignment = Alignment.Top) {
-            Box(
-                Modifier.size(36.dp).clip(CircleShape).background(VyoraAccent.copy(alpha = 0.22f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(YtFormat.initial(video.channel), color = VyoraAccent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            if (showChannel) {
+                ChannelAvatar(video.channelAvatar, YtFormat.initial(video.channel), 36.dp, onClick = onChannelClick)
+                Spacer(Modifier.width(10.dp))
             }
-            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     video.title,
                     color = VyoraText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
-                val meta = YtFormat.meta(video)
-                if (meta.isNotEmpty()) {
-                    Text(
-                        meta,
-                        color = VyoraTextMuted, fontSize = 12.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 3.dp),
-                    )
+                if (showChannel && onChannelClick != null && video.channel.isNotBlank()) {
+                    // Nama channel = tombol sendiri; sisanya (tonton + tanggal) ikut ketukan kartu.
+                    val stats = YtFormat.stats(video)
+                    Row(Modifier.padding(top = 1.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            video.channel,
+                            color = VyoraTextMuted, fontSize = 12.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false).clip(RoundedCornerShape(4.dp))
+                                .clickable(onClick = onChannelClick).padding(vertical = 3.dp),
+                        )
+                        if (stats.isNotEmpty()) {
+                            Text(
+                                " \u2022 $stats",
+                                color = VyoraTextMuted, fontSize = 12.sp,
+                                maxLines = 1, softWrap = false,
+                            )
+                        }
+                    }
+                } else {
+                    val meta = if (showChannel) YtFormat.meta(video) else YtFormat.stats(video)
+                    if (meta.isNotEmpty()) {
+                        Text(
+                            meta,
+                            color = VyoraTextMuted, fontSize = 12.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 3.dp),
+                        )
+                    }
                 }
             }
         }
@@ -374,7 +412,7 @@ private fun YtVideoCard(video: YtVideo, onClick: () -> Unit) {
 
 /** Kerangka kartu berdenyut selagi halaman pertama dimuat. */
 @Composable
-private fun SkeletonList() {
+internal fun SkeletonList() {
     val transition = rememberInfiniteTransition(label = "yt-skeleton")
     val pulse by transition.animateFloat(
         initialValue = 0.35f, targetValue = 0.8f,
@@ -399,7 +437,7 @@ private fun SkeletonList() {
 }
 
 @Composable
-private fun MessageState(title: String, body: String, action: String? = null, onAction: () -> Unit = {}) {
+internal fun MessageState(title: String, body: String, action: String? = null, onAction: () -> Unit = {}) {
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

@@ -96,4 +96,68 @@ class ChatLogTest {
         assertNull(RoomApi.parseChat(JSONObject("""{"id":0,"user":"Rani","text":"x","ts":1}""")))
         assertNull(RoomApi.parseChat(JSONObject("""{"id":5,"text":"x","ts":1}""")))
     }
+
+    // ---- Foto di chat ----
+
+    private fun srvImg(id: Long, user: String, caption: String, media: Long) =
+        ChatMessage(id = id, user = user, text = caption, ts = 1_000L + id, kind = ChatLog.KIND_IMAGE, mediaId = media)
+
+    @Test fun pendingImageShowsLocalFileWhileSending() {
+        val p = ChatLog.pendingImage("rani", "lihat", "cidimg001", 5L, "/tmp/x.jpg")
+        assertTrue(p.isImage)
+        assertEquals(ChatStatus.SENDING, p.status)
+        assertEquals("/tmp/x.jpg", p.localPath)
+        assertEquals(0L, p.mediaId)
+    }
+
+    @Test fun confirmKeepsLocalFileAndKey() {
+        val p = ChatLog.pendingImage("rani", "lihat", "cidimg001", 5L, "/tmp/x.jpg")
+        val done = ChatLog.confirm(ChatLog.append(listOf(srv(1, "budi", "hai")), p), "cidimg001", srvImg(2, "rani", "lihat", 77L)).last()
+        assertEquals(ChatStatus.SENT, done.status)
+        assertEquals("/tmp/x.jpg", done.localPath)
+        assertEquals(77L, done.mediaId)
+        assertEquals("cidimg001", done.key)
+    }
+
+    @Test fun pollingAdoptsMyPendingImageWithoutDuplicate() {
+        val p = ChatLog.pendingImage("rani", "lihat", "cidimg001", 5L, "/tmp/x.jpg")
+        val list = ChatLog.mergeServer(ChatLog.append(emptyList(), p), listOf(srvImg(5, "rani", "lihat", 9L)), me = "rani")
+        assertEquals(1, list.size)
+        assertEquals("cidimg001", list[0].cid)
+        assertEquals("/tmp/x.jpg", list[0].localPath)
+        assertEquals(ChatStatus.SENT, list[0].status)
+    }
+
+    @Test fun textNeverAdoptsPendingImageWithSameCaption() {
+        val p = ChatLog.pendingImage("rani", "lihat", "cidimg001", 5L, "/tmp/x.jpg")
+        val list = ChatLog.mergeServer(ChatLog.append(emptyList(), p), listOf(srv(6, "rani", "lihat")), me = "rani")
+        assertEquals(2, list.size)
+        assertEquals(ChatLog.KIND_TEXT, list[0].kind)
+        assertEquals(ChatStatus.SENDING, list[1].status)
+        assertTrue(list[1].isImage)
+    }
+
+    @Test fun twoImagesWithSameCaptionAreAdoptedInSendOrder() {
+        val a = ChatLog.pendingImage("rani", "", "cidimg00A", 1L, "/tmp/a.jpg")
+        val b = ChatLog.pendingImage("rani", "", "cidimg00B", 2L, "/tmp/b.jpg")
+        val list = ChatLog.mergeServer(
+            ChatLog.append(ChatLog.append(emptyList(), a), b),
+            listOf(srvImg(10, "rani", "", 1L), srvImg(11, "rani", "", 2L)), me = "rani",
+        )
+        assertEquals(listOf("/tmp/a.jpg", "/tmp/b.jpg"), list.map { it.localPath })
+        assertEquals(listOf("cidimg00A", "cidimg00B"), list.map { it.cid })
+    }
+
+    @Test fun parseChatReadsImageAndTreatsOldServerAsText() {
+        val img = RoomApi.parseChat(JSONObject("""{"id":3,"user":"Rani","text":"ini","ts":1,"kind":"image","media":41}"""))!!
+        assertTrue(img.isImage)
+        assertEquals(41L, img.mediaId)
+        assertEquals("ini", img.text)
+        // Server lama: tidak ada kind / media.
+        val old = RoomApi.parseChat(JSONObject("""{"id":4,"user":"Rani","text":"halo","ts":1}"""))!!
+        assertEquals(ChatLog.KIND_TEXT, old.kind)
+        // Foto tanpa id media (rusak) tidak boleh jadi gelembung foto kosong.
+        val broken = RoomApi.parseChat(JSONObject("""{"id":5,"user":"Rani","text":"x","ts":1,"kind":"image","media":0}"""))!!
+        assertTrue(!broken.isImage)
+    }
 }

@@ -29,6 +29,7 @@ import com.zann.music.data.room.watch.WatchPlayerStatus
 import com.zann.music.data.room.watch.WatchSources
 import com.zann.music.data.room.watch.WatchState
 import com.zann.music.data.room.watch.WatchSync
+import com.zann.music.data.youtube.YtAvatars
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
@@ -50,7 +51,7 @@ import java.util.UUID
 /** Pesan sekali tampil; UI menampilkannya lalu memanggil [LiveRoomViewModel.messageShown]. */
 enum class RoomMessage {
     NOT_ALLOWED, NETWORK, MIC_LOCKED_BY_HOST, VOICE_NOT_READY, MIC_FAILED, RATE_LIMITED, UNKNOWN,
-    INVALID_SOURCE, WATCH_FAILED, INVALID_MESSAGE,
+    INVALID_SOURCE, WATCH_FAILED, INVALID_MESSAGE, INVALID_IMAGE,
 }
 
 /** Kenapa suara belum tersambung. */
@@ -160,6 +161,12 @@ class LiveRoomViewModel(
     /** Id pesan terbesar yang sudah diambil lewat `chat/list`. Hanya dimajukan oleh `chat/list`, TIDAK oleh `chat/send`. */
     private var chatLastId = 0L
 
+    /**
+     * Isi JPEG foto yang sedang dikirim / gagal terkirim, per `cid`, supaya "Coba lagi" tidak perlu membaca ulang dari galeri.
+     * Dibuang saat terkirim, dibuang pengguna, atau room dimulai ulang.
+     */
+    private val imageBytes = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
+
     /** Aman dipanggil berulang untuk room yang sama. Room yang sudah ditutup (keluar lalu masuk lagi) dimulai bersih. */
     fun start(id: String) {
         if (roomId == id && _state.value.closed == null) return
@@ -168,6 +175,7 @@ class LiveRoomViewModel(
         lastWatchSeq = -1L
         hostQuietUntil = 0L
         chatLastId = 0L
+        imageBytes.clear()
         roomId = id
         _state.value = LiveRoomUiState(me = myUsername())
     }
@@ -420,15 +428,17 @@ class LiveRoomViewModel(
     /**
      * Host memutar video YouTube yang dipilih dari Beranda YouTube Nobar. [title] = judul asli video
      * (disimpan di server, maks 120 karakter, dan dilihat semua anggota room); [channel] = nama channel pemilik
-     * video (maks 80 karakter) untuk panel Detail Nonton semua anggota.
+     * video (maks 80 karakter) dan [channelAvatar] = alamat foto profil channel (hanya host Google / YouTube yang
+     * diterima) untuk panel Detail Nonton semua anggota.
      */
-    fun hostLoadYouTube(videoId: String, title: String, channel: String = "") {
+    fun hostLoadYouTube(videoId: String, title: String, channel: String = "", channelAvatar: String = "") {
         val clean = WatchSources.youtubeId(videoId)
         val src = if (clean == null) null else WatchSources.Parsed(
             kind = WatchKind.YOUTUBE,
             url = "https://www.youtube.com/watch?v=$clean",
             suggestedTitle = title.trim().ifBlank { "YouTube" }.take(YOUTUBE_TITLE_MAX),
             suggestedChannel = channel.trim().take(YOUTUBE_CHANNEL_MAX),
+            suggestedChannelAvatar = YtAvatars.clean(channelAvatar).orEmpty(),
         )
         loadParsedSource(src)
     }
@@ -449,7 +459,7 @@ class LiveRoomViewModel(
         hostQuietUntil = clock() + WatchSync.HOST_QUIET_MS
         viewModelScope.launch {
             watchPush.withLock {
-                when (val r = repo.watch(id, WatchCommand.Load(src.kind, src.url, src.suggestedTitle, posMs = 0L, playing = true, channel = src.suggestedChannel))) {
+                when (val r = repo.watch(id, WatchCommand.Load(src.kind, src.url, src.suggestedTitle, posMs = 0L, playing = true, channel = src.suggestedChannel, channelAvatar = src.suggestedChannelAvatar))) {
                     is RoomResult.Ok -> {
                         val w = r.value
                         if (w != null) {
@@ -585,23 +595,54 @@ class LiveRoomViewModel(
         if (text.isEmpty()) return false
         val cid = newCid()
         _state.update { it.copy(chat = ChatLog.append(it.chat, ChatLog.pending(me, text, cid, System.currentTimeMillis()))) }
-        pushChat(id, cid, text)
+        pushChat(id, cid)
         return true
+    }
+
+    /**
+     * Kirim foto ke chat secara optimis, seperti [sendChat]: gelembung foto langsung muncul (dari [localPath]) dengan status
+     * mengirim, lalu dikonfirmasi server. [bytes] = JPEG yang sudah dikecilkan, [caption] = keterangan (boleh kosong).
+     * false = tidak diterima (sesi tertutup / bukan anggota / terlalu banyak foto yang masih mengantre).
+     */
+    fun sendChatImage(bytes: ByteArray, localPath: String, caption: String): Boolean {
+        val id = roomId ?: return false
+        val s = _state.value
+        val me = s.me ?: return false
+        if (s.closed != null || s.myMember == null || bytes.isEmpty()) return false
+        if (s.chat.count { it.isImage && it.status != ChatStatus.SENT } >= MAX_PENDING_IMAGES) {
+            _state.update { it.copy(message = RoomMessage.RATE_LIMITED) }
+            return false
+        }
+        val cid = newCid()
+        imageBytes[cid] = bytes
+        val note = caption.trim().take(ChatLog.MAX_LENGTH)
+        _state.update { it.copy(chat = ChatLog.append(it.chat, ChatLog.pendingImage(me, note, cid, System.currentTimeMillis(), localPath))) }
+        pushChat(id, cid)
+        return true
+    }
+
+    /** Unduh isi foto chat [mediaId]. Fail(NOT_FOUND) = sudah kedaluwarsa di server; null = belum ada sesi room. */
+    suspend fun chatImageBytes(mediaId: Long): RoomResult<ByteArray>? {
+        val id = roomId ?: return null
+        return repo.chatMedia(id, mediaId)
     }
 
     /** Kirim ulang pesan yang gagal. `cid` sama, jadi kalau ternyata dulu sampai ke server tidak jadi ganda. */
     fun retryChat(cid: String) {
         val id = roomId ?: return
-        val p = _state.value.chat.firstOrNull { it.cid == cid && it.status == ChatStatus.FAILED } ?: return
+        _state.value.chat.firstOrNull { it.cid == cid && it.status == ChatStatus.FAILED } ?: return
         _state.update { it.copy(chat = ChatLog.setStatus(it.chat, cid, ChatStatus.SENDING)) }
-        pushChat(id, cid, p.text)
+        pushChat(id, cid)
     }
 
     /** Buang pesan yang gagal terkirim. */
     fun discardChat(cid: String) {
         _state.update { s ->
             val failed = s.chat.any { it.cid == cid && it.status == ChatStatus.FAILED }
-            if (failed) s.copy(chat = ChatLog.remove(s.chat, cid)) else s
+            if (failed) {
+                imageBytes.remove(cid)
+                s.copy(chat = ChatLog.remove(s.chat, cid))
+            } else s
         }
     }
 
@@ -613,19 +654,35 @@ class LiveRoomViewModel(
         }
     }
 
-    /** Berurutan lewat [chatPush] supaya urutan pesan di server sama dengan urutan ketikan. */
-    private fun pushChat(id: String, cid: String, text: String) {
+    /** Berurutan lewat [chatPush] supaya urutan pesan di server sama dengan urutan kirim (teks maupun foto). */
+    private fun pushChat(id: String, cid: String) {
         viewModelScope.launch {
             chatPush.withLock {
                 // Sudah dibuang pengguna, atau sudah diambil alih pesan dari polling: tidak perlu dikirim lagi.
-                if (_state.value.chat.none { it.cid == cid && it.status != ChatStatus.SENT }) return@withLock
+                val p = _state.value.chat.firstOrNull { it.cid == cid && it.status != ChatStatus.SENT }
+                    ?: run { imageBytes.remove(cid); return@withLock }
                 _state.update { it.copy(chat = ChatLog.setStatus(it.chat, cid, ChatStatus.SENDING)) }
-                when (val r = repo.chatSend(id, text, cid)) {
-                    is RoomResult.Ok -> _state.update { it.copy(chat = ChatLog.confirm(it.chat, cid, r.value)) }
+                val result: RoomResult<ChatMessage> = if (p.isImage) {
+                    val bytes = imageBytes[cid]
+                    if (bytes == null) RoomResult.Fail(RoomError.UNKNOWN) else repo.chatSendImage(id, bytes, p.text, cid)
+                } else {
+                    repo.chatSend(id, p.text, cid)
+                }
+                when (val r = result) {
+                    is RoomResult.Ok -> {
+                        imageBytes.remove(cid)
+                        _state.update { it.copy(chat = ChatLog.confirm(it.chat, cid, r.value)) }
+                    }
                     is RoomResult.Fail -> when (r.error) {
                         RoomError.KICKED -> close(RoomClosedReason.KICKED)
-                        RoomError.INVALID_MESSAGE -> _state.update {
-                            it.copy(chat = ChatLog.remove(it.chat, cid), message = RoomMessage.INVALID_MESSAGE)
+                        RoomError.INVALID_MESSAGE, RoomError.INVALID_IMAGE -> {
+                            imageBytes.remove(cid)
+                            _state.update {
+                                it.copy(
+                                    chat = ChatLog.remove(it.chat, cid),
+                                    message = if (r.error == RoomError.INVALID_IMAGE) RoomMessage.INVALID_IMAGE else RoomMessage.INVALID_MESSAGE,
+                                )
+                            }
                         }
                         // Sengaja tidak menutup room di NOT_FOUND / FORBIDDEN: server lama bisa menjawab 404 untuk rute chat.
                         // Room yang benar-benar hilang ditangani pollLoop.
@@ -747,6 +804,7 @@ class LiveRoomViewModel(
         RoomError.INVALID_SOURCE -> RoomMessage.INVALID_SOURCE
         RoomError.NO_SOURCE -> RoomMessage.WATCH_FAILED
         RoomError.INVALID_MESSAGE -> RoomMessage.INVALID_MESSAGE
+        RoomError.INVALID_IMAGE -> RoomMessage.INVALID_IMAGE
         else -> RoomMessage.UNKNOWN
     }
 
@@ -755,6 +813,7 @@ class LiveRoomViewModel(
         const val RETRY_MAX_MS = 30_000L
         const val HOST_QUIET_AFTER_OK_MS = 1_500L
         const val CHAT_MAX_ROUNDS = 5
+        const val MAX_PENDING_IMAGES = 3
 
         /** Sama dengan WATCH_TITLE_MAX di admin-server/src/room.js. */
         const val YOUTUBE_TITLE_MAX = 120

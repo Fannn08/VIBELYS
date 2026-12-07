@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Forward10
@@ -53,6 +54,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -84,14 +86,20 @@ import com.zann.music.data.room.watch.WatchPlayerError
 import com.zann.music.data.room.watch.WatchPlayerStatus
 import com.zann.music.data.room.watch.WatchQuality
 import com.zann.music.data.room.watch.WatchQualityPicker
+import com.zann.music.data.room.watch.WatchSources
 import com.zann.music.data.room.watch.WatchTime
+import com.zann.music.data.youtube.StreamResolver
+import com.zann.music.data.youtube.UploaderInfo
+import com.zann.music.data.youtube.YtChannelRef
 import com.zann.music.ui.theme.VyoraAccent
 import com.zann.music.data.youtube.YtFormat
 import com.zann.music.ui.theme.VyoraDestructive
 import com.zann.music.ui.theme.VyoraSurface
 import com.zann.music.ui.theme.VyoraText
 import com.zann.music.ui.theme.VyoraTextMuted
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** Kontrol pemutar tersembunyi otomatis setelah sekian milidetik tanpa sentuhan (saat video diputar), seperti YouTube. */
 private const val CONTROLS_HIDE_MS = 3_000L
@@ -112,6 +120,8 @@ private const val CHAT_FLASH_MS = 7_000L
 fun WatchSection(vm: LiveRoomViewModel, state: LiveRoomUiState, modifier: Modifier = Modifier) {
     val watch = state.watch
     var showLoad by remember { mutableStateOf(false) }
+    // Channel yang sedang dibuka Host (halaman video khusus channel); null = tidak ada.
+    var channelRef by remember { mutableStateOf<YtChannelRef?>(null) }
     var fullscreen by rememberSaveable { mutableStateOf(false) }
     // Nobar dihentikan saat layar penuh: tutup dialog supaya orientasi kembali normal.
     LaunchedEffect(watch == null) { if (watch == null) fullscreen = false }
@@ -140,7 +150,32 @@ fun WatchSection(vm: LiveRoomViewModel, state: LiveRoomUiState, modifier: Modifi
             }
         }
         val title = watch.title.ifBlank { "Nobar" }
-        val channel = watch.channel
+        // Channel + foto profil dari server (dipilih Host dari Beranda YouTube). Kalau kosong (server lama belum
+        // di-deploy ulang, atau Host menempel tautan), tanyakan ke NewPipe: ekstraksi yang sama dengan pemutar,
+        // jadi biasanya sudah ada di cache. Gagal = tetap huruf inisial, tidak ada galat yang tampil.
+        val serverChannel = watch.channel
+        val serverAvatar = watch.channelAvatar
+        val uploader by produceState<UploaderInfo?>(null, watch.sourceKey, serverChannel, serverAvatar) {
+            value = null
+            if (watch.kind != WatchKind.YOUTUBE || (serverChannel.isNotBlank() && serverAvatar.isNotBlank())) return@produceState
+            val id = WatchSources.youtubeId(watch.url) ?: return@produceState
+            value = withContext(Dispatchers.IO) { runCatching { StreamResolver.uploaderOf(id) }.getOrNull() }
+        }
+        val channel = serverChannel.ifBlank { uploader?.name.orEmpty() }
+        val channelAvatar = serverAvatar.ifBlank { uploader?.avatarUrl.orEmpty() }
+        // Host bisa mengetuk foto / nama channel untuk membuka daftar video channel itu. Server hanya menyimpan nama + foto,
+        // jadi id channel dicari dari id video (sudah ada di cache pemutar); [uploader] mengisinya kalau sudah terbaca.
+        val watchVideoId = if (watch.kind == WatchKind.YOUTUBE) WatchSources.youtubeId(watch.url) else null
+        val openChannel: (() -> Unit)? = if (state.isHost && watchVideoId != null) {
+            {
+                channelRef = YtChannelRef(
+                    id = uploader?.channelId,
+                    name = channel,
+                    avatar = channelAvatar.ifBlank { null },
+                    videoId = watchVideoId,
+                )
+            }
+        } else null
 
         Column(modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
             val frame = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp))
@@ -157,11 +192,12 @@ fun WatchSection(vm: LiveRoomViewModel, state: LiveRoomUiState, modifier: Modifi
             }
 
             WatchDetailPanel(
-                title = title, channel = channel, kind = watch.kind, isHost = state.isHost, busy = state.watchBusy,
+                title = title, channel = channel, channelAvatar = channelAvatar, kind = watch.kind, isHost = state.isHost, busy = state.watchBusy,
                 st = state.watchPlayer,
                 onQuality = { q -> vm.player.setQuality(q) },
                 onChange = { showLoad = true },
                 onStop = vm::hostStopWatch,
+                onChannelClick = openChannel,
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
@@ -177,12 +213,28 @@ fun WatchSection(vm: LiveRoomViewModel, state: LiveRoomUiState, modifier: Modifi
     }
 
     // Tombol Nobar / Ganti membuka Beranda YouTube (cari + kategori); tidak ada lagi kolom tempel tautan.
+    // Mengetuk foto / nama channel di kartu membuka halaman channel DI ATAS Beranda (Back kembali ke Beranda).
     if (showLoad) {
         YouTubeHomeDialog(
             onDismiss = { showLoad = false },
             onPick = { video ->
                 showLoad = false
-                vm.hostLoadYouTube(video.id, video.title, video.channel)
+                vm.hostLoadYouTube(video.id, video.title, video.channel, video.channelAvatar.orEmpty())
+            },
+            onOpenChannel = { channelRef = it },
+        )
+    }
+
+    // Halaman video khusus channel (dari Beranda YouTube atau Detail Nonton). Memilih video menutup semuanya dan
+    // memutarnya untuk seluruh room; video dari halaman ini sudah membawa judul + nama + foto channel dari header.
+    channelRef?.let { ref ->
+        YouTubeChannelDialog(
+            ref = ref,
+            onDismiss = { channelRef = null },
+            onPick = { video ->
+                channelRef = null
+                showLoad = false
+                vm.hostLoadYouTube(video.id, video.title, video.channel, video.channelAvatar.orEmpty())
             },
         )
     }
@@ -504,7 +556,8 @@ private fun FullscreenChatOverlay(chat: List<ChatMessage>, pinned: Boolean, modi
                 buildAnnotatedString {
                     withStyle(SpanStyle(color = VyoraAccent, fontWeight = FontWeight.Bold)) { append(m.user) }
                     append("  ")
-                    append(m.text)
+                    // Foto tidak bisa ditampilkan di atas video: cukup penanda + keterangan.
+                    append(if (m.isImage) "\uD83D\uDCF7 " + m.text.ifBlank { "Foto" } else m.text)
                 },
                 color = Color.White, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 8.dp, vertical = 4.dp),
@@ -515,13 +568,16 @@ private fun FullscreenChatOverlay(chat: List<ChatMessage>, pinned: Boolean, modi
 
 /**
  * Detail Nonton di bawah pemutar: judul LENGKAP video (ketuk untuk melipat / membuka kalau lebih dari 2 baris), nama
- * channel pemilik video (avatar huruf), kualitas yang dipakai di perangkat ini, dan tombol Host (Ganti / Hentikan).
- * Judul dan channel disimpan di server saat Host memilih video, jadi semua anggota melihat yang sama.
+ * channel pemilik video (foto profil asli; huruf inisial hanya kalau fotonya tidak ada / gagal dimuat; Host bisa
+ * mengetuknya untuk membuka daftar video channel, lihat [onChannelClick]), kualitas yang dipakai di perangkat ini, dan
+ * tombol Host (Ganti / Hentikan).
+ * Judul, channel, dan alamat foto profil disimpan di server saat Host memilih video, jadi semua anggota melihat yang sama.
  */
 @Composable
 private fun WatchDetailPanel(
     title: String,
     channel: String,
+    channelAvatar: String,
     kind: WatchKind,
     isHost: Boolean,
     busy: Boolean,
@@ -530,6 +586,7 @@ private fun WatchDetailPanel(
     onChange: () -> Unit,
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
+    onChannelClick: (() -> Unit)? = null,
 ) {
     var expanded by remember(title) { mutableStateOf(false) }
     var overflow by remember(title) { mutableStateOf(false) }
@@ -552,25 +609,39 @@ private fun WatchDetailPanel(
             )
         }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(34.dp).clip(CircleShape).background(VyoraAccent.copy(alpha = 0.18f)),
-                contentAlignment = Alignment.Center,
+            // Foto + nama channel: kalau [onChannelClick] ada (Host, video YouTube) seluruh blok ini jadi satu tombol
+            // yang membuka daftar video channel, ditandai panah kecil di samping nama.
+            val channelBlock = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+            Row(
+                if (onChannelClick != null) channelBlock.clickable(onClick = onChannelClick) else channelBlock,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    if (channel.isNotBlank()) YtFormat.initial(channel) else if (kind == WatchKind.YOUTUBE) "Y" else "N",
-                    color = VyoraAccent, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                ChannelAvatar(
+                    avatarUrl = channelAvatar,
+                    initial = if (channel.isNotBlank()) YtFormat.initial(channel) else if (kind == WatchKind.YOUTUBE) "Y" else "N",
+                    size = 34.dp,
+                    background = VyoraAccent.copy(alpha = 0.18f),
                 )
-            }
-            Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                Text(
-                    channel.ifBlank { if (kind == WatchKind.YOUTUBE) "YouTube" else "Tautan langsung" },
-                    color = VyoraText, fontSize = 13.sp, fontWeight = FontWeight.Medium,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    if (isHost) "Kamu mengontrol putaran" else "Dikontrol oleh Host",
-                    color = VyoraTextMuted, fontSize = 11.sp, maxLines = 1,
-                )
+                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            channel.ifBlank { if (kind == WatchKind.YOUTUBE) "YouTube" else "Tautan langsung" },
+                            color = VyoraText, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (onChannelClick != null) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Buka video channel",
+                                tint = VyoraTextMuted, modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                    Text(
+                        if (isHost) "Kamu mengontrol putaran" else "Dikontrol oleh Host",
+                        color = VyoraTextMuted, fontSize = 11.sp, maxLines = 1,
+                    )
+                }
             }
             if (isHost) {
                 TextButton(onClick = onChange, enabled = !busy) { Text("Ganti", color = VyoraAccent, fontSize = 13.sp) }

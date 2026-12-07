@@ -17,7 +17,7 @@ import { profileMine } from "./profile.js";
 import { pushRegister, pushUnregister } from "./push.js";
 import { chatRooms, chatMessages, chatSend, chatMedia, chatWallSet, chatWallGet, chatDelete } from "./chat.js";
 import { listenInvite, listenJoin, listenState, listenStatus, listenLeave } from "./listen.js";
-import { roomCreate, roomJoin, roomList, roomLeave, roomState, roomKick, roomMute, roomTransfer, roomMic, roomVoice, roomWatch, roomChatSend, roomChatList } from "./room.js";
+import { roomCreate, roomJoin, roomList, roomLeave, roomState, roomKick, roomMute, roomTransfer, roomMic, roomVoice, roomWatch, roomChatSend, roomChatList, roomChatImage, roomChatMedia } from "./room.js";
 
 const DAY_MS = 86400000;
 const ID_RE = /^[0-9a-f-]{32,40}$/i;
@@ -193,6 +193,8 @@ export default {
     if (request.method === "POST" && pathname === "/v1/room/watch") return roomWatch(request, env);
     if (request.method === "POST" && pathname === "/v1/room/chat/send") return roomChatSend(request, env);
     if (request.method === "POST" && pathname === "/v1/room/chat/list") return roomChatList(request, env);
+    if (request.method === "POST" && pathname === "/v1/room/chat/image") return roomChatImage(request, env);
+    if (request.method === "POST" && pathname === "/v1/room/chat/media") return roomChatMedia(request, env);
 
     if (request.method === "GET" && (pathname === "/admin" || pathname === "/admin/")) {
       return new Response(ADMIN_HTML, {

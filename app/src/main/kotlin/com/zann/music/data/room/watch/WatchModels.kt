@@ -37,6 +37,8 @@ data class WatchState(
     val receivedAt: Long,
     /** Nama channel / pemilik video (Detail Nonton). Kosong untuk tautan langsung atau server lama. */
     val channel: String = "",
+    /** Alamat foto profil channel (Detail Nonton). Kosong untuk tautan langsung, server lama, atau alamat tidak tepercaya. */
+    val channelAvatar: String = "",
 ) {
     /** Identitas sumber. Perintah Host pada sumber yang sama tidak mengubahnya. */
     val sourceKey: String get() = kind.wire + "|" + url
@@ -53,6 +55,7 @@ sealed interface WatchCommand {
         val posMs: Long = 0L,
         val playing: Boolean = true,
         val channel: String = "",
+        val channelAvatar: String = "",
     ) : WatchCommand
 
     data class Play(val posMs: Long) : WatchCommand
@@ -88,7 +91,7 @@ data class RoomPoll(
  * [WebStreamSniffer] mencari alamat video aslinya.
  */
 object WatchSources {
-    data class Parsed(val kind: WatchKind, val url: String, val suggestedTitle: String, val suggestedChannel: String = "")
+    data class Parsed(val kind: WatchKind, val url: String, val suggestedTitle: String, val suggestedChannel: String = "", val suggestedChannelAvatar: String = "")
 
     private val YT_ID = Regex("^[A-Za-z0-9_-]{11}$")
     private val YT_HOSTS = setOf("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be")

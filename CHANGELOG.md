@@ -1,6 +1,20 @@
 # Changelog
 
 ## 2.1.17
+### 🖼️ Live Room: Kirim Foto di Chat
+- 📎 Ikon galeri di kolom `Tulis pesan…`: pilih foto dari HP (`GetContent`), lihat pratinjau, tambahkan keterangan (boleh kosong), lalu kirim
+- 💬 Foto tampil rapi di gelembung chat lengkap dengan foto profil, bingkai, dan aura pengirim; muncul langsung dengan status "Mengirim…", gagal bisa "Coba lagi" tanpa foto ganda
+- 🔍 Ketuk foto untuk layar penuh: cubit untuk zoom (1x–5x), ketuk dua kali 2,5x, ketuk sekali atau Back untuk menutup
+- 📺 Layar penuh video: foto di overlay chat tampil sebagai penanda 📷 + keterangan
+- 🗄️ Server (`room.js`, `index.js`) BERUBAH, deploy dulu sebelum APK: endpoint `chat/image` + `chat/media`, kolom `kind` / `media_id` + tabel `live_room_media` (migrasi otomatis), isi foto dicek (bukan sekadar nama mime), anti-spam 6 foto/menit, hanya 30 foto terbaru per room yang disimpan, riwayat foto hanya sejak bergabung, foto terhapus saat room ditutup
+
+### 📺 Nobar: Halaman Channel
+- 👆 Foto profil dan nama channel di kartu Beranda YouTube serta di Detail Nonton kini bisa diketuk oleh Host
+- 📄 Halaman video khusus channel: header (foto, nama, jumlah subscriber kalau tersedia), kolom cari judul di dalam channel, dan daftar video channel lewat ekstraktor channel NewPipe
+- ▶️ Memilih video dari halaman channel langsung memutarnya untuk seluruh room; judul, nama channel, dan foto channel ikut tersinkron
+- 🔎 Pencarian di channel memuat halaman berikutnya otomatis selagi hasilnya masih sedikit; ada tombol "Muat video lebih banyak"
+- 🗄️ Server tidak berubah
+
 ### 📺 Nobar Bagian 2: Detail Nonton + Kualitas Video
 - 🧾 Panel **Detail Nonton** di bawah pemutar: judul lengkap video (ketuk "Selengkapnya" untuk membuka semua baris), nama channel pemilik video, dan siapa yang mengontrol putaran. Judul dan channel disimpan di server saat Host memilih video, jadi semua anggota room melihat yang sama
 - 🎚️ **Pilihan kualitas** Auto / 360p / 720p / 1080p lewat TrackSelector ExoPlayer: tombol roda gigi di kontrol pemutar (kecil maupun layar penuh) dan baris "Kualitas" di Detail Nonton. Pilihan hanya berlaku di HP sendiri dan diingat; posisi dan putar/jeda tetap mengikuti Host

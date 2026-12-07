@@ -16,6 +16,8 @@ import org.schabi.newpipe.extractor.stream.StreamType
 /**
  * Satu video YouTube biasa (bukan lagu YouTube Music) untuk Beranda Nobar.
  * [durationSec] = 0 untuk siaran langsung. [viewCount] = -1 kalau YouTube tidak memberi angkanya.
+ * [channelAvatar] = alamat foto profil channel (sudah dibersihkan [YtAvatars.clean]); null kalau YouTube tidak
+ * memberinya, dan UI memakai huruf inisial sebagai gantinya.
  */
 data class YtVideo(
     val id: String,
@@ -27,6 +29,7 @@ data class YtVideo(
     val viewCount: Long = -1L,
     val uploadedText: String? = null,
     val channelId: String? = null,
+    val channelAvatar: String? = null,
 ) {
     val watchUrl: String get() = SimpleItem.watchUrl(id)
 }
@@ -103,11 +106,23 @@ object YtFormat {
     fun meta(video: YtVideo): String {
         val parts = buildList {
             if (video.channel.isNotBlank()) add(video.channel)
-            val count = if (video.isLive) watching(video.viewCount) else views(video.viewCount)
-            if (count != null) add(count)
-            video.uploadedText?.takeIf { it.isNotBlank() && !video.isLive }?.let { add(it) }
+            addAll(statParts(video))
         }
-        return parts.joinToString(" \u2022 ")
+        return parts.joinToString(META_SEPARATOR)
+    }
+
+    /**
+     * Seperti [meta] tanpa nama channel: "1,3 jt x ditonton • 2 minggu lalu". Dipakai kartu yang menampilkan nama channel
+     * sebagai teks tersendiri yang bisa diketuk, dan halaman channel (semua videonya milik channel itu).
+     */
+    fun stats(video: YtVideo): String = statParts(video).joinToString(META_SEPARATOR)
+
+    private const val META_SEPARATOR = " \u2022 "
+
+    private fun statParts(video: YtVideo): List<String> = buildList {
+        val count = if (video.isLive) watching(video.viewCount) else views(video.viewCount)
+        if (count != null) add(count)
+        video.uploadedText?.takeIf { it.isNotBlank() && !video.isLive }?.let { add(it) }
     }
 
     /** Huruf pertama nama channel untuk avatar bulat. */
@@ -134,6 +149,9 @@ object YtVideoFeed {
 
     private val cache = LinkedHashMap<String, Cached>()
     private val initLock = Any()
+
+    /** Avatar channel yang pernah terlihat, dipinjamkan ke video channel yang sama yang hasil pencariannya tanpa avatar. */
+    private val avatarMemory = YtAvatars.Memory()
 
     /** Beranda "Semua". */
     suspend fun home(forceRefresh: Boolean = false): Result<YtFeedPage> = category(YtCategories.ALL, forceRefresh)
@@ -180,7 +198,7 @@ object YtVideoFeed {
                 val ok = results.mapNotNull { (q, r) -> r.getOrNull()?.let { q to it } }
                 if (ok.isEmpty()) throw (results.firstOrNull()?.second?.exceptionOrNull() ?: IllegalStateException("Tidak ada hasil"))
                 val lists = ok.map { (_, raw) -> raw.items.mapNotNull { toVideo(it) } }
-                val merged = mergeFeeds(lists, liveOnly)
+                val merged = avatarMemory.fill(mergeFeeds(lists, liveOnly))
                 // Paginasi mengikuti kueri pertama yang berhasil (kueri utama kategori).
                 val primary = ok.first()
                 YtFeedPage(merged, primary.second.next, primary.first, liveOnly)
@@ -208,15 +226,29 @@ object YtVideoFeed {
     }
 
     private fun RawResult.toPage(query: String, liveOnly: Boolean): YtFeedPage =
-        YtFeedPage(mergeFeeds(listOf(items.mapNotNull { toVideo(it) }), liveOnly), next, query, liveOnly)
+        YtFeedPage(avatarMemory.fill(mergeFeeds(listOf(items.mapNotNull { toVideo(it) }), liveOnly)), next, query, liveOnly)
 
-    /** NewPipe baru diinisialisasi oleh [YouTubeClient]; ini jaga-jaga kalau Beranda dibuka lebih dulu. */
-    private fun ensureInit() {
+    /** NewPipe baru diinisialisasi oleh [YouTubeClient]; ini jaga-jaga kalau Beranda / halaman channel dibuka lebih dulu. */
+    internal fun ensureInit() {
         if (NewPipe.getDownloader() != null) return
         synchronized(initLock) {
             if (NewPipe.getDownloader() == null) NewPipe.init(OkHttpDownloader())
         }
     }
+
+    /**
+     * Video dari tab channel ([YtChannelFeed]). Item di tab channel tidak selalu membawa nama / foto pemiliknya, jadi
+     * [channel], [channelId], dan [avatar] dari header channel menggantikan isi item (kalau [channel] kosong, nama dari
+     * item tetap dipakai). Aturan buang (Shorts, jadwal tayang) sama dengan [toVideo].
+     */
+    internal fun channelVideo(item: StreamInfoItem, channel: String, channelId: String?, avatar: String?): YtVideo? =
+        toVideo(item)?.let { v ->
+            v.copy(
+                channel = channel.ifBlank { v.channel },
+                channelId = channelId ?: v.channelId,
+                channelAvatar = avatar ?: v.channelAvatar,
+            )
+        }
 
     private fun toVideo(item: StreamInfoItem): YtVideo? {
         val url = item.url.orEmpty()
@@ -235,8 +267,17 @@ object YtVideoFeed {
             viewCount = item.viewCount,
             uploadedText = item.textualUploadDate?.trim()?.takeIf { it.isNotEmpty() },
             channelId = YouTubeClient.channelIdOf(item.uploaderUrl),
+            channelAvatar = bestAvatar(item),
         ).takeIf { it.title.isNotEmpty() }
     }
+
+    /**
+     * Foto profil channel dari hasil pencarian ([StreamInfoItem.getUploaderAvatars]). Dibungkus runCatching karena
+     * ekstraktor bisa gagal membaca satu item; avatar yang hilang tidak boleh membuang videonya.
+     */
+    private fun bestAvatar(item: StreamInfoItem): String? = runCatching {
+        YtAvatars.pick(item.uploaderAvatars.map { YtAvatars.Candidate(it.url, it.height, it.width) })
+    }.getOrNull()
 
     private fun bestThumbnail(item: StreamInfoItem): String? =
         item.thumbnails.filter { it.url.isNotBlank() }.let { all ->

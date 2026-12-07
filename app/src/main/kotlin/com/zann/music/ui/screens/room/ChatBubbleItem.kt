@@ -33,6 +33,7 @@ import com.zann.music.ui.theme.VyoraOnAccent
 import com.zann.music.ui.theme.VyoraSurface
 import com.zann.music.ui.theme.VyoraText
 import com.zann.music.ui.theme.VyoraTextMuted
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -57,6 +58,10 @@ fun ChatBubbleItem(
     onRetry: () -> Unit,
     onDiscard: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Memuat foto untuk pesan bergambar ([ChatMessage.isImage]); pesan teks tidak memakainya. */
+    loadImage: suspend (ChatMessage) -> RoomImageLoad = { RoomImageLoad.Failed },
+    /** Foto diketuk: buka layar penuh yang bisa di-zoom. */
+    onOpenImage: (File) -> Unit = {},
 ) {
     val avatar: @Composable () -> Unit = {
         Box(Modifier.padding(top = if (showName) 8.dp else 0.dp).size(CHAT_AVATAR)) {
@@ -84,9 +89,15 @@ fun ChatBubbleItem(
                     .clip(RoundedCornerShape(16.dp, 16.dp, if (mine) 4.dp else 16.dp, if (mine) 16.dp else 4.dp))
                     .background(if (mine) VyoraAccent else VyoraSurface)
                     .alpha(if (m.status == ChatStatus.SENDING) 0.6f else 1f)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    // Foto hampir memenuhi gelembung (tepi tipis); teks tetap berpadding biasa.
+                    .padding(horizontal = if (m.isImage) 4.dp else 12.dp, vertical = if (m.isImage) 4.dp else 8.dp),
             ) {
-                Text(m.text, color = if (mine) VyoraOnAccent else VyoraText, fontSize = 15.sp)
+                val textColor = if (mine) VyoraOnAccent else VyoraText
+                if (m.isImage) {
+                    RoomImageBody(m, textColor, loadImage, onOpenImage)
+                } else {
+                    Text(m.text, color = textColor, fontSize = 15.sp)
+                }
             }
             when (m.status) {
                 ChatStatus.SENT -> {

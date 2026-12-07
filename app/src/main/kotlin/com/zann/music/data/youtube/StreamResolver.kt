@@ -23,6 +23,12 @@ data class AdaptiveStreams(
     val headers: Map<String, String>,
 )
 
+/**
+ * Pemilik video (nama channel + foto profil + id channel) hasil ekstraksi yang sama dengan trek stream.
+ * [channelId] = id channel (`UC...`) untuk membuka halaman channel; null kalau YouTube tidak memberinya.
+ */
+data class UploaderInfo(val name: String, val avatarUrl: String?, val channelId: String? = null)
+
 data class ResolvedStream(
     val videoId: String,
     val itag: Int,
@@ -47,6 +53,12 @@ object StreamResolver {
         val expiresAt: Long,
         /** Durasi video dalam milidetik; 0 = tidak diketahui / siaran langsung. */
         val durationMs: Long = 0L,
+        /** Nama channel pemilik video (tanpa akhiran " - Topic"); kosong = tidak diketahui. */
+        val uploaderName: String = "",
+        /** Foto profil channel yang sudah lolos [YtAvatars.clean]; null = tidak ada. */
+        val uploaderAvatar: String? = null,
+        /** Id channel (`UC...`) pemilik video; null = tidak diketahui (mis. alamat channel berbentuk @handle). */
+        val uploaderId: String? = null,
     )
 
     /**
@@ -92,6 +104,19 @@ object StreamResolver {
     }
 
     private const val MUXED_MAX_HEIGHT = 720
+
+    /**
+     * Nama + foto profil channel pemilik [videoId]. Memakai ekstraksi yang sama dengan [resolveMuxed] /
+     * [resolveAdaptive], jadi untuk video yang sedang diputar nobar hasilnya sudah ada di cache (tanpa permintaan
+     * jaringan baru). Dipakai Detail Nonton sebagai cadangan kalau server tidak mengirim channel / avatar
+     * (server lama, atau video dari tautan tempel). Null kalau YouTube tidak memberi keduanya.
+     */
+    @Throws(IOException::class)
+    fun uploaderOf(videoId: String): UploaderInfo? {
+        val e = entry(videoId)
+        if (e.uploaderName.isBlank() && e.uploaderAvatar == null && e.uploaderId == null) return null
+        return UploaderInfo(e.uploaderName, e.uploaderAvatar, e.uploaderId)
+    }
 
     /**
      * Trek terpisah (video-only per resolusi + audio) untuk nobar adaptif, supaya pemilih kualitas bisa memilih
@@ -193,7 +218,13 @@ object StreamResolver {
         val expiresAt = expiry?.let { it - EXPIRY_MARGIN_MS }?.coerceAtLeast(now + EXPIRY_MARGIN_MS) ?: (now + DEFAULT_TTL_MS)
         Log.d(TAG, "$videoId: ${audio.size} audio, ${video.size} video, ${muxed.size} muxed renditions")
         val durationMs = info.duration.takeIf { it > 0L }?.times(1000L) ?: 0L
-        return Entry(audio, video, muxed, expiresAt, durationMs)
+        val uploaderName = info.uploaderName.orEmpty().removeSuffix(YouTubeConfig.TOPIC_SUFFIX).trim()
+        // Foto profil bukan syarat memutar: kegagalan membacanya tidak boleh menggagalkan ekstraksi stream.
+        val uploaderAvatar = runCatching {
+            YtAvatars.pick(info.uploaderAvatars.map { YtAvatars.Candidate(it.url, it.height, it.width) })
+        }.getOrNull()
+        val uploaderId = runCatching { YouTubeClient.channelIdOf(info.uploaderUrl) }.getOrNull()
+        return Entry(audio, video, muxed, expiresAt, durationMs, uploaderName, uploaderAvatar, uploaderId)
     }
 
     private fun AudioStream.toCandidate() = AudioCandidate(
