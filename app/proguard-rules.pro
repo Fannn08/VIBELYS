@@ -45,6 +45,7 @@
 # Voice chat Live Room (LiveKit + WebRTC)
 -keep class livekit.** { *; }
 -keep class io.livekit.** { *; }
+-dontwarn livekit.org.jni_zero.**
 -dontwarn javax.sip.**
 -dontwarn gov.nist.**
 -dontwarn javax.naming.**
