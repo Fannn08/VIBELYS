@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.18
+- Nobar YouTube live dan live chat
+- Pilihan gaya pemutar
+
 ## 2.1.17
 ### 🔴 Nobar: Siaran Langsung + Live Chat
 - ▶️ Video YouTube yang sedang live diputar lewat manifes HLS
