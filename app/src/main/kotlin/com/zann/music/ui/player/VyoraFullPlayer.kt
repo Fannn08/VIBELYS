@@ -330,7 +330,7 @@ private fun FullPlayerContent(sheet: PlayerSheetState) {
 
     // gaya Flagship: warna sampul bergeser pelan sebagai latar (shader di Android 13+, gradien bergerak di bawahnya);
     // bingkai video tetap memakai latar lama karena warnanya datang dari bingkai itu
-    val flagshipLook = appSettings.playerStyle == com.zann.music.data.settings.PlayerStyle.FLAGSHIP && videoId == null
+    val flagshipLook = (appSettings.playerStyle == com.zann.music.data.settings.PlayerStyle.FLAGSHIP || appSettings.playerStyle == com.zann.music.data.settings.PlayerStyle.POSTER) && videoId == null
     val ambientColors = com.zann.zlys.ui.player.flagship.rememberAmbientColors()
     if (flagshipLook) com.zann.zlys.ui.player.flagship.FollowPicture(ambientColors, thumbnail)
     val ambientClock = com.zann.zlys.ui.player.flagship.rememberAmbientClock(
@@ -430,6 +430,9 @@ private fun FullPlayerContent(sheet: PlayerSheetState) {
                 playbackSpeed = appSettings.playbackSpeed * appSettings.soundStyle.speed,
                 speedActive = appSettings.playbackSpeed != 1f || appSettings.playbackPitch != 1f || appSettings.soundStyle != com.zann.music.playback.audio.SoundStyle.NORMAL,
             )
+        } else if (customStyle == com.zann.music.data.settings.PlayerStyle.POSTER) {
+            // gaya Poster: layar penuh sendiri, bukan hanya area sampul
+            PosterPlayerScreen(thumbnail = thumbnail, title = title.orEmpty(), artist = artist.orEmpty(), isLiked = isLiked)
         } else
         Column(
             modifier = Modifier
@@ -620,7 +623,7 @@ private fun FullPlayerContent(sheet: PlayerSheetState) {
  * "expand" + "..." pair without backgrounds. Output and speed live in the "more" menu.
  */
 @Composable
-private fun PlayerActions(isLiked: Boolean, compact: Boolean = false, onExpand: () -> Unit = {}) {
+internal fun PlayerActions(isLiked: Boolean, compact: Boolean = false, onExpand: () -> Unit = {}) {
     val currentItem by PlayerManager.currentItem.collectAsState()
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }

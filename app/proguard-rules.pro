@@ -48,3 +48,28 @@
 -dontwarn javax.sip.**
 -dontwarn gov.nist.**
 -dontwarn javax.naming.**
+
+# --- Mesin InnerTube dari src-final (modul providers:innertube): serialisasi Kotlin dan ktor ---
+-if @kotlinx.serialization.Serializable class **
+-keepclasseswithmembers class <1> {
+    static <1>$Companion Companion;
+}
+-if @kotlinx.serialization.Serializable class ** {
+    static **$* *;
+}
+-keepclasseswithmembers class <2>$<3> {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-if @kotlinx.serialization.Serializable class ** {
+    public static ** INSTANCE;
+}
+-keepclasseswithmembers class <1> {
+    public static <1> INSTANCE;
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keepattributes RuntimeVisibleAnnotations,AnnotationDefault,*Annotation*
+-keep class com.music.innertube.models.** { *; }
+-keep class io.ktor.client.engine.okhttp.** { *; }
+-dontwarn io.ktor.**
+-dontwarn org.slf4j.impl.StaticLoggerBinder
+-dontwarn javax.servlet.ServletContainerInitializer

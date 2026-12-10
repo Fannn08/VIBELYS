@@ -83,6 +83,14 @@ object StreamResolver {
 
     @Throws(IOException::class)
     fun resolveAudio(videoId: String, quality: AudioQuality, preferredItag: Int? = null): ResolvedStream {
+        // cara src-final dulu (InnerTube); gagal atau kosong, jatuh ke NewPipe seperti sebelumnya
+        InnerTubeStreams.hit(videoId)?.let { hit ->
+            StreamSelector.pickAudio(hit.audio, quality, preferredItag)?.let { found ->
+                picked[videoId] = found
+                hit.loudnessDb?.let { db -> LoudnessStore.put(videoId, db) }
+                return ResolvedStream(videoId, found.itag, found.url, hit.headers, found.mimeType)
+            }
+        }
         val pick = StreamSelector.pickAudio(entry(videoId).audio, quality, preferredItag)
             ?: throw IOException("No playable audio stream for $videoId")
         picked[videoId] = pick
@@ -185,10 +193,12 @@ object StreamResolver {
             if (SimpleItem.isSoundCloudId(videoId)) scEntries.remove(SimpleItem.playbackUrl(videoId))
         }
         synchronized(entries) { entries.remove(videoId) }
+        InnerTubeStreams.invalidate(videoId)
     }
 
     fun clear() {
         synchronized(entries) { entries.clear() }
+        InnerTubeStreams.clear()
     }
 
     private fun entry(videoId: String): Entry {
