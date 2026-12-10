@@ -65,7 +65,7 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:enableOnBackInvokedCallback="true"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Auvalys">
+        android:theme="@style/Theme.VIBELYS">
 
         <!-- the launcher entries are the activity-aliases below (one per app icon) -->
         <activity
@@ -429,7 +429,7 @@
             android:excludeFromRecents="false"
             android:exported="false"
             android:process=":crash"
-            android:theme="@style/Theme.Auvalys" />
+            android:theme="@style/Theme.VIBELYS" />
 
         <provider
             android:name=".feature.about.LookFileProvider"
@@ -445,7 +445,7 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTop"
-            android:theme="@style/Theme.Auvalys" />
+            android:theme="@style/Theme.VIBELYS" />
 
         <!-- PC sync code (auvalys://sync?..., or the earlier zaneva://sync?... and auralys://sync?...) scanned with another camera app
              opens the sync screen; nothing starts before the user confirms -->
@@ -455,7 +455,7 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:taskAffinity=""
-            android:theme="@style/Theme.Auvalys">
+            android:theme="@style/Theme.VIBELYS">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -494,7 +494,7 @@
             android:noHistory="false"
             android:showWhenLocked="true"
             android:taskAffinity="com.zann.music.lockscreen"
-            android:theme="@style/Theme.Auvalys.LockScreen" />
+            android:theme="@style/Theme.VIBELYS.LockScreen" />
 
         <!-- lyrics share pictures (its own provider class, so it never clashes with other features') -->
         <provider
@@ -564,7 +564,7 @@
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:taskAffinity=""
-            android:theme="@style/Theme.Auvalys.Invisible" />
+            android:theme="@style/Theme.VIBELYS.Invisible" />
         <!-- library: downloads keep running with a notification -->
         <service
             android:name=".feature.downloads.DownloadService"
@@ -586,13 +586,13 @@
             android:name=".feature.lyrics.share.ShareVideoActivity"
             android:exported="false"
             android:label="@string/lyrics_share_video"
-            android:theme="@style/Theme.Auvalys" />
+            android:theme="@style/Theme.VIBELYS" />
         <!-- create: poster maker (feature/poster) -->
         <activity
             android:name=".feature.poster.PosterActivity"
             android:exported="false"
             android:label="@string/poster_title"
-            android:theme="@style/Theme.Auvalys"
+            android:theme="@style/Theme.VIBELYS"
             android:windowSoftInputMode="adjustResize" />
         <!-- end poster maker -->
 
@@ -671,7 +671,7 @@
             android:exported="true"
             android:label="@string/widget_settings_title"
             android:taskAffinity=""
-            android:theme="@style/Theme.Auvalys">
+            android:theme="@style/Theme.VIBELYS">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
@@ -684,7 +684,7 @@
             android:exported="true"
             android:label="@string/recognition_title"
             android:launchMode="singleTop"
-            android:theme="@style/Theme.Auvalys">
+            android:theme="@style/Theme.VIBELYS">
             <intent-filter>
                 <action android:name="com.zann.music.action.RECOGNITION" />
                 <category android:name="android.intent.category.DEFAULT" />

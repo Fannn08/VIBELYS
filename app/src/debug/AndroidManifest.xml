@@ -5,6 +5,6 @@
         <activity
             android:name="com.zann.music.feature.profile.ProfileSamplesActivity"
             android:exported="true"
-            android:theme="@style/Theme.Auvalys" />
+            android:theme="@style/Theme.VIBELYS" />
     </application>
 </manifest>
