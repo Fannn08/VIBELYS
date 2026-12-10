@@ -1,128 +1,94 @@
-<div align="center">
+> **VIBELYS 3.0.0**: basis Auvalys 5.0.0 yang dipindahkan ke `com.zann.music` (tahap 1). Lihat `CATATAN-TAHAP1-AUVALYS.md`. Bagian di bawah ini masih teks Auvalys asli.
 
-<img src="playstore-icon.png" width="120" alt="VIBELYS" />
+# Auvalys
 
-# VIBELYS
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-**Pemutar musik Android yang bersih, cepat, dan cantik, dengan desain bergaya iOS 26 Liquid Glass.**
+Auvalys is an Android music app by DAPZ.DEV: it plays music from YouTube Music, with synced lyrics from several
+sources, music recognition, an equaliser, downloads, a widget, a poster maker, listening stats and the social features
+Dengar Bersama (listen together) and Titik Temu (shared taste mix). The app speaks Indonesian and English.
 
-Dengarkan jutaan lagu dari katalog YouTube Music, simpan favoritmu, dan sinkronkan dengan akun YouTube Music kamu.
+This repository is the complete source code of **Auvalys 5.0.0** (version code 500), the version that was released as an
+APK. Website: https://auvalys.id
 
-[![License](https://img.shields.io/badge/License-GPL--3.0-30D158?style=for-the-badge)](LICENSE)
+## Licence
 
-![Android](https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white)
-![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
-![Media3](https://img.shields.io/badge/Media3-ExoPlayer-FF6F00)
+Auvalys is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License
+version 3, as published by the Free Software Foundation. See [`LICENSE`](LICENSE) for the full text. It comes with
+ABSOLUTELY NO WARRANTY.
 
-</div>
+The third-party libraries, fonts, icons and models inside the app keep their own licences. They are listed in
+[`NOTICE.md`](NOTICE.md) and in `app/licenses/` (the build writes the same list into the APK, shown in the app under
+Tentang > Lisensi sumber terbuka).
 
----
+## Building
 
-## Tampilan
+You need a JDK 17 or newer (5.0.0 was built with JDK 21) and the Android SDK with the platform for API 37.
 
-<p align="center">
-  <img src="docs/screenshots/home.png" width="23%" alt="Home" />
-  <img src="docs/screenshots/now_playing.png" width="23%" alt="Now Playing" />
-  <img src="docs/screenshots/queue.png" width="23%" alt="Antrean" />
-  <img src="docs/screenshots/player_menu.png" width="23%" alt="Menu lagu" />
-</p>
-<p align="center">
-  <img src="docs/screenshots/library.png" width="23%" alt="Library" />
-  <img src="docs/screenshots/search.png" width="23%" alt="Cari" />
-  <img src="docs/screenshots/artist.png" width="23%" alt="Artis" />
-  <img src="docs/screenshots/account.png" width="23%" alt="Akun YouTube Music" />
-</p>
-<p align="center">
-  <img src="docs/screenshots/settings.png" width="23%" alt="Pengaturan" />
-  <img src="docs/screenshots/settings_2.png" width="23%" alt="Pengaturan audio" />
-  <img src="docs/screenshots/lyrics_card.png" width="23%" alt="Pilih lirik untuk kartu lirik" />
-</p>
-<p align="center">
-  <img src="docs/screenshots/lossless.png" width="23%" alt="Lossless" />
-  <img src="docs/screenshots/audio_format.png" width="23%" alt="Detail format audio" />
-  <img src="docs/screenshots/recap.png" width="23%" alt="Rekap" />
-</p>
+1. Tell Gradle where the Android SDK is: set `ANDROID_HOME`, or create `local.properties` in this folder with
+   `sdk.dir=/path/to/Android/Sdk`.
+2. Build a debug APK:
+   - Linux / macOS: `./gradlew :app:assembleDebug`
+   - Windows: `gradlew.bat :app:assembleDebug`
+3. The APK is in `app/build/outputs/apk/debug/`. A debug build has the application id `com.zann.music.preview`, so it
+   installs next to the official app instead of replacing it.
 
-## Fitur
+Every build checks the licences of all libraries (`app.cash.licensee`) and writes the in-app notices; it fails when a
+component has no licence entry in `app/licenses/components.json`.
 
-### Musik
-- Cari lagu, album, artis, dan playlist dari katalog YouTube Music
-- **Lossless:** putar file FLAC, ALAC, WAV, dan AIFF dari perangkat dalam kualitas penuh, hingga Hi-Res (24-bit / 192 kHz)
-- Lencana kualitas di Now Playing yang menunjukkan codec, bit depth, dan sample rate
-- **Rekap:** statistik mendengarkan berisi total menit, lagu dan artis teratas, serta grafik harian
-- Lirik yang berjalan mengikuti lagu
-- **Kartu lirik:** pilih beberapa baris lirik dan bagikan sebagai gambar dengan latar artwork
-- **Unduh lagu** untuk diputar offline, termasuk unduh semua isi playlist
-- **Cast** ke Chromecast dan speaker Google Cast
-- Autoplay: lagu serupa terus diputar setelah antrean habis
-- Antrean lengkap: putar berikutnya, putar terakhir, acak, ulangi
-- Sleep timer, crossfade antar lagu, dan lewati bagian hening
+### Optional build properties
 
-### Tampilan
-- Desain bergaya iOS 26 dengan efek **Liquid Glass** yang bisa diatur sesukamu
-- **Latar ambient** yang ikut warna lagu yang sedang diputar
-- **Now Playing** dengan latar artwork yang bergerak pelan
-- **Video musik** langsung tampil sebagai artwork, dan warna latarnya ikut warna video
-- Tema terang, gelap, atau ikut sistem, dengan 8 pilihan warna aksen
+These are read from `~/.gradle/gradle.properties` or `-P...` on the command line. None of them is in this repository and
+none is needed for a debug build.
 
-### Suara
-- Equalizer 10 band dengan berbagai preset
-- Bass, surround, dan loudness
-- Limiter bawaan agar suara tetap jernih, tidak pecah atau teredam
-- Tiga pilihan kualitas streaming, termasuk mode hemat data
+| Property | What it does | Without it |
+|---|---|---|
+| `auvalysApiKey` | the key of the Hi-Fi streaming API on the Auvalys server | Hi-Fi is not used, playback falls back to YouTube |
+| `auvalysReleaseStoreFile`, `auvalysReleaseKeyAlias`, `auvalysReleaseStorePassword` | the release signing key (PKCS12) | the release build is not signed |
 
-### Library & Akun
-- Simpan lagu favorit, buat playlist, dan simpan album
-- Masuk dengan akun YouTube Music untuk sinkron dua arah: lagu yang disukai, playlist, dan album
-- Perubahan saat offline otomatis dikirim begitu online
-- Sesi akun disimpan terenkripsi di perangkat, dan cookie login dihapus dari WebView setelah masuk
+`gradle.properties` holds three public values: the beta number, the public Google sign-in client id
+(`auvalysGoogleWebClientId`; empty it to hide "Masuk dengan Google") and the salt of the sealed strings.
 
-### Lainnya
-- **Discord Rich Presence:** tampilkan lagu yang sedang diputar di profil Discord
-- Lagu yang pernah diputar disimpan di cache, jadi lebih hemat kuota
-- Tersedia dalam 5 bahasa: Indonesia, Inggris, Melayu, Spanyol, dan Jepang
+The app's server address, routes and user agents are kept in `app/seal/strings.txt` and encrypted into the APK at build
+time with a key derived from the signing certificate of the build (see `SealTask` in `app/build.gradle.kts`). This only
+keeps them out of a plain-text search of the APK; it is not a secret. Your own builds are sealed with your own key
+automatically.
 
-## Download
+## The server is separate
 
-Unduh APK dari tab **Actions** di repo ini (artifact `VIBELYS-debug-apk`) atau dari halaman
-[Releases](https://github.com/Fannn08/VIBELYS/releases) bila sudah tersedia.
+This repository contains the Android app only. The server at `srv.auvalys.id` (Akun Auvalys, Dengar Bersama, Titik Temu,
+chat, shared playlists, update checks, crash reports and the Hi-Fi streaming API) is a separate, closed service run by
+DAPZ.DEV. Its code is not part of this release and is not covered by this licence. If you publish a modified app, please
+use your own server or turn those features off, and respect the server's rules.
 
-**Kebutuhan:** Android 10 atau lebih baru. Efek Liquid Glass penuh butuh Android 12 ke atas.
-Di perangkat yang lebih lama, tampilannya otomatis menyesuaikan.
+## About this source release
 
-Saat pertama kali memasang, Android akan meminta izin "Instal aplikasi tidak dikenal".
+- Some comments, and the text of the notices file the build writes into the APK, still describe Auvalys as
+  closed-source. That was its status before this release; this source is released under GPL-3.0. They are left as they
+  were so the source matches the released 5.0.0 APK.
+- Not included, because they are not needed to build the app: internal design notes and specifications, the developer's
+  release and server tools, and one test class (`SourcesOfflineTest`) with its saved answers of lyrics services, which
+  contain the full lyrics of copyrighted songs.
+- Small changes to tests only (no app code): placeholder e-mail addresses, names and IP addresses in a few unit tests,
+  session ids removed from saved YouTube answers, and portable temporary folders for the live comparison tests.
 
-> Build ini masih tahap uji coba dan belum tersedia di Play Store.
+## Credits
 
-## Build dari source
+- **Metrolist** (GPL-3.0, https://github.com/MetrolistGroup/Metrolist): some translations and constant values that came
+  into Auvalys through the old Auralys app.
+- **SongRec** (GPL-3.0, https://github.com/marin-m/SongRec): the audio fingerprint method used by music recognition.
+- **yt-dlp** (Unlicense): reference for YouTube client names and versions.
+- AndroidX (Jetpack Compose, Media3, CameraX, Room, DataStore), Kotlin and kotlinx, OkHttp and Okio, Coil, ZXing,
+  Backdrop and Shapes by Kyant0, MaterialKolor, Concentus, Kuromoji with the IPADIC dictionary, ONNX Runtime, the MODNet
+  portrait matting model, the Real-ESRGAN super-resolution model, Lucide icons, Ionicons, Material Icons and 17 fonts
+  from Google Fonts (SIL Open Font License). Details, versions and licence texts: [`NOTICE.md`](NOTICE.md) and
+  `app/licenses/`.
 
-```bash
-git clone https://github.com/Fannn08/VIBELYS.git
-cd VIBELYS
-./gradlew assembleDebug
-```
+## Trademarks
 
-Butuh JDK 17 dan Android SDK 36. Detail struktur project, penyimpanan data, dan signing ada
-di [Panduan Developer](docs/DEVELOPMENT.md).
+"Auvalys" and the Auvalys logo are the name and marks of DAPZ.DEV. The GPL-3.0 licence covers the code; it does not give
+permission to use the Auvalys name or logo for another app. If you publish a modified version, give it your own name and
+icon.
 
-## Dibangun dengan
-
-- [Jetpack Compose](https://developer.android.com/jetpack/compose) dan Material 3
-- [AndroidX Media3](https://github.com/androidx/media) (ExoPlayer, MediaSession)
-- [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor)
-- [Room](https://developer.android.com/training/data-storage/room)
-- [Coil](https://github.com/coil-kt/coil)
-- [Google Cast SDK](https://developers.google.com/cast) lewat Media3 Cast
-- [LRCLIB](https://lrclib.net) untuk lirik
-- Efek glass dari [Kyant0/backdrop](https://github.com/Kyant0/backdrop) dan [Kyant0/Capsule](https://github.com/Kyant0/Capsule), tab bar dari [compose-floating-tab-bar](https://github.com/elyesmansour/compose-floating-tab-bar). Daftar lengkap ada di `NOTICE.md`
-
-## Lisensi
-
-VIBELYS dirilis di bawah lisensi [GPL-3.0](LICENSE). Daftar komponen pihak ketiga ada di [NOTICE.md](NOTICE.md).
-
-VIBELYS adalah karya turunan dari proyek open source berlisensi GPL-3.0. Atribusi lengkap ada di [NOTICE.md](NOTICE.md).
-
-## Disclaimer
-
-VIBELYS adalah proyek independen dan tidak berafiliasi dengan, didukung, atau disponsori oleh
-YouTube maupun Google. Semua merek dagang adalah milik pemiliknya masing-masing.
+YouTube and YouTube Music are trademarks of Google LLC. Spotify is a trademark of Spotify AB. Apple Music and Shazam are
+trademarks of Apple Inc. Auvalys is not affiliated with, sponsored or endorsed by any of them.

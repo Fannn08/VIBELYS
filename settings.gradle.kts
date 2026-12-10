@@ -11,12 +11,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven { url = uri("https://jitpack.io") }
     }
 }
 
-rootProject.name = "ZANN-MUSIC"
+rootProject.name = "Auvalys"
 
+include(":engine")
 include(":app")
-include(":admin")
-include(":providers:innertube")

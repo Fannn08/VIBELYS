@@ -1,29 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12 and newer: what may leave the phone in a cloud backup or a device-to-device transfer. Cloud backup is off
+  anyway (android:allowBackup="false"); a transfer to a new phone still copies app data, except these folders:
+  the server identity of Titik Temu and Dengar Bersama (files/social, holds the secret token), the Titik Temu cache
+  (files/temu), the Dengar Bersama files (files/live: blocked users, chat rules accepted) and the Akun Auvalys state
+  (files/account: the e-mail shown, this install's id, the backup state; it belongs to the token in files/social) and
+  the codes of the playlists the account shares (files/playlist_share; read again from the server after signing in).
+  On a new phone the user registers or signs in again.
+-->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="sharedpref" path="vyora_account.xml" />
-        <exclude domain="sharedpref" path="zann_profiles.xml" />
-        <exclude domain="sharedpref" path="vyora_sync.xml" />
-        <exclude domain="sharedpref" path="vyora_discord.xml" />
-        <exclude domain="sharedpref" path="vyora_discord_oauth.xml" />
-        <exclude domain="sharedpref" path="vyora_spotify.xml" />
-        <exclude domain="sharedpref" path="vyora_secure.xml" />
-        <exclude domain="file" path="offline_audio/" />
-        <exclude domain="file" path="offline_art/" />
-        <exclude domain="database" path="exoplayer_internal.db" />
-        <exclude domain="root" path="app_webview/" />
+        <exclude domain="file" path="social/" />
+        <exclude domain="file" path="temu/" />
+        <exclude domain="file" path="live/" />
+        <exclude domain="file" path="account/" />
+        <exclude domain="file" path="playlist_share/" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="sharedpref" path="vyora_account.xml" />
-        <exclude domain="sharedpref" path="zann_profiles.xml" />
-        <exclude domain="sharedpref" path="vyora_sync.xml" />
-        <exclude domain="sharedpref" path="vyora_discord.xml" />
-        <exclude domain="sharedpref" path="vyora_discord_oauth.xml" />
-        <exclude domain="sharedpref" path="vyora_spotify.xml" />
-        <exclude domain="sharedpref" path="vyora_secure.xml" />
-        <exclude domain="file" path="offline_audio/" />
-        <exclude domain="file" path="offline_art/" />
-        <exclude domain="database" path="exoplayer_internal.db" />
-        <exclude domain="root" path="app_webview/" />
+        <exclude domain="file" path="social/" />
+        <exclude domain="file" path="temu/" />
+        <exclude domain="file" path="live/" />
+        <exclude domain="file" path="account/" />
+        <exclude domain="file" path="playlist_share/" />
     </device-transfer>
 </data-extraction-rules>
