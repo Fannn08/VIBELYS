@@ -2,6 +2,7 @@ import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.util.Base64
+import java.util.Properties
 import javax.crypto.Cipher
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
@@ -46,7 +47,7 @@ val sealSalt: String =
 
 // Server VIBELYS (admin-server, Cloudflare Worker): alamat dan kunci aplikasi untuk update OTA, login, teman, chat dan Live Room.
 // Alamat dari gradle.properties; kunci dari -PANALYTICS_KEY, local.properties atau env ANALYTICS_KEY (secret INGEST_KEY di GitHub).
-val localProps = java.util.Properties().apply { rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) } }
+val localProps = Properties().apply { rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) } }
 
 fun vibelysProp(name: String): String =
     ((findProperty(name) as String?) ?: localProps.getProperty(name) ?: System.getenv(name) ?: "").trim().filter { it.isLetterOrDigit() || it in ":/.-_" }
