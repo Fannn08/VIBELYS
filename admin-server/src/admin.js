@@ -331,44 +331,6 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
         toast("Tersimpan. Masuk ke app saat dibuka berikutnya.");bg.remove();render();
       }).catch(function(e){save.disabled=false;fail(e)});
     };
-    if(ME&&ME.role==="owner"){
-      s.appendChild(el("label","f","API Streak (khusus owner)"));
-      var fl0=u.flame||null;
-      var fHint=el("div","hint","");
-      function fShow(f){fHint.textContent=f?("Saat ini: "+f.v+" hari · gaya "+f.s+(f.l?" · label "+f.l:"")):"Belum punya API Streak."}
-      fShow(fl0);s.appendChild(fHint);
-      var fRow=el("div","two");
-      var fVal=el("input");fVal.type="number";fVal.min="0";fVal.max="99999";fVal.placeholder="Nilai baru (0-99999)";if(fl0)fVal.value=fl0.v;
-      var fDelta=el("input");fDelta.type="number";fDelta.placeholder="atau tambah/kurang, mis. 5 / -3";
-      fRow.appendChild(fVal);fRow.appendChild(fDelta);s.appendChild(fRow);
-      var fRow2=el("div","two");
-      var fStyle=el("select");[["auto","Gaya: otomatis"],["orange","Oranye"],["blue","Biru"],["purple","Ungu"],["gold","Emas"],["rainbow","Pelangi"]].forEach(function(o){var op=el("option",null,o[1]);op.value=o[0];fStyle.appendChild(op)});
-      fStyle.value=fl0?fl0.s:"auto";
-      var fLabel=el("input");fLabel.maxLength=16;fLabel.placeholder="Label lencana (maks 16)";fLabel.value=fl0?fl0.l:"";
-      fRow2.appendChild(fStyle);fRow2.appendChild(fLabel);s.appendChild(fRow2);
-      s.appendChild(el("div","hint","Isi 'Nilai baru' untuk mengganti angka, atau 'tambah/kurang' untuk menambah/mengurangi (kolom ini diutamakan bila terisi). Target menerima di sinkron berikutnya."));
-      var fSave=el("button","btn","Simpan API Streak");fSave.type="button";
-      fSave.onclick=function(){
-        var body={username:u.username,style:fStyle.value,label:fLabel.value};
-        var d=fDelta.value.trim(),v=fVal.value.trim();
-        if(d!==""){body.delta=Number(d);if(!isFinite(body.delta)){toast("Tambah/kurang harus berupa angka");return}}
-        else if(v!==""){body.value=Number(v);if(!isFinite(body.value)||body.value<0||body.value>99999){toast("Nilai harus 0 sampai 99999");return}}
-        else{toast("Isi nilai atau tambah/kurang dulu");return}
-        fSave.disabled=true;
-        api("/admin/api/flame",body).then(function(r){
-          fSave.disabled=false;fShow(r.flame);fVal.value=r.flame?r.flame.v:"";fDelta.value="";
-          toast("API Streak @"+u.username+" tersimpan");
-        }).catch(function(e){fSave.disabled=false;fail(e)});
-      };s.appendChild(fSave);
-      var fCut=el("button","btn ghost","Cabut API Streak");fCut.type="button";fCut.style.color="var(--bad)";
-      fCut.onclick=function(){
-        ask("Cabut API Streak @"+u.username+"?","Nilai, gaya, dan label API Streak akun ini dihapus.","Cabut",true).then(function(ok){
-          if(!ok)return;
-          api("/admin/api/flame",{username:u.username,clear:true}).then(function(){
-            fShow(null);fVal.value="";fDelta.value="";fLabel.value="";fStyle.value="auto";toast("API Streak dicabut");
-          }).catch(fail)});
-      };s.appendChild(fCut);
-    }
     s.appendChild(el("label","f",u.banned?"Akun ini diblokir":"Blokir akun"));
     if(u.banned){
       if(u.ban_reason)s.appendChild(el("div","hint","Alasan: "+u.ban_reason));

@@ -195,10 +195,7 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
     var friendCount by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(me?.id) { friendCount = com.zann.music.data.friends.FriendsApi.list()?.friends?.size }
 
-    // API Streak dari owner menyatu dengan kartu streak reguler; nilainya menjadi angka utama yang ditampilkan.
-    // Kalender dan status aktivitas tetap memakai riwayat dengar asli.
-    val displayStreak = data.flame?.value ?: info.current
-    val tier = data.flame?.let { com.zann.music.ui.components.flameTierOf(it) } ?: FlameTier.of(info.current)
+    val tier = FlameTier.of(info.current)
     val tierColor = if (tier == FlameTier.RAINBOW) Color(0xFFFFC21A) else tier.colors().main
     val muted = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
     val card = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
@@ -281,11 +278,11 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
                 ) {
                     Column(Modifier.padding(18.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            LivingFlame(lit = info.current > 0 || data.flame != null, size = 76.dp, tier = tier)
+                            LivingFlame(lit = info.current > 0, size = 76.dp, tier = tier)
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.Bottom) {
-                                    Text(displayStreak.toString(), fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, color = tierColor)
+                                    Text(info.current.toString(), fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, color = tierColor)
                                     Text(
                                         stringResource(R.string.profile_streak_days), color = muted, fontSize = 17.sp,
                                         modifier = Modifier.padding(start = 10.dp, bottom = 8.dp),
@@ -323,6 +320,10 @@ fun ProfileScreen(onBack: () -> Unit, onEdit: () -> Unit, onOpenStreak: () -> Un
                         Text(stringResource(R.string.profile_streak_best, info.longest), color = muted, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
                     }
                 }
+            }
+            if (data.flame != null) item(key = "api_streak") {
+                // API Streak pemberian owner, dengan api hidup. Terpisah dari streak dengar-lagu di atas.
+                com.zann.music.ui.components.ApiStreakCard(data.flame!!, Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp).fillMaxWidth())
             }
             item(key = "listening") {
                 // Lagu yang sedang kamu putar, tampil seperti Rich Presence Discord, di atas lagu favorit.

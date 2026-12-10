@@ -1,15 +1,5 @@
 # Changelog
 
-## 2.1.19
-- 🔁 Rekomendasi Autoplay: mesin autoplay baru dan daftar "Tidak direkomendasikan"
-- 📻 Radio YouTube Music
-- 🔥 API Streak dengan backup OTA, dan pemberian Flame dari server admin
-- 🛠️ Skrip publish-update.sh untuk menerbitkan pembaruan
-
-## 2.1.18
-- Nobar YouTube live dan live chat
-- Pilihan gaya pemutar
-
 ## 2.1.17
 ### 🔴 Nobar: Siaran Langsung + Live Chat
 - ▶️ Video YouTube yang sedang live diputar lewat manifes HLS

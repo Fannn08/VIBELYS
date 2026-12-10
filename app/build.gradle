@@ -13,8 +13,8 @@ android {
         applicationId = 'com.zann.music'
         minSdk = 29
         targetSdk = 35
-        versionCode = 94
-        versionName = '2.1.19'
+        versionCode = 92
+        versionName = '2.1.17'
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
 
         testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
@@ -157,6 +157,8 @@ dependencies {
     implementation libs.androidx.media3.cast
 
     implementation libs.newpipe.extractor
+    // mesin InnerTube dari VIBELYS src-final (sumber lagu, tahap 3)
+    implementation project(':providers:innertube')
     // NewPipe's JSON types, for reading YouTube's loudness data (Sound Check).
     implementation 'com.github.TeamNewPipe:nanojson:e9d656ddb49a412a5a0a5d5ef20ca7ef09549996'
     implementation libs.okhttp

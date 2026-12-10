@@ -438,7 +438,8 @@ private fun FullPlayerContent(sheet: PlayerSheetState) {
                 .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (mode == MODE_ART) {
+            // gaya Flagship (src-final) memakai pegangan kecil di atas, bukan tulisan "Sedang diputar" + judul
+            if (mode == MODE_ART && appSettings.playerStyle != com.zann.music.data.settings.PlayerStyle.FLAGSHIP) {
                 Column(
                     Modifier
                         .fillMaxWidth()
@@ -685,6 +686,51 @@ private fun PlayerBottomToggles(
     val currentItem by PlayerManager.currentItem.collectAsState()
     val sleepMode by SleepTimer.mode.collectAsState()
     var sleepMenu by remember { mutableStateOf(false) }
+    val settings by SettingsRepository.settings.collectAsState()
+    val flagship = settings.playerStyle == com.zann.music.data.settings.PlayerStyle.FLAGSHIP
+    var outputs by remember { mutableStateOf(false) }
+    val castStatus by CastSupport.status.collectAsState()
+    val shareTitle = stringResource(R.string.share_song)
+    val onShare: () -> Unit = {
+        currentItem?.let { item ->
+            if (item.isYouTube) {
+                shareSong(context, item, shareTitle)
+            } else {
+                val text = listOf(item.title, item.artist).filter { it.isNotBlank() }.joinToString(" · ")
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(android.content.Intent.EXTRA_TEXT, text)
+                }
+                context.startActivity(
+                    android.content.Intent.createChooser(send, shareTitle)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+        }
+    }
+    if (flagship) {
+        // gaya Flagship (VIBELYS src-final): pil output di kiri, pil lirik | antrean di kanan;
+        // bagikan dan timer tidur tetap ada sebagai tombol bulat kecil di antaranya
+        com.zann.zlys.ui.player.flagship.FlagshipPillBar(
+            lyricsActive = mode == MODE_LYRICS,
+            queueActive = mode == MODE_QUEUE,
+            onOutput = { if (castStatus.available) outputs = true else openOutputSwitcher(context) },
+            onLyrics = { onMode(if (mode == MODE_LYRICS) MODE_ART else MODE_LYRICS) },
+            onQueue = { onMode(if (mode == MODE_QUEUE) MODE_ART else MODE_QUEUE) },
+            modifier = modifier,
+            trailing = {
+                com.zann.zlys.ui.player.flagship.PillIconButton(Icons.Default.IosShare, shareTitle, false, onShare)
+                Box {
+                    com.zann.zlys.ui.player.flagship.PillIconButton(
+                        Icons.Default.Bedtime, stringResource(R.string.sleep_timer), sleepMode != null,
+                    ) { sleepMenu = true }
+                    SleepTimerMenu(expanded = sleepMenu, onDismiss = { sleepMenu = false })
+                }
+            },
+        )
+        if (outputs) OutputPickerDialog(onDismiss = { outputs = false })
+        return
+    }
     Row(
         modifier,
         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -696,24 +742,7 @@ private fun PlayerBottomToggles(
         BottomToggle(Icons.AutoMirrored.Filled.QueueMusic, stringResource(R.string.queue), mode == MODE_QUEUE) {
             onMode(if (mode == MODE_QUEUE) MODE_ART else MODE_QUEUE)
         }
-        val shareTitle = stringResource(R.string.share_song)
-        BottomToggle(Icons.Default.IosShare, shareTitle, false) {
-            currentItem?.let { item ->
-                if (item.isYouTube) {
-                    shareSong(context, item, shareTitle)
-                } else {
-                    val text = listOf(item.title, item.artist).filter { it.isNotBlank() }.joinToString(" · ")
-                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(android.content.Intent.EXTRA_TEXT, text)
-                    }
-                    context.startActivity(
-                        android.content.Intent.createChooser(send, shareTitle)
-                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }
-            }
-        }
+        BottomToggle(Icons.Default.IosShare, shareTitle, false, onShare)
         Box {
             BottomToggle(Icons.Default.Bedtime, stringResource(R.string.sleep_timer), sleepMode != null) { sleepMenu = true }
             SleepTimerMenu(expanded = sleepMenu, onDismiss = { sleepMenu = false })
@@ -1799,6 +1828,17 @@ private fun SpeedToggle(speed: Float, active: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun VolumeSection(active: Boolean) {
+    // gaya Flagship (VIBELYS src-final): garis volume tipis yang membesar saat disentuh, speaker beranimasi
+    val settings by SettingsRepository.settings.collectAsState()
+    if (settings.playerStyle == com.zann.music.data.settings.PlayerStyle.FLAGSHIP) {
+        com.zann.zlys.ui.player.flagship.FlagshipVolume(listening = active)
+    } else {
+        VolumeSectionClassic(active)
+    }
+}
+
+@Composable
+private fun VolumeSectionClassic(active: Boolean) {
     val context = LocalContext.current
     val volumeLabel = stringResource(R.string.volume)
     val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }

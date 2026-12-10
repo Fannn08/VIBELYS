@@ -19,3 +19,4 @@ rootProject.name = "ZANN-MUSIC"
 
 include(":app")
 include(":admin")
+include(":providers:innertube")
