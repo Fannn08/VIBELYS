@@ -11,6 +11,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // hanya untuk audioswitch (dibutuhkan LiveKit), pustaka lain tidak diambil dari JitPack
+        maven("https://jitpack.io") {
+            content { includeModule("com.github.davidliu", "audioswitch") }
+        }
     }
 }
 

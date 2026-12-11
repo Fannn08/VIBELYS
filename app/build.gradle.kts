@@ -71,6 +71,8 @@ licensee {
     listOf("material-color-utilities", "material-color-utilities-android").forEach {
         allowDependency("com.materialkolor", it, "5.0.1") { because("Apache-2.0 (Google's Material Color Utilities), MaterialKolor README at tag 5.0.1") }
     }
+    // audioswitch (fork Twilio AudioSwitch, dibawa LiveKit) diambil dari JitPack
+    allowDependency("com.github.davidliu", "audioswitch", "039a35aefab7747c557242fa216c9ea11743b604") { because("Apache-2.0, fork of twilio/audioswitch") }
     // the report is not bundled: the APK's notices come from licenses/ (see NoticesTask below), which uses the report
     bundleAndroidAsset.set(false)
 }
