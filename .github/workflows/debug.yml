@@ -28,6 +28,7 @@ jobs:
         env:
           ANALYTICS_URL: ${{ secrets.ANALYTICS_URL }}
           ANALYTICS_KEY: ${{ secrets.INGEST_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
 
       - name: Upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -59,6 +59,7 @@ jobs:
       - name: Build signed release APK
         env:
           ANALYTICS_KEY: ${{ secrets.INGEST_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           VYORA_KEYSTORE_PASSWORD: ${{ secrets.VYORA_KEYSTORE_PASSWORD }}
           VYORA_KEY_ALIAS: ${{ secrets.VYORA_KEY_ALIAS }}
           VYORA_KEY_PASSWORD: ${{ secrets.VYORA_KEY_PASSWORD }}

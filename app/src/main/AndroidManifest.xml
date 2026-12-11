@@ -49,6 +49,8 @@
     <!-- widgets: redraw after a phone restart -->
     <!-- music recognition -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-feature
         android:name="android.hardware.microphone"
@@ -107,45 +109,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
-            <!-- Titik Temu invites (FEATURES 40): the https link is an App Link (srv.auvalys.id serves assetlinks.json) -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" />
-                <data android:host="srv.auvalys.id" />
-                <data android:pathPrefix="/t/" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="auvalys" android:host="temu" />
-            </intent-filter>
-            <!-- Dengar Bersama room invites (FEATURES 41): an App Link like the Titik Temu one, and auvalys://room -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" />
-                <data android:host="srv.auvalys.id" />
-                <data android:pathPrefix="/r/" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="auvalys" android:host="room" />
-            </intent-filter>
-            <!-- shared playlists (FEATURES 44): an App Link like the room and Titik Temu ones; the page needs no account -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" />
-                <data android:host="srv.auvalys.id" />
-                <data android:pathPrefix="/p/" />
-            </intent-filter>
+            <!-- Titik Temu / Dengar Bersama / shared-playlist App Links of srv.auvalys.id were removed: that server is not ours -->
         </activity>
 
         <!-- Launcher icons (Look and style > App icon): one alias per icon, exactly one enabled at a time. -->
@@ -468,7 +432,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Akun Auvalys: the end of the Google sign-in in the browser (auvalys://auth/done?code=..&state=..). It shows
+        <!-- Akun Auvalys: the end of the Google sign-in in the browser (vibelys://auth/done?code=..&state=..). It shows
              nothing: it hands the code over (checked against the state the app sent) and brings the app back, which
              closes the Custom Tab. -->
         <activity
@@ -481,7 +445,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="auvalys" android:host="auth" android:path="/done" />
+                <data android:scheme="vibelys" android:host="auth" android:path="/done" />
             </intent-filter>
         </activity>
 
@@ -736,5 +700,21 @@
                 tools:node="remove" />
         </provider>
 
+        <!-- Discord OAuth2 redirect (discord-<app id>:/authorize/callback), opened by the browser after consent. -->
+        <activity
+            android:name=".data.discord.DiscordOAuthCallbackActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${discordRedirectScheme}" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

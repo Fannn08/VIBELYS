@@ -191,6 +191,7 @@ fun DrawScope.drawAuvalysMark(
     alpha: Float = 1f,
 ) {
     if (alpha <= 0f) return
+    if (drawVibelysLogo(look, scale, centre, arc, bars, alpha)) return
     val m = AuvalysMark
     val a = arc.coerceIn(0f, 1f)
     val sweep = m.SWEEP * a

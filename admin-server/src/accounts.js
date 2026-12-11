@@ -85,12 +85,36 @@ export async function decorate(env, list) {
   const av = await avatarVersions(env, lcs);
   const fx = await animationKeys(env, lcs);
   const fl = await flameMap(env, lcs);
+  const looks = await lookMap(env, lcs);
   for (const x of list) {
     const k = String(x.username).toLowerCase();
     const t = m[k] || { tags: [], checks: 0, check_color: "" };
     x.tags = t.tags; x.checks = t.checks; x.check_color = t.check_color || ""; x.av = av[k] || 0; x.fx = fx[k] || ""; x.flame = fl[k] || null;
+    const look = looks[k] || {};
+    x.effect = look.effect || ""; x.frm = look.frm || ""; x.cvr = look.cvr || "";
   }
   return list;
+}
+
+/** Hiasan pilihan tiap pengguna (efek nama, bingkai, sampul). Profil privat = kosong. */
+async function lookMap(env, lcs) {
+  const map = {};
+  const uniq = [...new Set(lcs)];
+  if (!uniq.length) return map;
+  const key = (v) => (typeof v === "string" && /^[a-z]{1,20}$/.test(v) ? v : "");
+  try {
+    for (let i = 0; i < uniq.length; i += 50) {
+      const part = uniq.slice(i, i + 50);
+      const rows = await all(env, `SELECT username_lc, data FROM account_pub WHERE username_lc IN (${part.map(() => "?").join(",")})`, ...part);
+      for (const r of rows) {
+        try {
+          const d = JSON.parse(r.data);
+          if (d && !d.hidden) map[r.username_lc] = { effect: key(d.effect), frm: key(d.frm), cvr: key(d.cvr) };
+        } catch {}
+      }
+    }
+  } catch {}
+  return map;
 }
 
 /** Animasi (kunci "fx") yang dipilih tiap pengguna, supaya avatarnya bisa ikut beraura di daftar/pencarian. Profil privat = kosong. */

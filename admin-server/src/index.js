@@ -13,6 +13,7 @@ import { avatarSet, avatarGet, bannerSet, bannerGet, bannerVideoSet, bannerVideo
 import { recoverRequest, recoverConfirm, emailStatus, emailSet, emailVerify, adminRecover, adminMailTest } from "./recovery.js";
 import { friendsSearch, friendsAdd, friendsRespond, friendsRemove, friendsList, friendsProfile, friendsPresence } from "./friends.js";
 import { authLogin } from "./auth.js";
+import { googleRoute } from "./google.js";
 import { ownerFlameSet, adminFlameSet } from "./flame.js";
 import { updateLatest, updateApk, adminReleaseUpload, adminReleasePublish, adminReleaseList } from "./update.js";
 import { profileMine } from "./profile.js";
@@ -199,6 +200,9 @@ export default {
     if (request.method === "POST" && pathname === "/v1/room/chat/media") return roomChatMedia(request, env);
 
     if (request.method === "POST" && pathname === "/v1/owner/flame") return ownerFlameSet(request, env, ctx);
+    // Masuk dengan Google + akun, username, cadangan awan (src/google.js)
+    const g = await googleRoute(request, env, url);
+    if (g) return g;
     if ((request.method === "POST" || request.method === "GET") && pathname === "/v1/update/latest") return updateLatest(request, env);
     if ((request.method === "GET" || request.method === "HEAD") && pathname.startsWith("/v1/update/apk/")) return updateApk(request, env, decodeURIComponent(pathname.slice(15)));
 

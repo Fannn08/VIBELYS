@@ -12,12 +12,12 @@ import java.util.Base64
 /**
  * The pure parts of the Google sign-in through the browser (AKUN-AUVALYS.md section 2, "Browser fallback"): the
  * random state and the PKCE pair the app sends, the start link, the check of the link the server sends back
- * (`auvalys://auth/done?code=..&state=..`), the device label of the sessions list and the e-mail of an ID token.
+ * (`vibelys://auth/done?code=..&state=..`), the device label of the sessions list and the e-mail of an ID token.
  * No Android here, so all of it is tested on the JVM.
  */
 internal object AuthCodes {
     const val START_PATH = "/v1/auth/google/start"
-    const val SCHEME = "auvalys"
+    const val SCHEME = "vibelys"
     const val HOST = "auth"
     const val PATH = "/done"
 
@@ -65,7 +65,7 @@ internal object AuthCodes {
         data object NotOurs : Redirect
     }
 
-    /** Reads `auvalys://auth/done?code=..&state=..` (or `?error=..&state=..`); anything else is [Redirect.NotOurs]. */
+    /** Reads `vibelys://auth/done?code=..&state=..` (or `?error=..&state=..`); anything else is [Redirect.NotOurs]. */
     fun parseRedirect(uri: String?): Redirect {
         val u = uri?.trim() ?: return Redirect.NotOurs
         if (u.length > 4096) return Redirect.NotOurs
@@ -109,7 +109,7 @@ internal object AuthCodes {
     /**
      * Decides what an answer link means for the sign-in that is waiting ([pendingState] and [pendingAt] = its state and
      * start time, null when none was started). The state is compared FIRST: only a link that carries the waiting sign-in's
-     * own state may end it, so a link from a web page or another app (`auvalys://auth/done?code=x&state=y`, or an
+     * own state may end it, so a link from a web page or another app (`vibelys://auth/done?code=x&state=y`, or an
      * `error` link with no state) cannot abort a sign-in or switch the Google buttons off.
      */
     fun judge(r: Redirect, pendingState: String?, pendingAt: Long?, now: Long): Verdict {

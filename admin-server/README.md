@@ -53,3 +53,26 @@ memilikinya di server (dikunci rahasia acak yang dibuat app). Panel ini tidak bu
 - `ANALYTICS_KEY` ada di dalam APK, jadi hanya menahan spam iseng, bukan rahasia. `ADMIN_TOKEN` jangan dibagikan.
 - Batas gratis Cloudflare (100 ribu request/hari, D1 5 GB) jauh di atas kebutuhan ribuan pengguna.
 - Mengganti token: ubah secret di GitHub lalu jalankan workflow lagi.
+
+## Masuk dengan Google (satu-satunya cara masuk, mulai VIBELYS 3.0.0)
+
+Kode: `src/google.js`, tes: `test/google.test.mjs`. Tidak ada username/password lagi; username dipilih sekali setelah masuk pertama.
+
+**Sekali saja, di Google Cloud Console** (https://console.cloud.google.com):
+1. Buat proyek, lalu *APIs & Services > OAuth consent screen* (External, isi nama app VIBELYS dan email kamu; status "Testing" boleh, tambahkan email penguji, atau "In production" supaya semua orang bisa masuk).
+2. *Credentials > Create credentials > OAuth client ID > Web application*.
+3. *Authorized redirect URIs*: `https://<alamat-worker-kamu>/v1/auth/google/callback` (persis, tanpa garis miring di akhir). Alamat bawaan: `https://zann-music-admin.hariantoirfan694.workers.dev/v1/auth/google/callback`. Kalau Worker memakai domain sendiri, pakai itu dan isi `PUBLIC_URL`.
+4. Salin **Client ID** dan **Client secret**.
+
+**Rahasia Worker** (di folder admin-server):
+```
+npx wrangler secret put GOOGLE_CLIENT_ID
+npx wrangler secret put GOOGLE_CLIENT_SECRET
+npx wrangler secret put AUTH_PEPPER      # string acak panjang (min. 24), JANGAN diganti setelah dipakai
+```
+Buat AUTH_PEPPER: `openssl rand -hex 32`. Lalu deploy ulang Worker (workflow Deploy admin atau `npx wrangler deploy`).
+
+**Rahasia GitHub** (supaya tombol "Masuk dengan Google" muncul di APK): `GOOGLE_CLIENT_ID` = Client ID yang sama (ini publik, bukan rahasia Google, tapi tanpa ini tombolnya disembunyikan).
+
+Akun lama (username + password) yang emailnya sudah terverifikasi di VIBELYS ditautkan otomatis ke akun Google dengan email yang sama.
+Cadangan awan memakai bucket R2 yang sama dengan update (`APK`), awalan `backup/`.

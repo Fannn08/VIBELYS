@@ -30,7 +30,7 @@ val auvalysBeta: Int = (findProperty("auvalysBeta") as String).trim().toInt()
 // every "Masuk dengan Google" is hidden. Only the characters of a client ID are kept, so the value cannot break the
 // generated Java string.
 val googleWebClientId: String =
-    (findProperty("auvalysGoogleWebClientId") as String?).orEmpty().trim().filter { it.isLetterOrDigit() || it == '-' || it == '.' || it == '_' }
+    ((findProperty("auvalysGoogleWebClientId") as String?) ?: System.getenv("GOOGLE_CLIENT_ID")).orEmpty().trim().filter { it.isLetterOrDigit() || it == '-' || it == '.' || it == '_' }
 
 // The streaming API's key (X-API-Key, b65): from the Gradle property auvalysApiKey, kept OUT of the repo
 // (~/.gradle/gradle.properties or -PauvalysApiKey=...), sealed into the APK as "api.key". Empty = no key is sent and the
@@ -454,6 +454,11 @@ android {
         // VIBELYS 2.1.17 = 92; versi baru harus di atasnya supaya terpasang sebagai update biasa
         versionCode = 93
         versionName = "3.0.0"
+        // aplikasi Discord yang sama dengan VIBELYS 2.1.17 (Rich Presence, OAuth2 PKCE)
+        val discordAppId = "1165706613961789445"
+        buildConfigField("String", "DISCORD_APPLICATION_ID", "\"$discordAppId\"")
+        buildConfigField("String", "DISCORD_REDIRECT_SCHEME", "\"discord-$discordAppId\"")
+        manifestPlaceholders["discordRedirectScheme"] = "discord-$discordAppId"
         buildConfigField("String", "ANALYTICS_URL", "\"$analyticsUrl\"")
         buildConfigField("String", "ANALYTICS_KEY", "\"$analyticsKey\"")
         // the salt of the sealed strings (not secret); the Google client id is sealed too, no longer a BuildConfig field
@@ -555,6 +560,9 @@ dependencies {
     // lyrics share video: H.264 + AAC MP4 from drawn frames and a clip of the song (Apache-2.0, same version as the player)
     implementation("androidx.media3:media3-transformer:1.10.1")
     implementation("androidx.media3:media3-effect:1.10.1")
+
+    // voice chat of Live Room (Apache-2.0; WebRTC inside is BSD-3-Clause), listed in licenses/components.json
+    implementation("io.livekit:livekit-android:2.29.2")
 
     implementation("io.coil-kt.coil3:coil-compose:3.6.3")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.6.3")

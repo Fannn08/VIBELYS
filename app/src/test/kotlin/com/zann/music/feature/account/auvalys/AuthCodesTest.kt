@@ -40,12 +40,12 @@ class AuthCodesTest {
         assertEquals(
             "code and state",
             AuthCodes.Redirect.Code("h_0123abc", "S7ate"),
-            AuthCodes.parseRedirect("auvalys://auth/done?code=h_0123abc&state=S7ate"),
+            AuthCodes.parseRedirect("vibelys://auth/done?code=h_0123abc&state=S7ate"),
         )
-        assertEquals("order and a fragment do not matter", AuthCodes.Redirect.Code("abc", "xyz"), AuthCodes.parseRedirect("auvalys://auth/done?state=xyz&code=abc#frag"))
-        assertEquals("encoded values", AuthCodes.Redirect.Code("a-b.c~d", "x y"), AuthCodes.parseRedirect("auvalys://auth/done?code=a-b.c%7Ed&state=x%20y"))
-        assertEquals("an error", AuthCodes.Redirect.Failed("access_denied", "xyz"), AuthCodes.parseRedirect("auvalys://auth/done?error=access_denied&state=xyz"))
-        assertEquals("the server failed", AuthCodes.Redirect.Failed("failed", "xyz"), AuthCodes.parseRedirect("auvalys://auth/done?error=failed&state=xyz"))
+        assertEquals("order and a fragment do not matter", AuthCodes.Redirect.Code("abc", "xyz"), AuthCodes.parseRedirect("vibelys://auth/done?state=xyz&code=abc#frag"))
+        assertEquals("encoded values", AuthCodes.Redirect.Code("a-b.c~d", "x y"), AuthCodes.parseRedirect("vibelys://auth/done?code=a-b.c%7Ed&state=x%20y"))
+        assertEquals("an error", AuthCodes.Redirect.Failed("access_denied", "xyz"), AuthCodes.parseRedirect("vibelys://auth/done?error=access_denied&state=xyz"))
+        assertEquals("the server failed", AuthCodes.Redirect.Failed("failed", "xyz"), AuthCodes.parseRedirect("vibelys://auth/done?error=failed&state=xyz"))
     }
 
     @Test
@@ -53,13 +53,13 @@ class AuthCodesTest {
         val notOurs = AuthCodes.Redirect.NotOurs
         assertEquals("null", notOurs, AuthCodes.parseRedirect(null))
         assertEquals("another host", notOurs, AuthCodes.parseRedirect("auvalys://temu/K7P2QX9M"))
-        assertEquals("another path", notOurs, AuthCodes.parseRedirect("auvalys://auth/donex?code=a&state=b"))
+        assertEquals("another path", notOurs, AuthCodes.parseRedirect("vibelys://auth/donex?code=a&state=b"))
         assertEquals("https look-alike", notOurs, AuthCodes.parseRedirect("https://auth/done?code=a&state=b"))
-        assertEquals("no state", notOurs, AuthCodes.parseRedirect("auvalys://auth/done?code=abc"))
-        assertEquals("no code", notOurs, AuthCodes.parseRedirect("auvalys://auth/done?state=abc"))
-        assertEquals("a repeated key", notOurs, AuthCodes.parseRedirect("auvalys://auth/done?code=a&code=b&state=s"))
-        assertEquals("a code with odd characters", notOurs, AuthCodes.parseRedirect("auvalys://auth/done?code=a%22%3Cb&state=s"))
-        assertEquals("a code too long", notOurs, AuthCodes.parseRedirect("auvalys://auth/done?code=" + "a".repeat(600) + "&state=s"))
+        assertEquals("no state", notOurs, AuthCodes.parseRedirect("vibelys://auth/done?code=abc"))
+        assertEquals("no code", notOurs, AuthCodes.parseRedirect("vibelys://auth/done?state=abc"))
+        assertEquals("a repeated key", notOurs, AuthCodes.parseRedirect("vibelys://auth/done?code=a&code=b&state=s"))
+        assertEquals("a code with odd characters", notOurs, AuthCodes.parseRedirect("vibelys://auth/done?code=a%22%3Cb&state=s"))
+        assertEquals("a code too long", notOurs, AuthCodes.parseRedirect("vibelys://auth/done?code=" + "a".repeat(600) + "&state=s"))
     }
 
     @Test

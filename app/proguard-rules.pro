@@ -14,3 +14,11 @@
 
 # ZXing (PC sync QR) is plain Java with nothing reflective: R8 keeps only the QR reader the scanner calls (the other
 # barcode formats were kept whole before, about ... of dex for nothing).
+
+# Voice chat Live Room (LiveKit + WebRTC)
+-keep class livekit.** { *; }
+-keep class io.livekit.** { *; }
+-keep class org.webrtc.** { *; }
+-dontwarn javax.sip.**
+-dontwarn gov.nist.**
+-dontwarn javax.naming.**

@@ -6,7 +6,7 @@ import android.os.Bundle
 import com.zann.music.MainActivity
 
 /**
- * The end of the Google sign-in in the browser: `auvalys://auth/done?code=..&state=..` (AKUN-AUVALYS.md section 2).
+ * The end of the Google sign-in in the browser: `vibelys://auth/done?code=..&state=..` (AKUN-AUVALYS.md section 2).
  * Shows nothing: the link goes to [AuvalysLogin] (which checks the state before anything is sent), and the app's
  * screen comes back to the front, which closes the Custom Tab above it.
  */

@@ -41,7 +41,7 @@
     <string name="account_auvalys_sign_out_message">Pencadangan otomatis berhenti. Data di ponsel ini tetap ada.</string>
     <string name="account_auvalys_signed_out">Kamu sudah keluar</string>
     <string name="account_auvalys_delete_question">Hapus Akun VIBELYS?</string>
-    <string name="account_auvalys_delete_message">Akun, cadangan, dan keanggotaan Titik Temu di server akan dihapus. Data di ponsel ini tetap ada.</string>
+    <string name="account_auvalys_delete_message">Akun, teman, chat, dan cadangan di server akan dihapus. Data di ponsel ini tetap ada.</string>
     <string name="account_auvalys_delete_confirm">Hapus</string>
     <string name="account_auvalys_deleting">Menghapus akun…</string>
     <string name="account_auvalys_deleted">Akun sudah dihapus</string>

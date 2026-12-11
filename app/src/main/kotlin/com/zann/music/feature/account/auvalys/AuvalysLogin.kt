@@ -26,7 +26,7 @@ import kotlinx.coroutines.withContext
 /**
  * "Masuk dengan Google" (AKUN-AUVALYS.md sections 2 and 3). Only the browser sign-in is used: the app opens
  * `https://srv.auvalys.id/v1/auth/google/start` in a Custom Tab with a random state and a PKCE challenge, the server
- * signs in with Google (its own Web client), and sends the browser to `auvalys://auth/done?code=..&state=..`;
+ * signs in with Google (its own Web client), and sends the browser to `vibelys://auth/done?code=..&state=..`;
  * [AuthDoneActivity] hands that here, the state is checked and the code is exchanged at `POST /v1/auth/handoff` with
  * the verifier (kept in memory and in `files/account/pending.json`, so it works after the process died meanwhile).
  * Credential Manager is not used: its Google ID option is not under a licence the app allows (and Google Play
@@ -178,7 +178,7 @@ internal object AuvalysLogin {
     }
 
     /**
-     * The link from the browser (`auvalys://auth/done?...`), from [AuthDoneActivity]. The state of the link is compared
+     * The link from the browser (`vibelys://auth/done?...`), from [AuthDoneActivity]. The state of the link is compared
      * with the waiting sign-in's FIRST ([AuthCodes.judge]): a link that is not its answer changes nothing, so a web page
      * or another app cannot abort a sign-in, and an `error` link cannot switch the Google buttons off (SEC-06).
      */

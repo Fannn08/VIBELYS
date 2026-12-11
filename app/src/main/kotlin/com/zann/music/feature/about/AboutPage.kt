@@ -93,8 +93,8 @@ import java.io.File
  * row for the open-source licences.
  */
 internal object AboutPage {
-    private const val TELEGRAM = "https://t.me/ryuzinetshh"
-    private const val TIKTOK = "https://www.tiktok.com/@dappxml29"
+    private const val TELEGRAM = "https://t.me/zannhdr"
+    private const val TIKTOK = "https://www.tiktok.com/@hydrococoz"
 
     @Composable
     fun Content(scope: SettingsScope) {
@@ -128,8 +128,8 @@ internal object AboutPage {
             DeveloperBanner()
             Spacer(Modifier.height(4.dp))
             SettingsSection(stringResource(R.string.look_social), top = 0.dp) {
-                com.zann.music.ui.settings.SettingsRow(stringResource(R.string.look_telegram), icon = BrandIcons.Telegram, value = "@ryuzinetshh", onClick = { openUrl(context, TELEGRAM) })
-                com.zann.music.ui.settings.SettingsRow(stringResource(R.string.look_tiktok), icon = BrandIcons.TikTok, value = "@dappxml29", onClick = { openUrl(context, TIKTOK) })
+                com.zann.music.ui.settings.SettingsRow(stringResource(R.string.look_telegram), icon = BrandIcons.Telegram, value = "@zannhdr", onClick = { openUrl(context, TELEGRAM) })
+                com.zann.music.ui.settings.SettingsRow(stringResource(R.string.look_tiktok), icon = BrandIcons.TikTok, value = "@hydrococoz", onClick = { openUrl(context, TIKTOK) })
             }
             Spacer(Modifier.height(20.dp))
             // support: a full-width 60 dp ink button, fully round in Kaca, 8 dp corners in Datar
@@ -187,21 +187,21 @@ private object BrandIcons {
 }
 
 /**
- * The developer banner: the bundled video loops muted and fill-cropped (never takes audio focus, pauses with the app),
+ * The developer banner: the developer photo fill-cropped from the top,
  * fading into the page colour; the name bottom-left, the avatar with a ring bottom-right.
  */
 @Composable
 private fun DeveloperBanner() {
     val c = Au.colors
     Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(380.dp).clip(RoundedCornerShape(12.dp)).background(Color.Black)) {
-        LoopingVideo(R.raw.dev_banner, Modifier.fillMaxSize())
+        Image(painterResource(R.drawable.about_photo), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.38f to Color.Transparent, 0.72f to c.background.copy(alpha = 0.85f), 0.92f to c.background, 1f to c.background)))
         Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
-            Text("DAPZ.DEV", style = Au.type.display.copy(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold), color = c.text)
+            Text("ZANN", style = Au.type.display.copy(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold), color = c.text)
             Text(stringResource(R.string.look_developer), style = Au.type.small.copy(fontSize = 13.sp, fontWeight = FontWeight.Normal), color = c.muted)
         }
         Image(
-            painterResource(R.drawable.dapz_avatar),
+            painterResource(R.drawable.about_avatar),
             null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).size(104.dp).clip(CircleShape).border(3.dp, c.background, CircleShape),
@@ -209,78 +209,8 @@ private fun DeveloperBanner() {
     }
 }
 
-@Composable
-private fun LoopingVideo(raw: Int, modifier: Modifier) {
-    val context = LocalContext.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val holder = remember { arrayOfNulls<MediaPlayer>(1) }
-    DisposableEffect(lifecycle) {
-        val obs = LifecycleEventObserver { _, e ->
-            when (e) {
-                Lifecycle.Event.ON_PAUSE -> runCatching { holder[0]?.pause() }
-                Lifecycle.Event.ON_RESUME -> runCatching { holder[0]?.start() }
-                else -> {}
-            }
-        }
-        lifecycle.addObserver(obs)
-        onDispose {
-            lifecycle.removeObserver(obs)
-            runCatching { holder[0]?.release() }
-            holder[0] = null
-        }
-    }
-    AndroidView(
-        factory = { ctx ->
-            TextureView(ctx).apply {
-                surfaceTextureListener =
-                    object : TextureView.SurfaceTextureListener {
-                        override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
-                            runCatching {
-                                val afd = context.resources.openRawResourceFd(raw) ?: return
-                                val mp = MediaPlayer()
-                                mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_UNKNOWN).setContentType(AudioAttributes.CONTENT_TYPE_MOVIE).build())
-                                mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-                                afd.close()
-                                mp.setSurface(Surface(st))
-                                mp.setVolume(0f, 0f)
-                                mp.isLooping = true
-                                mp.setOnVideoSizeChangedListener { _, vw, vh -> centerCrop(this@apply, vw, vh) }
-                                mp.setOnPreparedListener { it.start() }
-                                mp.prepareAsync()
-                                holder[0] = mp
-                            }
-                        }
-
-                        override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {
-                            holder[0]?.let { runCatching { centerCrop(this@apply, it.videoWidth, it.videoHeight) } }
-                        }
-
-                        override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
-                            runCatching { holder[0]?.release() }
-                            holder[0] = null
-                            return true
-                        }
-
-                        override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
-                    }
-            }
-        },
-        modifier = modifier,
-    )
-}
-
-private fun centerCrop(view: TextureView, vw: Int, vh: Int) {
-    if (vw <= 0 || vh <= 0 || view.width <= 0 || view.height <= 0) return
-    val sx = view.width.toFloat() / vw
-    val sy = view.height.toFloat() / vh
-    val s = maxOf(sx, sy)
-    val m = Matrix()
-    m.setScale(vw * s / view.width, vh * s / view.height, view.width / 2f, view.height / 2f)
-    view.setTransform(m)
-}
-
 /**
- * "Dukung Auvalys": the QRIS code on white (86 % of the width), "Nama merchant" / "DAPSTORE", a hint, outlined "Simpan
+ * "Dukung VIBELYS": the QRIS code on white (86 % of the width), "Nama merchant" / "TOKO TASHIMA", a hint, outlined "Simpan
  * QRIS" and filled "Bagikan", a small note; no close button. The screen is at full brightness while it is open.
  */
 @Composable
@@ -301,7 +231,7 @@ private fun SupportDialog(onDismiss: () -> Unit) {
             }
             Spacer(Modifier.height(10.dp))
             Text(stringResource(R.string.look_merchant), style = Au.type.caption, color = c.muted)
-            Text("DAPSTORE", style = Au.type.title.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold), color = c.text)
+            Text("TOKO TASHIMA", style = Au.type.title.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold), color = c.text)
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.look_qris_hint), style = Au.type.small.copy(fontWeight = FontWeight.Normal), color = c.muted, textAlign = TextAlign.Center)
             Spacer(Modifier.height(14.dp))
@@ -350,7 +280,7 @@ private fun saveQris(context: Context): Boolean {
     if (Build.VERSION.SDK_INT < 29) return false
     val bitmap = qrisBitmap(context)
     val values = ContentValues().apply {
-        put(MediaStore.Images.Media.DISPLAY_NAME, "auvalys_qris.png")
+        put(MediaStore.Images.Media.DISPLAY_NAME, "vibelys_qris.png")
         put(MediaStore.Images.Media.MIME_TYPE, "image/png")
         put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Auvalys")
     }
@@ -359,7 +289,7 @@ private fun saveQris(context: Context): Boolean {
 }
 
 private fun shareQris(context: Context) {
-    val file = File(context.cacheDir, "shared").apply { mkdirs() }.let { File(it, "auvalys_qris.png") }
+    val file = File(context.cacheDir, "shared").apply { mkdirs() }.let { File(it, "vibelys_qris.png") }
     file.outputStream().use { qrisBitmap(context).compress(Bitmap.CompressFormat.PNG, 100, it) }
     val uri = FileProvider.getUriForFile(context, LookFileProvider.authority(context), file)
     val send = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

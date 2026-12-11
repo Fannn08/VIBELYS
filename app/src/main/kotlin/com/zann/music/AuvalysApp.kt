@@ -33,6 +33,7 @@ class AuvalysApp : Application(), SingletonImageLoader.Factory {
         // the sealed strings (docs/spec/SEAL.md) open from the signing certificate: first, in every process (the crash
         // screen's too); the engine reads its browser user agents from them
         Sealed.init(this)
+        com.zann.music.ui.components.VibelysLogo.init(this)
         BrowserAgents.source = Sealed::get
         // debug builds report disk and network work on the main thread in logcat (tag StrictMode); never in release
         if (BuildConfig.DEBUG) {
