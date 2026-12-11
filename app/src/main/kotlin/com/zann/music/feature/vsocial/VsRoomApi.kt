@@ -19,7 +19,11 @@ import java.util.concurrent.TimeUnit
 
 data class VsMember(val username: String, val host: Boolean, val micMuted: Boolean, val mutedByHost: Boolean, val av: Long)
 
-data class VsRoomState(val id: String, val name: String, val isPrivate: Boolean, val host: String, val members: List<VsMember>, val rev: Long)
+data class VsRoomState(val id: String, val name: String, val isPrivate: Boolean, val host: String, val members: List<VsMember>, val rev: Long) {
+    /** Cari anggota berdasarkan username (tanpa peduli huruf besar/kecil). */
+    fun member(username: String?): VsMember? =
+        if (username == null) null else members.firstOrNull { it.username.equals(username, ignoreCase = true) }
+}
 
 data class VsRoomSummary(val id: String, val name: String, val isPrivate: Boolean, val host: String, val count: Int, val max: Int, val joined: Boolean) {
     val full: Boolean get() = count >= max
