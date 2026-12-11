@@ -496,6 +496,7 @@
     },
     {
       "id": "audioswitch",
+      "pomChecked": true,
       "name": "AudioSwitch (LiveKit fork)",
       "group": "library",
       "use": "audio output routing of the voice chat",
@@ -574,6 +575,41 @@
       "shared": [
         "apache-2.0.txt"
       ]
+    },
+    {
+      "id": "semver4j",
+      "name": "semver4j",
+      "group": "library",
+      "use": "brought along by LiveKit (voice chat)",
+      "licences": [
+        "MIT"
+      ],
+      "maven": [
+        "com.vdurmont:semver4j"
+      ],
+      "include": [
+        "semver4j-LICENSE.txt"
+      ],
+      "pomChecked": true
+    },
+    {
+      "id": "jna",
+      "name": "Java Native Access (JNA)",
+      "group": "library",
+      "use": "brought along by LiveKit (voice chat)",
+      "licences": [
+        "Apache-2.0",
+        "LGPL-2.1-or-later",
+        "LGPL-2.1-only"
+      ],
+      "licenceLabel": "Apache-2.0 (dual licensed; used under Apache-2.0)",
+      "maven": [
+        "net.java.dev.jna:*"
+      ],
+      "shared": [
+        "apache-2.0.txt"
+      ],
+      "pomChecked": true
     },
     {
       "id": "webrtc",
