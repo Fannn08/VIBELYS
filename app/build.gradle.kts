@@ -71,6 +71,12 @@ licensee {
     listOf("material-color-utilities", "material-color-utilities-android").forEach {
         allowDependency("com.materialkolor", it, "5.0.1") { because("Apache-2.0 (Google's Material Color Utilities), MaterialKolor README at tag 5.0.1") }
     }
+    // audioswitch (fork Twilio AudioSwitch, dibawa LiveKit) diambil dari JitPack
+    allowDependency("com.github.davidliu", "audioswitch", "039a35aefab7747c557242fa216c9ea11743b604") { because("Apache-2.0, fork of twilio/audioswitch") }
+    // dibawa LiveKit; POM-nya menunjuk URL lisensi yang tidak dikenal licensee (lisensi asli ada di licenses/components.json)
+    allowDependency("com.auth0.android", "jwtdecode", "2.0.2") { because("MIT, LICENSE of auth0/JWTDecode.Android") }
+    allowDependency("io.github.webrtc-sdk", "android-prefixed", "150.7871.04") { because("BSD-3-Clause, WebRTC") }
+    allowDependency("javax.sip", "android-jain-sip-ri", "1.3.0-91") { because("public domain, NIST JAIN-SIP") }
     // the report is not bundled: the APK's notices come from licenses/ (see NoticesTask below), which uses the report
     bundleAndroidAsset.set(false)
 }
@@ -136,7 +142,7 @@ abstract class NoticesTask : DefaultTask() {
             (lib["spdxLicenses"] as List<Map<String, Any?>>?).orEmpty().map { it["identifier"].toString() }
                 .filter { it !in listed }.forEach { problems += "$coord declares $it, which its entry does not list" }
             (lib["unknownLicenses"] as List<Map<String, Any?>>?).orEmpty().map { it["name"].toString() }
-                .filter { it !in pomNames }.forEach { problems += "$coord declares the licence \"$it\": check its real licence and list it" }
+                .filter { it !in pomNames && matching.none { c -> c["pomChecked"] == true } }.forEach { problems += "$coord declares the licence \"$it\": check its real licence and list it" }
             matching.forEach { libsOf.getValue(str(it, "id")!!) += "$coord:${lib["version"]}" }
         }
         // 2. every other shipped file has an entry (or is the owner's own), and every listed file exists

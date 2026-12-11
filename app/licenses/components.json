@@ -495,7 +495,125 @@
       ]
     },
     {
+      "id": "audioswitch",
+      "pomChecked": true,
+      "name": "AudioSwitch (LiveKit fork)",
+      "group": "library",
+      "use": "audio output routing of the voice chat",
+      "url": "https://github.com/davidliu/audioswitch",
+      "licences": [
+        "Apache-2.0"
+      ],
+      "copyright": [
+        "Copyright Twilio, Inc."
+      ],
+      "maven": [
+        "com.github.davidliu:audioswitch"
+      ],
+      "shared": [
+        "apache-2.0.txt"
+      ]
+    },
+    {
+      "id": "jwtdecode",
+      "name": "JWTDecode.Android",
+      "group": "library",
+      "use": "brought along by LiveKit (voice chat)",
+      "licences": [
+        "MIT"
+      ],
+      "maven": [
+        "com.auth0.android:jwtdecode"
+      ],
+      "include": [
+        "jwtdecode-LICENSE.txt"
+      ],
+      "pomChecked": true
+    },
+    {
+      "id": "jain-sip",
+      "name": "JAIN-SIP (NIST)",
+      "group": "library",
+      "use": "brought along by LiveKit (voice chat)",
+      "licences": [
+        "Public-Domain"
+      ],
+      "maven": [
+        "javax.sip:android-jain-sip-ri"
+      ],
+      "include": [
+        "jain-sip-NOTICE.txt"
+      ],
+      "pomChecked": true
+    },
+    {
+      "id": "timber",
+      "name": "Timber",
+      "group": "library",
+      "use": "brought along by LiveKit (voice chat)",
+      "licences": [
+        "Apache-2.0"
+      ],
+      "maven": [
+        "com.jakewharton.timber:*"
+      ],
+      "shared": [
+        "apache-2.0.txt"
+      ]
+    },
+    {
+      "id": "gson",
+      "name": "Gson",
+      "group": "library",
+      "use": "brought along by LiveKit (voice chat)",
+      "licences": [
+        "Apache-2.0"
+      ],
+      "maven": [
+        "com.google.code.gson:*"
+      ],
+      "shared": [
+        "apache-2.0.txt"
+      ]
+    },
+    {
+      "id": "semver4j",
+      "name": "semver4j",
+      "group": "library",
+      "use": "brought along by LiveKit (voice chat)",
+      "licences": [
+        "MIT"
+      ],
+      "maven": [
+        "com.vdurmont:semver4j"
+      ],
+      "include": [
+        "semver4j-LICENSE.txt"
+      ],
+      "pomChecked": true
+    },
+    {
+      "id": "jna",
+      "name": "Java Native Access (JNA)",
+      "group": "library",
+      "use": "brought along by LiveKit (voice chat)",
+      "licences": [
+        "Apache-2.0",
+        "LGPL-2.1-or-later",
+        "LGPL-2.1-only"
+      ],
+      "licenceLabel": "Apache-2.0 (dual licensed; used under Apache-2.0)",
+      "maven": [
+        "net.java.dev.jna:*"
+      ],
+      "shared": [
+        "apache-2.0.txt"
+      ],
+      "pomChecked": true
+    },
+    {
       "id": "webrtc",
+      "pomChecked": true,
       "name": "WebRTC (webrtc-sdk Android build)",
       "group": "library",
       "use": "the audio engine of the voice chat (echo cancellation, noise suppression, transport)",
