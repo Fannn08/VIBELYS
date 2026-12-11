@@ -4,10 +4,12 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
-import androidx.core.graphics.drawable.toBitmap
-import coil.imageLoader
-import coil.request.ImageRequest
-import coil.size.Scale
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.size.Scale
+import coil3.toBitmap
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -85,8 +87,8 @@ internal suspend fun loadLocalPicture(context: Context, source: String, size: In
         .scale(Scale.FILL)
         .allowHardware(false)
         .build()
-    val drawable = context.imageLoader.execute(request).drawable ?: return@withContext null
-    val image = runCatching { drawable.toBitmap(config = Bitmap.Config.ARGB_8888) }.getOrNull() ?: return@withContext null
+    val result = SingletonImageLoader.get(context).execute(request) as? SuccessResult ?: return@withContext null
+    val image = runCatching { result.image.toBitmap() }.getOrNull() ?: return@withContext null
     if (image.width == image.height) return@withContext image
     val side = minOf(image.width, image.height)
     Bitmap.createBitmap(image, (image.width - side) / 2, (image.height - side) / 2, side, side)
