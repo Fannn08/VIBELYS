@@ -514,7 +514,70 @@
       ]
     },
     {
+      "id": "jwtdecode",
+      "name": "JWTDecode.Android",
+      "group": "library",
+      "use": "brought along by LiveKit (voice chat)",
+      "licences": [
+        "MIT"
+      ],
+      "maven": [
+        "com.auth0.android:jwtdecode"
+      ],
+      "include": [
+        "jwtdecode-LICENSE.txt"
+      ],
+      "pomChecked": true
+    },
+    {
+      "id": "jain-sip",
+      "name": "JAIN-SIP (NIST)",
+      "group": "library",
+      "use": "brought along by LiveKit (voice chat)",
+      "licences": [
+        "Public-Domain"
+      ],
+      "maven": [
+        "javax.sip:android-jain-sip-ri"
+      ],
+      "include": [
+        "jain-sip-NOTICE.txt"
+      ],
+      "pomChecked": true
+    },
+    {
+      "id": "timber",
+      "name": "Timber",
+      "group": "library",
+      "use": "brought along by LiveKit (voice chat)",
+      "licences": [
+        "Apache-2.0"
+      ],
+      "maven": [
+        "com.jakewharton.timber:*"
+      ],
+      "shared": [
+        "apache-2.0.txt"
+      ]
+    },
+    {
+      "id": "gson",
+      "name": "Gson",
+      "group": "library",
+      "use": "brought along by LiveKit (voice chat)",
+      "licences": [
+        "Apache-2.0"
+      ],
+      "maven": [
+        "com.google.code.gson:*"
+      ],
+      "shared": [
+        "apache-2.0.txt"
+      ]
+    },
+    {
       "id": "webrtc",
+      "pomChecked": true,
       "name": "WebRTC (webrtc-sdk Android build)",
       "group": "library",
       "use": "the audio engine of the voice chat (echo cancellation, noise suppression, transport)",
