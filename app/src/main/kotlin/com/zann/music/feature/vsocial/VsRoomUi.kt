@@ -262,7 +262,7 @@ private fun InRoom(me: String, initial: VsRoomState, onLeft: () -> Unit) {
     var voiceError by remember { mutableStateOf<String?>(null) }
     DisposableEffect(initial.id) { onDispose { engine.disconnect() } }
     val inVoice = voice.connection == VoiceConnection.CONNECTED || voice.connection == VoiceConnection.RECONNECTING
-    val myMember = room.member(me)
+    val myMember = room.members.firstOrNull { it.username.equals(me, ignoreCase = true) }
 
     fun joinVoice() {
         if (voiceBusy) return
