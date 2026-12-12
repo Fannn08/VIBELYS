@@ -215,7 +215,7 @@ internal object ChordAudio {
                     throw e
                 } catch (e: Exception) {
                     // the in-process decoder could not read it: the platform decoder does it all again
-                    android.util.Log.w("AuvalysChord", "in-process Opus decoding failed, using the platform decoder", e)
+                    android.util.Log.w("VibelysChord", "in-process Opus decoding failed, using the platform decoder", e)
                 }
             }
             times.decoder = "platform decoder (${song.mime})"
@@ -237,7 +237,7 @@ internal object ChordAudio {
         val webm =
             (ByteFile.of(context, source) ?: return null).use { f ->
                 runCatching { WebmOpus.read(f.size) { p, b, o, l -> f.read(p, b, o, l) } }
-                    .onFailure { android.util.Log.w("AuvalysChord", "reading the WebM container failed", it) }
+                    .onFailure { android.util.Log.w("VibelysChord", "reading the WebM container failed", it) }
                     .getOrNull()
             }?.takeIf { OpusMono.supports(it.head) } ?: return null
         ExtractorPackets(song, own = false).use { system ->
@@ -248,7 +248,7 @@ internal object ChordAudio {
                     val n = system.next(a)
                     val m = own.next(b)
                     if (n != m || system.time != own.time || !a.copyOf(maxOf(n, 0)).contentEquals(b.copyOf(maxOf(m, 0)))) {
-                        android.util.Log.w("AuvalysChord", "own WebM reader differs from the system extractor at packet $k (${own.time} us, $m bytes; system ${system.time} us, $n bytes)")
+                        android.util.Log.w("VibelysChord", "own WebM reader differs from the system extractor at packet $k (${own.time} us, $m bytes; system ${system.time} us, $n bytes)")
                         return null
                     }
                 }
@@ -369,7 +369,7 @@ internal object ChordAudio {
         // the bytes held from the start on, without a gap
         val have = cache.getCachedLength(key, 0, if (length > 0) length else C.LENGTH_UNSET.toLong())
         fun no(reason: String): ChordAnalysis? {
-            if (why) android.util.Log.i("AuvalysChord", "no quick look while $songId loads yet: $reason (length $length, held from the start $have)")
+            if (why) android.util.Log.i("VibelysChord", "no quick look while $songId loads yet: $reason (length $length, held from the start $have)")
             return null
         }
         if (have < 64 * 1024) return no("too little held")
@@ -517,7 +517,7 @@ internal object ChordAudio {
             if (!quick.isEmpty()) {
                 runCatching { quickLook() }
                     .onSuccess(provisional)
-                    .onFailure { if (it is CancellationException) throw it else if (failure == null) android.util.Log.w("AuvalysChord", "quick look failed", it) }
+                    .onFailure { if (it is CancellationException) throw it else if (failure == null) android.util.Log.w("VibelysChord", "quick look failed", it) }
                 waiting = 0L
             }
             val analyzer = ChordAnalyzer(OPUS_RATE)
@@ -637,7 +637,7 @@ internal object ChordAudio {
         if (positionMs >= 0 && durationUs > QUICK_MIN_SONG_US) {
             val fromUs = (positionMs * 1000 - QUICK_BEFORE_US).coerceIn(0L, (durationUs - QUICK_LENGTH_US).coerceAtLeast(0L))
             runCatching { provisional(pass(fromUs, fromUs + QUICK_LENGTH_US, fromUs / 1000, null, quick = true)) }
-                .onFailure { if (it is CancellationException) throw it else android.util.Log.w("AuvalysChord", "quick look failed", it) }
+                .onFailure { if (it is CancellationException) throw it else android.util.Log.w("VibelysChord", "quick look failed", it) }
         }
         var lastProgress = -1f
         val result =

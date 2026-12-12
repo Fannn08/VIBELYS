@@ -21,9 +21,9 @@ class MixLiveCompare {
     private val yt = YouTubeMusic()
 
     @Before
-    fun onlyWhenAsked() = assumeTrue(System.getProperty("auvalys.live") == "true")
+    fun onlyWhenAsked() = assumeTrue(System.getProperty("vibelys.live") == "true")
 
-    private val dir = File(System.getProperty("java.io.tmpdir"), "auvalys-mixtest").apply { mkdirs() }
+    private val dir = File(System.getProperty("java.io.tmpdir"), "vibelys-mixtest").apply { mkdirs() }
 
     private val library =
         mapOf(

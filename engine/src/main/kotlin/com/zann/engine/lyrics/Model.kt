@@ -1,7 +1,7 @@
 package com.zann.engine.lyrics
 
 /*
- * Lyrics as Auvalys holds them in memory. Every source is turned into a [LyricsDoc]; the app stores the doc as text in
+ * Lyrics as VIBELYS holds them in memory. Every source is turned into a [LyricsDoc]; the app stores the doc as text in
  * the internal LRC-like form ([LrcFormat]) and reads it back with the same parser.
  */
 

@@ -14,7 +14,7 @@ object OverlayPermission {
             false
         }
 
-    /** Opens the system page where the user allows it for Auvalys. */
+    /** Opens the system page where the user allows it for VIBELYS. */
     fun open(context: Context) {
         val pkg = Uri.parse("package:" + context.packageName)
         try {
@@ -24,7 +24,7 @@ object OverlayPermission {
         }
     }
 
-    /** Opens Auvalys's App info page (where some phones hide "show on lock screen"). */
+    /** Opens VIBELYS's App info page (where some phones hide "show on lock screen"). */
     fun openAppInfo(context: Context) {
         try {
             context.startActivity(

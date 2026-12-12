@@ -10,7 +10,7 @@ import okhttp3.Request
 import java.io.IOException
 
 /**
- * Pemeriksaan update ke server VIBELYS sendiri (`admin-server/src/update.js`, Cloudflare Worker), BUKAN ke server Auvalys.
+ * Pemeriksaan update ke server VIBELYS sendiri (`admin-server/src/update.js`, Cloudflare Worker), BUKAN ke server VIBELYS.
  *
  *  - `GET <ANALYTICS_URL>/v1/update/latest?vc=<versionCode>` dengan header `x-zann-key` -> `{ok, release|null}`
  *  - `release` = `{version, version_code, notes, size, sha256, url, created}`; `url` = `/v1/update/apk/<versi>`

@@ -26,7 +26,7 @@ import com.zann.music.core.db.RecognitionEntity
 import com.zann.music.graph
 import com.zann.music.playback.PlayerConnection
 import com.zann.music.ui.theme.Au
-import com.zann.music.ui.theme.AuvalysTheme
+import com.zann.music.ui.theme.VibelysTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -52,7 +52,7 @@ class RecognitionActivity : ComponentActivity() {
         nonce = savedInstanceState?.getInt(STATE_NONCE) ?: 0
         read(intent)
         setContent {
-            AuvalysTheme {
+            VibelysTheme {
                 var history by rememberSaveable { mutableStateOf(false) }
                 BackHandler(enabled = history) { history = false }
                 val bottom = WindowInsets.navigationBars.asPaddingValues()
@@ -101,14 +101,14 @@ class RecognitionActivity : ComponentActivity() {
     }
 
     private suspend fun play(row: RecognitionEntity) {
-        PlayOnAuvalys.searchLink(this, PlayOnAuvalys.query(row))?.let { link ->
+        PlayOnVibelys.searchLink(this, PlayOnVibelys.query(row))?.let { link ->
             if (runCatching { startActivity(link) }.isSuccess) {
                 finish()
                 return
             }
         }
         val connection = player ?: PlayerConnection(this).also { player = it }
-        if (PlayOnAuvalys.play(this, graph, connection, row)) {
+        if (PlayOnVibelys.play(this, graph, connection, row)) {
             // show the app with the song playing; give the controller a moment to deliver the command
             packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
                 runCatching { startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }

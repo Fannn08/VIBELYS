@@ -130,7 +130,7 @@ internal class TemuPageModel(private val graph: AppGraph, val id: String, privat
             problem = e.problem
             if (e.problem == SocialProblem.NOT_FOUND || e.problem == SocialProblem.FORBIDDEN) gone = true
         } catch (e: Exception) {
-            android.util.Log.w("AuvalysTemu", "page refresh failed: ${e.javaClass.simpleName}")
+            android.util.Log.w("VibelysTemu", "page refresh failed: ${e.javaClass.simpleName}")
             problem = SocialProblem.SERVER
         } finally {
             loading = false
@@ -155,8 +155,8 @@ internal fun TasteSong.toTrack(): Track =
  */
 @Composable
 internal fun TemuPage(scope: ScreenScope) {
-    // Akun Auvalys first (SATU-AKUN.md 3.2): nothing is downloaded before
-    if (com.zann.music.feature.account.auvalys.screenGate(scope.back) == true) TemuPageContent(scope) else GatedPage(scope, stringResource(R.string.temu_title))
+    // Akun VIBELYS first (SATU-AKUN.md 3.2): nothing is downloaded before
+    if (com.zann.music.feature.account.vibelys.screenGate(scope.back) == true) TemuPageContent(scope) else GatedPage(scope, stringResource(R.string.temu_title))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

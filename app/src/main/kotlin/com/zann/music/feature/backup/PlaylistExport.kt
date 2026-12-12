@@ -45,7 +45,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-private const val TAG = "AuvalysExport"
+private const val TAG = "VibelysExport"
 
 /** Writing playlists as CSV or M3U files. */
 internal object PlaylistExport {
@@ -143,7 +143,7 @@ internal object PlaylistExport {
 
     class Saved(val folder: String, val inAppFolder: Boolean)
 
-    /** Saves into Documents/AuvalysExports (Android 10+), else keeps the file in the app folder. */
+    /** Saves into Documents/VIBELYSExports (Android 10+), else keeps the file in the app folder. */
     fun save(context: Context, base: String, format: Format, text: String): Saved {
         if (Build.VERSION.SDK_INT < 29) {
             val dir = appDir(context)

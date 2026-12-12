@@ -75,7 +75,7 @@ import kotlin.math.roundToInt
  */
 @OptIn(UnstableApi::class)
 object VideoCutout {
-    private const val TAG = "AuvalysCutout"
+    private const val TAG = "VibelysCutout"
     internal const val MASKS = "masks.pack"
     internal const val FRAMES = "frames.pack"
     // the steady matte of 28 Nov 2026 writes "matte.json": a folder from before (with "meta.json") is not found and is deleted,

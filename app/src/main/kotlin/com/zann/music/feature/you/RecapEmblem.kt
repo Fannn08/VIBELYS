@@ -18,7 +18,7 @@ internal class EmblemColors(val badge: Color, val ink: Color, val accent: Color,
 
 /**
  * The characters' emblems (b58, after the owner's "not comic-like"): one solid geometric mark per [RecapCharacter],
- * drawn for Auvalys (not traced, no emoji, no icon set), all on the same construction: a 120 x 120 box, the creature
+ * drawn for VIBELYS (not traced, no emoji, no icon set), all on the same construction: a 120 x 120 box, the creature
  * inside a radius of about 46, ONE colour for the mark with its details cut out (eyes, inner lines) in the colour
  * behind it, line parts in one weight (6) and cut lines in one weight (3); no faces with coloured pupils, no mouths. The data is generated from one source (`tools/recap_emblems.py`, which also draws a preview sheet);
  * paths are parsed once and shared by the story (Compose) and the share picture (the

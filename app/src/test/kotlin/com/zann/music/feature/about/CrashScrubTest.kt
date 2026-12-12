@@ -43,7 +43,7 @@ class CrashScrubTest {
         )
         assertEquals("url=\"https://x.id/a?[removed]\" failed", CrashScrub.scrub("url=\"https://x.id/a?b=c&d=e\" failed"))
         assertEquals("Failed (https://x.id/cb?[removed])", CrashScrub.scrub("Failed (https://x.id/cb?code=1234)"))
-        assertEquals("wss://srv.auvalys.id/v1/live?[removed]", CrashScrub.scrub("wss://srv.auvalys.id/v1/live?ticket=abc123"))
+        assertEquals("wss://srv.vibelys.test/v1/live?[removed]", CrashScrub.scrub("wss://srv.vibelys.test/v1/live?ticket=abc123"))
         // a question mark in a sentence is not a query
         assertEquals("What happened? Nothing.", CrashScrub.scrub("What happened? Nothing."))
     }
@@ -104,8 +104,8 @@ class CrashScrubTest {
     @Test
     fun `IPv4 addresses go`() {
         assertEquals(
-            "failed to connect to srv.auvalys.id/[ip] (port 443) from /[ip] (port 51234)",
-            CrashScrub.scrub("failed to connect to srv.auvalys.id/203.0.113.10 (port 443) from /10.0.0.5 (port 51234)"),
+            "failed to connect to srv.vibelys.test/[ip] (port 443) from /[ip] (port 51234)",
+            CrashScrub.scrub("failed to connect to srv.vibelys.test/203.0.113.10 (port 443) from /10.0.0.5 (port 51234)"),
         )
         // a version number is not an address
         assertEquals("beta 5.0.0", CrashScrub.scrub("beta 5.0.0"))
@@ -151,7 +151,7 @@ class CrashScrubTest {
         // an absolute path of any root that ends in a media file
         assertEquals("open <path>.ogg failed", CrashScrub.scrub("open /Playlists/Mine/Ambient Mix.ogg failed"))
         val all = CrashScrub.scrub("/storage/emulated/0/Music/Dewa 19 - Separuh Aku.mp3\nfile:///storage/emulated/0/Download/lagu.mp3\n/data/data/com.zann.music/cache/cover.png")
-        for (s in listOf("storage", "Music", "Dewa", "Aku", "Separuh", "emulated", "lagu", "cover", "com.auvalys")) assertFalse(s, all.contains(s))
+        for (s in listOf("storage", "Music", "Dewa", "Aku", "Separuh", "emulated", "lagu", "cover", "com.vibelys")) assertFalse(s, all.contains(s))
     }
 
     @Test
@@ -243,13 +243,13 @@ class CrashScrubTest {
     @Test
     fun `Thread and Threads lines lose the paths and queries of the URLs in thread names`() {
         assertEquals(
-            "Threads: 31 (main, OkHttp https://srv.auvalys.id, pool-3-thread-1)",
-            CrashScrub.scrub("Threads: 31 (main, OkHttp https://srv.auvalys.id/v1/live?ticket=abc123, pool-3-thread-1)"),
+            "Threads: 31 (main, OkHttp https://srv.vibelys.test, pool-3-thread-1)",
+            CrashScrub.scrub("Threads: 31 (main, OkHttp https://srv.vibelys.test/v1/live?ticket=abc123, pool-3-thread-1)"),
         )
-        assertEquals("Thread: OkHttp https://srv.auvalys.id", CrashScrub.scrub("Thread: OkHttp https://srv.auvalys.id/..."))
+        assertEquals("Thread: OkHttp https://srv.vibelys.test", CrashScrub.scrub("Thread: OkHttp https://srv.vibelys.test/..."))
         assertEquals("Thread: OkHttp https://api.example.com", CrashScrub.scrub("Thread: OkHttp https://api.example.com/v1/x?token=abcdef"))
         // other lines keep the path of their URLs
-        assertEquals("see https://srv.auvalys.id/v1/live", CrashScrub.scrub("see https://srv.auvalys.id/v1/live"))
+        assertEquals("see https://srv.vibelys.test/v1/live", CrashScrub.scrub("see https://srv.vibelys.test/v1/live"))
     }
 
     @Test
@@ -262,16 +262,16 @@ class CrashScrubTest {
                 "Device: ITEL 23116PN5BC",
                 "Android: 15 (SDK 35)",
                 "App: 5.0.0-beta.48 (548)",
-                "Threads: 31 (main, OkHttp https://srv.auvalys.id/v1/live?ticket=Zm9vYmFyYmF6cXV4MTIzNDU2Nzg5MA, DefaultDispatcher-worker-1)",
-                "Thread: OkHttp https://srv.auvalys.id/v1/live?ticket=Zm9vYmFyYmF6cXV4MTIzNDU2Nzg5MA",
+                "Threads: 31 (main, OkHttp https://srv.vibelys.test/v1/live?ticket=Zm9vYmFyYmF6cXV4MTIzNDU2Nzg5MA, DefaultDispatcher-worker-1)",
+                "Thread: OkHttp https://srv.vibelys.test/v1/live?ticket=Zm9vYmFyYmF6cXV4MTIzNDU2Nzg5MA",
                 "",
                 itelTrace,
             ).joinToString("\n")
         val out = CrashScrub.scrub(report)
         assertFalse(out.contains("ticket"))
         assertFalse(out.contains("Zm9vYmFy"))
-        assertTrue(out.contains("Threads: 31 (main, OkHttp https://srv.auvalys.id, DefaultDispatcher-worker-1)"))
-        assertTrue(out.contains("Thread: OkHttp https://srv.auvalys.id\n"))
+        assertTrue(out.contains("Threads: 31 (main, OkHttp https://srv.vibelys.test, DefaultDispatcher-worker-1)"))
+        assertTrue(out.contains("Thread: OkHttp https://srv.vibelys.test\n"))
         assertTrue(out.contains("Device: ITEL 23116PN5BC"))
         assertTrue(out.contains("2026-11-30 07:12:44 +0700"))
         assertTrue(out.contains(itelTrace))

@@ -76,7 +76,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import java.io.InputStream
 
-/** YouTube Music for Auvalys: everything the app reads from YouTube goes through here. */
+/** YouTube Music for VIBELYS: everything the app reads from YouTube goes through here. */
 class YouTubeMusic(
     val innerTube: InnerTube = InnerTube(),
     private val streams: StreamResolver = StreamResolver(innerTube),

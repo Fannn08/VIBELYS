@@ -1,7 +1,7 @@
 package com.zann.engine.lyrics
 
 /**
- * The text form Auvalys stores lyrics in, close to "enhanced LRC":
+ * The text form VIBELYS stores lyrics in, close to "enhanced LRC":
  *
  * ```
  * [00:12.340]v1:<00:12.340>Hel<00:12.600>lo <00:12.900>world<00:13.500>

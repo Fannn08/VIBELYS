@@ -64,7 +64,7 @@ import kotlinx.coroutines.launch
 
 /*
  * The full player's menu (the three-dot button, visual spec 7B.18): the app's own iOS pull-down menu, the same
- * component every other menu of Auvalys is made of. It springs out of the button, shows the song, four round buttons
+ * component every other menu of VIBELYS is made of. It springs out of the button, shows the song, four round buttons
  * (Playlist, Bagikan, Radio, Timer), the "Lagu" rows, the "Suara" rows and "Tindakan lain". Which entries it holds and
  * when each can run is PlayerMenuState (PlayerMenuModel.kt); every action keeps what it did in the old grid.
  */

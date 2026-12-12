@@ -48,7 +48,7 @@ object PersonCutout {
     /** False when the inference library is not available on this phone (e.g. an x86 emulator). */
     val supported: Boolean by lazy {
         runCatching { OrtEnvironment.getEnvironment(); true }.getOrElse {
-            Log.w("AuvalysCutout", "ONNX Runtime not available", it)
+            Log.w("VibelysCutout", "ONNX Runtime not available", it)
             false
         }
     }
@@ -232,7 +232,7 @@ object PersonCutout {
             val sess = try {
                 session(context)
             } catch (t: Throwable) {
-                Log.w("AuvalysCutout", "model could not be loaded", t)
+                Log.w("VibelysCutout", "model could not be loaded", t)
                 return CutoutResult(null, if (t is OutOfMemoryError) CutoutProblem.OUT_OF_MEMORY else CutoutProblem.FAILED)
             }
             progress(0.12f)
@@ -251,7 +251,7 @@ object PersonCutout {
                     val t2 = SystemClock.elapsedRealtime()
                     val result = refine(matte, mirrored, nw, nh, photo)
                     Log.i(
-                        "AuvalysCutout",
+                        "VibelysCutout",
                         "photo cut-out: ${photo.width}x${photo.height}, network ${nw}x$nh twice (photo ${t1 - t0} ms, mirror ${t2 - t1} ms), " +
                             "matte ${SystemClock.elapsedRealtime() - t2} ms, result ${result.problem ?: "ok"}",
                     )
@@ -260,7 +260,7 @@ object PersonCutout {
                     throw e
                 } catch (t: Throwable) {
                     if (cancel.cancelled) throw CancellationException()
-                    Log.w("AuvalysCutout", "cut-out at $short failed, trying smaller", t)
+                    Log.w("VibelysCutout", "cut-out at $short failed, trying smaller", t)
                     System.gc()
                 }
             }
@@ -437,7 +437,7 @@ object PersonCutout {
             y0 += n
         }
         if (m !== mask) m.recycle()
-        Log.i("AuvalysCutout", "person layer ${w}x$h: ${SystemClock.elapsedRealtime() - t0} ms")
+        Log.i("VibelysCutout", "person layer ${w}x$h: ${SystemClock.elapsedRealtime() - t0} ms")
         return out
     }
 

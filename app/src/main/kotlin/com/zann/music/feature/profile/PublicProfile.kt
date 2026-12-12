@@ -63,7 +63,7 @@ import com.zann.engine.model.Thumbnail
 import com.zann.engine.model.Track
 import com.zann.music.AppGraph
 import com.zann.music.R
-import com.zann.music.feature.account.auvalys.AuvalysAccountFeature
+import com.zann.music.feature.account.vibelys.VibelysAccountFeature
 import com.zann.music.feature.library.PlayerOps
 import com.zann.music.feature.social.SocialErrors
 import com.zann.music.feature.social.SocialException
@@ -257,14 +257,14 @@ private fun ProfileBody(p: PublicProfile, viewer: ProfileViewer?, onDismiss: () 
     var confirmBlock by remember { mutableStateOf(false) }
     var confirmPhoto by remember { mutableStateOf(false) }
     // opened from the Profil page itself ("Lihat profil publik"): nothing to open again
-    val onProfilePage = (nav?.current?.route as? Route.Settings)?.pageId == AuvalysAccountFeature.PROFILE_PAGE
+    val onProfilePage = (nav?.current?.route as? Route.Settings)?.pageId == VibelysAccountFeature.PROFILE_PAGE
     val edit: (() -> Unit)? =
         if (viewer != null) {
             viewer.onEdit?.takeIf { own }
         } else if (own && nav != null && !onProfilePage) {
             {
                 onDismiss()
-                nav.open(Route.Settings(AuvalysAccountFeature.PROFILE_PAGE))
+                nav.open(Route.Settings(VibelysAccountFeature.PROFILE_PAGE))
             }
         } else {
             null

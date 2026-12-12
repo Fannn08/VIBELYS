@@ -10,7 +10,7 @@ import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import com.zann.music.core.db.AuvalysDatabase
+import com.zann.music.core.db.VibelysDatabase
 import com.zann.music.graph
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -268,7 +268,7 @@ object StreakReader {
     @Volatile private var cachedAt = 0L
     @Volatile private var cachedDay: LocalDate? = null
 
-    suspend fun read(db: AuvalysDatabase, force: Boolean): StreakInfo {
+    suspend fun read(db: VibelysDatabase, force: Boolean): StreakInfo {
         com.zann.music.feature.you.Streak.state.value?.let { s ->
             return StreakInfo(s.count, s.lit)
         }
@@ -282,7 +282,7 @@ object StreakReader {
         return result
     }
 
-    private suspend fun compute(db: AuvalysDatabase, today: LocalDate): StreakInfo {
+    private suspend fun compute(db: VibelysDatabase, today: LocalDate): StreakInfo {
         val zone = ZoneId.systemDefault()
         val days = HashSet<LocalDate>()
         var windowEnd = today.plusDays(1)
@@ -317,7 +317,7 @@ object StreakReader {
     private const val WINDOW = 45L
 }
 
-/** Flame colours of the streak levels (FEATURES.md 11.4), Auvalys's own palette. */
+/** Flame colours of the streak levels (FEATURES.md 11.4), VIBELYS's own palette. */
 object StreakTiers {
     private val levels = intArrayOf(0, 1, 3, 7, 14, 30, 50, 100, 365, 1000)
     private val colors =

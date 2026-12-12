@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
-import com.zann.music.ui.components.drawAuvalysMark
+import com.zann.music.ui.components.drawVibelysMark
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable

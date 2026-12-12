@@ -39,7 +39,7 @@ object YtStore {
                     }
                     out
                 }
-            }.onFailure { android.util.Log.w("Auvalys", "storing songs failed", it) }.getOrDefault(emptyList())
+            }.onFailure { android.util.Log.w("VIBELYS", "storing songs failed", it) }.getOrDefault(emptyList())
         }
 
     /** Keeps library tokens, upload ids and the episode mark of a song. */
@@ -80,7 +80,7 @@ object YtStore {
                         db.ytPages().insertAlbumSongs(page.tracks.mapIndexed { i, t -> AlbumSongEntity(page.album.browseId, i, t.videoId) })
                     }
                 }
-            }.onFailure { android.util.Log.w("Auvalys", "storing album failed", it) }
+            }.onFailure { android.util.Log.w("VIBELYS", "storing album failed", it) }
         }
     }
 }

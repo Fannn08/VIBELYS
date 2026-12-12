@@ -438,7 +438,7 @@ class VideoRenderer(context: Context, private val scene: VideoScene, val width: 
      * A frosted "now playing" card (measures taken from a 19.5:9 phone screenshot and set on a 9:16 frame): card 80 % of
      * the width with 72-unit corners, a square cover, title and artist with a small moving waveform, a thin progress
      * bar with elapsed and remaining time, previous / pause / next, a volume bar between two speakers, a pill with the
-     * Auvalys mark, and a slim rail of three icons outside the card. With lyric lines, the line being sung sits small
+     * VIBELYS mark, and a slim rail of three icons outside the card. With lyric lines, the line being sung sits small
      * under the artist.
      */
     private inner class CardLayout {
@@ -559,7 +559,7 @@ class VideoRenderer(context: Context, private val scene: VideoScene, val width: 
             drawSpeaker(c, inL + 14 * u, vy, 0, withAlpha(chrome, 0.55f))
             drawSpeaker(c, inR - 52 * u, vy, 3, withAlpha(chrome, 0.55f))
 
-            // the pill: the Auvalys mark and name
+            // the pill: the VIBELYS mark and name
             val py = card.top + pillY
             val np = textPaint("inter", 600, 34 * u, chrome)
             val markSize = 40 * u

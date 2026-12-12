@@ -36,15 +36,15 @@ class TemuJsonTest {
         val body =
             """
             {"id":"t_3kXabc","code":"K7P2QX9M","members":[
-               {"id":"u_a","name":"Rizal","joinedAt":1,"tasteAt":5,"avatar":"https://srv.auvalys.id/v1/avatars/u_a.jpg?v=3"},
+               {"id":"u_a","name":"Rizal","joinedAt":1,"tasteAt":5,"avatar":"https://srv.vibelys.test/v1/avatars/u_a.jpg?v=3"},
                {"id":"u_b","name":"Dapz","joinedAt":2,"tasteAt":null,"avatar":null}],
              "tastes":{}}
             """.trimIndent()
         val t = TemuJson.info(body)!!
-        assertEquals("photo link", "https://srv.auvalys.id/v1/avatars/u_a.jpg?v=3", t.members.first { it.id == "u_a" }.avatar)
+        assertEquals("photo link", "https://srv.vibelys.test/v1/avatars/u_a.jpg?v=3", t.members.first { it.id == "u_a" }.avatar)
         assertNull("no photo", t.members.first { it.id == "u_b" }.avatar)
         val f = TemuJson.full(body)!!
-        assertEquals("full keeps the photo", "https://srv.auvalys.id/v1/avatars/u_a.jpg?v=3", f.info.ordered.first().avatar)
+        assertEquals("full keeps the photo", "https://srv.vibelys.test/v1/avatars/u_a.jpg?v=3", f.info.ordered.first().avatar)
         val list = TemuJson.list("""{"temu":[$body]}""")!!
         assertEquals("list keeps the photo", t, list.single())
         assertEquals("cache round trip", list, TemuJson.list(TemuJson.writeList(list)))
@@ -67,7 +67,7 @@ class TemuJsonTest {
     @Test
     fun aPhotoDoesNotChangeTheTasteKey() {
         val a = TemuJson.info(temu)!!
-        val b = a.copy(members = a.members.map { it.copy(avatar = "https://srv.auvalys.id/v1/avatars/${it.id}.jpg?v=1") })
+        val b = a.copy(members = a.members.map { it.copy(avatar = "https://srv.vibelys.test/v1/avatars/${it.id}.jpg?v=1") })
         assertEquals("match stays valid", TemuJson.tasteKey(a), TemuJson.tasteKey(b))
         assertNotEquals("but the info differs (list cards redraw)", a, b)
     }

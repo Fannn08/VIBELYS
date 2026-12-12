@@ -94,8 +94,8 @@ class MotionPhotoTest {
 
     @Test
     fun theNameEndsInMp() {
-        val name = MotionPhoto.fileName("Auvalys-Poster-20261127-101010")
-        assertEquals("Auvalys-Poster-20261127-101010.MP.jpg", name)
+        val name = MotionPhoto.fileName("VIBELYS-Poster-20261127-101010")
+        assertEquals("VIBELYS-Poster-20261127-101010.MP.jpg", name)
         // the writer's name pattern of the format
         val pattern = Regex("""^([^\s/\\][^/\\]*MP)\.(JPG|jpg|JPEG|jpeg|HEIC|heic|AVIF|avif)""")
         assertTrue(pattern.matches(name))

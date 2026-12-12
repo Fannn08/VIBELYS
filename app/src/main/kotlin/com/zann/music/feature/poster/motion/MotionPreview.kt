@@ -96,7 +96,7 @@ class MotionPreview(private val renderer: PosterRenderer, private val onFrame: (
                     motion = PosterMotion(req.lengthMs, req.doc.cards, req.doc.w, req.doc.h, background = PosterMotion.backgroundMoves(req.doc, req.input.photo != null))
                     builtFor = req
                     startedAt = SystemClock.uptimeMillis()
-                    Log.i("AuvalysPoster", "moving preview ready in ${startedAt - t0} ms (${req.width}x${req.height}, ${req.mode})")
+                    Log.i("VibelysPoster", "moving preview ready in ${startedAt - t0} ms (${req.width}x${req.height}, ${req.mode})")
                 }
                 val frameStart = SystemClock.uptimeMillis()
                 val t = (frameStart - startedAt).toDouble()
@@ -109,7 +109,7 @@ class MotionPreview(private val renderer: PosterRenderer, private val onFrame: (
                 next = (next + 1) % buffers.size
                 // a video drawn by the preview itself: the frame of this moment of the loop (not eased: it is real time)
                 scene.draw(buf, pose, req.frames?.invoke(t))
-                if (scene.frames % 120 == 0) Log.i("AuvalysPoster", "moving preview ${req.width}x${req.height}: ${scene.timing()}")
+                if (scene.frames % 120 == 0) Log.i("VibelysPoster", "moving preview ${req.width}x${req.height}: ${scene.timing()}")
                 if (wanted === req) {
                     val frame = Frame(buf.asImageBitmap(), pose, req.lengthMs, req.mode == SceneMode.VIDEO_PREVIEW)
                     shown = true
@@ -119,14 +119,14 @@ class MotionPreview(private val renderer: PosterRenderer, private val onFrame: (
                 val wait = FRAME_MS - took
                 if (wait > 0) synchronized(lock) { if (wanted === req && !released) lock.wait(wait) }
             } catch (e: OutOfMemoryError) {
-                Log.w("AuvalysPoster", "moving preview out of memory")
+                Log.w("VibelysPoster", "moving preview out of memory")
                 scene?.release()
                 scene = null
                 builtFor = null
                 renderer.clear()
                 synchronized(lock) { if (wanted === req) wanted = null }
             } catch (t: Throwable) {
-                Log.w("AuvalysPoster", "moving preview failed", t)
+                Log.w("VibelysPoster", "moving preview failed", t)
                 scene?.release()
                 scene = null
                 builtFor = null

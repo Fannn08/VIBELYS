@@ -76,7 +76,7 @@ internal class TestClock {
     var fps by mutableFloatStateOf(0f)
 }
 
-/** The two colours of a level's meter, its own Auvalys palette around the brand cyan. */
+/** The two colours of a level's meter, its own VIBELYS palette around the brand cyan. */
 internal fun levelColors(level: PerfLevel): Pair<Color, Color> =
     when (level) {
         PerfLevel.SAVER -> Color(0xFF5EE3A1) to Brand.Cyan

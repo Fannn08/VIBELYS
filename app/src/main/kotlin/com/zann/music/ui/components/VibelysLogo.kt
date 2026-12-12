@@ -16,8 +16,8 @@ import com.zann.music.R
 import kotlin.math.roundToInt
 
 /**
- * Logo VIBELYS (headphone emas) untuk semua tempat yang dulu menggambar tanda Auvalys: splash, loader, Tentang, poster.
- * Gambarnya dimuat sekali di [com.zann.music.AuvalysApp.onCreate]; sebelum itu (pratinjau, tes) [drawAuvalysMark] memakai
+ * Logo VIBELYS (headphone emas) untuk semua tempat yang dulu menggambar tanda VIBELYS: splash, loader, Tentang, poster.
+ * Gambarnya dimuat sekali di [com.zann.music.VibelysApp.onCreate]; sebelum itu (pratinjau, tes) [drawVibelysMark] memakai
  * gambar vektor lama.
  */
 internal object VibelysLogo {
@@ -34,7 +34,7 @@ internal object VibelysLogo {
     }
 
     /** Warna halaman standar (putih di gelap, tinta di terang) berarti logo emas asli; warna lain (poster, kartu) mewarnai logo. */
-    fun isOriginal(color: Color): Boolean = color == AuvalysMarkLook.OnDark || color == AuvalysMarkLook.OnLight
+    fun isOriginal(color: Color): Boolean = color == VibelysMarkLook.OnDark || color == VibelysMarkLook.OnLight
 }
 
 /**
@@ -42,7 +42,7 @@ internal object VibelysLogo {
  * [arc] 0..1 dipakai sebagai kemunculan (alpha), [bars] sebagai denyut halus untuk loader.
  */
 internal fun DrawScope.drawVibelysLogo(
-    look: AuvalysMark.Look,
+    look: VibelysMark.Look,
     scale: Float,
     centre: Offset,
     arc: Float,
@@ -54,7 +54,7 @@ internal fun DrawScope.drawVibelysLogo(
     if (a <= 0f) return true
     val pulse = if (bars == null || bars.isEmpty()) 1f else 0.94f + 0.06f * (bars.average().toFloat().coerceIn(0f, 1.2f))
     // sesuai lebar kotak tanda lama (402 satuan); tinggi mengikuti rasio gambar
-    val w = AuvalysMark.BOX_W * scale * pulse
+    val w = VibelysMark.BOX_W * scale * pulse
     val h = w * img.height / img.width
     val filter = if (VibelysLogo.isOriginal(look.color)) null else ColorFilter.tint(look.color, BlendMode.SrcIn)
     drawImage(

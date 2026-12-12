@@ -23,26 +23,26 @@ room {
 
 // the beta number (gradle.properties): every beta APK gets its own version, so the phone (and its install scanner)
 // sees each one as a new version
-val auvalysBeta: Int = (findProperty("auvalysBeta") as String).trim().toInt()
+val vibelysBeta: Int = (findProperty("vibelysBeta") as String).trim().toInt()
 
-// Akun Auvalys (docs/spec/AKUN-AUVALYS.md): the public Web client ID of the Google sign-in, from the Gradle property
-// auvalysGoogleWebClientId (e.g. -PauvalysGoogleWebClientId=... or ~/.gradle/gradle.properties). Empty (the default) =
+// Akun VIBELYS (docs/spec/AKUN-VIBELYS.md): the public Web client ID of the Google sign-in, from the Gradle property
+// vibelysGoogleWebClientId (e.g. -PvibelysGoogleWebClientId=... or ~/.gradle/gradle.properties). Empty (the default) =
 // every "Masuk dengan Google" is hidden. Only the characters of a client ID are kept, so the value cannot break the
 // generated Java string.
 val googleWebClientId: String =
-    ((findProperty("auvalysGoogleWebClientId") as String?) ?: System.getenv("GOOGLE_CLIENT_ID")).orEmpty().trim().filter { it.isLetterOrDigit() || it == '-' || it == '.' || it == '_' }
+    ((findProperty("vibelysGoogleWebClientId") as String?) ?: System.getenv("GOOGLE_CLIENT_ID")).orEmpty().trim().filter { it.isLetterOrDigit() || it == '-' || it == '.' || it == '_' }
 
-// The streaming API's key (X-API-Key, b65): from the Gradle property auvalysApiKey, kept OUT of the repo
-// (~/.gradle/gradle.properties or -PauvalysApiKey=...), sealed into the APK as "api.key". Empty = no key is sent and the
+// The streaming API's key (X-API-Key, b65): from the Gradle property vibelysApiKey, kept OUT of the repo
+// (~/.gradle/gradle.properties or -PvibelysApiKey=...), sealed into the APK as "api.key". Empty = no key is sent and the
 // API answers 401, so Hi-Fi quietly falls back to YouTube. Only letters and digits are kept.
-val auvalysApiKey: String =
-    (findProperty("auvalysApiKey") as String?).orEmpty().trim().filter { it.isLetterOrDigit() }
+val vibelysApiKey: String =
+    (findProperty("vibelysApiKey") as String?).orEmpty().trim().filter { it.isLetterOrDigit() }
 
 // Sealed strings (docs/spec/SEAL.md): the salt of the key (gradle.properties, not secret: it is BuildConfig.SEAL_SALT in the
 // APK) that app/seal/strings.txt is encrypted with. The key itself comes from the signing certificate of the variant.
 val sealSalt: String =
-    (findProperty("auvalysSealSalt") as String?).orEmpty().trim().also {
-        require(Regex("[0-9a-f]{32}").matches(it)) { "gradle.properties needs auvalysSealSalt=<32 lower-case hex characters> (docs/spec/SEAL.md)" }
+    (findProperty("vibelysSealSalt") as String?).orEmpty().trim().also {
+        require(Regex("[0-9a-f]{32}").matches(it)) { "gradle.properties needs vibelysSealSalt=<32 lower-case hex characters> (docs/spec/SEAL.md)" }
     }
 
 // Server VIBELYS (admin-server, Cloudflare Worker): alamat dan kunci aplikasi untuk update OTA, login, teman, chat dan Live Room.
@@ -327,7 +327,7 @@ abstract class SealTask : DefaultTask() {
 
     /** SHA-256 of the signing certificate (DER) of the keystore, or of a fixed text when the variant has no keystore. */
     private fun certificateDigest(): ByteArray {
-        val file = keystore.orNull?.asFile ?: return sha256("auvalys-seal-test-key: a variant with no signing configuration".toByteArray(Charsets.UTF_8))
+        val file = keystore.orNull?.asFile ?: return sha256("vibelys-seal-test-key: a variant with no signing configuration".toByteArray(Charsets.UTF_8))
         val pass = (storePassword.orNull ?: throw GradleException("SealTask: the signing configuration of ${variantName.get()} has no store password")).toCharArray()
         val store =
             try {
@@ -377,7 +377,7 @@ abstract class SealTask : DefaultTask() {
 androidComponents {
     onVariants { variant ->
         // each beta gets its own version code above the release's
-        if (variant.buildType == "preview") variant.outputs.forEach { it.versionCode.set(93 + auvalysBeta) }
+        if (variant.buildType == "preview") variant.outputs.forEach { it.versionCode.set(93 + vibelysBeta) }
         val cap = variant.name.replaceFirstChar { it.uppercase() }
         val notices =
             tasks.register<NoticesTask>("generate${cap}Notices") {
@@ -401,8 +401,8 @@ androidComponents {
                 plain.set(layout.projectDirectory.file("seal/strings.txt"))
                 salt.set(sealSalt)
                 extra.put("google.client", googleWebClientId)
-                extra.put("api.key", auvalysApiKey)
-                if (auvalysApiKey.isEmpty()) logger.warn("auvalysApiKey is empty: this build sends no X-API-Key, Hi-Fi will get 401")
+                extra.put("api.key", vibelysApiKey)
+                if (vibelysApiKey.isEmpty()) logger.warn("vibelysApiKey is empty: this build sends no X-API-Key, Hi-Fi will get 401")
                 variantName.set(variant.name)
                 val signing = variant.buildType?.let { android.buildTypes.findByName(it)?.signingConfig }
                 val store = signing?.storeFile
@@ -421,11 +421,11 @@ androidComponents {
 }
 
 // The release key (2 Dec 2026, owner's choice): a PKCS12 keystore OUTSIDE the repo, its path, alias and password from
-// ~/.gradle/gradle.properties (auvalysReleaseStoreFile / auvalysReleaseKeyAlias / auvalysReleaseStorePassword). Never in
+// ~/.gradle/gradle.properties (vibelysReleaseStoreFile / vibelysReleaseKeyAlias / vibelysReleaseStorePassword). Never in
 // git. Without them the release build is not signed (and its sealed strings use the fixed test key, docs/spec/SEAL.md).
 // Losing this key means the released app can never be updated again: keep its backup.
 val releaseStoreFile: File? =
-    (findProperty("auvalysReleaseStoreFile") as String?)?.trim()?.takeIf { it.isNotEmpty() }?.let { file(it) }?.takeIf { it.isFile }
+    (findProperty("vibelysReleaseStoreFile") as String?)?.trim()?.takeIf { it.isNotEmpty() }?.let { file(it) }?.takeIf { it.isFile }
 
 android {
     namespace = "com.zann.music"
@@ -445,8 +445,8 @@ android {
             create("release") {
                 storeFile = releaseStoreFile
                 storeType = "pkcs12"
-                keyAlias = (findProperty("auvalysReleaseKeyAlias") as String?)?.trim().orEmpty()
-                storePassword = (findProperty("auvalysReleaseStorePassword") as String?)?.trim().orEmpty()
+                keyAlias = (findProperty("vibelysReleaseKeyAlias") as String?)?.trim().orEmpty()
+                storePassword = (findProperty("vibelysReleaseStorePassword") as String?)?.trim().orEmpty()
                 keyPassword = storePassword
             }
         }
@@ -456,7 +456,7 @@ android {
         applicationId = "com.zann.music"
         minSdk = 26
         targetSdk = 36
-        // the old Auralys ended at 463; the rewrite starts above it (it has had its own id since the first rename; com.zann.music since the rename to Auvalys)
+        // the old Auralys ended at 463; the rewrite starts above it (it has had its own id since the first rename; com.zann.music since the rename to VIBELYS)
         // VIBELYS 2.1.17 = 92; versi baru harus di atasnya supaya terpasang sebagai update biasa
         versionCode = 93
         versionName = "3.0.0"
@@ -489,7 +489,7 @@ android {
         create("preview") {
             initWith(getByName("release"))
             applicationIdSuffix = ".preview"
-            versionNameSuffix = "-beta.$auvalysBeta"
+            versionNameSuffix = "-beta.$vibelysBeta"
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
         }
@@ -561,6 +561,7 @@ dependencies {
     implementation("androidx.compose.material3:material3:1.5.0-alpha28")
 
     implementation("androidx.media3:media3-exoplayer:1.10.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.10.1")
     implementation("androidx.media3:media3-session:1.10.1")
     implementation("androidx.media3:media3-datasource-okhttp:1.10.1")
     // lyrics share video: H.264 + AAC MP4 from drawn frames and a clip of the song (Apache-2.0, same version as the player)
@@ -597,7 +598,7 @@ dependencies {
     testImplementation("org.xerial:sqlite-jdbc:3.41.2.2")
     // PC sync QR scanner: ZXing core (Apache 2.0) on CameraX (Apache 2.0); nothing from Google Play services
     implementation("com.google.zxing:core:3.5.3")
-    // Akun Auvalys: the Google sign-in opens the server's page in a Custom Tab (Apache-2.0, AndroidX). Credential
+    // Akun VIBELYS: the Google sign-in opens the server's page in a Custom Tab (Apache-2.0, AndroidX). Credential
     // Manager is not used: its Google ID option (com.google.android.libraries.identity.googleid) is under the "Android
     // Software Development Kit License", which the licence check refuses, and nothing from Google Play services is added.
     implementation("androidx.browser:browser:1.10.0")

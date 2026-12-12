@@ -3,7 +3,7 @@ package com.zann.music.feature.vsocial
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.util.Log
-import com.zann.music.core.db.AuvalysDatabase
+import com.zann.music.core.db.VibelysDatabase
 import com.zann.music.core.db.PlayEventEntity
 import com.zann.music.core.db.PlaylistEntity
 import com.zann.music.core.db.PlaylistSongEntity
@@ -15,7 +15,7 @@ import java.io.File
 
 /**
  * Update langsung dari VIBELYS 2.1.17: aplikasi lama menyimpan data di `databases/vyora.db`, aplikasi baru di
- * `auvalys.db` (nama lain, jadi berkas lama tetap utuh). Sekali jalan, berkas lama dibaca (hanya baca) dan lagu,
+ * `vibelys.db` (nama lain, jadi berkas lama tetap utuh). Sekali jalan, berkas lama dibaca (hanya baca) dan lagu,
  * lagu yang disukai, playlist, riwayat putar serta riwayat cari disalin ke database baru. Berkas lama tidak diubah.
  */
 object VibelysImport {
@@ -31,7 +31,7 @@ object VibelysImport {
     private fun source(context: Context): File = context.getDatabasePath("vyora.db")
 
     /** null = tidak ada yang diimpor (sudah pernah, atau tidak ada data lama). Gagal tidak menandai selesai. */
-    suspend fun run(context: Context, db: AuvalysDatabase): Result? = withContext(Dispatchers.IO) {
+    suspend fun run(context: Context, db: VibelysDatabase): Result? = withContext(Dispatchers.IO) {
         val app = context.applicationContext
         if (!pending(app)) return@withContext null
         var src: SQLiteDatabase? = null
@@ -51,7 +51,7 @@ object VibelysImport {
     private fun tableExists(src: SQLiteDatabase, name: String): Boolean =
         src.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", arrayOf(name)).use { it.moveToFirst() }
 
-    private suspend fun copy(src: SQLiteDatabase, db: AuvalysDatabase): Result {
+    private suspend fun copy(src: SQLiteDatabase, db: VibelysDatabase): Result {
         val likedAt = HashMap<String, Long>()
         if (tableExists(src, "liked")) src.rawQuery("SELECT item_id, liked_at FROM liked", null).use { c -> while (c.moveToNext()) likedAt[c.getString(0)] = c.getLong(1) }
         val lastPlayed = HashMap<String, Long>()

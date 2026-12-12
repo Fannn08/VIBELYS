@@ -17,7 +17,7 @@ import kotlin.math.roundToInt
  * platform's MediaMetadataRetriever; every call opens and closes its own.
  */
 object VideoSource {
-    private const val TAG = "AuvalysPoster"
+    private const val TAG = "VibelysPoster"
 
     class Info(val durationMs: Long, val width: Int, val height: Int, val rotation: Int, val hasAudio: Boolean)
 

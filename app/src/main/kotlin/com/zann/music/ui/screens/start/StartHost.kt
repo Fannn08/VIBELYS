@@ -49,14 +49,14 @@ private object StartOnce {
     var startedJobs = false
 }
 
-/** The one-time "Auvalys gratis" notice (b67). */
+/** The one-time "VIBELYS gratis" notice (b67). */
 internal object FreeNotice {
     val Seen = com.zann.music.core.settings.Pref.bool("start_free_notice_seen", false)
 }
 
 /**
  * The start-up layer above every screen (section 2): the brand splash, the welcome screen on first launch ([Welcome]),
- * incoming links, the launcher shortcuts, and the hosts of Akun Auvalys (the restore and the gate). AppRoot draws it
+ * incoming links, the launcher shortcuts, and the hosts of Akun VIBELYS (the restore and the gate). AppRoot draws it
  * last, with the current screen's scope.
  */
 @Composable
@@ -94,7 +94,7 @@ fun StartHost(scope: ScreenScope) {
     }
     if (showWelcome && shown) Welcome(scope) { scope.graph.prefs.put(AccountPrefs.WelcomeDone, true); showWelcome = false }
 
-    // "Auvalys gratis" (b67, a tester's idea against people selling the APK): once per install, right after the splash,
+    // "VIBELYS gratis" (b67, a tester's idea against people selling the APK): once per install, right after the splash,
     // so it is the first thing a new user reads; people who update see it once too
     var showFreeNotice by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(shown) {
@@ -118,10 +118,10 @@ fun StartHost(scope: ScreenScope) {
         )
     }
 
-    // Akun Auvalys: the restore offer after a Google sign-in, its progress and its result (FEATURES 42)
-    com.zann.music.feature.account.auvalys.AuvalysAccountHost(scope.graph)
-    // Dengar Bersama and Titik Temu need Akun Auvalys: "Masuk dulu", and the username right after a sign-in (SATU-AKUN.md)
-    com.zann.music.feature.account.auvalys.AccountGateHost(scope.graph)
+    // Akun VIBELYS: the restore offer after a Google sign-in, its progress and its result (FEATURES 42)
+    com.zann.music.feature.account.vibelys.VibelysAccountHost(scope.graph)
+    // Dengar Bersama and Titik Temu need Akun VIBELYS: "Masuk dulu", and the username right after a sign-in (SATU-AKUN.md)
+    com.zann.music.feature.account.vibelys.AccountGateHost(scope.graph)
     // the share menu of an own playlist and its "Berhenti bagikan?" question (FEATURES 44)
     com.zann.music.feature.playlists.PlaylistShareHost(scope.graph)
 
@@ -136,7 +136,7 @@ private fun handle(intent: Intent, scope: ScreenScope) {
             // the shared text of another app: read without ever throwing on a hostile Bundle (SEC-12)
             val text = SafeIntent.text(intent, Intent.EXTRA_TEXT)?.trim().orEmpty()
             if (text.isEmpty()) return
-            // a shared Titik Temu invite: only its confirm sheet opens (FEATURES 40); Akun Auvalys first (SATU-AKUN.md 3.2)
+            // a shared Titik Temu invite: only its confirm sheet opens (FEATURES 40); Akun VIBELYS first (SATU-AKUN.md 3.2)
             com.zann.music.feature.temu.TemuLinks.routeForText(text)?.let { r -> gated(scope, r, toLive = false); return }
             // a shared Dengar Bersama room invite: the room's join question opens (FEATURES 41)
             com.zann.music.feature.live.LiveLinks.routeForText(text)?.let { r -> gated(scope, r, toLive = true); return }
@@ -148,11 +148,11 @@ private fun handle(intent: Intent, scope: ScreenScope) {
         }
         else -> {
             val uri = intent.dataString ?: return
-            // Titik Temu invite links (srv.auvalys.id/t/CODE, auvalys://temu/CODE): nothing joins before "Gabung"
+            // Titik Temu invite links (<server.base>/t/CODE, vibelys://temu/CODE): nothing joins before "Gabung"
             com.zann.music.feature.temu.TemuLinks.routeFor(uri)?.let { r -> gated(scope, r, toLive = false); return }
-            // Dengar Bersama room links (srv.auvalys.id/r/CODE, auvalys://room/CODE): joining waits for "Gabung"
+            // Dengar Bersama room links (<server.base>/r/CODE, vibelys://room/CODE): joining waits for "Gabung"
             com.zann.music.feature.live.LiveLinks.routeFor(uri)?.let { r -> gated(scope, r, toLive = true); return }
-            // shared playlist links (srv.auvalys.id/p/CODE): the page opens, no account needed (FEATURES 44)
+            // shared playlist links (<server.base>/p/CODE): the page opens, no account needed (FEATURES 44)
             com.zann.music.feature.playlists.PlaylistLinks.routeFor(uri)?.let { r -> scope.open(r); return }
             val link = YtLinks.parse(uri, allowBareId = false)
             if (link != null) YtLinks.open(link, scope) else scope.graph.app.say(R.string.start_link_unknown)
@@ -160,10 +160,10 @@ private fun handle(intent: Intent, scope: ScreenScope) {
     }
 }
 
-/** A Titik Temu or Dengar Bersama link: opened at once with Akun Auvalys, else after "Masuk dulu" (SATU-AKUN.md 3.2). */
+/** A Titik Temu or Dengar Bersama link: opened at once with Akun VIBELYS, else after "Masuk dulu" (SATU-AKUN.md 3.2). */
 private fun gated(scope: ScreenScope, route: Route, toLive: Boolean) {
     val open = scope.open
-    com.zann.music.feature.account.auvalys.AccountGate.open(scope.graph, toLive) { open(route) }
+    com.zann.music.feature.account.vibelys.AccountGate.open(scope.graph, toLive) { open(route) }
 }
 
 private fun publishShortcuts(context: Context) {

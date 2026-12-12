@@ -6,7 +6,7 @@ import com.zann.music.R
 import com.zann.music.core.feature.Feature
 import com.zann.music.core.feature.FeatureScreen
 import com.zann.music.core.feature.PlayerAction
-import com.zann.music.feature.account.auvalys.AccountGate
+import com.zann.music.feature.account.vibelys.AccountGate
 import com.zann.music.feature.social.SocialIdentity
 import com.zann.music.playback.PlaybackHub
 import com.zann.music.ui.components.Toasts
@@ -80,7 +80,7 @@ object LiveFeature : Feature {
         listOf(
             PlayerAction("listen_together", LiveIcons.Listen, R.string.live_action) { ctx ->
                 val route = if (LiveRoom.room.value != null) Route.Feature(ROOM) else Route.Feature(SCREEN, mapOf(ARG_START to "1"))
-                // Akun Auvalys first ("Masuk dulu" over the player), then the screen (SATU-AKUN.md 3.2)
+                // Akun VIBELYS first ("Masuk dulu" over the player), then the screen (SATU-AKUN.md 3.2)
                 AccountGate.open(ctx.graph, toLive = true) { ctx.open(route) }
             },
         )
@@ -89,7 +89,7 @@ object LiveFeature : Feature {
         Route.Feature(SCREEN, if (name.isNullOrBlank()) mapOf(ARG_JOIN to code) else mapOf(ARG_JOIN to code, ARG_JOIN_NAME to name))
 }
 
-/** Room invites coming into the app (StartHost): `https://srv.auvalys.id/r/<CODE>`, `auvalys://room/<CODE>`, or text with one. */
+/** Room invites coming into the app (StartHost): `<server.base>/r/<CODE>`, `vibelys://room/<CODE>`, or text with one. */
 object LiveLinks {
     fun routeFor(uri: String?): Route? = RoomCodes.fromLink(uri)?.let { LiveFeature.joinRoute(it) }
 

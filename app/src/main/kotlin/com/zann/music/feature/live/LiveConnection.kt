@@ -40,13 +40,13 @@ import java.util.concurrent.atomic.AtomicLong
  * means the server no longer knows the identity: it is wiped like Titik Temu does. Nothing of the token is logged.
  */
 internal object LiveConnection {
-    private const val TAG = "AuvalysLive"
+    private const val TAG = "VibelysLive"
 
     enum class Status { OFF, CONNECTING, ONLINE, RETRYING }
 
     /**
      * Why the connection stopped by itself and does not come back on its own. [NEED_ACCOUNT]: the server refused the
-     * socket because the identity is not linked to Akun Auvalys (server 0.4.0); it starts again after a sign-in.
+     * socket because the identity is not linked to Akun VIBELYS (server 0.4.0); it starts again after a sign-in.
      * [UNKNOWN_COPY]: this copy of the app is not recognised (the sealed address stays closed): it never connects.
      */
     enum class Stop { IDENTITY, BANNED, REPLACED, NEED_ACCOUNT, UNKNOWN_COPY }

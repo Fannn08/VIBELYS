@@ -12,7 +12,7 @@ import android.util.Log
 import androidx.datastore.preferences.core.Preferences
 import com.zann.music.AppGraph
 import com.zann.music.BuildConfig
-import com.zann.music.core.db.AuvalysDatabase
+import com.zann.music.core.db.VibelysDatabase
 import com.zann.music.core.settings.Pref
 import com.zann.music.feature.playlists.PlaylistRepo
 import com.zann.music.playback.PlayerConnection
@@ -55,28 +55,28 @@ internal object Secrets {
  * preview-10) and Auralys (preview-7 and earlier).
  */
 internal object BackupFormat {
-    const val FORMAT = "auvalys-backup"
+    const val FORMAT = "vibelys-backup"
     const val VERSION = 1
     const val MANIFEST = "manifest.json"
     const val SETTINGS = "settings.json"
     const val DB_DIR = "database/"
-    const val DB_NAME = "auvalys.db"
+    const val DB_NAME = "vibelys.db"
     const val COVERS_DIR = "covers/"
     const val COVERS_INDEX = "covers.json"
     val DB_SIDE = listOf("-wal", "-shm")
 
-    /** Compatibility: the format names of backups made before the renames to Auvalys and to Zaneva (read, never written). */
-    val OLD_FORMATS = listOf("zaneva-backup", "auralys-backup")
+    /** Compatibility: the format names of backups made before the renames to VIBELYS and to Zaneva (read, never written). */
+    val OLD_FORMATS = listOf(com.zann.music.core.LegacyNames.BACKUP_FORMAT, "zaneva-backup", "auralys-backup")
 
     /** Compatibility: the database entries of backups made before the renames (read, never written). */
-    val OLD_DB_NAMES = listOf("zaneva.db", "auralys.db")
+    val OLD_DB_NAMES = listOf(com.zann.music.core.LegacyNames.DB, "zaneva.db", "auralys.db")
 
     /** True for the format name of a backup manifest, new or from before a rename. */
     fun isBackupFormat(name: String?): Boolean = name == FORMAT || name in OLD_FORMATS
 
     /**
      * The staging name of a file under [DB_DIR] of a backup: the database or one of its side files, under the new or an
-     * old name, always staged under the new name ("zaneva.db-wal" becomes "auvalys.db-wal"). Null for any other file.
+     * old name, always staged under the new name ("zaneva.db-wal" becomes "vibelys.db-wal"). Null for any other file.
      */
     fun stagedDbName(file: String): String? {
         for (base in listOf(DB_NAME) + OLD_DB_NAMES) {
@@ -140,7 +140,7 @@ internal object SettingsJson {
     }
 }
 
-private const val TAG = "AuvalysBackup"
+private const val TAG = "VibelysBackup"
 
 /** Writes a backup ZIP to a document the user picked. */
 internal object BackupWriter {
@@ -197,7 +197,7 @@ internal object BackupWriter {
             copy.delete()
         }
         runCatching { db.query("PRAGMA wal_checkpoint(FULL)").use { it.moveToFirst() } }
-        val main = context.getDatabasePath(AuvalysDatabase.FILE_NAME)
+        val main = context.getDatabasePath(VibelysDatabase.FILE_NAME)
         val out = ArrayList<File>()
         for (suffix in listOf("") + BackupFormat.DB_SIDE) {
             val f = File(main.path + suffix)
@@ -411,7 +411,7 @@ internal object Restorer {
     }
 
     private fun swapDatabase(context: Context, graph: AppGraph, newDb: File) {
-        val main = context.getDatabasePath(AuvalysDatabase.FILE_NAME)
+        val main = context.getDatabasePath(VibelysDatabase.FILE_NAME)
         val incoming = File(main.path + ".restore")
         newDb.copyTo(incoming, overwrite = true)
         writeState(context, "swapping")
@@ -436,7 +436,7 @@ internal object Restorer {
 
     /** Puts the old database back after a failed swap. */
     private fun rollBack(context: Context) {
-        val main = context.getDatabasePath(AuvalysDatabase.FILE_NAME)
+        val main = context.getDatabasePath(VibelysDatabase.FILE_NAME)
         File(main.path + ".restore").delete()
         for (s in listOf("") + BackupFormat.DB_SIDE + "-journal") {
             val old = File(main.path + s + ".old")
@@ -460,7 +460,7 @@ internal object Restorer {
     fun recoverIfInterrupted(context: Context) {
         val state = File(context.filesDir, STATE_FILE)
         if (!state.isFile) return
-        val main = context.getDatabasePath(AuvalysDatabase.FILE_NAME)
+        val main = context.getDatabasePath(VibelysDatabase.FILE_NAME)
         val incoming = File(main.path + ".restore")
         val old = File(main.path + ".old")
         runCatching {

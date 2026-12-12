@@ -17,7 +17,7 @@ import org.junit.Test
 class ProfileJsonTest {
     @get:Rule val vault = SealTestVault.rule()
 
-    private val photo = "https://srv.auvalys.id/v1/avatars/u_abc123.jpg?v=3"
+    private val photo = "https://srv.vibelys.test/v1/avatars/u_abc123.jpg?v=3"
 
     @Test
     fun aFullProfileIsRead() {
@@ -76,18 +76,18 @@ class ProfileJsonTest {
     @Test
     fun onlyTheServersPhotoLinksAreKept() {
         assertEquals(photo, Avatars.clean(photo))
-        assertEquals("a bare path gets the server", "https://srv.auvalys.id/v1/avatars/u_1.jpg?v=2", Avatars.clean("/v1/avatars/u_1.jpg?v=2"))
+        assertEquals("a bare path gets the server", "https://srv.vibelys.test/v1/avatars/u_1.jpg?v=2", Avatars.clean("/v1/avatars/u_1.jpg?v=2"))
         assertNull(Avatars.clean(null))
         assertNull(Avatars.clean(""))
         assertNull("another server", Avatars.clean("https://evil.example/v1/avatars/u_1.jpg"))
-        assertNull("a look-alike host", Avatars.clean("https://srv.auvalys.id.evil.example/v1/avatars/u_1.jpg"))
-        assertNull("user info in the link", Avatars.clean("https://srv.auvalys.id@evil.example/v1/avatars/u_1.jpg"))
-        assertNull("http", Avatars.clean("http://srv.auvalys.id/v1/avatars/u_1.jpg"))
-        assertNull("another path", Avatars.clean("https://srv.auvalys.id/v1/backup/u_1"))
-        assertNull("walking up", Avatars.clean("https://srv.auvalys.id/v1/avatars/../backup"))
-        assertNull("no file", Avatars.clean("https://srv.auvalys.id/v1/avatars/"))
-        assertNull("spaces", Avatars.clean("https://srv.auvalys.id/v1/avatars/a b.jpg"))
-        assertNull("too long", Avatars.clean("https://srv.auvalys.id/v1/avatars/" + "a".repeat(400)))
+        assertNull("a look-alike host", Avatars.clean("https://srv.vibelys.test.evil.example/v1/avatars/u_1.jpg"))
+        assertNull("user info in the link", Avatars.clean("https://srv.vibelys.test@evil.example/v1/avatars/u_1.jpg"))
+        assertNull("http", Avatars.clean("http://srv.vibelys.test/v1/avatars/u_1.jpg"))
+        assertNull("another path", Avatars.clean("https://srv.vibelys.test/v1/backup/u_1"))
+        assertNull("walking up", Avatars.clean("https://srv.vibelys.test/v1/avatars/../backup"))
+        assertNull("no file", Avatars.clean("https://srv.vibelys.test/v1/avatars/"))
+        assertNull("spaces", Avatars.clean("https://srv.vibelys.test/v1/avatars/a b.jpg"))
+        assertNull("too long", Avatars.clean("https://srv.vibelys.test/v1/avatars/" + "a".repeat(400)))
         // a profile's photo goes through the same check
         assertNull(ProfileJson.profile("""{"user":{"id":"u_1","avatar":"https://evil.example/x.jpg"}}""")!!.user.avatar)
     }

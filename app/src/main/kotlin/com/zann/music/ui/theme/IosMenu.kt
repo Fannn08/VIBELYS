@@ -489,7 +489,7 @@ fun AuMenuLabel(text: String) {
 class PaletteItem(val icon: ImageVector, val label: String, val enabled: Boolean = true, val active: Boolean = false, val onClick: () -> Unit)
 
 /**
- * Auvalys' action dock (instead of a row of cells inside the list): round control-glass buttons (46 dp, the app's own
+ * VIBELYS' action dock (instead of a row of cells inside the list): round control-glass buttons (46 dp, the app's own
  * light-following rim, a 21 dp icon) with a two-line 11 sp label under each, spaced evenly. In an item menu it sits on
  * the item's card (lifted with the item after a long press); elsewhere it is the first section of the menu.
  */

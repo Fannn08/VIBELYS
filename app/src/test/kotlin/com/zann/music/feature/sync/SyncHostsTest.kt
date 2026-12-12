@@ -49,7 +49,7 @@ class SyncHostsTest {
     @Test
     fun localNamesAreAllowedAndPublicNamesAreNot() {
         local("pc", "DESKTOP-4F7K2", "laptop_rizal", "localhost", "pc.local", "Rizal-PC.LOCAL", "nas.lan", "printer.home.arpa", "host.localdomain", "box.internal", "pc.local.")
-        public("example.com", "evil.example.com", "srv.auvalys.id", "pc.local.evil.com", "localhost.com", "pc.lan.example.org", "a.b", "google.com.")
+        public("example.com", "evil.example.com", "srv.vibelys.test", "pc.local.evil.com", "localhost.com", "pc.lan.example.org", "a.b", "google.com.")
     }
 
     @Test
@@ -104,21 +104,21 @@ class SyncHostsTest {
 
     @Test
     fun aCodeWithoutAnyLocalAddressIsRefused() {
-        assertSame(SyncCodeResult.NotLocal, SyncCodes.parse("auvalys://sync?v=1&h=evil.example&p=443&k=$k&n=Auvalys%20PC"))
-        assertSame(SyncCodeResult.NotLocal, SyncCodes.parse("auvalys://sync?v=1&h=8.8.8.8,2001:4860:4860::8888&p=443&k=$k"))
+        assertSame(SyncCodeResult.NotLocal, SyncCodes.parse("vibelys://sync?v=1&h=evil.example&p=443&k=$k&n=VIBELYS%20PC"))
+        assertSame(SyncCodeResult.NotLocal, SyncCodes.parse("vibelys://sync?v=1&h=8.8.8.8,2001:4860:4860::8888&p=443&k=$k"))
         assertSame(SyncCodeResult.NotLocal, SyncCodes.parse("zaneva://sync?v=1&h=2130706433&p=443&k=$k"))
     }
 
     @Test
     fun aBrokenCodeStaysInvalidAndAnOtherVersionStaysOther() {
-        assertSame(SyncCodeResult.Invalid, SyncCodes.parse("auvalys://sync?v=1&h=8.8.8.8&p=0&k=$k"))
-        assertSame(SyncCodeResult.Invalid, SyncCodes.parse("auvalys://sync?v=1&h=8.8.8.8&p=443&k=short"))
-        assertSame(SyncCodeResult.WrongVersion, SyncCodes.parse("auvalys://sync?v=2&h=8.8.8.8&p=443&k=$k"))
+        assertSame(SyncCodeResult.Invalid, SyncCodes.parse("vibelys://sync?v=1&h=8.8.8.8&p=0&k=$k"))
+        assertSame(SyncCodeResult.Invalid, SyncCodes.parse("vibelys://sync?v=1&h=8.8.8.8&p=443&k=short"))
+        assertSame(SyncCodeResult.WrongVersion, SyncCodes.parse("vibelys://sync?v=2&h=8.8.8.8&p=443&k=$k"))
     }
 
     @Test
     fun theNameFallsBackToTheFirstLocalAddress() {
-        val code = (SyncCodes.parse("auvalys://sync?v=1&h=8.8.8.8,192.168.1.9&p=1&k=$k") as SyncCodeResult.Ok).code
+        val code = (SyncCodes.parse("vibelys://sync?v=1&h=8.8.8.8,192.168.1.9&p=1&k=$k") as SyncCodeResult.Ok).code
         assertEquals("192.168.1.9", code.pcName)
     }
 }

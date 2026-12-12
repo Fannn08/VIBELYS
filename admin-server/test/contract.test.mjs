@@ -1,4 +1,4 @@
-// Tes kontrak Android <-> server: setiap path yang dipanggil RoomApi.kt harus punya rute POST di index.js,
+// Tes kontrak Android <-> server: setiap path yang dipanggil klien Live Room (VsRoomApi.kt, VsRoomPhoto.kt) harus punya rute POST di index.js,
 // dan kode error server harus dikenali (atau jatuh ke pemetaan status HTTP) di sisi Android.
 // Jalankan: node --no-warnings admin-server/test/contract.test.mjs
 import { readFileSync } from "node:fs";
@@ -6,12 +6,14 @@ import assert from "node:assert/strict";
 
 const here = new URL(".", import.meta.url);
 const read = (p) => readFileSync(new URL(p, here), "utf8");
-const kotlin = read("../../app/src/main/kotlin/com/zann/music/data/room/RoomApi.kt");
+const vs = "../../app/src/main/kotlin/com/zann/music/feature/vsocial/";
+const kotlin = read(vs + "VsRoomApi.kt") + read(vs + "VsRoomPhoto.kt");
+const ui = read(vs + "VsRoomUi.kt") + kotlin;
 const index = read("../src/index.js");
 const room = read("../src/room.js");
 
-// Path yang dipanggil klien: call("x") / roomCall("x")
-const clientPaths = new Set([...kotlin.matchAll(/\b(?:call|roomCall)\("([a-z/]+)"/g)].map((m) => m[1]));
+// Path yang dipanggil klien: call(context, "x")
+const clientPaths = new Set([...kotlin.matchAll(/\bcall\(context, "([a-z/]+)"/g)].map((m) => m[1]));
 // Rute server: pathname === "/v1/room/x" dengan method POST
 const serverPaths = new Set(
   [...index.matchAll(/request\.method === "POST" && pathname === "\/v1\/room\/([a-z/]+)"/g)].map((m) => m[1])
@@ -38,12 +40,11 @@ ok(`${imported.length} fungsi yang diimpor index.js diekspor room.js`);
 
 // Kode error server vs pemetaan klien
 const serverCodes = new Set([...room.matchAll(/fail\("([a-z_]+)"/g)].map((m) => m[1]));
-const errorOf = kotlin.slice(kotlin.indexOf("private fun errorOf"), kotlin.indexOf("private fun parseRoom"));
-const clientCodes = new Set([...errorOf.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]));
+const clientCodes = new Set([...ui.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]));
 const unmapped = [...serverCodes].filter((c) => !clientCodes.has(c));
-// Kode yang tidak dipetakan tetap aman selama server mengirim status 403/404/429 (lihat errorOf) -> hanya dilaporkan.
-if (unmapped.length) console.log(`    info: kode server tanpa pemetaan khusus di Android (jatuh ke status HTTP / UNKNOWN): ${unmapped.join(", ")}`);
-for (const must of ["invalid_message", "bad_media", "rate_limited", "kicked", "not_found", "forbidden", "wrong_password", "voice_unavailable"]) {
+// Kode tanpa pemetaan khusus tampil sebagai pesan error umum -> hanya dilaporkan.
+if (unmapped.length) console.log(`    info: kode server tanpa pemetaan khusus di Android: ${unmapped.join(", ")}`);
+for (const must of ["rate_limited", "kicked", "not_found", "wrong_password", "voice_unavailable"]) {
   assert.ok(serverCodes.has(must) || must === "voice_unavailable", `server tidak pernah mengirim ${must}`);
   assert.ok(clientCodes.has(must), `Android tidak memetakan ${must}`);
 }

@@ -111,7 +111,7 @@ internal suspend inline fun <T> attempt(block: () -> T): T? =
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        android.util.Log.w("Auvalys", "home: ${e.javaClass.simpleName}: ${e.message}")
+        android.util.Log.w("VIBELYS", "home: ${e.javaClass.simpleName}: ${e.message}")
         null
     }
 

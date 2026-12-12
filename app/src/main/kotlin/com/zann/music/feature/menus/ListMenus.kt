@@ -309,7 +309,7 @@ internal object PageMenusImpl {
                     MenuRow(LibIcons.Share, stringResource(R.string.menus_share), stringResource(R.string.menus_desc_share_local)) {
                         onDismiss()
                         val remote = playlist.remoteId
-                        // an own playlist: the share menu (Auvalys link, song list, YouTube link) opens from here (FEATURES 44)
+                        // an own playlist: the share menu (VIBELYS link, song list, YouTube link) opens from here (FEATURES 44)
                         if (PlaylistShare.offered(playlist)) {
                             PlaylistShare.openMenu(playlist.id)
                         } else {

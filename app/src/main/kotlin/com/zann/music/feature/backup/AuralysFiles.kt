@@ -12,12 +12,12 @@ import java.util.zip.ZipInputStream
 
 /*
  * "Pindahkan dari Auralys" (FEATURES 30.7): moving the data of the old Auralys app (4.3.6 and earlier, another app id)
- * into Auvalys through the old app's backup file. Written from zero for Auvalys; the old backup's layout was learned
+ * into VIBELYS through the old app's backup file. Written from zero for VIBELYS; the old backup's layout was learned
  * only from a backup file's own entries, schema and rows (DECISIONS 13), never from the old app's source.
  */
 
 /** What a picked backup file holds. */
-internal enum class BackupKind { AUVALYS, OLD_AURALYS, UNKNOWN }
+internal enum class BackupKind { VIBELYS, OLD_AURALYS, UNKNOWN }
 
 /**
  * The old app's backup: a ZIP with its song database at the root ([DB] with its write-ahead log side files), the
@@ -34,7 +34,7 @@ internal object OldBackupZip {
     private const val MAX_ALIASES_BYTES = 2L * 1024 * 1024
 
     /**
-     * Tells the kind of a backup from its entry names only (nothing is written anywhere). An Auvalys backup is known
+     * Tells the kind of a backup from its entry names only (nothing is written anywhere). An VIBELYS backup is known
      * from its first entry; an old Auralys backup from its database at the root.
      */
     fun peek(input: InputStream): BackupKind =
@@ -43,7 +43,7 @@ internal object OldBackupZip {
                 while (true) {
                     val e = zip.nextEntry ?: break
                     val name = e.name
-                    if (name == BackupFormat.MANIFEST || name.startsWith(BackupFormat.DB_DIR)) return BackupKind.AUVALYS
+                    if (name == BackupFormat.MANIFEST || name.startsWith(BackupFormat.DB_DIR)) return BackupKind.VIBELYS
                     if (name == DB) return BackupKind.OLD_AURALYS
                 }
                 BackupKind.UNKNOWN
@@ -60,7 +60,7 @@ internal object OldBackupZip {
     /**
      * Copies the database files into [dir] under the same names (so the write-ahead log applies when the copy opens)
      * and reads the aliases. Every other entry is skipped unread. Null when the ZIP has no song database or is an
-     * Auvalys backup. [hash] covers the database and its log, so the same backup is recognised when it comes again.
+     * VIBELYS backup. [hash] covers the database and its log, so the same backup is recognised when it comes again.
      */
     fun stage(input: InputStream, dir: File): Staged? {
         dir.mkdirs()

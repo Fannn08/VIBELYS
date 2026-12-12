@@ -29,7 +29,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import com.zann.music.core.db.SongEntity
 import com.zann.music.ui.theme.Au
-import com.zann.music.ui.theme.AuvalysTheme
+import com.zann.music.ui.theme.VibelysTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -65,7 +65,7 @@ class RecapSamplesActivity : ComponentActivity() {
         val character = intent?.getStringExtra("character")?.let { n -> RecapCharacter.entries.firstOrNull { it.name == n } }
         val noGenre = intent?.getStringExtra("genre") == "none"
         setContent {
-            androidx.compose.runtime.CompositionLocalProvider(LocalRecapMotion provides smooth) { AuvalysTheme {
+            androidx.compose.runtime.CompositionLocalProvider(LocalRecapMotion provides smooth) { VibelysTheme {
                 val context = this
                 Box(Modifier.fillMaxSize().background(Au.colors.background))
                 var sample by remember { mutableStateOf<RecapSamples.Sample?>(null) }
@@ -75,7 +75,7 @@ class RecapSamplesActivity : ComponentActivity() {
                         RecapSamples.of(context, data, cover, who, noGenre)
                     }
                 }
-                val s = sample ?: return@AuvalysTheme
+                val s = sample ?: return@VibelysTheme
                 when (show) {
                     "emblems" -> RecapSampleHooks.Emblems()
                     "poster" -> PosterSample(s, character, "$data-$cover-$who" + (if (noGenre) "-nogenre" else "") + (character?.let { "-" + it.name.lowercase() } ?: ""))

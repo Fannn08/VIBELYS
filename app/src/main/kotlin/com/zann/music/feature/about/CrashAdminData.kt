@@ -86,12 +86,12 @@ object CrashAdminData {
     }
 
     /**
-     * What "Salin" copies: the version on the first line (`Auvalys <name> (<code>)`, which `tools/retrace-crash.ps1`
+     * What "Salin" copies: the version on the first line (`VIBELYS <name> (<code>)`, which `tools/retrace-crash.ps1`
      * reads to find the mapping), then the full trace.
      */
     fun copyText(item: CrashItem): String = headerLine(item) + "\n" + item.trace
 
-    /** `Auvalys <name> (<code>)`: the first line of "Salin" and of every block of the text export (tools read the code from it). */
+    /** `VIBELYS <name> (<code>)`: the first line of "Salin" and of every block of the text export (tools read the code from it). */
     fun headerLine(item: CrashItem): String = "VIBELYS ${item.name} (${item.code})"
 
     // ---------------------------------------------------------------------------------------------- export
@@ -111,7 +111,7 @@ object CrashAdminData {
 
     /**
      * The text export in pieces (the file is written piece by piece): a header (title, export time, count), then one
-     * block per report, newest first, each after [EXPORT_RULE]: `Auvalys <name> (<code>)`, device and SDK, package,
+     * block per report, newest first, each after [EXPORT_RULE]: `VIBELYS <name> (<code>)`, device and SDK, package,
      * thread, first and last time, count, the phones, a blank line and the trace. [partial] = the list was not read to
      * its end (a safeguard stopped it).
      */
@@ -150,7 +150,7 @@ object CrashAdminData {
 
     /**
      * The JSON export in pieces, pretty printed with 2 spaces:
-     * `{"exportedAt":<ms>,"app":"Auvalys","count":N,"reports":[{"id","code","name","pkg","sdk","device","thread","count",
+     * `{"exportedAt":<ms>,"app":"VIBELYS","count":N,"reports":[{"id","code","name","pkg","sdk","device","thread","count",
      * "firstAt","lastAt","devices":[...],"trace"}]}` (plus `"partial":true` when the list was not read to its end). Strings
      * are written by [CrashReport.quote]: quotes, backslashes and control characters escaped, a lone surrogate replaced,
      * so the file is valid UTF-8.

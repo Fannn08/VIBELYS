@@ -291,7 +291,7 @@ private class ChannelOps(private val ch: String) : ChatOps {
     override suspend fun invite(): LiveResult = LiveChat.sendInvite()
 }
 
-/** Why the chat shows a line instead of messages; [loader] = with the Auvalys loader. */
+/** Why the chat shows a line instead of messages; [loader] = with the VIBELYS loader. */
 @Immutable
 internal class ChatNotice(val text: String?, val loader: Boolean)
 
@@ -348,7 +348,7 @@ internal fun LiveChatView(graph: AppGraph, ch: String, bottom: Dp, modifier: Mod
 }
 
 /**
- * The chat itself (round b56: "bubble chat yang keren, jiwa Auvalys dan iOS"): newest at the bottom, message bubbles
+ * The chat itself (round b56: "bubble chat yang keren, jiwa VIBELYS dan iOS"): newest at the bottom, message bubbles
  * grouped by sender (own on the right in the accent, others on the left in a calm neutral with the name above the
  * first and the photo beside the last of a group), a centred day and time line, replies quoted inside the bubble (a tap
  * jumps to the original and lights it), big emoji without a bubble, room invites as cards with "Gabung", "diedit" under

@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Base64
 
-/** The PC app (still named Auralys) shows auralys://sync codes; auvalys://sync is the new name, zaneva://sync the one in between. All are read. */
+/** The PC app (still named Auralys) shows auralys://sync codes; vibelys://sync is the new name, zaneva://sync the one in between. All are read. */
 class SyncCodesTest {
     private val key = ByteArray(32) { it.toByte() }
     private val k = Base64.getUrlEncoder().withoutPadding().encodeToString(key)
@@ -29,7 +29,7 @@ class SyncCodesTest {
 
     @Test
     fun theNewPrefixIsRead() {
-        val c = ok("auvalys://sync?v=1&h=192.168.1.5&p=45123&k=$k&n=Laptop")
+        val c = ok("vibelys://sync?v=1&h=192.168.1.5&p=45123&k=$k&n=Laptop")
         assertEquals(listOf("192.168.1.5"), c.hosts)
         assertEquals("Laptop", c.pcName)
     }
@@ -43,23 +43,23 @@ class SyncCodesTest {
 
     @Test
     fun prefixesIgnoreCaseAndTakeASlashBeforeTheQuery() {
-        ok("AUVALYS://SYNC?v=1&h=pc.local&p=1&k=$k")
+        ok("VIBELYS://SYNC?v=1&h=pc.local&p=1&k=$k")
         ok("ZANEVA://SYNC?v=1&h=pc.local&p=1&k=$k")
         ok("Auralys://Sync/?v=1&h=pc.local&p=1&k=$k")
-        ok("  auvalys://sync/?v=1&h=pc.local&p=1&k=$k  ")
+        ok("  vibelys://sync/?v=1&h=pc.local&p=1&k=$k  ")
     }
 
     @Test
     fun otherTextIsNotASyncCode() {
         for (text in listOf(
-            "https://auvalys.id/sync?v=1&h=pc&p=1&k=$k",
-            "auvalys://song/abc",
-            "auvalys://syncx?v=1&h=pc&p=1&k=$k",
+            "https://zannhendrik.my.id/sync?v=1&h=pc&p=1&k=$k",
+            "vibelys://song/abc",
+            "vibelys://syncx?v=1&h=pc&p=1&k=$k",
             "auralys:/sync?v=1&h=pc&p=1&k=$k",
-            "auvalys://sync",
+            "vibelys://sync",
             "",
-            "auvalys://sync?v=1&h=pc&p=0&k=$k",
-            "auvalys://sync?v=1&h=pc&p=1&k=short",
+            "vibelys://sync?v=1&h=pc&p=0&k=$k",
+            "vibelys://sync?v=1&h=pc&p=1&k=short",
         )) {
             assertSame(text, SyncCodeResult.Invalid, SyncCodes.parse(text))
         }
@@ -69,7 +69,7 @@ class SyncCodesTest {
     @Test
     fun anotherProtocolVersionIsReportedAsSuch() {
         assertSame(SyncCodeResult.WrongVersion, SyncCodes.parse("auralys://sync?v=2&h=pc&p=1&k=$k"))
-        assertSame(SyncCodeResult.WrongVersion, SyncCodes.parse("auvalys://sync?v=2&h=pc&p=1&k=$k"))
+        assertSame(SyncCodeResult.WrongVersion, SyncCodes.parse("vibelys://sync?v=2&h=pc&p=1&k=$k"))
         assertSame(SyncCodeResult.WrongVersion, SyncCodes.parse("zaneva://sync?v=2&h=pc&p=1&k=$k"))
     }
 }

@@ -1,6 +1,6 @@
 package com.zann.music.playback
 
-/** Auvalys API quality tiers (b59): above YouTube's Tinggi. */
+/** VIBELYS API quality tiers (b59): above YouTube's Tinggi. */
 enum class HifiQuality {
     /** MP3 320 kbps */
     VERY_HIGH,

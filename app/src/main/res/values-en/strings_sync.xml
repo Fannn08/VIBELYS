@@ -13,7 +13,7 @@
     <string name="sync_wrong_version">Versions don\'t match. Update VIBELYS on the phone and the PC.</string>
 
     <string name="sync_paste_title">Paste sync code</string>
-    <string name="sync_paste_hint">auvalys://sync…</string>
+    <string name="sync_paste_hint">vibelys://sync…</string>
     <string name="sync_paste_from_clipboard">Paste from clipboard</string>
     <string name="sync_clipboard_empty">The clipboard is empty</string>
     <string name="sync_cancel">Cancel</string>

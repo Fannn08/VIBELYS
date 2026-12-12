@@ -29,7 +29,7 @@ object TemuFeature : Feature {
         // the taste of a member, refreshed about 20 s after the start (only in a Titik Temu, at most every 20 hours)
         graph.scope.launch {
             delay(20_000)
-            runCatching { TasteSync.run(graph, UploadReason.START) }.onFailure { android.util.Log.w("AuvalysTemu", "start upload failed: ${it.javaClass.simpleName}") }
+            runCatching { TasteSync.run(graph, UploadReason.START) }.onFailure { android.util.Log.w("VibelysTemu", "start upload failed: ${it.javaClass.simpleName}") }
         }
     }
 
@@ -47,7 +47,7 @@ object TemuFeature : Feature {
 }
 
 /**
- * Invite links coming into the app (StartHost): `https://srv.auvalys.id/t/<CODE>`, `auvalys://temu/<CODE>`, or shared
+ * Invite links coming into the app (StartHost): `<server.base>/t/<CODE>`, `vibelys://temu/<CODE>`, or shared
  * text that holds such a link.
  */
 object TemuLinks {

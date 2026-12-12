@@ -116,6 +116,6 @@ class UpdateService : Service() {
     }
 
     private companion object {
-        const val TAG = "AuvalysUpdate"
+        const val TAG = "VibelysUpdate"
     }
 }

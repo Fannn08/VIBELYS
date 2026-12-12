@@ -76,10 +76,10 @@ class CrashReportTest {
 
     @Test
     fun `the thread name of an OkHttp call loses its path and query like the Thread line of the text report`() {
-        val o = parse(CrashReport.json(fields(thread = "OkHttp https://srv.auvalys.id/v1/live?ticket=Zm9vYmFyYmF6")))
-        assertEquals("OkHttp https://srv.auvalys.id", o["thread"]!!.jsonPrimitive.content)
-        val o2 = parse(CrashReport.json(fields(thread = "OkHttp https://srv.auvalys.id/...")))
-        assertEquals("OkHttp https://srv.auvalys.id", o2["thread"]!!.jsonPrimitive.content)
+        val o = parse(CrashReport.json(fields(thread = "OkHttp https://srv.vibelys.test/v1/live?ticket=Zm9vYmFyYmF6")))
+        assertEquals("OkHttp https://srv.vibelys.test", o["thread"]!!.jsonPrimitive.content)
+        val o2 = parse(CrashReport.json(fields(thread = "OkHttp https://srv.vibelys.test/...")))
+        assertEquals("OkHttp https://srv.vibelys.test", o2["thread"]!!.jsonPrimitive.content)
     }
 
     @Test

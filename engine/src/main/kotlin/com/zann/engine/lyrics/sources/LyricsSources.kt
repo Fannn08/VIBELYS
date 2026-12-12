@@ -4,7 +4,7 @@ import com.zann.engine.YouTubeMusic
 import com.zann.engine.lyrics.LyricsHttp
 import com.zann.engine.lyrics.LyricsSource
 
-/** Every lyrics source Auvalys knows, ready to hand to [com.zann.engine.lyrics.LyricsFinder]. */
+/** Every lyrics source VIBELYS knows, ready to hand to [com.zann.engine.lyrics.LyricsFinder]. */
 object LyricsSources {
     fun all(http: LyricsHttp, youtube: YouTubeMusic): List<LyricsSource> =
         listOf(

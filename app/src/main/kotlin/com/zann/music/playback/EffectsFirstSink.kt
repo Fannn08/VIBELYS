@@ -239,7 +239,7 @@ internal class EffectsFirstSink(private val inner: AudioSink, effects: List<Audi
     }
 
     private companion object {
-        const val TAG = "AuvalysOutput"
+        const val TAG = "VibelysOutput"
     }
 }
 

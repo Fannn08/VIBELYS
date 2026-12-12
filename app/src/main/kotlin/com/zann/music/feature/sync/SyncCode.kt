@@ -6,7 +6,7 @@ import java.util.Base64
 /**
  * What the PC's QR code (or a pasted code) carries:
  * `auralys://sync?v=1&h=<ip1>,<ip2>,...&p=<port>&k=<key>&n=<PC name>` (the PC app's current name), or the same after
- * `auvalys://sync` once the PC app carries the new name (or `zaneva://sync`, the name in between). Only the addresses
+ * `vibelys://sync` once the PC app carries the new name (or `zaneva://sync`, the name in between). Only the addresses
  * that are on a local network are kept ([SyncHosts]).
  */
 class SyncCode(val hosts: List<String>, val port: Int, val key: ByteArray, val pcName: String) {
@@ -19,7 +19,7 @@ sealed interface SyncCodeResult {
     /** A sync code of another protocol version. */
     data object WrongVersion : SyncCodeResult
 
-    /** Not an Auvalys PC sync code at all. */
+    /** Not an VIBELYS PC sync code at all. */
     data object Invalid : SyncCodeResult
 
     /** A sync code, but none of its addresses is on a local network (a public address is never connected to, SEC-01). */
@@ -28,7 +28,7 @@ sealed interface SyncCodeResult {
 
 object SyncCodes {
     /** The new name of a sync code. */
-    const val PREFIX = "auvalys://sync"
+    const val PREFIX = "vibelys://sync"
 
     /**
      * Compatibility: the earlier names, still read. "auralys://sync" is a wire name shared with the PC app: its codes

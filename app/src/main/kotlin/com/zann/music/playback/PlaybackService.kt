@@ -70,36 +70,36 @@ import kotlinx.coroutines.withContext
 import kotlin.math.pow
 
 /** Builds a radio from the given song (args: [ARG_VIDEO_ID]); keeps it playing when it is the current song. */
-const val CMD_START_RADIO = "auvalys.START_RADIO"
+const val CMD_START_RADIO = "vibelys.START_RADIO"
 const val ARG_VIDEO_ID = "video_id"
 
 /** Commands the screens send through the media controller (see [PlayerConnection]). */
 internal object Cmd {
-    const val SET_QUEUE = "auvalys.SET_QUEUE"
-    const val ENQUEUE = "auvalys.ENQUEUE"
-    const val REMOVE = "auvalys.REMOVE"
-    const val REMOVE_MANY = "auvalys.REMOVE_MANY"
-    const val UNDO_REMOVE = "auvalys.UNDO_REMOVE"
-    const val MOVE = "auvalys.MOVE_PLAY_ORDER"
-    const val PLAY_NEXT_FROM_QUEUE = "auvalys.PLAY_NEXT_FROM_QUEUE"
-    const val REMOVE_PLAYED = "auvalys.REMOVE_PLAYED"
-    const val CLEAR_QUEUE = "auvalys.CLEAR_QUEUE"
-    const val STOP_CLEAR = "auvalys.STOP_CLEAR"
-    const val RADIO_ITEM = "auvalys.RADIO_ITEM"
-    const val ACCEPT_SUGGESTION = "auvalys.ACCEPT_SUGGESTION"
-    const val SLEEP_START = "auvalys.SLEEP_START"
-    const val SLEEP_END_OF_SONG = "auvalys.SLEEP_END_OF_SONG"
-    const val SLEEP_CANCEL = "auvalys.SLEEP_CANCEL"
-    const val APP_VOLUME = "auvalys.APP_VOLUME"
-    const val SYSTEM_VOLUME = "auvalys.SYSTEM_VOLUME"
-    const val RETRY = "auvalys.RETRY"
-    const val SKIP = "auvalys.SKIP"
-    const val TOGGLE_SHUFFLE = "auvalys.TOGGLE_SHUFFLE"
-    const val TOGGLE_LIKE = "auvalys.TOGGLE_LIKE"
-    const val CYCLE_REPEAT = "auvalys.CYCLE_REPEAT"
-    const val RADIO_CURRENT = "auvalys.RADIO_CURRENT"
-    const val TOGGLE_LIBRARY = "auvalys.TOGGLE_LIBRARY"
-    const val RELOAD = "auvalys.RELOAD"
+    const val SET_QUEUE = "vibelys.SET_QUEUE"
+    const val ENQUEUE = "vibelys.ENQUEUE"
+    const val REMOVE = "vibelys.REMOVE"
+    const val REMOVE_MANY = "vibelys.REMOVE_MANY"
+    const val UNDO_REMOVE = "vibelys.UNDO_REMOVE"
+    const val MOVE = "vibelys.MOVE_PLAY_ORDER"
+    const val PLAY_NEXT_FROM_QUEUE = "vibelys.PLAY_NEXT_FROM_QUEUE"
+    const val REMOVE_PLAYED = "vibelys.REMOVE_PLAYED"
+    const val CLEAR_QUEUE = "vibelys.CLEAR_QUEUE"
+    const val STOP_CLEAR = "vibelys.STOP_CLEAR"
+    const val RADIO_ITEM = "vibelys.RADIO_ITEM"
+    const val ACCEPT_SUGGESTION = "vibelys.ACCEPT_SUGGESTION"
+    const val SLEEP_START = "vibelys.SLEEP_START"
+    const val SLEEP_END_OF_SONG = "vibelys.SLEEP_END_OF_SONG"
+    const val SLEEP_CANCEL = "vibelys.SLEEP_CANCEL"
+    const val APP_VOLUME = "vibelys.APP_VOLUME"
+    const val SYSTEM_VOLUME = "vibelys.SYSTEM_VOLUME"
+    const val RETRY = "vibelys.RETRY"
+    const val SKIP = "vibelys.SKIP"
+    const val TOGGLE_SHUFFLE = "vibelys.TOGGLE_SHUFFLE"
+    const val TOGGLE_LIKE = "vibelys.TOGGLE_LIKE"
+    const val CYCLE_REPEAT = "vibelys.CYCLE_REPEAT"
+    const val RADIO_CURRENT = "vibelys.RADIO_CURRENT"
+    const val TOGGLE_LIBRARY = "vibelys.TOGGLE_LIBRARY"
+    const val RELOAD = "vibelys.RELOAD"
 
     val ALL =
         listOf(
@@ -252,7 +252,7 @@ class PlaybackService : MediaLibraryService() {
                     crossfader.cancel()
                     queue.setQueue(request)
                     // the tapped song's title goes to the address cache now, not only at the item transition the
-                    // player reports a moment later (b68: Hi-Fi asks the Auvalys server for it right away)
+                    // player reports a moment later (b68: Hi-Fi asks the VIBELYS server for it right away)
                     describeAround()
                 }
 
@@ -1093,7 +1093,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     companion object {
-        private const val TAG = "AuvalysPlayback"
+        private const val TAG = "VibelysPlayback"
         const val CHANNEL = "playback"
         private const val FALLBACK_ID = 4711
         private const val ACTION_ALARM = "com.zann.music.action.PLAY_ALARM"

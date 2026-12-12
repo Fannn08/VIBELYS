@@ -346,6 +346,6 @@ class CrashStoreTest {
 
     @Test
     fun `the address of the reports is the server base plus the contract path`() {
-        assertEquals("https://srv.auvalys.id/v1/crash", CrashSender.url("https://srv.auvalys.id"))
+        assertEquals("https://srv.vibelys.test/v1/crash", CrashSender.url("https://srv.vibelys.test"))
     }
 }

@@ -178,7 +178,7 @@ object HomeData {
                     content = c
                     if (!phase1Done && mode == Mode.FIRST) {
                         val ms = android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()
-                        android.util.Log.i("AuvalysPerf", "home first content $ms ms after process start (feed ${if (home != null) "ready" else "late"})")
+                        android.util.Log.i("VibelysPerf", "home first content $ms ms after process start (feed ${if (home != null) "ready" else "late"})")
                     }
                     phase1Done = true
                     refreshing = false

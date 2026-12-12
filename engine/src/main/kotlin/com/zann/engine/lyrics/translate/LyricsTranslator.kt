@@ -106,10 +106,10 @@ sealed interface TranslateProgress {
 class LyricsTranslator(base: OkHttpClient, private val appName: String = APP_NAME, private val referer: String = REFERER) {
     companion object {
         /** The name the app gives itself to the translation services. */
-        const val APP_NAME = "Auvalys"
+        const val APP_NAME = "VIBELYS"
 
-        /** The app's site, sent as the referer to OpenAI-style services (auvalys.id, not bought yet). */
-        const val REFERER = "https://auvalys.id/"
+        /** The app's site, sent as the referer to OpenAI-style services (situs VIBELYS). */
+        const val REFERER = "https://zannhendrik.my.id/"
     }
 
     private val googleClient = base.newBuilder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build()

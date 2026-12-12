@@ -22,7 +22,7 @@ import com.zann.music.core.seal.Sealed
 import com.zann.music.core.seal.SealNotice
 import com.zann.music.ui.settings.AuAlert
 import com.zann.music.ui.settings.DialogAction
-import com.zann.music.ui.theme.AuvalysTheme
+import com.zann.music.ui.theme.VibelysTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -36,7 +36,7 @@ object SealFeature : Feature {
     override val id = "seal"
 
     private const val MAIN = "com.zann.music.MainActivity"
-    private const val HOST_TAG = "auvalys-seal-host"
+    private const val HOST_TAG = "vibelys-seal-host"
 
     override fun onAppStart(context: Context, graph: AppGraph) {
         val app = context.applicationContext as? Application ?: return
@@ -72,9 +72,9 @@ object SealFeature : Feature {
             view.tag = HOST_TAG
             (activity as? LifecycleOwner)?.let { view.setViewTreeLifecycleOwner(it) }
             (activity as? SavedStateRegistryOwner)?.let { view.setViewTreeSavedStateRegistryOwner(it) }
-            view.setContent { AuvalysTheme { SealAlert() } }
+            view.setContent { VibelysTheme { SealAlert() } }
             activity.addContentView(view, ViewGroup.LayoutParams(0, 0))
-        }.onFailure { android.util.Log.w("AuvalysSeal", "the notice could not be added", it) }
+        }.onFailure { android.util.Log.w("VibelysSeal", "the notice could not be added", it) }
     }
 }
 

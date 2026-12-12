@@ -451,7 +451,7 @@ fun CollectionRow(icon: ImageVector, label: String, tint: Color = Au.colors.text
     }
 }
 
-/** The empty state (spec 1.10.3): the Auvalys mark 72 dp and one Section 20/26 Bold line. */
+/** The empty state (spec 1.10.3): the VIBELYS mark 72 dp and one Section 20/26 Bold line. */
 @Composable
 fun EmptyMessage(text: String, modifier: Modifier = Modifier) {
     EmptyState(text, modifier)

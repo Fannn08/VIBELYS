@@ -18,7 +18,7 @@ object BackupModule {
 }
 
 /**
- * "Export playlist": CSV or M3U, saved to Documents/AuvalysExports or shared. [online] = the songs come from a
+ * "Export playlist": CSV or M3U, saved to Documents/VIBELYSExports or shared. [online] = the songs come from a
  * YouTube list (M3U then writes "#YTM:" lines).
  */
 @Composable

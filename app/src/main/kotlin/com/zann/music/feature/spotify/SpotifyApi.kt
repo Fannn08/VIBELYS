@@ -44,7 +44,7 @@ import java.util.UUID
 class SpotifySignInException(val reason: SpotifyException) : java.io.IOException(reason.message, reason)
 
 /**
- * Everything Auvalys reads from Spotify: tokens (19.5), the library (19.6), the profile (19.2) and the Canvas lookups of
+ * Everything VIBELYS reads from Spotify: tokens (19.5), the library (19.6), the profile (19.2) and the Canvas lookups of
  * the animated covers (20). One instance per process ([SpotifyFeature.api]).
  */
 class SpotifyApi(private val context: Context, private val graph: AppGraph) {
@@ -53,6 +53,7 @@ class SpotifyApi(private val context: Context, private val graph: AppGraph) {
     private val client = SpotifyClient(graph.http, SpotifyLimits.LIBRARY)
     private val canvasClient = SpotifyClient(graph.http, SpotifyLimits.CANVAS)
     private val tokenPage = HiddenTokenPage(context, graph.http)
+    private val totp = SpotifyTotp(graph.http)
 
     // ---------------------------------------------------------------- tokens
 
@@ -108,7 +109,9 @@ class SpotifyApi(private val context: Context, private val graph: AppGraph) {
         val job =
             fetchLock.withLock {
                 fetch?.takeIf { it.isActive } ?: scope.async(Dispatchers.Default) {
-                    var outcome = tokenPage.fetch(cookie)
+                    // cara 2.1.19 dulu (HTTP, ~1 dtk); peramban tersembunyi hanya cadangan
+                    var outcome: HiddenTokenPage.Outcome =
+                        totp.fetch(cookie)?.let { HiddenTokenPage.Outcome.Token(it) } ?: tokenPage.fetch(cookie)
                     // a second attempt starts from wiped web storage (done by every attempt) once more
                     if (outcome is HiddenTokenPage.Outcome.Failed) outcome = tokenPage.fetch(cookie)
                     when (outcome) {
@@ -438,7 +441,7 @@ class SpotifyApi(private val context: Context, private val graph: AppGraph) {
             }
             runCatching { session.deleteKey() }
             _changes.value++
-            Log.i("AuvalysSpotify", "disconnected")
+            Log.i("VibelysSpotify", "disconnected")
         }
     }
 

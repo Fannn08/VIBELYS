@@ -34,7 +34,7 @@ import java.time.Duration
 
 /**
  * Background recognition started from the Quick Settings tile: a microphone foreground service that listens, shows its
- * progress in a notification and ends with a result notification ("listen on Auvalys") that stays until dismissed.
+ * progress in a notification and ends with a result notification ("listen on VIBELYS") that stays until dismissed.
  */
 class RecognitionService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

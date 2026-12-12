@@ -112,7 +112,7 @@ object Text {
  * same change on the account. Remote failures are only logged; the local change stays.
  */
 object SongRepo {
-    private const val TAG = "AuvalysLibrary"
+    private const val TAG = "VibelysLibrary"
 
     /** Stores songs the app saw online. Existing rows keep the user's data and edits; only missing details are filled. */
     suspend fun store(graph: AppGraph, tracks: List<Track>): List<SongEntity> {

@@ -9,10 +9,10 @@ internal fun manifest(
     notes: String = "",
     min: Long = 0,
     at: Long = 1764495234000,
-    url: String = "https://srv.auvalys.id/v1/update/apk/com.zann.music.preview/$code",
+    url: String = "https://srv.vibelys.test/v1/update/apk/com.zann.music.preview/$code",
 ) = UpdateManifest(code, name, size, sha256, notes, min, at, url)
 
-internal const val BASE = "https://srv.auvalys.id"
+internal const val BASE = "https://srv.vibelys.test"
 internal const val PKG = "com.zann.music.preview"
 
 /** The JSON the server sends for a manifest (all fields), with overrides as raw JSON values. */

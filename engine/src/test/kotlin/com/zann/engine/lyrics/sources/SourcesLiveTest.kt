@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
 /** Asks the real services; runs only with `-Plive=true`. Prints what each source gave. */
 class SourcesLiveTest {
     @Before
-    fun onlyWhenAsked() = assumeTrue(System.getProperty("auvalys.live") == "true")
+    fun onlyWhenAsked() = assumeTrue(System.getProperty("vibelys.live") == "true")
 
     private val http = LyricsHttp(OkHttpClient())
     private val youtube = YouTubeMusic()

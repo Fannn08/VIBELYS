@@ -8,7 +8,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import com.zann.music.ui.theme.AuvalysTheme
+import com.zann.music.ui.theme.VibelysTheme
 
 /**
  * The poster maker's own window (FEATURES.md 22). It is an activity so Android brings it back after the app was killed
@@ -26,7 +26,7 @@ class PosterActivity : ComponentActivity() {
         val sessionId = savedInstanceState?.getString(STATE_SESSION)
         vm.start(sessionId, intent?.getStringArrayListExtra(EXTRA_SONGS))
         setContent {
-            AuvalysTheme {
+            VibelysTheme {
                 PosterRoot(vm, onFinish = ::leave)
             }
         }

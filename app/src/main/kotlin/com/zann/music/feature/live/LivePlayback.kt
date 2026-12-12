@@ -53,7 +53,7 @@ import kotlin.math.abs
  * The changes made here never count as the user's ([PlaybackHub.userCommands] only carries a person's commands).
  */
 internal object LivePlayback {
-    private const val TAG = "AuvalysLive"
+    private const val TAG = "VibelysLive"
 
     private var graph: AppGraph? = null
     private var started = false

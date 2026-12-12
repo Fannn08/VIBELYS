@@ -30,7 +30,7 @@ import kotlin.math.sin
 /**
  * "Bagikan kartu": a 1080 x 1920 PNG through the share sheet (the app's share-picture plumbing: [Gfx] fonts and
  * pictures, [ImageSaver] cache copy, [BrandMark] mark). Flat: one dark page colour, the members' circles around the
- * meeting point as on the cover, the names, the percentage, the connecting song with its cover, the Auvalys mark.
+ * meeting point as on the cover, the names, the percentage, the connecting song with its cover, the VIBELYS mark.
  */
 internal object TemuCard {
     private const val W = 1080

@@ -77,7 +77,7 @@ import com.zann.music.ui.theme.pressScale
 import kotlin.math.roundToInt
 
 /**
- * The Auvalys switch (both styles): a 52 x 32 dp capsule, 28 dp thumb that widens to 34 dp while pressed; on = ink track
+ * The VIBELYS switch (both styles): a 52 x 32 dp capsule, 28 dp thumb that widens to 34 dp while pressed; on = ink track
  * with a page-coloured thumb; off = opaque track, light thumb and a 1 dp outline. Can be swiped; haptic tick on change.
  */
 @Composable

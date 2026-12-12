@@ -44,7 +44,7 @@ data class SpotifyLimits(
 }
 
 /**
- * Spotify's web endpoints as Auvalys uses them, with the safety rules of FEATURES 19.5: credentials (Authorization,
+ * Spotify's web endpoints as VIBELYS uses them, with the safety rules of FEATURES 19.5: credentials (Authorization,
  * Client-Token, Cookie) only over https to spotify.com and its subdomains; requests with credentials and every POST
  * never follow redirects; credential-free reads may also go to spotifycdn.com and scdn.co; oversized answers are
  * refused; tokens, cookies and bodies are never logged (nothing here logs at all).

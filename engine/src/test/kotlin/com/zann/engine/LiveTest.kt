@@ -16,7 +16,7 @@ class LiveTest {
     private val yt = YouTubeMusic()
 
     @Before
-    fun onlyWhenAsked() = assumeTrue(System.getProperty("auvalys.live") == "true")
+    fun onlyWhenAsked() = assumeTrue(System.getProperty("vibelys.live") == "true")
 
     @Test
     fun searchThenPlay() =

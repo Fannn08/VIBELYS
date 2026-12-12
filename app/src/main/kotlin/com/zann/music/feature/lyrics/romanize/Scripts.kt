@@ -20,7 +20,7 @@ internal object Japanese {
                 com.atilika.kuromoji.ipadic.Tokenizer().also { tokenizer = it }
             } catch (e: Throwable) {
                 // also an OutOfMemoryError on small phones: stay with kana only
-                Log.w("AuvalysRoman", "Japanese dictionary not available", e)
+                Log.w("VibelysRoman", "Japanese dictionary not available", e)
                 failed = true
                 null
             }

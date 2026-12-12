@@ -33,7 +33,7 @@ sealed interface UpdateState {
     /** "Pembaruan tersedia". */
     data class Offer(val manifest: UpdateManifest, val forced: Boolean) : UpdateState
 
-    /** "Izinkan Auvalys memasang pembaruan". */
+    /** "Izinkan VIBELYS memasang pembaruan". */
     data class NeedPermission(val manifest: UpdateManifest, val forced: Boolean) : UpdateState
 
     /** The download; [hidden] = the user hid the alert and it goes on in the notification. */
@@ -56,7 +56,7 @@ sealed interface UpdateState {
  * screen is gone; the alerts only draw [state].
  */
 object UpdateController {
-    private const val TAG = "AuvalysUpdate"
+    private const val TAG = "VibelysUpdate"
 
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
@@ -186,7 +186,7 @@ object UpdateController {
     private suspend fun fetch(app: Context): CheckResult =
         withContext(Dispatchers.IO) {
             val http = app.graph.http.newBuilder().connectTimeout(8, TimeUnit.SECONDS).readTimeout(12, TimeUnit.SECONDS).build()
-            // update lewat server VIBELYS sendiri (ANALYTICS_URL + x-zann-key), bukan server Auvalys
+            // update lewat server VIBELYS sendiri (ANALYTICS_URL + x-zann-key), bukan server VIBELYS
             val api = VibelysUpdateApi(http, BuildConfig.ANALYTICS_URL, BuildConfig.ANALYTICS_KEY)
             val cached = cachedManifest
             val result = api.check(installedCode(app))
@@ -244,7 +244,7 @@ object UpdateController {
         start(context.applicationContext, manifest, forced)
     }
 
-    /** "Buka pengaturan": the system page where the user allows Auvalys to install apps. */
+    /** "Buka pengaturan": the system page where the user allows VIBELYS to install apps. */
     fun openPermissionSettings(activity: Activity) {
         runCatching {
             activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}")))

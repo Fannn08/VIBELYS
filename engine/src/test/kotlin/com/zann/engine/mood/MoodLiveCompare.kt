@@ -15,7 +15,7 @@ import kotlin.test.Test
 
 /**
  * The mood meter on real recordings, to calibrate [MoodMeter.energyOf] (owner, 28 Nov 2026: a sad song followed by a DJ
- * track in shuffle). Runs only with `-Plive=true`. Each song's Opus stream is downloaded once into <temp dir>/auvalys-moodtest
+ * track in shuffle). Runs only with `-Plive=true`. Each song's Opus stream is downloaded once into <temp dir>/vibelys-moodtest
  * (the chord test's folder is reused when it has the file), decoded at 48 kHz like the phone plays it, fed to the meter
  * as the app does (first 8 s skipped, 60 s heard) and printed with its features. "v:" in front of a query searches
  * videos (DJ remixes mostly live there), otherwise songs. The group after "|" is the expected mood, for the table.
@@ -24,10 +24,10 @@ class MoodLiveCompare {
     private val yt = YouTubeMusic()
 
     @Before
-    fun onlyWhenAsked() = assumeTrue(System.getProperty("auvalys.live") == "true")
+    fun onlyWhenAsked() = assumeTrue(System.getProperty("vibelys.live") == "true")
 
-    private val dir = File(System.getProperty("java.io.tmpdir"), "auvalys-moodtest").apply { mkdirs() }
-    private val chordDir = File(System.getProperty("java.io.tmpdir"), "auvalys-chordtest")
+    private val dir = File(System.getProperty("java.io.tmpdir"), "vibelys-moodtest").apply { mkdirs() }
+    private val chordDir = File(System.getProperty("java.io.tmpdir"), "vibelys-chordtest")
 
     private val songs =
         listOf(

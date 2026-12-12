@@ -44,8 +44,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zann.music.R
 import com.zann.music.core.feature.ScreenScope
-import com.zann.music.feature.account.auvalys.AccountGate
-import com.zann.music.feature.account.auvalys.screenGate
+import com.zann.music.feature.account.vibelys.AccountGate
+import com.zann.music.feature.account.vibelys.screenGate
 import com.zann.music.feature.live.JoinCodeAlert
 import com.zann.music.feature.social.SocialAccount
 import com.zann.music.feature.social.SocialException
@@ -90,7 +90,7 @@ internal fun TemuYouRow(scope: ScreenScope) {
     val state by TemuRepo.list.collectAsState()
     val newest = state.items?.firstOrNull()?.takeIf { it.members.isNotEmpty() }
     GroupRow(stringResource(R.string.temu_title), icon = TemuLook.Icon, subtitle = newest?.let { namesLine(it) }) {
-        // Akun Auvalys first ("Masuk dulu" over the Kamu tab), then the list (SATU-AKUN.md 3.2)
+        // Akun VIBELYS first ("Masuk dulu" over the Kamu tab), then the list (SATU-AKUN.md 3.2)
         val open = scope.open
         AccountGate.open(graph, toLive = false) { open(Route.Feature(TemuFeature.LIST)) }
     }
@@ -102,7 +102,7 @@ internal class Once {
 }
 
 /**
- * The list screen "Titik Temu" (Akun Auvalys first: [screenGate]): "Buat Titik Temu" and "Gabung dengan kode", then
+ * The list screen "Titik Temu" (Akun VIBELYS first: [screenGate]): "Buat Titik Temu" and "Gabung dengan kode", then
  * the user's Titik Temu as cards (members' circles, names, "78% cocok"). Top right: "Ganti nama". Pull to refresh. An
  * invite link opens this screen with the join flow started (after the sign-in when needed).
  */
@@ -226,7 +226,7 @@ private fun TemuList(scope: ScreenScope) {
                 Box {
                     BarAction(AuIcons.MoreHoriz, stringResource(R.string.library_more), tint = c.text) { menu = true }
                     AuPullDown(menu, { menu = false }) {
-                        // the server user is the account: it is deleted with "Hapus akun" in Akun Auvalys, not here
+                        // the server user is the account: it is deleted with "Hapus akun" in Akun VIBELYS, not here
                         AuMenuItem(stringResource(R.string.temu_settings_rename), onClick = { menu = false; renaming = true }, icon = AuIcons.Edit)
                     }
                 }

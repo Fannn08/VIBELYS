@@ -7,7 +7,7 @@ import com.zann.music.feature.downloads.DownloadsModule
 import com.zann.music.feature.local.LocalModule
 
 /**
- * The library's part of the app's image loader (called from AuvalysApp.newImageLoader): phone-file covers, the disk
+ * The library's part of the app's image loader (called from VibelysApp.newImageLoader): phone-file covers, the disk
  * cache size setting and the offline cover copies.
  */
 object LibraryImages {

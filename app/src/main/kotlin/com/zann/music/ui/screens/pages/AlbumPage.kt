@@ -131,7 +131,7 @@ internal class AlbumState(private val scope: CoroutineScope, private val graph: 
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                android.util.Log.w("Auvalys", "album $id failed", e)
+                android.util.Log.w("VIBELYS", "album $id failed", e)
                 if (e is YtException && e.status == 404) dropIfNotSaved()
                 error = e
             } finally {

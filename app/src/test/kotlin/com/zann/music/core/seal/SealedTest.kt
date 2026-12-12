@@ -40,19 +40,19 @@ class SealedTest {
     @Test
     fun `the typed accessors give the server's address and routes`() {
         SealTestVault.open()
-        assertEquals("https://srv.auvalys.id", Sealed.serverBase())
-        assertEquals("srv.auvalys.id", Sealed.serverHost())
-        assertEquals("wss://srv.auvalys.id/v1/live", Sealed.liveUrl())
+        assertEquals("https://srv.vibelys.test", Sealed.serverBase())
+        assertEquals("srv.vibelys.test", Sealed.serverHost())
+        assertEquals("wss://srv.vibelys.test/v1/live", Sealed.liveUrl())
         assertEquals("/v1/crash", Sealed.crashRoute())
         assertEquals("/v1/update/latest?pkg=", Sealed.updateLatestRoute())
         assertEquals("/v1/update/apk/", Sealed.updateApkRoute())
         assertEquals("/v1/admin/crashes", Sealed.adminCrashesRoute())
-        assertEquals("https://srv.auvalys.id/t/", Sealed.temuLinkPrefix())
-        assertEquals("https://srv.auvalys.id/r/", Sealed.roomLinkPrefix())
+        assertEquals("https://srv.vibelys.test/t/", Sealed.temuLinkPrefix())
+        assertEquals("https://srv.vibelys.test/r/", Sealed.roomLinkPrefix())
         assertEquals("/p/", Sealed.playlistRoute())
-        assertEquals("https://srv.auvalys.id/p/", Sealed.playlistLinkPrefix())
-        assertEquals("Auvalys/5.0.0-beta.51 Android", Sealed.appAgent("5.0.0-beta.51"))
-        assertEquals("Auvalys Android", Sealed.plainAgent())
+        assertEquals("https://srv.vibelys.test/p/", Sealed.playlistLinkPrefix())
+        assertEquals("VIBELYS/5.0.0-beta.51 Android", Sealed.appAgent("5.0.0-beta.51"))
+        assertEquals("VIBELYS Android", Sealed.plainAgent())
         assertTrue(Sealed.mobileChromeAgent()!!.contains("Chrome/124"))
     }
 
@@ -137,7 +137,7 @@ class SealedTest {
         for ((name, blob) in SealedBlobs.data) {
             val raw = Base64.getDecoder().decode(blob)
             assertTrue("$name is IV + tag at least", raw.size >= 12 + 16 + 1)
-            assertFalse("$name is not readable", blob.contains("auvalys", ignoreCase = true) || blob.contains("https"))
+            assertFalse("$name is not readable", blob.contains("vibelys", ignoreCase = true) || blob.contains("https"))
         }
     }
 

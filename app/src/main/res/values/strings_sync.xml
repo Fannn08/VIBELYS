@@ -13,7 +13,7 @@
     <string name="sync_wrong_version">Versi tidak cocok. Perbarui VIBELYS di ponsel dan PC.</string>
 
     <string name="sync_paste_title">Tempel kode sinkron</string>
-    <string name="sync_paste_hint">Kode (auvalys://sync…)</string>
+    <string name="sync_paste_hint">Kode (vibelys://sync…)</string>
     <string name="sync_paste_from_clipboard">Tempel dari papan klip</string>
     <string name="sync_clipboard_empty">Papan klip kosong</string>
     <string name="sync_cancel">Batal</string>

@@ -74,7 +74,7 @@ class WidgetControlReceiver : BroadcastReceiver() {
         }
         val live = WidgetHub.player
         if (live != null) {
-            runCatching { perform(live, action) }.onFailure { Log.w("AuvalysWidget", "control failed", it) }
+            runCatching { perform(live, action) }.onFailure { Log.w("VibelysWidget", "control failed", it) }
             return
         }
         val pending = goAsync()
@@ -100,7 +100,7 @@ class WidgetControlReceiver : BroadcastReceiver() {
                         // keep the connection a moment so the command reaches the service, then let go
                         main.postDelayed({ runCatching { controller.release() } }, 3_000L)
                     } catch (t: Throwable) {
-                        Log.w("AuvalysWidget", "player not reachable", t)
+                        Log.w("VibelysWidget", "player not reachable", t)
                     } finally {
                         finish()
                     }
@@ -108,7 +108,7 @@ class WidgetControlReceiver : BroadcastReceiver() {
                 ContextCompat.getMainExecutor(app),
             )
         } catch (t: Throwable) {
-            Log.w("AuvalysWidget", "player not reachable", t)
+            Log.w("VibelysWidget", "player not reachable", t)
             finish()
         }
     }
@@ -137,7 +137,7 @@ class WidgetControlReceiver : BroadcastReceiver() {
             runCatching {
                 graph.db.songs().setLiked(now.id, if (liked) System.currentTimeMillis() else null)
                 if (!now.id.startsWith("local:")) Account.active?.setLiked(now.id, liked)
-            }.onFailure { Log.w("AuvalysWidget", "like failed", it) }
+            }.onFailure { Log.w("VibelysWidget", "like failed", it) }
         }
     }
 

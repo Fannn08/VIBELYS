@@ -122,7 +122,7 @@ class UpdateManifestTest {
     fun thePackageIdIsCheckedBeforeItGoesIntoAnAddress() {
         assertTrue(UpdateManifestParser.validPackage("com.zann.music"))
         assertTrue(UpdateManifestParser.validPackage("com.zann.music.preview"))
-        for (bad in listOf("", "ab", "Com.Auvalys", "com/auvalys", "com.auvalys?x=1", "1com.auvalys", "com auvalys", "a".repeat(90))) {
+        for (bad in listOf("", "ab", "Com.VIBELYS", "com/vibelys", "com.vibelys?x=1", "1com.vibelys", "com vibelys", "a".repeat(90))) {
             assertFalse("bad: $bad", UpdateManifestParser.validPackage(bad))
             assertNull(UpdateManifestParser.parse(manifestJson(), BASE, bad))
         }

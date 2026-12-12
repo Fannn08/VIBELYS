@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.zann.music.AppGraph
 import com.zann.music.R
 import com.zann.music.core.feature.ScreenScope
-import com.zann.music.feature.account.auvalys.rememberSignedIn
+import com.zann.music.feature.account.vibelys.rememberSignedIn
 import com.zann.music.feature.library.CoverImage
 import com.zann.music.feature.library.LibIcons
 import com.zann.music.feature.library.MosaicCover
@@ -162,7 +162,7 @@ private class SharedLoad(private val scope: CoroutineScope, private val graph: A
 }
 
 /**
- * "Playlist dibagikan" (FEATURES 44): a playlist someone shared with an Auvalys link, read from the server without an
+ * "Playlist dibagikan" (FEATURES 44): a playlist someone shared with an VIBELYS link, read from the server without an
  * account. The playlist page of the app (the hero header with the 2 x 2 mosaic or one cover, the title, "dari <nama>"
  * with the owner's photo, "<n> lagu • <durasi>", Putar, Acak, Simpan ke Koleksi and the more menu) and its song rows
  * (tap plays the list from that song, the row menu is the normal song menu, long press selects). States: loading,

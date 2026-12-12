@@ -40,7 +40,7 @@ import androidx.core.content.ContextCompat
 import com.zann.music.AppGraph
 import com.zann.music.R
 import com.zann.music.core.seal.Sealed
-import com.zann.music.feature.account.auvalys.AlertField
+import com.zann.music.feature.account.vibelys.AlertField
 import com.zann.music.feature.social.SocialClient
 import com.zann.music.feature.social.SocialException
 import com.zann.music.feature.social.SocialProblem

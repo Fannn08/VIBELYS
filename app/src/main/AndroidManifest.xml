@@ -27,7 +27,7 @@
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
         <package android:name="com.instagram.android" />
-        <!-- Akun Auvalys: the browser's Custom Tabs service, so the sign-in sheet is started and connected ahead -->
+        <!-- Akun VIBELYS: the browser's Custom Tabs service, so the sign-in sheet is started and connected ahead -->
         <intent>
             <action android:name="android.support.customtabs.action.CustomTabsService" />
         </intent>
@@ -42,7 +42,7 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
-    <!-- poster and share pictures: saving into Pictures/Auvalys on Android 8 and 9 (10+ needs no permission) -->
+    <!-- poster and share pictures: saving into Pictures/VIBELYS on Android 8 and 9 (10+ needs no permission) -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
@@ -57,7 +57,7 @@
         android:required="false" />
 
     <application
-        android:name=".AuvalysApp"
+        android:name=".VibelysApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
@@ -109,7 +109,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
-            <!-- Titik Temu / Dengar Bersama / shared-playlist App Links of srv.auvalys.id were removed: that server is not ours -->
+            <!-- Titik Temu / Dengar Bersama / shared-playlist App Links of srv.vibelys.test were removed: that server is not ours -->
         </activity>
 
         <!-- Launcher icons (Look and style > App icon): one alias per icon, exactly one enabled at a time. -->
@@ -411,7 +411,7 @@
             android:launchMode="singleTop"
             android:theme="@style/Theme.VIBELYS" />
 
-        <!-- PC sync code (auvalys://sync?..., or the earlier zaneva://sync?... and auralys://sync?...) scanned with another camera app
+        <!-- PC sync code (vibelys://sync?..., or the earlier zaneva://sync?... and auralys://sync?...) scanned with another camera app
              opens the sync screen; nothing starts before the user confirms -->
         <activity
             android:name=".feature.sync.SyncLinkActivity"
@@ -424,7 +424,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="auvalys" android:host="sync" />
+                <data android:scheme="vibelys" android:host="sync" />
                 <!-- the name in between (Zaneva), still accepted -->
                 <data android:scheme="zaneva" android:host="sync" />
                 <!-- wire name shared with the PC app: its QR codes still say auralys://sync until it is renamed -->
@@ -432,11 +432,11 @@
             </intent-filter>
         </activity>
 
-        <!-- Akun Auvalys: the end of the Google sign-in in the browser (vibelys://auth/done?code=..&state=..). It shows
+        <!-- Akun VIBELYS: the end of the Google sign-in in the browser (vibelys://auth/done?code=..&state=..). It shows
              nothing: it hands the code over (checked against the state the app sent) and brings the app back, which
              closes the Custom Tab. -->
         <activity
-            android:name=".feature.account.auvalys.AuthDoneActivity"
+            android:name=".feature.account.vibelys.AuthDoneActivity"
             android:excludeFromRecents="true"
             android:exported="true"
             android:noHistory="true"

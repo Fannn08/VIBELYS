@@ -24,10 +24,10 @@ internal object SealNames {
     const val API_SEARCH = "api.search"
     const val API_STREAM = "api.stream"
 
-    /** Not in the file: the build adds it from the Gradle property `auvalysGoogleWebClientId` (absent when that is empty). */
+    /** Not in the file: the build adds it from the Gradle property `vibelysGoogleWebClientId` (absent when that is empty). */
     const val GOOGLE_CLIENT = "google.client"
 
-    /** Not in the file either: the streaming API's key, from the Gradle property `auvalysApiKey` (b65). */
+    /** Not in the file either: the streaming API's key, from the Gradle property `vibelysApiKey` (b65). */
     const val API_KEY = "api.key"
 }
 
@@ -108,13 +108,13 @@ internal object Sealed {
 
     // ---- typed accessors: null = the vault is closed (or the build lacks the name) --------------------------------------
 
-    /** `https://srv.auvalys.id`, without a trailing slash. */
+    /** `<server.base>`, without a trailing slash. */
     fun serverBase(): String? = get(SealNames.SERVER_BASE)?.trimEnd('/')
 
-    /** `srv.auvalys.id`. */
+    /** `<server.base>`. */
     fun serverHost(): String? = serverBase()?.substringAfter("://")
 
-    /** `wss://srv.auvalys.id/v1/live`. */
+    /** `<wss server>/v1/live`. */
     fun liveUrl(): String? {
         val host = serverHost() ?: return null
         val route = get(SealNames.SERVER_LIVE) ?: return null
@@ -139,22 +139,22 @@ internal object Sealed {
     /** `/r/` (Dengar Bersama invite links). */
     fun roomRoute(): String? = get(SealNames.LINK_ROOM)
 
-    /** `https://srv.auvalys.id/t/`, the front of a Titik Temu invite link. */
+    /** `<server.base>/t/`, the front of a Titik Temu invite link. */
     fun temuLinkPrefix(): String? = serverBase()?.let { base -> temuRoute()?.let { base + it } }
 
-    /** `https://srv.auvalys.id/r/`, the front of a room invite link. */
+    /** `<server.base>/r/`, the front of a room invite link. */
     fun roomLinkPrefix(): String? = serverBase()?.let { base -> roomRoute()?.let { base + it } }
 
     /** `/p/` (shared playlist links). */
     fun playlistRoute(): String? = get(SealNames.LINK_PLAYLIST)
 
-    /** `https://srv.auvalys.id/p/`, the front of a shared playlist link. */
+    /** `<server.base>/p/`, the front of a shared playlist link. */
     fun playlistLinkPrefix(): String? = serverBase()?.let { base -> playlistRoute()?.let { base + it } }
 
-    /** `Auvalys/<version> Android`, what the server calls send as their user agent. */
+    /** `VIBELYS/<version> Android`, what the server calls send as their user agent. */
     fun appAgent(version: String): String? = get(SealNames.UA_APP)?.replace("{v}", version)
 
-    /** `Auvalys Android`, the user agent of a call that does not carry the version. */
+    /** `VIBELYS Android`, the user agent of a call that does not carry the version. */
     fun plainAgent(): String? = get(SealNames.UA_PLAIN)
 
     /** The mobile Chrome user agent the Spotify sign-in page falls back to. */
@@ -169,10 +169,10 @@ internal object Sealed {
     /** The user agent Wikimedia's policy asks for (the app, its version and a contact page). */
     fun wikiAgent(version: String): String? = get(SealNames.UA_WIKI)?.replace("{v}", version)
 
-    /** `https://srv.auvalys.id/search`, the streaming API search endpoint (b59). */
+    /** `<server.base>/search`, the streaming API search endpoint (b59). */
     fun apiSearch(): String? = serverBase()?.let { base -> get(SealNames.API_SEARCH)?.let { base + it } }
 
-    /** `https://srv.auvalys.id/stream/`, the streaming API stream base (b59; append track id + "?quality=..."). */
+    /** `<server.base>/stream/`, the streaming API stream base (b59; append track id + "?quality=..."). */
     fun apiStream(): String? = serverBase()?.let { base -> get(SealNames.API_STREAM)?.let { base + it } }
 
     /** The public Google Web client id of the sign-in; null when the build has none (or the vault is closed). */

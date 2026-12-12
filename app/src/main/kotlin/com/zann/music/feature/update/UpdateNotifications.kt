@@ -16,7 +16,7 @@ import java.util.Locale
 
 /** The notifications of the updater, all in the channel "Pembaruan" (low importance, no sound). */
 object UpdateNotifications {
-    const val CHANNEL = "auvalys_updates"
+    const val CHANNEL = "vibelys_updates"
 
     /** "Pembaruan tersedia" (background check). */
     const val ID_AVAILABLE = 4210
@@ -27,7 +27,7 @@ object UpdateNotifications {
     /** "Ketuk untuk memasang": the system's confirm screen could not be opened over another app. */
     const val ID_CONFIRM = 4212
 
-    /** "Auvalys sudah diperbarui". */
+    /** "VIBELYS sudah diperbarui". */
     const val ID_UPDATED = 4213
 
     /** Action of the intent a notification sends to the main screen: show the update alert. */
@@ -39,6 +39,7 @@ object UpdateNotifications {
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        runCatching { nm.deleteNotificationChannel(com.zann.music.core.LegacyNames.UPDATE_CHANNEL) }
         if (nm.getNotificationChannel(CHANNEL) != null) return
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, context.getString(R.string.update_channel), NotificationManager.IMPORTANCE_LOW).apply {
@@ -119,7 +120,7 @@ object UpdateNotifications {
         post(context, ID_CONFIRM, n)
     }
 
-    /** "Auvalys sudah diperbarui", posted by the new version after an update this app started. */
+    /** "VIBELYS sudah diperbarui", posted by the new version after an update this app started. */
     fun updated(context: Context, versionName: String) {
         val n =
             base(context)

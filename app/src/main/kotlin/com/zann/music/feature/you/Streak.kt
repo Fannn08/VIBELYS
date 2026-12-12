@@ -134,7 +134,7 @@ object Streak {
             combine(graph.db.ytYou().playCount(), graph.prefs.flow(YouPrefs.StreakRecoveries), minutes) { n, rec, _ -> n to rec }
                 .conflate()
                 .collect { (n, rec) ->
-                    runCatching { refresh(graph, n, rec) }.onFailure { android.util.Log.w("Auvalys", "streak check failed", it) }
+                    runCatching { refresh(graph, n, rec) }.onFailure { android.util.Log.w("VIBELYS", "streak check failed", it) }
                 }
         }
     }

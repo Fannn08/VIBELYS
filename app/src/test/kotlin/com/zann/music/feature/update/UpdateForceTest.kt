@@ -10,7 +10,7 @@ class UpdateForceTest {
     private val day = 24L * 3_600_000L
     private val now = 1_800_000_000_000L
 
-    private fun manifest(code: Long = 549, min: Long = 549) = UpdateManifest(code, "5.0.0-beta.$code", 60_000_000L, "a".repeat(64), "", min, now, "https://srv.auvalys.id/v1/update/apk/com.zann.music.preview/$code")
+    private fun manifest(code: Long = 549, min: Long = 549) = UpdateManifest(code, "5.0.0-beta.$code", 60_000_000L, "a".repeat(64), "", min, now, "https://srv.vibelys.test/v1/update/apk/com.zann.music.preview/$code")
 
     @Test
     fun theWindowIsThirtyDaysFromTheFirstTimeItWasSeen() {

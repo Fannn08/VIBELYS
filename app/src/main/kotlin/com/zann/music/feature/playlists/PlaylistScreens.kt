@@ -17,7 +17,7 @@ object PlaylistScreens {
     /** A YouTube playlist page (9.3); args: id (YouTube playlist id). */
     const val ONLINE = "online_playlist"
 
-    /** A playlist someone shared with an Auvalys link (FEATURES 44); args: code. Opens without Akun Auvalys. */
+    /** A playlist someone shared with an VIBELYS link (FEATURES 44); args: code. Opens without Akun VIBELYS. */
     const val SHARED = "shared_playlist"
 
     fun sharedRoute(code: String): com.zann.music.ui.nav.Route = com.zann.music.ui.nav.Route.Feature(SHARED, mapOf("code" to code))

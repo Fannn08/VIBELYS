@@ -24,7 +24,7 @@ import java.util.concurrent.ConcurrentHashMap
  * sent to YouTube.
  */
 object PlaylistRepo {
-    private const val TAG = "AuvalysPlaylists"
+    private const val TAG = "VibelysPlaylists"
 
     /**
      * Linked playlists being changed right now (id -> until when, ms). The account sync should not rewrite a list

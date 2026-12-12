@@ -34,7 +34,7 @@ object PlaylistCodes {
         return TemuCodes.normalize(if (end >= 0) rest.substring(0, end) else rest)
     }
 
-    /** The code of the first shared playlist link inside shared text ("Dengar playlist Pagi di Auvalys: https://..."). */
+    /** The code of the first shared playlist link inside shared text ("Dengar playlist Pagi di VIBELYS: https://..."). */
     fun findIn(text: String?): String? {
         if (text.isNullOrBlank() || text.length > 4096) return null
         val host = Sealed.serverHost() ?: return null
@@ -46,8 +46,8 @@ object PlaylistCodes {
 }
 
 /**
- * Shared playlist links coming into the app (StartHost): `https://srv.auvalys.id/p/<CODE>` or text that holds one. The
- * page opens without Akun Auvalys.
+ * Shared playlist links coming into the app (StartHost): `<server.base>/p/<CODE>` or text that holds one. The
+ * page opens without Akun VIBELYS.
  */
 object PlaylistLinks {
     fun routeFor(uri: String?): Route? = PlaylistCodes.fromLink(uri)?.let { PlaylistScreens.sharedRoute(it) }

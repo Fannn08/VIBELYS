@@ -13,7 +13,7 @@ import kotlinx.serialization.json.put
 /**
  * Display name and username of the identity on the server (TITIK-TEMU.md section 3, DENGAR-BERSAMA.md section 1):
  * `GET /v1/users/me`, `PATCH /v1/users/me`, `GET /v1/usernames/{name}`, `PUT /v1/users/me/username`. The identity
- * itself comes from Akun Auvalys (the Google sign-in, SATU-AKUN.md): the app no longer registers anonymous users. The
+ * itself comes from Akun VIBELYS (the Google sign-in, SATU-AKUN.md): the app no longer registers anonymous users. The
  * name is a display name (1 to 30 characters after trimming, no control characters; the Google name by default); the
  * username ([Usernames]) is unique and needed for Dengar Bersama and Obrolan umum only.
  */

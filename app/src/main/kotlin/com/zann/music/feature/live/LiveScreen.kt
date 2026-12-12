@@ -43,12 +43,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zann.music.R
 import com.zann.music.core.feature.ScreenScope
-import com.zann.music.feature.account.auvalys.AccountGate
-import com.zann.music.feature.account.auvalys.AccountGateSheet
-import com.zann.music.feature.account.auvalys.CloudRestoreFlow
-import com.zann.music.feature.account.auvalys.UsernamePurpose
-import com.zann.music.feature.account.auvalys.UsernameSheet
-import com.zann.music.feature.account.auvalys.rememberSignedIn
+import com.zann.music.feature.account.vibelys.AccountGate
+import com.zann.music.feature.account.vibelys.AccountGateSheet
+import com.zann.music.feature.account.vibelys.CloudRestoreFlow
+import com.zann.music.feature.account.vibelys.UsernamePurpose
+import com.zann.music.feature.account.vibelys.UsernameSheet
+import com.zann.music.feature.account.vibelys.rememberSignedIn
 import com.zann.music.feature.social.SocialErrors
 import com.zann.music.feature.social.SocialException
 import com.zann.music.feature.social.SocialIdentity
@@ -81,7 +81,7 @@ import kotlinx.coroutines.launch
 internal fun chatBottom(scope: ScreenScope) = (scope.bottomPadding.calculateBottomPadding() - 80.dp).coerceAtLeast(0.dp)
 
 /**
- * "Dengar Bersama" (DENGAR-BERSAMA.md section 7, SATU-AKUN.md 3.2): first Akun Auvalys ("Masuk dulu"), a username (the
+ * "Dengar Bersama" (DENGAR-BERSAMA.md section 7, SATU-AKUN.md 3.2): first Akun VIBELYS ("Masuk dulu"), a username (the
  * shared username sheet) and the chat rules, then the segmented control
  * "Ruang" | "Obrolan umum". Ruang: the user's room, "Buat ruang", "Gabung dengan kode", "Ruang aktif". Obrolan umum:
  * the public chat with "N orang online". Links open it with the room's code; the Panel kontrol opens it to create a

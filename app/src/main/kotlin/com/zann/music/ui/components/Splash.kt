@@ -50,7 +50,7 @@ import kotlinx.coroutines.delay
  *
  * Timeline (ms, from the first frame that comes in time): the mark's arc draws in from its top to both ends (0-520),
  * the three bars rise from the bottom with a small level-meter bounce (left 140, middle 210, right 280, 520 each),
- * "Auvalys" rises in letter by letter (440-1045, its 7 letters 37.5 ms apart), "MUSIC" settles while its wide spacing
+ * "VIBELYS" rises in letter by letter (440-1045, its 7 letters 37.5 ms apart), "MUSIC" settles while its wide spacing
  * closes in (700-1060); a still hold while the first page is built underneath (to 1180), then the mark and the words
  * fade out with a slight
  * lift (220 ms). Every step follows the system animator scale; at 0 a still version shows instead.
@@ -116,7 +116,7 @@ object Splash {
             LaunchedEffect(Unit) {
                 androidx.compose.runtime.withFrameNanos {}
                 val ms = android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()
-                android.util.Log.i("AuvalysPerf", "page shown $ms ms after process start")
+                android.util.Log.i("VibelysPerf", "page shown $ms ms after process start")
             }
         }
         if (!done) {
@@ -178,9 +178,9 @@ object Splash {
         val ink = colorResource(R.color.accent)
         val dark = isSystemInDarkTheme()
         // white on dark, dark ink on light
-        val look = remember(dark) { AuvalysMark.forPage(dark) }
+        val look = remember(dark) { VibelysMark.forPage(dark) }
         // the warm-up draws the same shapes in the background colour
-        val hidden = remember(background) { AuvalysMark.Look(background) }
+        val hidden = remember(background) { VibelysMark.Look(background) }
         val markInk = if (warm) background else ink
         val family = remember { fontFamilyOf(AppFont.DEFAULT) }
         val wordStyle = remember(family) { TextStyle(fontFamily = family, fontWeight = FontWeight.ExtraBold, fontSize = 36.sp, lineHeight = 42.sp, letterSpacing = (-0.6).sp) }
@@ -218,16 +218,16 @@ object Splash {
     private fun step(t: Float, start: Float, duration: Float): Float = ((t - start) / duration).coerceIn(0f, 1f)
 
     /**
-     * The mark ([AuvalysMark]) filling the box, at the splash time [time]: the arc draws in from its top to both ends
+     * The mark ([VibelysMark]) filling the box, at the splash time [time]: the arc draws in from its top to both ends
      * (its flat ends follow), the bars rise one after the other with a small bounce.
      */
-    private fun Modifier.mark(time: () -> Float, look: AuvalysMark.Look): Modifier =
+    private fun Modifier.mark(time: () -> Float, look: VibelysMark.Look): Modifier =
         drawBehind {
             val t = time()
             val bars = FloatArray(3) { i -> Rise.transform(step(t, 140f + 70f * i, 520f)) }
-            drawAuvalysMark(
+            drawVibelysMark(
                 look,
-                scale = size.height / AuvalysMark.BOX_H,
+                scale = size.height / VibelysMark.BOX_H,
                 arc = Decelerate.transform(step(t, 0f, 520f)),
                 bars = bars,
             )

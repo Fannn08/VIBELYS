@@ -111,7 +111,7 @@ fun ShimmerRows(count: Int = 8) {
     com.zann.music.ui.components.RowPlaceholders(count)
 }
 
-/** The empty state: the Auvalys mark 72 dp and one line in Section 20/26 Bold (spec 1.10.3). */
+/** The empty state: the VIBELYS mark 72 dp and one line in Section 20/26 Bold (spec 1.10.3). */
 @Composable
 fun EmptyMessage(text: String, modifier: Modifier = Modifier) {
     com.zann.music.ui.components.EmptyState(text, modifier)

@@ -61,7 +61,7 @@ import com.zann.music.ui.components.AuSlider
 import com.zann.music.ui.components.AuSwitch
 import com.zann.music.ui.components.Chip
 import com.zann.music.ui.theme.Au
-import com.zann.music.ui.theme.AuvalysTheme
+import com.zann.music.ui.theme.VibelysTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -91,7 +91,7 @@ class WidgetSettingsActivity : ComponentActivity() {
         val initial = WidgetSettingsStore.load(this, widgetId)
         val size = previewSize()
         setContent {
-            AuvalysTheme {
+            VibelysTheme {
                 SettingsScreen(initial, size, widgetId, onDone = ::done, onCancel = ::finish)
             }
         }

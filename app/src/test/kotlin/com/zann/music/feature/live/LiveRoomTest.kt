@@ -114,13 +114,13 @@ class LiveRoomTest {
     fun theSuggestionListIsReadItemByItem() {
         val f =
             LiveRoomFrames.parse(
-                """{"t":"room.suggestions","items":[{"id":"s_1","song":{"id":"v1","title":"Satu"},"by":{"id":"u_2","username":"dapz","name":"Dapz","avatar":"https://srv.auvalys.id/v1/avatars/u_2.jpg?v=3"},"at":9},{"id":"s_2"},{"id":"s_3","song":{"id":"v3","title":"Tiga"}}]}""",
+                """{"t":"room.suggestions","items":[{"id":"s_1","song":{"id":"v1","title":"Satu"},"by":{"id":"u_2","username":"dapz","name":"Dapz","avatar":"https://srv.vibelys.test/v1/avatars/u_2.jpg?v=3"},"at":9},{"id":"s_2"},{"id":"s_3","song":{"id":"v3","title":"Tiga"}}]}""",
             )
         assertTrue("a list frame", f is LiveSuggestionsFrame)
         val items = (f as LiveSuggestionsFrame).items
         assertEquals("the broken item is dropped", listOf("s_1", "s_3"), items.map { it.id })
         assertEquals("who", "dapz", items[0].by.username)
-        assertEquals("their photo", "https://srv.auvalys.id/v1/avatars/u_2.jpg?v=3", items[0].by.avatar)
+        assertEquals("their photo", "https://srv.vibelys.test/v1/avatars/u_2.jpg?v=3", items[0].by.avatar)
         assertFalse("a server item", items[0].local)
         val result = LiveRoomFrames.parse("""{"t":"room.suggestion.result","id":"s_1","accepted":true}""")
         assertTrue("result", result is LiveSuggestionResultFrame && result.id == "s_1" && result.accepted)
@@ -179,12 +179,12 @@ class LiveRoomTest {
 
     @Test
     fun everyCodeBoxReadsBothKindsOfCode() {
-        assertEquals("room link", JoinCodes.Typed("K7P2QX9M", JoinCodes.Kind.ROOM), JoinCodes.read("https://srv.auvalys.id/r/k7p2qx9m"))
-        assertEquals("app room link", JoinCodes.Typed("K7P2QX9M", JoinCodes.Kind.ROOM), JoinCodes.read("auvalys://room/K7P2QX9M"))
-        assertEquals("Titik Temu link", JoinCodes.Typed("K7P2QX9M", JoinCodes.Kind.TEMU), JoinCodes.read("https://srv.auvalys.id/t/K7P2QX9M"))
+        assertEquals("room link", JoinCodes.Typed("K7P2QX9M", JoinCodes.Kind.ROOM), JoinCodes.read("https://srv.vibelys.test/r/k7p2qx9m"))
+        assertEquals("app room link", JoinCodes.Typed("K7P2QX9M", JoinCodes.Kind.ROOM), JoinCodes.read("vibelys://room/K7P2QX9M"))
+        assertEquals("Titik Temu link", JoinCodes.Typed("K7P2QX9M", JoinCodes.Kind.TEMU), JoinCodes.read("https://srv.vibelys.test/t/K7P2QX9M"))
         assertEquals("bare code, lower case, dash and space", JoinCodes.Typed("K7P2QX9M", null), JoinCodes.read(" k7p2-qx9m "))
-        assertEquals("pasted invite text", JoinCodes.Typed("K7P2QX9M", JoinCodes.Kind.ROOM), JoinCodes.read("Dengar bersama aku di Auvalys: https://srv.auvalys.id/r/K7P2QX9M"))
-        assertEquals("pasted Titik Temu text", JoinCodes.Typed("K7P2QX9M", JoinCodes.Kind.TEMU), JoinCodes.read("Gabung ke Titik Temu aku: https://srv.auvalys.id/t/K7P2QX9M"))
+        assertEquals("pasted invite text", JoinCodes.Typed("K7P2QX9M", JoinCodes.Kind.ROOM), JoinCodes.read("Dengar bersama aku di VIBELYS: https://srv.vibelys.test/r/K7P2QX9M"))
+        assertEquals("pasted Titik Temu text", JoinCodes.Typed("K7P2QX9M", JoinCodes.Kind.TEMU), JoinCodes.read("Gabung ke Titik Temu aku: https://srv.vibelys.test/t/K7P2QX9M"))
         assertNull("too short", JoinCodes.read("K7P2"))
         assertNull("letters outside the alphabet", JoinCodes.read("K7P2QX9O"))
         assertNull("empty", JoinCodes.read("  "))

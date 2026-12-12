@@ -16,8 +16,8 @@ import androidx.core.graphics.ColorUtils
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.zann.music.graph
-import com.zann.music.ui.components.AuvalysMark
-import com.zann.music.ui.components.drawAuvalysMark
+import com.zann.music.ui.components.VibelysMark
+import com.zann.music.ui.components.drawVibelysMark
 import okhttp3.Request
 import androidx.compose.ui.graphics.Color as ComposeColor
 import java.util.concurrent.TimeUnit
@@ -266,20 +266,20 @@ object Gfx {
         return Color.rgb((r / n).toInt(), (g / n).toInt(), (b / n).toInt())
     }
 
-    // ---- the Auvalys logo and mark --------------------------------------------------------------------------------
+    // ---- the VIBELYS logo and mark --------------------------------------------------------------------------------
 
     /**
-     * The Auvalys mark (an open arc over three sound bars, see [AuvalysMark]) in [ink], scaled into [box]: its box
+     * The VIBELYS mark (an open arc over three sound bars, see [VibelysMark]) in [ink], scaled into [box]: its box
      * (402 x 373 grid units) fills about 96 % of the box's smaller side, centred. [sunTop] and [sunBottom] are no longer
      * used (the mark is one flat colour); the parameters stay for the poster engine's calls.
      */
     @Suppress("UNUSED_PARAMETER")
     fun drawLogo(c: Canvas, box: RectF, sunTop: Int, sunBottom: Int, ink: Int) {
-        val look = AuvalysMark.Look(ComposeColor(ink))
+        val look = VibelysMark.Look(ComposeColor(ink))
         c.save()
         c.translate(box.left, box.top)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(c), Size(box.width(), box.height())) {
-            drawAuvalysMark(look, scale = min(box.width(), box.height()) / 420f)
+            drawVibelysMark(look, scale = min(box.width(), box.height()) / 420f)
         }
         c.restore()
     }

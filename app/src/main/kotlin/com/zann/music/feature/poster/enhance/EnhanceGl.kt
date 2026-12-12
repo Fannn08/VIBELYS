@@ -34,7 +34,7 @@ import kotlin.math.roundToInt
  */
 @OptIn(UnstableApi::class)
 object EnhanceGl {
-    private const val TAG = "AuvalysPoster"
+    private const val TAG = "VibelysPoster"
 
     /** The effects for the editor's playing video at [level] (the video's own size; empty for Mati). */
     fun effects(level: EnhanceLevel): List<Effect> {

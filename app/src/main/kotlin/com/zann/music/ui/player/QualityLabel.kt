@@ -263,7 +263,7 @@ private fun qualityRows(q: NowQuality, sep: Char): List<Info> {
                 QualitySource.YOUTUBE -> stringResource(if (q.otherUpload) R.string.quality_source_other_upload else R.string.quality_source_youtube)
                 QualitySource.DOWNLOAD -> stringResource(R.string.quality_source_download)
                 QualitySource.PHONE -> stringResource(R.string.quality_source_phone)
-                QualitySource.AUVALYS -> stringResource(R.string.quality_source_auvalys)
+                QualitySource.VIBELYS -> stringResource(R.string.quality_source_vibelys)
             },
             if (q.source == QualitySource.YOUTUBE && q.fromCache) stringResource(R.string.quality_source_cache) else null,
         )

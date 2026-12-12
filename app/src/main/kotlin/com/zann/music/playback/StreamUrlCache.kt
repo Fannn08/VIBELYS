@@ -8,8 +8,8 @@ import com.zann.music.feature.playback.QualityPick
 import com.zann.music.feature.playback.StreamQuality
 import com.zann.music.feature.sound.SoundEngine
 import com.zann.engine.YouTubeMusic
-import com.zann.engine.api.AuvalysApi
-import com.zann.engine.api.AuvalysTrack
+import com.zann.engine.api.VibelysApi
+import com.zann.engine.api.VibelysTrack
 import com.zann.engine.model.AudioFormat
 import com.zann.engine.model.SearchFilter
 import com.zann.engine.model.StreamSet
@@ -54,7 +54,7 @@ class NoStreamException(val videoId: String, val reason: String, val ageRestrict
  *   on to the next client before anything plays.
  * - Last resort: another official upload of the same song (strict match); the song keeps its own title and place.
  */
-class StreamUrlCache(private val youtube: YouTubeMusic, private val http: OkHttpClient, private val prefs: Prefs, private val db: () -> com.zann.music.core.db.AuvalysDatabase) {
+class StreamUrlCache(private val youtube: YouTubeMusic, private val http: OkHttpClient, private val prefs: Prefs, private val db: () -> com.zann.music.core.db.VibelysDatabase) {
     class Entry(
         val format: AudioFormat,
         val userAgent: String,
@@ -78,8 +78,8 @@ class StreamUrlCache(private val youtube: YouTubeMusic, private val http: OkHttp
     private val excluded = ConcurrentHashMap<String, Long>()
     private val meta = ConcurrentHashMap<String, SongMeta>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val hifiCache = ConcurrentHashMap<String, AuvalysTrack>(256)
-    private val auvalysApi = AuvalysApi(http)
+    private val hifiCache = ConcurrentHashMap<String, VibelysTrack>(256)
+    private val vibelysApi = VibelysApi(http)
 
     /**
      * The real sample rate and bit depth of a Hi-Fi stream, read from its own FLAC header (b63): the owner asked more
@@ -117,7 +117,7 @@ class StreamUrlCache(private val youtube: YouTubeMusic, private val http: OkHttp
     fun describe(videoId: String, title: String, artists: List<String>, durationSec: Int?) {
         if (meta.size > 2000) meta.clear()
         meta[videoId] = SongMeta(title, artists, durationSec)
-        // Hi-Fi: ask the Auvalys server right away for the current and the next song (b68), so the answer is ready
+        // Hi-Fi: ask the VIBELYS server right away for the current and the next song (b68), so the answer is ready
         // when the player wants the address and the next song starts at once; a search already running is shared
         if (title.isNotBlank() && hifiCache[videoId] == null && !hifiSearches.containsKey(videoId) &&
             !hifiRefusedNow(videoId) && prefs.now(PlaybackPrefs.HifiEnabled)
@@ -132,7 +132,7 @@ class StreamUrlCache(private val youtube: YouTubeMusic, private val http: OkHttp
         val now = System.currentTimeMillis()
         val cached = synchronized(entries) { entries[videoId] }?.takeIf { it.expiresAtMs - now > 60_000 } ?: return null
         // Hi-Fi is on but this entry is from YouTube — don't serve it, let lookup() call tryHifi()
-        if (prefs.now(PlaybackPrefs.HifiEnabled) && cached.client != "auvalys-api") return null
+        if (prefs.now(PlaybackPrefs.HifiEnabled) && cached.client != "vibelys-api") return null
         return cached
     }
 
@@ -182,8 +182,8 @@ class StreamUrlCache(private val youtube: YouTubeMusic, private val http: OkHttp
         val e = synchronized(entries) { entries.remove(videoId) }
         lookups[videoId]?.let { if (!it.job.isActive) lookups.remove(videoId) }
         if (excludeClient && e != null) {
-            if (e.client == "auvalys-api") {
-                // an Auvalys stream that was refused: Auvalys is asked again until it was refused a few times
+            if (e.client == "vibelys-api") {
+                // an VIBELYS stream that was refused: VIBELYS is asked again until it was refused a few times
                 val now = System.currentTimeMillis()
                 hifiRefused.compute(videoId) { _, old -> ((old?.first ?: 0) + 1) to now }
             } else {
@@ -195,7 +195,7 @@ class StreamUrlCache(private val youtube: YouTubeMusic, private val http: OkHttp
     /**
      * Quality or data saver changed: every stored address is for the old choice. [keep] (the song playing) keeps its
      * address, so its next byte ranges stay in the same format; it changes with the next song.
-     * Also clears the Auvalys track-match cache so quality changes re-resolve the right tier.
+     * Also clears the VIBELYS track-match cache so quality changes re-resolve the right tier.
      */
     fun forgetAll(keep: String? = null) {
         synchronized(entries) { entries.keys.removeIf { it != keep } }
@@ -218,7 +218,7 @@ class StreamUrlCache(private val youtube: YouTubeMusic, private val http: OkHttp
         else prefs.now(PlaybackPrefs.HifiQualityWifi)
 
     /**
-     * The Auvalys address of a song in one tier, or null when the API is unreachable, the song is not known there or
+     * The VIBELYS address of a song in one tier, or null when the API is unreachable, the song is not known there or
      * nothing matches it closely enough. Pure lookup: it stores nothing, so a download can ask for its own tier
      * without disturbing what the player shows.
      */
@@ -238,13 +238,13 @@ class StreamUrlCache(private val youtube: YouTubeMusic, private val http: OkHttp
         )
     }
 
-    /** The Auvalys track that is this song, matched by title, artist and length; remembered for the session. */
+    /** The VIBELYS track that is this song, matched by title, artist and length; remembered for the session. */
     /**
-     * The Auvalys track that is this song (remembered for the session). One search per song at a time: the player's
+     * The VIBELYS track that is this song (remembered for the session). One search per song at a time: the player's
      * lookup and the early search started by [describe] share it, so the server is asked once and the answer is used
      * by both.
      */
-    private suspend fun hifiTrack(videoId: String, searchUrl: String): AuvalysTrack? {
+    private suspend fun hifiTrack(videoId: String, searchUrl: String): VibelysTrack? {
         hifiCache[videoId]?.let { return it }
         val job = hifiSearches.computeIfAbsent(videoId) { scope.async { findHifiTrack(videoId, searchUrl) } }
         try {
@@ -254,10 +254,10 @@ class StreamUrlCache(private val youtube: YouTubeMusic, private val http: OkHttp
         }
     }
 
-    private val hifiSearches = ConcurrentHashMap<String, Deferred<AuvalysTrack?>>()
+    private val hifiSearches = ConcurrentHashMap<String, Deferred<VibelysTrack?>>()
 
     /** Matched by title, artist and length; null when the song is not on the server or the server could not answer. */
-    private suspend fun findHifiTrack(videoId: String, searchUrl: String): AuvalysTrack? {
+    private suspend fun findHifiTrack(videoId: String, searchUrl: String): VibelysTrack? {
         hifiCache[videoId]?.let { return it }
         // in-memory meta first; fall back to the DB for songs played without an explicit describe() call
         var m = meta[videoId]
@@ -291,7 +291,7 @@ class StreamUrlCache(private val youtube: YouTubeMusic, private val http: OkHttp
      * one (b68: a search's top result card carries no length, and those songs used to skip the server entirely): only
      * the very same title, bracket parts aside, by the same artist; nothing looser, so a wrong song never plays.
      */
-    private fun pickMatch(results: List<AuvalysTrack>, song: SongMeta): AuvalysTrack? {
+    private fun pickMatch(results: List<VibelysTrack>, song: SongMeta): VibelysTrack? {
         val duration = song.durationSec?.takeIf { it > 0 }
         if (duration != null) return results.minByOrNull { abs(it.durationSec - duration) }?.takeIf { abs(it.durationSec - duration) <= 5 }
         val title = words(cleanTitle(song.title)).joinToString(" ")
@@ -305,32 +305,32 @@ class StreamUrlCache(private val youtube: YouTubeMusic, private val http: OkHttp
     }
 
     /**
-     * Asks the Auvalys server, patiently (owner, b68: with Hi-Fi on, really wait for srv.auvalys.id and do not hurry to
+     * Asks the VIBELYS server, patiently (owner, b68: with Hi-Fi on, really wait for <server.base> and do not hurry to
      * YouTube): up to [HIFI_TRIES] tries, each up to [HIFI_TRY_MS], [HIFI_BACKOFF_MS] apart, while the server times out,
      * is busy (408/429/5xx), sends something unreadable or the connection drops. Only a real answer ends it: the list
      * (possibly empty = the server has no such song), or a refusal that will not change (401/403/404...). Null = the
      * server could not be reached in all that time: then, and only then, the song falls back to YouTube.
      */
-    private suspend fun patientSearch(searchUrl: String, query: String): List<AuvalysTrack>? {
+    private suspend fun patientSearch(searchUrl: String, query: String): List<VibelysTrack>? {
         for (attempt in 0 until HIFI_TRIES) {
             if (attempt > 0) kotlinx.coroutines.delay(HIFI_BACKOFF_MS[attempt - 1])
             try {
-                return withTimeout(HIFI_TRY_MS) { auvalysApi.search(searchUrl, query, 5) }
+                return withTimeout(HIFI_TRY_MS) { vibelysApi.search(searchUrl, query, 5) }
             } catch (e: TimeoutCancellationException) {
-                android.util.Log.w(TAG, "Auvalys search timed out (try ${attempt + 1}/$HIFI_TRIES)")
-            } catch (e: com.zann.engine.api.AuvalysHttpException) {
-                android.util.Log.w(TAG, "Auvalys search answered HTTP ${e.code} (try ${attempt + 1}/$HIFI_TRIES)")
+                android.util.Log.w(TAG, "VIBELYS search timed out (try ${attempt + 1}/$HIFI_TRIES)")
+            } catch (e: com.zann.engine.api.VibelysHttpException) {
+                android.util.Log.w(TAG, "VIBELYS search answered HTTP ${e.code} (try ${attempt + 1}/$HIFI_TRIES)")
                 if (!e.retryable) return null
             } catch (e: IOException) {
-                android.util.Log.w(TAG, "Auvalys search failed (try ${attempt + 1}/$HIFI_TRIES): ${e.message}")
+                android.util.Log.w(TAG, "VIBELYS search failed (try ${attempt + 1}/$HIFI_TRIES): ${e.message}")
             }
         }
         return null
     }
 
     /**
-     * Songs whose Auvalys stream was refused while playing (the guard's retries): after [HIFI_REFUSALS_MAX] refusals the
-     * song plays from YouTube for [HIFI_REFUSED_FOR_MS] instead of being skipped. Every earlier retry asks Auvalys again.
+     * Songs whose VIBELYS stream was refused while playing (the guard's retries): after [HIFI_REFUSALS_MAX] refusals the
+     * song plays from YouTube for [HIFI_REFUSED_FOR_MS] instead of being skipped. Every earlier retry asks VIBELYS again.
      */
     private val hifiRefused = ConcurrentHashMap<String, Pair<Int, Long>>()
 
@@ -343,7 +343,7 @@ class StreamUrlCache(private val youtube: YouTubeMusic, private val http: OkHttp
         return count >= HIFI_REFUSALS_MAX
     }
 
-    /** Try to resolve a stream from the Auvalys API; returns null if disabled, not found, or the API is unavailable. */
+    /** Try to resolve a stream from the VIBELYS API; returns null if disabled, not found, or the API is unavailable. */
     private suspend fun tryHifi(videoId: String): Entry? {
         if (!prefs.now(PlaybackPrefs.HifiEnabled)) return null
         if (hifiRefusedNow(videoId)) return null
@@ -364,11 +364,11 @@ class StreamUrlCache(private val youtube: YouTubeMusic, private val http: OkHttp
             )
         val expiresAt = System.currentTimeMillis() + 60 * 60_000L
         val agent = Sealed.plainAgent().orEmpty()
-        val entry = Entry(format, agent, expiresAt, null, "auvalys-api")
+        val entry = Entry(format, agent, expiresAt, null, "vibelys-api")
         synchronized(entries) { entries[videoId] = entry }
         probeHifiHeader(videoId, format, agent)
         PlaybackHub.streamInfoMap[videoId] =
-            StreamInfo(format.itag, format.mimeType, format.bitrate, format.sampleRate, format.contentLength, "auvalys-api", null, null, setting = null, best = true)
+            StreamInfo(format.itag, format.mimeType, format.bitrate, format.sampleRate, format.contentLength, "vibelys-api", null, null, setting = null, best = true)
         PlaybackHub.streamInfoVersion.value++
         return entry
     }
@@ -560,14 +560,14 @@ class StreamUrlCache(private val youtube: YouTubeMusic, private val http: OkHttp
             return false
         }
 
-        const val TAG = "AuvalysStreams"
+        const val TAG = "VibelysStreams"
 
         /** Hi-Fi patience (b68): tries per search, the time each may take, and the waits between them. */
         const val HIFI_TRIES = 3
         const val HIFI_TRY_MS = 7_000L
         val HIFI_BACKOFF_MS = longArrayOf(800L, 2_000L)
 
-        /** A playing Auvalys stream refused this many times plays from YouTube for a while instead of being skipped. */
+        /** A playing VIBELYS stream refused this many times plays from YouTube for a while instead of being skipped. */
         const val HIFI_REFUSALS_MAX = 2
         const val HIFI_REFUSED_FOR_MS = 10 * 60_000L
 

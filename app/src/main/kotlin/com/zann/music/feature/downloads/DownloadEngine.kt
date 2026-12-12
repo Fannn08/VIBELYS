@@ -48,7 +48,7 @@ import kotlin.coroutines.coroutineContext
  * starts again from byte 0. Rows of the `download` table make the queue survive restarts.
  */
 internal object DownloadEngine {
-    private const val TAG = "AuvalysDownloads"
+    private const val TAG = "VibelysDownloads"
     private const val PARALLEL = 3
     private const val CHUNK = 8L * 1024 * 1024
     private const val MAX_ATTEMPTS = 6
@@ -428,7 +428,7 @@ internal object DownloadEngine {
             awaitNetwork(context)
             try {
                 if (format == null) {
-                    // Hi-Fi on: take the song from the Auvalys API in the Wi-Fi tier, so the file keeps that real
+                    // Hi-Fi on: take the song from the VIBELYS API in the Wi-Fi tier, so the file keeps that real
                     // format (FLAC or MP3). A song that is not on the API falls back to the YouTube stream below.
                     val hifi =
                         if (graph.prefs.now(PlaybackPrefs.HifiEnabled)) {

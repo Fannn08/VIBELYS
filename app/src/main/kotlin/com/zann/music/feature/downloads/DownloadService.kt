@@ -139,14 +139,15 @@ class DownloadService : Service() {
     }
 
     companion object {
-        private const val TAG = "AuvalysDownloads"
-        private const val CHANNEL = "auvalys_downloads"
+        private const val TAG = "VibelysDownloads"
+        private const val CHANNEL = "vibelys_downloads"
         private const val NOTIFICATION_ID = 4107
         const val ACTION_CANCEL_ALL = "com.zann.music.downloads.CANCEL_ALL"
 
         fun createChannel(context: Context) {
             if (Build.VERSION.SDK_INT < 26) return
             val nm = context.getSystemService(NotificationManager::class.java) ?: return
+            runCatching { nm.deleteNotificationChannel(com.zann.music.core.LegacyNames.DOWNLOAD_CHANNEL) }
             if (nm.getNotificationChannel(CHANNEL) != null) return
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL, context.getString(R.string.downloads_channel), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },

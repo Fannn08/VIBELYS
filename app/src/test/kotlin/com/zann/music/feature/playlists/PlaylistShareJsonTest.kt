@@ -131,7 +131,7 @@ class PlaylistShareJsonTest {
         val owner = p.owner!!
         assertEquals("Dapz", owner.name)
         assertEquals("dapz.dev", owner.username)
-        assertEquals("a bare photo path gets the server", "https://srv.auvalys.id/v1/avatars/u_1.jpg?v=3", owner.avatar)
+        assertEquals("a bare photo path gets the server", "https://srv.vibelys.test/v1/avatars/u_1.jpg?v=3", owner.avatar)
         assertEquals(2, p.songs.size)
         assertEquals(listOf("A", "B"), p.songs[0].artists)
         assertNull(p.songs[1].thumb)
@@ -201,7 +201,7 @@ class PlaylistShareJsonTest {
 
     @Test
     fun theUploadAnswerIsRead() {
-        val u = PlaylistShareJson.uploaded("""{"code":"K7P2QX9M","url":"https://srv.auvalys.id/p/K7P2QX9M","updated":1764547200000}""")!!
+        val u = PlaylistShareJson.uploaded("""{"code":"K7P2QX9M","url":"https://srv.vibelys.test/p/K7P2QX9M","updated":1764547200000}""")!!
         assertEquals("K7P2QX9M", u.code)
         assertEquals(1764547200000L, u.updated)
         assertNull("no code", PlaylistShareJson.uploaded("""{"url":"x"}"""))

@@ -76,7 +76,7 @@ object PlaybackPrefs {
     val OutputPrecision = Pref.enum("output_precision", com.zann.music.playback.OutputPrecision.PCM16)
     val PreferUsbDac = Pref.bool("output_prefer_usb_dac", false)
 
-    // Hi-Fi streaming (b59): Auvalys API
+    // Hi-Fi streaming (b59): VIBELYS API
     val HifiEnabled = Pref.bool("hifi_enabled", false)
     val HifiQualityWifi = Pref.enum("hifi_quality_wifi", com.zann.music.playback.HifiQuality.LOSSLESS)
     val HifiQualityMobile = Pref.enum("hifi_quality_mobile", com.zann.music.playback.HifiQuality.VERY_HIGH)

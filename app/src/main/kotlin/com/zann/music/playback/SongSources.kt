@@ -23,7 +23,7 @@ class PhoneFileException(val songId: String) : IOException("$songId is a file on
 
 /**
  * Where song bytes come from, inside the library's source (which serves phone songs and finished downloads first):
- * "auvalys://song/<id>" (or "zaneva://song/<id>" and "auralys://song/<id>" from before the renames) is resolved to a YouTube address, or to the complete cached copy without any network, then
+ * "vibelys://song/<id>" (or "zaneva://song/<id>" and "auralys://song/<id>" from before the renames) is resolved to a YouTube address, or to the complete cached copy without any network, then
  * read through the app's one song cache ([SongCache], its size and on/off switch from the Storage settings) and in
  * bounded ranges.
  *
@@ -32,8 +32,8 @@ class PhoneFileException(val songId: String) : IOException("$songId is a file on
  */
 @OptIn(UnstableApi::class)
 object SongSources {
-    private const val TAG = "AuvalysSources"
-    private const val META_ITAG = "auvalys-itag"
+    private const val TAG = "VibelysSources"
+    private const val META_ITAG = "vibelys-itag"
 
     fun factory(context: Context, graph: AppGraph): DataSource.Factory {
         val app = context.applicationContext
@@ -63,7 +63,7 @@ object SongSources {
         return withEntry(app, spec, id, entry)
     }
 
-    /** The format family of an address: a Hi-Fi tier when the address came from the Auvalys API, else the plain one. */
+    /** The format family of an address: a Hi-Fi tier when the address came from the VIBELYS API, else the plain one. */
     private fun variantOf(entry: StreamUrlCache.Entry): String? = HifiQuality.fromItag(entry.format.itag)?.cacheVariant
 
     private fun withEntry(app: Context, spec: DataSpec, id: String, entry: StreamUrlCache.Entry): DataSpec {

@@ -63,7 +63,7 @@ object CrashExport {
         }
     }
 
-    /** `auvalys-crash-reports-<yyyyMMdd_HHmmss>.txt` or `.json`, in the phone's time zone. */
+    /** `vibelys-crash-reports-<yyyyMMdd_HHmmss>.txt` or `.json`, in the phone's time zone. */
     fun fileName(now: Long, json: Boolean, zone: TimeZone = TimeZone.getDefault()): String {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).apply { timeZone = zone }.format(Date(now))
         return PREFIX + stamp + if (json) ".json" else ".txt"

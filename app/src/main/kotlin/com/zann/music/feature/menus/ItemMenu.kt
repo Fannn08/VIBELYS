@@ -747,7 +747,7 @@ private fun StoredPlaylistMenu(p: PlaylistEntity, songs: List<SongEntity>, scope
                 QuickTile(LibIcons.Share, stringResource(R.string.menus_share)) {
                     dismiss()
                     val remote = p.remoteId
-                    // an own playlist: the share menu (Auvalys link, song list, YouTube link) opens from here (FEATURES 44)
+                    // an own playlist: the share menu (VIBELYS link, song list, YouTube link) opens from here (FEATURES 44)
                     if (com.zann.music.feature.playlists.PlaylistShare.offered(p)) {
                         com.zann.music.feature.playlists.PlaylistShare.openMenu(p.id)
                     } else {

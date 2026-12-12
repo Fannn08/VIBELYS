@@ -167,9 +167,9 @@ internal fun LiveYouRow(scope: ScreenScope) {
     val room by LiveRoom.room.collectAsState()
     GroupRow(stringResource(R.string.live_title), icon = LiveIcons.Listen, subtitle = room?.name) {
         val route = Route.Feature(if (room != null) LiveFeature.ROOM else LiveFeature.SCREEN)
-        // Akun Auvalys first ("Masuk dulu" over the Kamu tab), then the screen (SATU-AKUN.md 3.2)
+        // Akun VIBELYS first ("Masuk dulu" over the Kamu tab), then the screen (SATU-AKUN.md 3.2)
         val open = scope.open
-        com.zann.music.feature.account.auvalys.AccountGate.open(scope.graph, toLive = true) { open(route) }
+        com.zann.music.feature.account.vibelys.AccountGate.open(scope.graph, toLive = true) { open(route) }
     }
 }
 

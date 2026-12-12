@@ -4,7 +4,7 @@ import java.text.Normalizer
 
 /**
  * Text helpers for matching one service's songs to another's (Spotify or Apple Music to YouTube Music and back).
- * Written for Auvalys from its own rules; everything is plain string work so it behaves the same on Android (ICU
+ * Written for VIBELYS from its own rules; everything is plain string work so it behaves the same on Android (ICU
  * regex) and on the desktop JVM.
  */
 object TextMatch {

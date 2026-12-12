@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.zann.music.ui.theme.Au
 
 /**
- * The Auvalys loader that replaces every indeterminate spinner (spec 1.10.2): the mark with its arc still while the three
+ * The VIBELYS loader that replaces every indeterminate spinner (spec 1.10.2): the mark with its arc still while the three
  * bars move like a level meter, each between 55 % and 100 % of its height on a sine, a third of a period after the one
  * on its left (one period 1300 ms). The arc is ink, the bars the theme's primary colour ([accent]: ink in Netral, the
  * user's colour in Kustom). Default 40 dp, "large" 48 dp, 12-16 dp in download badges.
@@ -33,8 +33,8 @@ fun BrandLoader(modifier: Modifier = Modifier, size: Dp = 40.dp, accent: Color =
     val ink = Au.colors.text
     val bars = if (accent.isSpecified) accent else Au.colors.accent
     val levels = remember { FloatArray(3) }
-    val look = remember(ink, bars) { AuvalysMark.Look(ink, bars) }
-    Canvas(modifier.size(size)) { drawAuvalysMark(look, bars = AuvalysMark.levels(phase.value, 0.55f, levels)) }
+    val look = remember(ink, bars) { VibelysMark.Look(ink, bars) }
+    Canvas(modifier.size(size)) { drawVibelysMark(look, bars = VibelysMark.levels(phase.value, 0.55f, levels)) }
 }
 
 /** The contained loader: a 36 dp loader centred in a 56 dp surface1 square with 16 dp corners (spec 1.10.2, 5.3). */
@@ -49,6 +49,6 @@ fun ContainedLoader(modifier: Modifier = Modifier) {
 @Composable
 fun BrandMark(modifier: Modifier = Modifier, size: Dp = 72.dp) {
     val dark = Au.colors.dark
-    val look = remember(dark) { AuvalysMark.forPage(dark) }
-    Canvas(modifier.size(size)) { drawAuvalysMark(look) }
+    val look = remember(dark) { VibelysMark.forPage(dark) }
+    Canvas(modifier.size(size)) { drawVibelysMark(look) }
 }

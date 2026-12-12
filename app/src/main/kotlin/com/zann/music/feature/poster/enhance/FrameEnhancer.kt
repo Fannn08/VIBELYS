@@ -167,7 +167,7 @@ class FrameEnhancer(
     }
 
     companion object {
-        const val TAG = "AuvalysPoster"
+        const val TAG = "VibelysPoster"
 
         /**
          * The editor's moving preview of a video with its cut-out (it draws the kept frames itself, one thread): every

@@ -99,7 +99,7 @@ internal object Fixtures {
     val FAKE_SETTINGS = "made-up test bytes, not a settings store".toByteArray()
 }
 
-/** Auvalys's database as plain maps, for the tests. */
+/** VIBELYS's database as plain maps, for the tests. */
 internal class FakeTarget : MigrateTarget {
     val songs = LinkedHashMap<String, SongEntity>()
     val artists = LinkedHashMap<String, ArtistEntity>()

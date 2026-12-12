@@ -28,7 +28,7 @@ import java.util.Locale
  * Saving follows the MediaStore rules of each Android version, the way that works on Xiaomi and Samsung too:
  * - Android 10+: a pending row in the Images collection of the primary volume with RELATIVE_PATH "Pictures/VIBELYS/",
  *   written, then published; a failed write deletes the row again. No permission.
- * - Android 8 and 9: a plain file in the public Pictures/Auvalys folder (needs WRITE_EXTERNAL_STORAGE, asked by the
+ * - Android 8 and 9: a plain file in the public Pictures/VIBELYS folder (needs WRITE_EXTERNAL_STORAGE, asked by the
  *   caller), then announced to the media scanner.
  * Sharing never touches the gallery: the picture goes to a cache copy (kept for 1 hour) offered through the app's
  * FileProvider.
@@ -54,12 +54,12 @@ object ImageSaver {
     /** "<prefix>-yyyyMMdd-HHmmss". */
     fun timestampName(prefix: String): String = prefix + "-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
 
-    /** Saves [bitmap] into Pictures/Auvalys. Returns the picture's address, or null when it failed. Never throws. */
+    /** Saves [bitmap] into Pictures/VIBELYS. Returns the picture's address, or null when it failed. Never throws. */
     fun saveToGallery(context: Context, bitmap: Bitmap, baseName: String, format: Format, quality: Int = 100): Uri? =
         try {
             if (Build.VERSION.SDK_INT >= 29) saveQ(context, bitmap, baseName, format, quality) else saveLegacy(context, bitmap, baseName, format, quality)
         } catch (t: Throwable) {
-            Log.w("AuvalysImages", "saving failed", t)
+            Log.w("VibelysImages", "saving failed", t)
             null
         }
 
@@ -129,7 +129,7 @@ object ImageSaver {
             val ok = FileOutputStream(file).use { write(bitmap, format, quality, it) }
             if (ok) FileProvider.getUriForFile(context, context.packageName + ".files", file) else null
         } catch (t: Throwable) {
-            Log.w("AuvalysImages", "share copy failed", t)
+            Log.w("VibelysImages", "share copy failed", t)
             null
         }
 
@@ -148,7 +148,7 @@ object ImageSaver {
             context.startActivity(chooser)
             true
         } catch (t: Throwable) {
-            Log.w("AuvalysImages", "share failed", t)
+            Log.w("VibelysImages", "share failed", t)
             false
         }
 

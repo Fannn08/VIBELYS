@@ -84,7 +84,7 @@ object SharePictures {
                 c.restore()
                 val ap = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = medium; textSize = 40f; color = 0xFFB4BAC6.toInt() }
                 c.drawText(TextUtils.ellipsize(artist, ap, coverRect.width(), TextUtils.TruncateAt.END).toString(), coverRect.left, coverRect.bottom + 44f + layout.height + 52f, ap)
-                // footer: logo 84 px and "Auvalys" bold 50
+                // footer: logo 84 px and "VIBELYS" bold 50
                 BrandMark.footer(c, w / 2f, h - 75f, 84f, 50f, bold)
                 cover?.recycle()
                 out

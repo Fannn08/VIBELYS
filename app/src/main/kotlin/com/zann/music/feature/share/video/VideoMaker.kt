@@ -69,7 +69,7 @@ import kotlin.math.roundToInt
  */
 @OptIn(UnstableApi::class)
 object VideoMaker {
-    private const val TAG = "AuvalysVideo"
+    private const val TAG = "VibelysVideo"
     const val FPS = 30
 
     /** Draws the frames of a share video, in order, on the video processing thread. */
@@ -174,7 +174,7 @@ object VideoMaker {
             val fade = FadeProcessor(spec.lengthMs)
             val picture =
                 EditedMediaItem.Builder(
-                    MediaItem.Builder().setUri(Uri.parse("auvalys-frame://still.png")).setMimeType(MimeTypes.IMAGE_PNG).setImageDurationMs(spec.lengthMs).build(),
+                    MediaItem.Builder().setUri(Uri.parse("vibelys-frame://still.png")).setMimeType(MimeTypes.IMAGE_PNG).setImageDurationMs(spec.lengthMs).build(),
                 )
                     .setDurationUs(lengthUs)
                     .setFrameRate(fps)
@@ -387,7 +387,7 @@ object VideoMaker {
     }
 
     /**
-     * Saves a finished file into Movies/Auvalys (videos) or Pictures/Auvalys (pictures). Null when it failed (Android
+     * Saves a finished file into Movies/VIBELYS (videos) or Pictures/VIBELYS (pictures). Null when it failed (Android
      * 8/9 also need the storage permission).
      */
     fun saveToGallery(context: Context, file: File, baseName: String, kind: SaveKind): Uri? =

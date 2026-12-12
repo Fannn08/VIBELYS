@@ -210,7 +210,7 @@ internal fun startTranslation(context: Context, lyrics: SongLyrics) {
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            android.util.Log.w("AuvalysLyrics", "translation failed", e)
+            android.util.Log.w("VibelysLyrics", "translation failed", e)
             TranslationStatus.current = TranslationStatus.Status(lyrics.songId, TranslationStatus.Kind.FAILED, null)
         }
     }

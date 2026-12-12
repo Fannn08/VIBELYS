@@ -107,13 +107,13 @@ internal class QualityWatch(context: Context, private val graph: AppGraph, priva
         val phone = id.startsWith(LOCAL_PREFIX)
         val info = PlaybackHub.streamInfo(id)
         val decoderCodec = QualityText.codecName(p.mime, p.codecs)
-        // only call it an Auvalys stream when the codec that really plays is the one that address serves: an address
+        // only call it an VIBELYS stream when the codec that really plays is the one that address serves: an address
         // can be recorded while older cached bytes of another format still play, and the sheet must not claim FLAC then
-        val isAuvalys = info?.client == "auvalys-api" && QualityText.sameCodec(decoderCodec, info.mimeType)
+        val isVibelys = info?.client == "vibelys-api" && QualityText.sameCodec(decoderCodec, info.mimeType)
         val source =
             when {
                 phone -> QualitySource.PHONE
-                isAuvalys -> QualitySource.AUVALYS
+                isVibelys -> QualitySource.VIBELYS
                 !phone && downloaded(id) -> QualitySource.DOWNLOAD
                 else -> QualitySource.YOUTUBE
             }
@@ -121,7 +121,7 @@ internal class QualityWatch(context: Context, private val graph: AppGraph, priva
             QualitySource.PHONE -> phoneFile(p, decoderCodec)
             QualitySource.DOWNLOAD -> download(p, decoderCodec)
             QualitySource.YOUTUBE -> stream(p, decoderCodec)
-            QualitySource.AUVALYS -> auvalysStream(p, decoderCodec)
+            QualitySource.VIBELYS -> vibelysStream(p, decoderCodec)
         }
     }
 
@@ -207,7 +207,7 @@ internal class QualityWatch(context: Context, private val graph: AppGraph, priva
         )
     }
 
-    private fun auvalysStream(p: Probe, decoderCodec: String?): NowQuality? {
+    private fun vibelysStream(p: Probe, decoderCodec: String?): NowQuality? {
         val codec = decoderCodec ?: return null
         val info = PlaybackHub.streamInfo(p.mediaId)
         val tier = info?.itag?.let { HifiQuality.fromItag(it) }
@@ -219,7 +219,7 @@ internal class QualityWatch(context: Context, private val graph: AppGraph, priva
         val header = graph.streams.hifiHeader(p.mediaId)
         return NowQuality(
             mediaId = p.mediaId,
-            source = QualitySource.AUVALYS,
+            source = QualitySource.VIBELYS,
             codec = codec,
             bitrate = bitrate?.first,
             bitrateKind = bitrate?.second,

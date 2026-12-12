@@ -5,7 +5,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /*
- * Auvalys's own database schema (version 1). Feature code may add columns or tables with a migration, but never rename
+ * VIBELYS's own database schema (version 1). Feature code may add columns or tables with a migration, but never rename
  * existing ones: users' libraries live here.
  */
 
@@ -122,7 +122,7 @@ data class LyricsEntity(
     @PrimaryKey val songId: String,
     /** Which source gave them ("lrclib", "kugou", "yt_music", "manual", ...; "none" = looked up, nothing found). */
     val source: String,
-    /** Time-synced lyrics in Auvalys's LRC form (line or word timing), or null. */
+    /** Time-synced lyrics in VIBELYS's LRC form (line or word timing), or null. */
     val synced: String? = null,
     val plain: String? = null,
     /** The user's timing correction in ms (+ = lyrics earlier). */

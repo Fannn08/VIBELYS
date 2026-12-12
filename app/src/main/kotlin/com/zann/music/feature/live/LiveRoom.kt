@@ -75,7 +75,7 @@ internal object LiveRoom {
      */
     @Volatile internal var fake = false
 
-    /** Debug builds only: the user's id in a pretend room when the phone has no Akun Auvalys identity. */
+    /** Debug builds only: the user's id in a pretend room when the phone has no Akun VIBELYS identity. */
     @Volatile internal var debugMe: String? = null
 
     sealed interface Event {

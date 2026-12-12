@@ -197,7 +197,7 @@ data class Box(val left: Float, val top: Float, val right: Float, val bottom: Fl
 
 /**
  * Where the parts of a "Fokus" frame go, for any size (pure, unit-tested). One unit = the short side / 1080.
- * - Upright and square frames: the cover (120 units) with title and artist at the top, the Auvalys mark at the bottom,
+ * - Upright and square frames: the cover (120 units) with title and artist at the top, the VIBELYS mark at the bottom,
  *   the lyrics between them; the anchor line's top sits at 30 % of the lyrics area.
  * - Landscape frames: a column on the left (38 %) with a large cover, title, artist and the mark; the lyrics fill the
  *   rest; the anchor line's top sits at 36 %.

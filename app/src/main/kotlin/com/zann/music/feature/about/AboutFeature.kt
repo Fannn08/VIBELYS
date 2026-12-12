@@ -10,7 +10,7 @@ import com.zann.music.core.feature.SettingsPage
 import com.zann.music.ui.icons.AuIcons
 
 /**
- * About Auvalys (FEATURES 34.1, DECISIONS 12), the open-source licences list (its row is the last one of "Tentang",
+ * About VIBELYS (FEATURES 34.1, DECISIONS 12), the open-source licences list (its row is the last one of "Tentang",
  * docs/LICENCES-AUDIT.md), and crash handling (34.3): a global handler that opens a crash screen with a shareable
  * report. Nothing is ever uploaded.
  */

@@ -2,7 +2,7 @@ package com.zann.music.feature.profile
 
 import android.util.Log
 import com.zann.music.AppGraph
-import com.zann.music.feature.account.auvalys.AccountStore
+import com.zann.music.feature.account.vibelys.AccountStore
 import com.zann.music.feature.social.SocialException
 import com.zann.music.feature.social.SocialProblem
 import com.zann.music.feature.you.Ranker
@@ -22,13 +22,13 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Sends the profile's stats (DENGAR-BERSAMA-2.md 3.1) while signed in to Akun Auvalys: made from the app's own data
+ * Sends the profile's stats (DENGAR-BERSAMA-2.md 3.1) while signed in to Akun VIBELYS: made from the app's own data
  * (the Kamu tab's streak and its rankings of the last 30 days), at most every 6 hours, at once when "Tampilkan
  * statistik di profil" changes; unchanged stats are not sent again. Off: only the flag goes. Runs on a background
  * thread; an older server (404) is asked again after a day.
  */
 internal object ProfileStats {
-    private const val TAG = "AuvalysProfile"
+    private const val TAG = "VibelysProfile"
     private const val EVERY_MS = 6 * 60 * 60_000L
     private const val CHECK_MS = 30 * 60_000L
     private const val DAY_MS = 24 * 60 * 60_000L

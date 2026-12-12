@@ -13,7 +13,7 @@ import com.zann.music.graph
 import com.zann.music.playback.PlaybackService
 import kotlinx.coroutines.runBlocking
 
-private const val TAG = "AuvalysAlarm"
+private const val TAG = "VibelysAlarm"
 
 /** Runs [work] on a background thread while the broadcast is kept alive; never throws. */
 private fun BroadcastReceiver.async(work: () -> Unit) {

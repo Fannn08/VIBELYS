@@ -74,7 +74,7 @@ object PhotoLoader {
             System.gc()
             Result.OutOfMemory
         } catch (t: Throwable) {
-            android.util.Log.w("AuvalysPoster", "photo cannot be read", t)
+            android.util.Log.w("VibelysPoster", "photo cannot be read", t)
             Result.Unreadable
         }
 

@@ -7,7 +7,7 @@ import com.zann.engine.temu.TasteSnapshot
 import com.zann.music.AppGraph
 import com.zann.music.feature.social.SocialClient
 import com.zann.music.feature.social.SocialException
-import com.zann.music.feature.account.auvalys.AccountGate
+import com.zann.music.feature.account.vibelys.AccountGate
 import com.zann.music.playback.MixBook
 import com.zann.music.playback.MoodBook
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +22,7 @@ import kotlinx.coroutines.withContext
  * the triggers are the app start (20 s later), creating or joining, and opening a page.
  */
 internal object TasteSync {
-    private const val TAG = "AuvalysTemu"
+    private const val TAG = "VibelysTemu"
     private val lock = Mutex()
 
     /**
@@ -32,7 +32,7 @@ internal object TasteSync {
     suspend fun run(graph: AppGraph, reason: UploadReason, force: Boolean = false): Boolean =
         lock.withLock {
             val context = graph.app
-            // Titik Temu needs Akun Auvalys (SATU-AKUN.md): an old anonymous identity uploads nothing
+            // Titik Temu needs Akun VIBELYS (SATU-AKUN.md): an old anonymous identity uploads nothing
             if (!AccountGate.signedIn(context)) return@withLock false
             val now = System.currentTimeMillis()
             val state = withContext(Dispatchers.IO) { TemuStore.readUpload(context) }

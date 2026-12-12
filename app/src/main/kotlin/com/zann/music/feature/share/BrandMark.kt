@@ -9,21 +9,21 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import com.zann.music.ui.components.drawAuvalysTile
+import com.zann.music.ui.components.drawVibelysTile
 
-/** The Auvalys mark used on every poster and share picture. */
+/** The VIBELYS mark used on every poster and share picture. */
 object BrandMark {
     /** The app tile (the default launcher icon: dark squircle with a light rim, the white mark), [size] px. */
     fun tile(c: Canvas, left: Float, top: Float, size: Float) {
         c.save()
         c.translate(left, top)
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(c), Size(size, size)) { drawAuvalysTile() }
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(c), Size(size, size)) { drawVibelysTile() }
         c.restore()
     }
 
     /**
      * The mandatory poster mark (FEATURES.md 22.11): bottom centre, its bottom 92 px above the poster's bottom edge; a
-     * 58 px navy tile and "Auvalys" in extra-bold 44, #F2F4F7 at 97 % with a shadow. Always drawn last.
+     * 58 px navy tile and "VIBELYS" in extra-bold 44, #F2F4F7 at 97 % with a shadow. Always drawn last.
      */
     fun posterMark(c: Canvas, posterW: Int, posterH: Int, extraBold: Typeface) {
         val tile = 58f

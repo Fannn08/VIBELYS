@@ -3,7 +3,7 @@ package com.zann.music.ui.icons
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /*
- * Auvalys's own line icons (drawn for this app) for the few keys the Lucide and Ionicons sets of the Line and iOS styles
+ * VIBELYS's own line icons (drawn for this app) for the few keys the Lucide and Ionicons sets of the Line and iOS styles
  * do not have, the bottom-bar icons of the iOS style (the older iOS look: filled house and person when selected, a
  * beamed music note for the library) and the iOS-style transport (double triangles, as on the old Auralys).
  * Same compact format as IconData.kt.

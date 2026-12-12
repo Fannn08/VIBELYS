@@ -4,7 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import com.zann.music.AppGraph
-import com.zann.music.core.db.AuvalysDatabase
+import com.zann.music.core.db.VibelysDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.buildJsonObject
@@ -54,12 +54,12 @@ internal object SafetyBackups {
         ZipOutputStream(out.outputStream().buffered()).use { zip ->
             val settings = File(app.filesDir, "datastore/settings.preferences_pb")
             if (settings.isFile) zip.putFile("settings.preferences_pb", settings)
-            val db = app.getDatabasePath(AuvalysDatabase.FILE_NAME)
+            val db = app.getDatabasePath(VibelysDatabase.FILE_NAME)
             check(db.isFile) { "no database" }
-            zip.putFile(AuvalysDatabase.FILE_NAME, db)
+            zip.putFile(VibelysDatabase.FILE_NAME, db)
             for (side in listOf("-wal", "-shm")) {
                 val f = File(db.path + side)
-                if (f.isFile && f.length() > 0) zip.putFile(AuvalysDatabase.FILE_NAME + side, f)
+                if (f.isFile && f.length() > 0) zip.putFile(VibelysDatabase.FILE_NAME + side, f)
             }
             if (aliases != null) {
                 zip.putNextEntry(ZipEntry("artist_name_aliases.json"))

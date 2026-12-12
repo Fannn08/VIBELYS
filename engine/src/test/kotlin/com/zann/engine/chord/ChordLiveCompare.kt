@@ -13,21 +13,21 @@ import kotlin.test.Test
 
 /**
  * Our chords on real recordings, to compare with human chord sheets (owner, 28 Nov 2026: "tes langsung, bandingin sama
- * chordtela"). Runs only with `-Plive=true`. Each song's Opus stream is downloaded once into `auvalys.chorddir`
- * (default <temp dir>/auvalys-chordtest), decoded with the app's own decoder and analysed like the app does, then printed: key,
+ * chordtela"). Runs only with `-Plive=true`. Each song's Opus stream is downloaded once into `vibelys.chorddir`
+ * (default <temp dir>/vibelys-chordtest), decoded with the app's own decoder and analysed like the app does, then printed: key,
  * tempo, the easy version's capo and a timeline with the original chord and the easy shape. A report file per song
- * lands next to the audio. Songs: `auvalys.chordsongs` (search queries separated by ";"), else the three below.
+ * lands next to the audio. Songs: `vibelys.chordsongs` (search queries separated by ";"), else the three below.
  */
 class ChordLiveCompare {
     private val yt = YouTubeMusic()
 
     @Before
-    fun onlyWhenAsked() = assumeTrue(System.getProperty("auvalys.live") == "true")
+    fun onlyWhenAsked() = assumeTrue(System.getProperty("vibelys.live") == "true")
 
-    private val dir = File(System.getProperty("auvalys.chorddir") ?: File(System.getProperty("java.io.tmpdir"), "auvalys-chordtest").path).apply { mkdirs() }
+    private val dir = File(System.getProperty("vibelys.chorddir") ?: File(System.getProperty("java.io.tmpdir"), "vibelys-chordtest").path).apply { mkdirs() }
 
     private val queries: List<String> =
-        System.getProperty("auvalys.chordsongs")?.split(';')?.map { it.trim() }?.filter { it.isNotEmpty() }
+        System.getProperty("vibelys.chordsongs")?.split(';')?.map { it.trim() }?.filter { it.isNotEmpty() }
             ?: listOf("nadhif basalamah penjaga hati", "aftershine aku ikhlas", "klebus")
 
     @Test
@@ -156,7 +156,7 @@ class ChordLiveCompare {
         val total = a.segments.filter { it.chord != null }.sumOf { it.endMs - it.startMs }.coerceAtLeast(1)
         val share = a.segments.filter { it.chord != null }.groupBy { orig(it) }.mapValues { (_, v) -> v.sumOf { it.endMs - it.startMs } * 100.0 / total }
         sb.appendLine("-- share of time: " + share.entries.sortedByDescending { it.value }.joinToString(", ") { "${it.key} ${"%.0f".format(it.value)}%" })
-        sb.append(diagnose(a, (System.getProperty("auvalys.chorddiag") ?: "60000").toLong()))
+        sb.append(diagnose(a, (System.getProperty("vibelys.chorddiag") ?: "60000").toLong()))
         return sb.toString()
     }
 }

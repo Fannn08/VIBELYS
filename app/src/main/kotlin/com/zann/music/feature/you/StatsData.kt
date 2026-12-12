@@ -163,7 +163,7 @@ internal object StatsPlaylists {
                 build(graph, WEEKLY, R.string.you_weekly_most, zNow.minusDays(7).toInstant().toEpochMilli(), now)
                 build(graph, MONTHLY, R.string.you_monthly_most, zNow.minusMonths(1).toInstant().toEpochMilli(), now)
                 graph.prefs.set(YouPrefs.StatsPlaylistsBuiltAt, now)
-            }.onFailure { if (it is CancellationException) throw it else android.util.Log.w("Auvalys", "stats playlists failed", it) }
+            }.onFailure { if (it is CancellationException) throw it else android.util.Log.w("VIBELYS", "stats playlists failed", it) }
         }
 
     private suspend fun build(graph: AppGraph, id: String, title: Int, from: Long, now: Long) {
@@ -237,7 +237,7 @@ internal object StatsCleanup {
                 } catch (e: IOException) {
                     break
                 } catch (e: Exception) {
-                    android.util.Log.w("Auvalys", "artist refresh failed", e)
+                    android.util.Log.w("VIBELYS", "artist refresh failed", e)
                 }
             }
             changed
@@ -265,7 +265,7 @@ internal object StatsCleanup {
                 } catch (e: IOException) {
                     break
                 } catch (e: Exception) {
-                    android.util.Log.w("Auvalys", "album refresh failed", e)
+                    android.util.Log.w("VIBELYS", "album refresh failed", e)
                     runCatching { dao.touchAlbum(a.id, now) }
                 }
             }

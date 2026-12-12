@@ -67,7 +67,7 @@ class YtLoader<T>(private val scope: CoroutineScope, private val block: suspend 
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    android.util.Log.w("Auvalys", "load failed", e)
+                    android.util.Log.w("VIBELYS", "load failed", e)
                     if (!showLoading && state is YtLoad.Ready) state else YtLoad.Failed(e)
                 }
         }

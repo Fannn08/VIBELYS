@@ -282,7 +282,7 @@ internal fun BarSpace() {
     Spacer(Modifier.fillMaxWidth().statusBarsPadding().height(TopBarHeight))
 }
 
-/** The contained Auvalys loader centred in the page (spec 8.4). */
+/** The contained VIBELYS loader centred in the page (spec 8.4). */
 @Composable
 internal fun CenterSpinner(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ContainedLoader() }
@@ -383,7 +383,7 @@ internal class PagePlay(
 
     private fun withPlayer(p: PlayerConnection, block: (PlayerConnection) -> Unit) {
         if (p.controller != null) {
-            runCatching { block(p) }.onFailure { android.util.Log.w("Auvalys", "player call failed", it) }
+            runCatching { block(p) }.onFailure { android.util.Log.w("VIBELYS", "player call failed", it) }
             return
         }
         scope.launch {
@@ -391,7 +391,7 @@ internal class PagePlay(
             if (ready == null) {
                 context.say(R.string.pages_player_not_ready)
             } else {
-                runCatching { block(p) }.onFailure { android.util.Log.w("Auvalys", "player call failed", it) }
+                runCatching { block(p) }.onFailure { android.util.Log.w("VIBELYS", "player call failed", it) }
             }
         }
     }

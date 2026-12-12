@@ -362,7 +362,7 @@ class CrashExportTest {
         assertFalse(CrashExport.isStale(name, now - day, now))
         assertFalse(CrashExport.isStale(name, now - day / 2, now))
         assertTrue(CrashExport.isStale("vibelys-crash-reports-x.json", 0, now))
-        for (other in listOf("auvalys_crash_20261130_010203.txt", "other.txt", "vibelys-crash-reports-x.pdf", "auvalys-crash-reports", "cover.png")) {
+        for (other in listOf("vibelys_crash_20261130_010203.txt", "other.txt", "vibelys-crash-reports-x.pdf", "vibelys-crash-reports", "cover.png")) {
             assertFalse(other, CrashExport.isStale(other, 0, now))
         }
     }
@@ -374,7 +374,7 @@ class CrashExportTest {
         val old = File(dir, "vibelys-crash-reports-19700101_000000.txt").apply { writeText("old"); setLastModified(now - 2 * day) }
         val oldJson = File(dir, "vibelys-crash-reports-19700101_000001.json").apply { writeText("{}"); setLastModified(now - day - 5_000) }
         val fresh = File(dir, "vibelys-crash-reports-19700109_000000.txt").apply { writeText("fresh"); setLastModified(now - day / 2) }
-        val crashShare = File(dir, "auvalys_crash_20261101_000000.txt").apply { writeText("share"); setLastModified(now - 5 * day) }
+        val crashShare = File(dir, "vibelys_crash_20261101_000000.txt").apply { writeText("share"); setLastModified(now - 5 * day) }
         val file = CrashExport.write(dir, "vibelys-crash-reports-19700111_000000.txt", sequenceOf("a", "🎵", "c\n"), now)
         assertEquals("a🎵c\n", file.readText(Charsets.UTF_8))
         assertEquals(dir.canonicalPath, file.parentFile!!.canonicalPath)
@@ -408,7 +408,7 @@ class CrashExportTest {
                 item(2, lastAt = 2 * day, code = 599, name = "5.0.0-beta.99", trace = "java.lang.IllegalStateException: boom\n at a1.b(r8-map-id-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef:12)"),
                 item(1, lastAt = day, code = 548, name = "5.0.0-beta.48", trace = real, device = "Pixel 8", sdk = 34, devices = listOf("Pixel 8|34")),
             )
-        val dir = File(System.getProperty("java.io.tmpdir"), "auvalys-crash-export-sample").apply { mkdirs() }
+        val dir = File(System.getProperty("java.io.tmpdir"), "vibelys-crash-export-sample").apply { mkdirs() }
         File(dir, "export.txt").writeText(CrashAdminData.exportText(items, 4 * day, utc), Charsets.UTF_8)
         File(dir, "export.json").writeText(CrashAdminData.exportJson(items, 4 * day), Charsets.UTF_8)
         assertTrue(File(dir, "export.txt").length() > 2_000)

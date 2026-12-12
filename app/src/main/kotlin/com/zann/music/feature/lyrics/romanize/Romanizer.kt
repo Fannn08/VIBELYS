@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 
 /** Lyrics romanization (16.14). Every method is pure text work; nothing goes over the network. */
 object Romanizer {
-    private const val TAG = "AuvalysRoman"
+    private const val TAG = "VibelysRoman"
 
     /**
      * Romanized form of each line, or null where a line is not romanized (language off or not detected). By default

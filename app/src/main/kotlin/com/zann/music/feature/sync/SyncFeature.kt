@@ -9,8 +9,8 @@ import com.zann.music.core.feature.SettingsGroup
 import com.zann.music.core.feature.SettingsPage
 
 /**
- * Sync with the Windows app (Auvalys PC, still named Auralys) by QR code (FEATURES.md section 28): a settings page under Library, the full screen
- * `Route.Feature("pc_sync")`, [SyncEntryRow] for the Backup and restore page, and auvalys://sync links (or the earlier zaneva://sync and auralys://sync)
+ * Sync with the Windows app (VIBELYS PC, still named Auralys) by QR code (FEATURES.md section 28): a settings page under Library, the full screen
+ * `Route.Feature("pc_sync")`, [SyncEntryRow] for the Backup and restore page, and vibelys://sync links (or the earlier zaneva://sync and auralys://sync)
  * ([SyncLinkActivity]).
  */
 object SyncFeature : Feature {

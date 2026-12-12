@@ -87,7 +87,7 @@ val PaletteColors: List<Color> =
         Color(0xFF546E7A), // blue grey
     )
 
-/** The sea blues of the first Auvalys mark, kept as the theme's tertiary colours (the mark itself: ui/components/AuvalysMark). */
+/** The sea blues of the first VIBELYS mark, kept as the theme's tertiary colours (the mark itself: ui/components/VibelysMark). */
 object Brand {
     val Navy = Color(0xFF0B2236)
     val Blue = Color(0xFF14507A)

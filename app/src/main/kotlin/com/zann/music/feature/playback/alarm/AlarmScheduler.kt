@@ -12,7 +12,7 @@ import java.time.ZonedDateTime
 
 /** Puts the alarms into Android's alarm manager: exact when allowed, otherwise inexact but allowed while idle. */
 internal object AlarmScheduler {
-    private const val TAG = "AuvalysAlarm"
+    private const val TAG = "VibelysAlarm"
     const val ACTION_FIRE = "com.zann.music.action.MUSIC_ALARM"
     const val EXTRA_ID = "alarm_id"
 
@@ -81,7 +81,20 @@ internal object AlarmScheduler {
     }
 
     fun cancel(context: Context, id: String) {
+        cancelLegacy(context, id)
         runCatching { context.getSystemService(AlarmManager::class.java)?.cancel(fireIntent(context, id)) }
+    }
+
+    /** Alarm yang dijadwalkan build lama memakai alamat lama; dibatalkan supaya tidak berbunyi dua kali. */
+    private fun cancelLegacy(context: Context, id: String) {
+        runCatching {
+            val intent =
+                Intent(context, AlarmReceiver::class.java)
+                    .setAction(ACTION_FIRE)
+                    .setData(android.net.Uri.parse("${com.zann.music.core.LegacyNames.ALARM_SCHEME}://$id"))
+            val old = PendingIntent.getBroadcast(context, id.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)
+            if (old != null) context.getSystemService(AlarmManager::class.java)?.cancel(old)
+        }
     }
 
     private fun fireIntent(context: Context, id: String): PendingIntent {
@@ -89,7 +102,7 @@ internal object AlarmScheduler {
             Intent(context, AlarmReceiver::class.java)
                 .setAction(ACTION_FIRE)
                 // the data makes each alarm's intent distinct, so cancelling one never cancels another
-                .setData(android.net.Uri.parse("auvalys-alarm://$id"))
+                .setData(android.net.Uri.parse("vibelys-alarm://$id"))
                 .putExtra(EXTRA_ID, id)
         return PendingIntent.getBroadcast(context, id.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }

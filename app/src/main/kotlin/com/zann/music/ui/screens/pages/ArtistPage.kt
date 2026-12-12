@@ -165,7 +165,7 @@ internal class ArtistState(private val scope: CoroutineScope, private val graph:
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    android.util.Log.w("Auvalys", "artist $id failed", e)
+                    android.util.Log.w("VIBELYS", "artist $id failed", e)
                     error = e
                 } finally {
                     loading = false
@@ -190,7 +190,7 @@ internal class ArtistState(private val scope: CoroutineScope, private val graph:
                     val extra = db.ytPages().artistExtra(id)
                     db.ytPages().upsertArtistExtra((extra ?: ArtistExtraEntity(artistId = id)).copy(channelId = page.channelId ?: extra?.channelId))
                 }
-            }.onFailure { android.util.Log.w("Auvalys", "storing artist failed", it) }
+            }.onFailure { android.util.Log.w("VIBELYS", "storing artist failed", it) }
         }
     }
 
@@ -207,7 +207,7 @@ internal class ArtistState(private val scope: CoroutineScope, private val graph:
                         pageAt = System.currentTimeMillis(),
                     ),
                 )
-            }.onFailure { android.util.Log.w("Auvalys", "storing artist page failed", it) }
+            }.onFailure { android.util.Log.w("VIBELYS", "storing artist page failed", it) }
         }
     }
 
@@ -234,7 +234,7 @@ internal class ArtistState(private val scope: CoroutineScope, private val graph:
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            android.util.Log.w("Auvalys", "artist songs of $id failed", e)
+            android.util.Log.w("VIBELYS", "artist songs of $id failed", e)
             null
         }
 
@@ -252,7 +252,7 @@ internal class ArtistState(private val scope: CoroutineScope, private val graph:
                 val base = old ?: snap?.artist?.toArtistEntity() ?: ArtistEntity(id = id, name = name)
                 db.artists().upsert(base.copy(followedAt = if (on) (old?.followedAt ?: now) else null, updatedAt = now))
                 if (channel == null) channel = db.ytPages().artistExtra(id)?.channelId
-            }.onFailure { android.util.Log.w("Auvalys", "subscribe failed", it) }
+            }.onFailure { android.util.Log.w("VIBELYS", "subscribe failed", it) }
             if (snap != null && !phone) persist(snap)
             if (!phone) runCatching { Account.active?.setSubscribed(channel ?: id, on) }
         }

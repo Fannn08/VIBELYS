@@ -35,8 +35,8 @@ object Features {
             com.zann.music.feature.chord.ChordFeature,
             com.zann.music.feature.island.IslandFeature,
             com.zann.music.feature.lockscreen.LockScreenFeature,
-            // Titik Temu dan Dengar Bersama (server Auvalys) tidak didaftarkan lagi; kodenya dibuang di tahap 3
-            com.zann.music.feature.account.auvalys.AuvalysAccountFeature,
+            // Titik Temu dan Dengar Bersama (server VIBELYS) tidak didaftarkan lagi; kodenya dibuang di tahap 3
+            com.zann.music.feature.account.vibelys.VibelysAccountFeature,
             com.zann.music.feature.vsocial.VsFeature,
             com.zann.music.feature.discord.DiscordFeature,
             com.zann.music.feature.seal.SealFeature,

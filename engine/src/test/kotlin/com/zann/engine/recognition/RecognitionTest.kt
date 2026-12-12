@@ -196,28 +196,28 @@ class RecognitionTest {
     @Test
     fun liveServiceAcceptsTheFingerprint() =
         runBlocking {
-            assumeTrue(System.getProperty("auvalys.live") == "true")
+            assumeTrue(System.getProperty("vibelys.live") == "true")
             val outcome = ShazamClient(OkHttpClient()).recognize(SignatureGenerator.of(bursts(8.0)))
             println("tone bursts: $outcome")
             assertEquals(RecognitionOutcome.NoMatch, outcome)
         }
 
     /**
-     * Recognises real music when AUVALYS_RECOGNITION_PCM names a raw 16 kHz mono 16-bit little-endian file (kept outside
+     * Recognises real music when VIBELYS_RECOGNITION_PCM names a raw 16 kHz mono 16-bit little-endian file (kept outside
      * the repository). Runs only with `-Plive=true`.
      */
     @Test
     fun liveRecognisesMusicFromAFile() =
         runBlocking {
-            assumeTrue(System.getProperty("auvalys.live") == "true")
-            val path = System.getenv("AUVALYS_RECOGNITION_PCM")
+            assumeTrue(System.getProperty("vibelys.live") == "true")
+            val path = System.getenv("VIBELYS_RECOGNITION_PCM")
             assumeTrue(path != null && File(path).isFile)
             val bytes = File(path!!).readBytes()
             val bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
             val samples = ShortArray(bytes.size / 2) { bb.getShort(it * 2) }
             val sig = SignatureGenerator.of(samples)
             println("file fingerprint: ${sig.peakCount} peaks, ${sig.durationMs} ms")
-            val save = System.getenv("AUVALYS_RECOGNITION_SAVE")
+            val save = System.getenv("VIBELYS_RECOGNITION_SAVE")
             val outcome = ShazamClient(OkHttpClient(), onAnswer = { body -> save?.let { File(it).writeText(body) } }).recognize(sig)
             println("file: $outcome")
             assertTrue(outcome is RecognitionOutcome.Match)

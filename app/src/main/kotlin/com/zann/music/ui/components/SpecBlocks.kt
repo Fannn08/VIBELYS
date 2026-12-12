@@ -918,7 +918,7 @@ fun GridPlaceholder(cover: Dp? = null, modifier: Modifier = Modifier) {
 }
 
 /**
- * The empty state of every empty list or page (spec 1.10.3): a centred column, 32 x 24 dp padding, the still Auvalys
+ * The empty state of every empty list or page (spec 1.10.3): a centred column, 32 x 24 dp padding, the still VIBELYS
  * mark 72 dp with the brand sun, 16 dp, one line in Section 20/26 Bold ink, centred.
  */
 @Composable

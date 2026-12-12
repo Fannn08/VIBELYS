@@ -62,7 +62,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.layout.layout
 import kotlinx.coroutines.launch
 
-/* The look of every item menu (visual spec 18.2 - 18.5): the iOS menu of the app (core 8.3), with Auvalys' own item
+/* The look of every item menu (visual spec 18.2 - 18.5): the iOS menu of the app (core 8.3), with VIBELYS' own item
  * card: the item and its main actions (an action dock of round glass buttons) form one card, lifted above the menu after
  * a long press (the app behind blurred and dimmed) or at the top of the pull-down opened from a button; under it the
  * sections of rows, the label on the left and the icon on the RIGHT, the same in Kaca and Datar. */
@@ -139,7 +139,7 @@ fun MenuHeart(liked: Boolean, onClick: () -> Unit) {
 class QuickTile(val icon: ImageVector, val label: String, val enabled: Boolean = true, val loading: Boolean = false, val onClick: () -> Unit)
 
 /**
- * The quick actions (spec 18.4): Auvalys' action dock on the item card (round glass buttons with a label under each).
+ * The quick actions (spec 18.4): VIBELYS' action dock on the item card (round glass buttons with a label under each).
  * Inside a [MenuSheet] they go to the card; anywhere else they are the first section of the menu.
  */
 @Composable

@@ -37,7 +37,7 @@ internal class V6PosterInput(
 /**
  * The v6 share picture "Bidang" (b58), 1080 x 1920, three full-bleed bands; flat colour, big grotesque type, one disc;
  * no shadows, tilts, outlines or patterns.
- * - The top band in the first bright: the Auvalys mark and RECAP KAMU · 2026; whose recap (the photo at the centre of a
+ * - The top band in the first bright: the VIBELYS mark and RECAP KAMU · 2026; whose recap (the photo at the centre of a
  *   large disc of the second bright running off the right edge, the name and the counts at the left); the minutes huge
  *   with MENIT.
  * - The middle band: the top genre on the third bright beside "Karakter kamu" on black (the emblem cut into a disc of the
@@ -181,10 +181,10 @@ internal object RecapPosterV6 {
         return PosterModel(W, H, ops)
     }
 
-    /** The Auvalys mark and name at the left, [right] at the right in tracked capitals. */
+    /** The VIBELYS mark and name at the left, [right] at the right in tracked capitals. */
     private fun masthead(ops: MutableList<PosterOp>, p: V6PosterInput, m: TextMeasure, ink: Int, right: String) {
         val markH = 46f
-        val markW = markH * AuvalysMarkBox.ASPECT
+        val markW = markH * VibelysMarkBox.ASPECT
         ops += PosterOp.Mark(M + markW / 2f, 92f, markH, ink)
         val brandX = M + markW + 16f
         val brand = TextFit.ellipsize(p.brand, PosterFace.HEAVY, 38f, 0f, 300f, m)
@@ -193,7 +193,7 @@ internal object RecapPosterV6 {
         ops += PosterOp.Line(TextFit.ellipsize(right.uppercase(), PosterFace.TAG, 24f, 0.14f, room, m), W - M, 92f + 0.36f * 24f, PosterFace.TAG, 24f, ink, 0.14f, end = true)
     }
 
-    /** The user's photo in a circle of radius [r] (the first letter under it; the Auvalys mark without a name). */
+    /** The user's photo in a circle of radius [r] (the first letter under it; the VIBELYS mark without a name). */
     private fun portrait(ops: MutableList<PosterOp>, p: V6PosterInput, cx: Float, cy: Float, r: Float, back: Int, ink: Int) {
         ops += PosterOp.Disc(cx, cy, r, back)
         if (p.name == null) {

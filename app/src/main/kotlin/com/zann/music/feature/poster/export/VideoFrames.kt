@@ -342,7 +342,7 @@ class VideoFrames(
     }
 
     companion object {
-        private const val TAG = "AuvalysPoster"
+        private const val TAG = "VibelysPoster"
 
         /**
          * The video time whose frame shows at the export's moment [tUs] at [fps]: the newest frame that started by

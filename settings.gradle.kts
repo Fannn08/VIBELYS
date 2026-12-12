@@ -18,7 +18,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Auvalys"
+rootProject.name = "VIBELYS"
 
 include(":engine")
 include(":app")

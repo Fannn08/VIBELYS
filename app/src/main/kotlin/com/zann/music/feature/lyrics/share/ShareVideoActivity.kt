@@ -83,7 +83,7 @@ import com.zann.music.graph
 import com.zann.music.playback.durationSec
 import com.zann.music.ui.icons.AuIcons
 import com.zann.music.ui.theme.Au
-import com.zann.music.ui.theme.AuvalysTheme
+import com.zann.music.ui.theme.VibelysTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -106,7 +106,7 @@ class ShareVideoActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         vm.start(intent)
-        setContent { AuvalysTheme { ShareVideoStudio(vm, onClose = ::finish) } }
+        setContent { VibelysTheme { ShareVideoStudio(vm, onClose = ::finish) } }
     }
 
     override fun onStop() {
@@ -295,7 +295,7 @@ class ShareVideoModel(app: Application) : AndroidViewModel(app) {
                     it.addListener(
                         object : Player.Listener {
                             override fun onPlayerError(error: PlaybackException) {
-                                Log.w("AuvalysVideo", "preview failed", error)
+                                Log.w("VibelysVideo", "preview failed", error)
                                 previewPlaying = false
                                 failures++
                             }
@@ -368,7 +368,7 @@ class ShareVideoModel(app: Application) : AndroidViewModel(app) {
         try {
             j.start()
         } catch (e: RuntimeException) {
-            Log.w("AuvalysVideo", "export could not start", e)
+            Log.w("VibelysVideo", "export could not start", e)
             phase = StudioPhase.EDIT
             failures++
             return
@@ -403,7 +403,7 @@ class ShareVideoModel(app: Application) : AndroidViewModel(app) {
                             out.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                             bmp.recycle()
                         }
-                    }.onFailure { Log.w("AuvalysVideo", "picture failed", it) }.getOrNull()
+                    }.onFailure { Log.w("VibelysVideo", "picture failed", it) }.getOrNull()
                 }
             if (f != null) {
                 file = f

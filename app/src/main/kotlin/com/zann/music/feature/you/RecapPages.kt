@@ -61,9 +61,9 @@ import androidx.compose.ui.unit.dp
 import com.zann.music.R
 import com.zann.music.feature.you.RecapEmblem.drawEmblem
 import com.zann.music.ui.components.Artwork
-import com.zann.music.ui.components.AuvalysMark
+import com.zann.music.ui.components.VibelysMark
 import com.zann.music.ui.components.BrandLoader
-import com.zann.music.ui.components.drawAuvalysMark
+import com.zann.music.ui.components.drawVibelysMark
 import com.zann.music.ui.components.springPress
 import com.zann.music.ui.screens.common.YtIcons
 import com.zann.music.ui.screens.common.thumbsOf
@@ -192,14 +192,14 @@ private fun LabelRow(left: String, right: String, color: Color, rule: Color = co
     Rule(rule)
 }
 
-/** The user's photo (the first letter without one; the Auvalys mark without a name) in a circle of [side]. */
+/** The user's photo (the first letter without one; the VIBELYS mark without a name) in a circle of [side]. */
 @Composable
 internal fun Portrait(who: RecapIdentity, side: Dp, back: Color, ink: Color, modifier: Modifier = Modifier) {
     Box(modifier.size(side).clip(CircleShape).background(back), contentAlignment = Alignment.Center) {
         if (who.initial != null) {
             RecapAvatar(who, side, recapToneOf(back, ink))
         } else {
-            Canvas(Modifier.matchParentSize()) { drawAuvalysMark(AuvalysMark.Look(ink), scale = size.height * 0.5f / AuvalysMark.BOX_H) }
+            Canvas(Modifier.matchParentSize()) { drawVibelysMark(VibelysMark.Look(ink), scale = size.height * 0.5f / VibelysMark.BOX_H) }
         }
     }
 }
@@ -721,7 +721,7 @@ internal fun StoryChrome(count: Int, index: () -> Int, progress: () -> Float, in
         }
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Canvas(Modifier.size(22.dp)) { drawAuvalysMark(AuvalysMark.Look(ink)) }
+            Canvas(Modifier.size(22.dp)) { drawVibelysMark(VibelysMark.Look(ink)) }
             Spacer(Modifier.width(8.dp))
             Text(label, style = RecapType.body(15, FontWeight.Bold), color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             val press = remember { MutableInteractionSource() }

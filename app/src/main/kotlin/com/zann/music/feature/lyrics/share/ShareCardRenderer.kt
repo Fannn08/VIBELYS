@@ -50,7 +50,7 @@ class FocusPicture(val rows: List<VideoLine>, val selected: IntRange, val focus:
  * Draws the lyrics share picture (16.12) in any [ShareRatio]; one unit = the short side / 1080. The same code draws the
  * preview and the export.
  * - "Lirik" (the card): header with cover, title and artist; a big quote mark; the lines fitted from 118 units (124 for
- *   4:5, 132 for 9:16; x1.18 for handwriting) down to 36, line spacing 1.18; a footer with a hairline, the Auvalys mark
+ *   4:5, 132 for 9:16; x1.18 for handwriting) down to 36, line spacing 1.18; a footer with a hairline, the VIBELYS mark
  *   and name.
  * - "Fokus" ([FocusPicture]): the app's lyrics view frozen ([FocusPainter], [FocusGeometry]).
  */
@@ -200,7 +200,7 @@ class ShareCardRenderer(private val context: Context) {
         painter.release()
     }
 
-    /** The still parts of a "Fokus" frame: glass panel, cover, title, artist, the Auvalys mark and name. */
+    /** The still parts of a "Fokus" frame: glass panel, cover, title, artist, the VIBELYS mark and name. */
     internal fun drawFocusChrome(c: Canvas, g: FocusGeometry, title: String, artist: String, cover: Bitmap?, accent: Int, o: ShareCardOptions, ink: Int) {
         val u = g.unit
         g.panel?.let { drawGlassPanel(c, RectF(it.left, it.top, it.right, it.bottom), u) }

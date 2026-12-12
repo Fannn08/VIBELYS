@@ -16,7 +16,7 @@ import okio.Path.Companion.toOkioPath
 
 /** Hooks of the downloads area, used by [com.zann.music.feature.library.LibraryFeature]. */
 object DownloadsModule {
-    private const val TAG = "AuvalysDownloads"
+    private const val TAG = "VibelysDownloads"
 
     fun onAppStart(context: Context, graph: AppGraph) {
         val app = context.applicationContext

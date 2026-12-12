@@ -18,7 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
-/** A whole move from the fake old databases into an in-memory Auvalys. */
+/** A whole move from the fake old databases into an in-memory VIBELYS. */
 class AuralysMigratorTest {
     private val now = T0 + 24 * 60 * MIN
     private val all = MigrateGroup.entries.toSet()
@@ -34,7 +34,7 @@ class AuralysMigratorTest {
         done: MutableList<MigrateGroup> = ArrayList(),
     ): MigrateResult = runBlocking { AuralysMigrator(AuralysReader(JdbcOldDb(Fixtures.copy(fixture))), target, groups, aliases, env(), onGroupDone = { done += it }).run() }
 
-    /** Auvalys found the old phone file on this phone too. */
+    /** VIBELYS found the old phone file on this phone too. */
     private fun withPhoneSong(t: FakeTarget = FakeTarget()) = t.apply { songs["local:77"] = SongEntity(id = "local:77", title = "Rekaman Rumah", artistNames = "Saya", durationSec = 96) }
 
     @Test
@@ -73,7 +73,7 @@ class AuralysMigratorTest {
         assertEquals("library date of a playlist song", T0 + 30 * MIN, t.songs.getValue("fakeSong003").addedAt)
         assertTrue("empty own list too", t.playlistByTitle("Kosong").single().let { t.songIdsOf(it.id).isEmpty() })
         val online = t.playlists.getValue("PLfakeOnline1")
-        assertEquals("saved the Auvalys way: its YouTube id", "PLfakeOnline1", online.remoteId)
+        assertEquals("saved the VIBELYS way: its YouTube id", "PLfakeOnline1", online.remoteId)
         assertFalse("not the user's own", online.editable)
         assertEquals("YouTube's count", 40, online.remoteSongCount)
         assertEquals("its stored songs", listOf("fakeSong004", "fakeSong001"), t.songIdsOf("PLfakeOnline1"))

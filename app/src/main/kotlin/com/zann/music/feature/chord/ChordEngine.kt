@@ -62,7 +62,7 @@ class SongChords internal constructor(val songId: String) {
  * on the phone or in the player's cache.
  */
 object ChordEngine {
-    private const val TAG = "AuvalysChord"
+    private const val TAG = "VibelysChord"
 
     private val thread =
         Executors.newSingleThreadExecutor { r ->

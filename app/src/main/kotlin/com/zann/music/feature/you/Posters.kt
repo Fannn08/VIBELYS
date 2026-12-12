@@ -31,9 +31,9 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import com.zann.music.R
 import com.zann.music.feature.share.Gfx
-import com.zann.music.ui.components.AuvalysMark
-import com.zann.music.ui.components.drawAuvalysMark
-import com.zann.music.ui.components.drawAuvalysTile
+import com.zann.music.ui.components.VibelysMark
+import com.zann.music.ui.components.drawVibelysMark
+import com.zann.music.ui.components.drawVibelysTile
 import com.zann.engine.model.Thumbnail
 import com.zann.engine.model.sized
 import com.zann.music.ui.screens.common.say
@@ -75,7 +75,7 @@ internal object Posters {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            android.util.Log.w("Auvalys", "share picture failed", e)
+            android.util.Log.w("VIBELYS", "share picture failed", e)
             context.say(R.string.you_share_failed)
             false
         }
@@ -198,7 +198,7 @@ internal object Posters {
 
     // ---- shared ----------------------------------------------------------------------------------------------------
 
-    /** The Auvalys logo tile and name, centred, starting at [top]. */
+    /** The VIBELYS logo tile and name, centred, starting at [top]. */
     private fun footer(c: Canvas, t: TextPaint, context: Context, top: Float) {
         val size = 84f
         t.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
@@ -218,7 +218,7 @@ internal object Posters {
     private fun logo(c: Canvas, left: Float, top: Float, size: Float) {
         c.save()
         c.translate(left, top)
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(c), Size(size, size)) { drawAuvalysTile() }
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(c), Size(size, size)) { drawVibelysTile() }
         c.restore()
     }
 

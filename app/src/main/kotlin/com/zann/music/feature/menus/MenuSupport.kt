@@ -36,7 +36,7 @@ import kotlinx.coroutines.withContext
 internal object MenuRuntime {
     val main: CoroutineScope = MainScope()
 
-    const val TAG = "AuvalysMenus"
+    const val TAG = "VibelysMenus"
 }
 
 /** Helpers shared by every menu. */

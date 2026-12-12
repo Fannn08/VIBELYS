@@ -12,7 +12,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.zann.music.feature.canvas.CanvasHooks
 import com.zann.music.playback.PlayerConnection
-import com.zann.music.ui.theme.AuvalysTheme
+import com.zann.music.ui.theme.VibelysTheme
 
 /**
  * Hosts ambient mode above the player and navigation: screen kept on, system bars hidden (a swipe shows them
@@ -44,7 +44,7 @@ class AmbientActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
         }
         player = PlayerConnection(this)
-        setContent { AuvalysTheme { AmbientScreen(player, onClose = ::finish) } }
+        setContent { VibelysTheme { AmbientScreen(player, onClose = ::finish) } }
     }
 
     override fun onStart() {

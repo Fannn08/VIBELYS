@@ -138,9 +138,9 @@ class PosterVideoJob(
                     if (released) return
                     released = true
                     farm.stop()
-                    Log.i("AuvalysPoster", "video frames on $threads threads: ${farm.timing()}")
-                    reader?.let { Log.i("AuvalysPoster", it.timing()) }
-                    if (matteReads > 0) Log.i("AuvalysCutout", "video export with cut-out: matte read ${matteNanos / matteReads / 10_000 / 100.0} ms/frame over $matteReads frames, the person and its shadow are in glints+person")
+                    Log.i("VibelysPoster", "video frames on $threads threads: ${farm.timing()}")
+                    reader?.let { Log.i("VibelysPoster", it.timing()) }
+                    if (matteReads > 0) Log.i("VibelysCutout", "video export with cut-out: matte read ${matteNanos / matteReads / 10_000 / 100.0} ms/frame over $matteReads frames, the person and its shadow are in glints+person")
                     reader?.stop()
                     renderer.clear()
                     leadIn.forEach { it.recycle() }
@@ -149,7 +149,7 @@ class PosterVideoJob(
             }
         spec = VideoMaker.Spec(w, h, lengthMs, painter, vmSound, fps, bitrate)
         Log.i(
-            "AuvalysPoster",
+            "VibelysPoster",
             "video export prepared in ${SystemClock.elapsedRealtime() - t0} ms: ${w}x$h $fps fps ${bitrate / 1000} kbit/s, $lengthMs ms, $sound, $threads drawing threads, " +
                 "video $captureInfo, loop fade $fadeMs ms; encoders ${VideoQuality.Encoders.describe()}",
         )

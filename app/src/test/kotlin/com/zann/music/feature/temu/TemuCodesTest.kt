@@ -33,47 +33,47 @@ class TemuCodesTest {
 
     @Test
     fun theHttpsLinkGivesItsCode() {
-        assertEquals("link", "K7P2QX9M", TemuCodes.fromLink("https://srv.auvalys.id/t/K7P2QX9M"))
-        assertEquals("host in capitals", "K7P2QX9M", TemuCodes.fromLink("HTTPS://SRV.AUVALYS.ID/t/k7p2qx9m"))
-        assertEquals("trailing slash", "K7P2QX9M", TemuCodes.fromLink("https://srv.auvalys.id/t/K7P2QX9M/"))
-        assertEquals("query and fragment", "K7P2QX9M", TemuCodes.fromLink("https://srv.auvalys.id/t/K7P2QX9M?utm=wa#x"))
-        assertEquals("without scheme", "K7P2QX9M", TemuCodes.fromLink("srv.auvalys.id/t/K7P2QX9M"))
+        assertEquals("link", "K7P2QX9M", TemuCodes.fromLink("https://srv.vibelys.test/t/K7P2QX9M"))
+        assertEquals("host in capitals", "K7P2QX9M", TemuCodes.fromLink("HTTPS://SRV.VIBELYS.TEST/t/k7p2qx9m"))
+        assertEquals("trailing slash", "K7P2QX9M", TemuCodes.fromLink("https://srv.vibelys.test/t/K7P2QX9M/"))
+        assertEquals("query and fragment", "K7P2QX9M", TemuCodes.fromLink("https://srv.vibelys.test/t/K7P2QX9M?utm=wa#x"))
+        assertEquals("without scheme", "K7P2QX9M", TemuCodes.fromLink("srv.vibelys.test/t/K7P2QX9M"))
     }
 
     @Test
     fun theAppLinkGivesItsCode() {
-        assertEquals("auvalys://temu", "K7P2QX9M", TemuCodes.fromLink("auvalys://temu/K7P2QX9M"))
-        assertEquals("auvalys://temu lower case", "K7P2QX9M", TemuCodes.fromLink("auvalys://temu/k7p2qx9m"))
+        assertEquals("vibelys://temu", "K7P2QX9M", TemuCodes.fromLink("vibelys://temu/K7P2QX9M"))
+        assertEquals("vibelys://temu lower case", "K7P2QX9M", TemuCodes.fromLink("vibelys://temu/k7p2qx9m"))
     }
 
     @Test
     fun otherLinksAreRefused() {
         assertNull("other host", TemuCodes.fromLink("https://evil.example/t/K7P2QX9M"))
-        assertNull("look-alike host", TemuCodes.fromLink("https://srv.auvalys.id.evil.example/t/K7P2QX9M"))
-        assertNull("other path", TemuCodes.fromLink("https://srv.auvalys.id/x/K7P2QX9M"))
-        assertNull("sync link", TemuCodes.fromLink("auvalys://sync?v=1"))
-        assertNull("bad code in a link", TemuCodes.fromLink("https://srv.auvalys.id/t/K7P2"))
+        assertNull("look-alike host", TemuCodes.fromLink("https://srv.vibelys.test.evil.example/t/K7P2QX9M"))
+        assertNull("other path", TemuCodes.fromLink("https://srv.vibelys.test/x/K7P2QX9M"))
+        assertNull("sync link", TemuCodes.fromLink("vibelys://sync?v=1"))
+        assertNull("bad code in a link", TemuCodes.fromLink("https://srv.vibelys.test/t/K7P2"))
     }
 
     @Test
     fun parseTakesALinkOrABareCode() {
         assertEquals("bare", "K7P2QX9M", TemuCodes.parse("k7p2-qx9m"))
-        assertEquals("link", "K7P2QX9M", TemuCodes.parse(" https://srv.auvalys.id/t/K7P2QX9M "))
+        assertEquals("link", "K7P2QX9M", TemuCodes.parse(" https://srv.vibelys.test/t/K7P2QX9M "))
         assertNull("junk", TemuCodes.parse("hello"))
     }
 
     @Test
     fun theLinkIsFoundInsideSharedText() {
-        val text = "Gabung ke Titik Temu aku di Auvalys: https://srv.auvalys.id/t/K7P2QX9M"
+        val text = "Gabung ke Titik Temu aku di VIBELYS: https://srv.vibelys.test/t/K7P2QX9M"
         assertEquals("share text", "K7P2QX9M", TemuCodes.findIn(text))
-        assertEquals("app link in text", "K7P2QX9M", TemuCodes.findIn("buka auvalys://temu/K7P2QX9M ya"))
+        assertEquals("app link in text", "K7P2QX9M", TemuCodes.findIn("buka vibelys://temu/K7P2QX9M ya"))
         assertNull("no link", TemuCodes.findIn("Gabung ke Titik Temu aku, kodenya rahasia"))
         assertNull("youtube link", TemuCodes.findIn("https://music.youtube.com/watch?v=abc"))
     }
 
     @Test
     fun theLinkAndThePrettyFormAreAsTheContractSays() {
-        assertEquals("link", "https://srv.auvalys.id/t/K7P2QX9M", TemuCodes.link("K7P2QX9M"))
+        assertEquals("link", "https://srv.vibelys.test/t/K7P2QX9M", TemuCodes.link("K7P2QX9M"))
         assertEquals("pretty", "K7P2 QX9M", TemuCodes.pretty("K7P2QX9M"))
         assertEquals("alphabet size", 31, TemuCodes.ALPHABET.length)
     }

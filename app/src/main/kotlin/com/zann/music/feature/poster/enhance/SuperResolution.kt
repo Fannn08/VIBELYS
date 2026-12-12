@@ -30,7 +30,7 @@ import kotlin.math.sqrt
  * and Batal stops it between tiles (and inside a tile through ONNX Runtime's terminate flag).
  */
 object SuperResolution {
-    private const val TAG = "AuvalysPoster"
+    private const val TAG = "VibelysPoster"
     private const val ASSET = "poster/realesr.aumn"
     private const val MODEL_FILE = "realesr-general-x4v3-v1.onnx"
     const val SCALE = 4

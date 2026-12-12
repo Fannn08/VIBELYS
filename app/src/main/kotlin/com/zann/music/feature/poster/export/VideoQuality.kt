@@ -102,7 +102,7 @@ object VideoQuality {
                         }.getOrNull()
                     }
             }.getOrElse {
-                Log.w("AuvalysPoster", "encoder list cannot be read", it)
+                Log.w("VibelysPoster", "encoder list cannot be read", it)
                 emptyList()
             }.also { list = it }
 

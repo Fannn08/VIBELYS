@@ -90,7 +90,7 @@ internal object AccountScreens {
 
 /**
  * The account block of the You tab and Settings (12.2): the YouTube Music tile and the Spotify tile side by side,
- * [underTiles] (the settings hub puts its Auvalys PC row there), and, while signed in, the "Auto-sync with account"
+ * [underTiles] (the settings hub puts its VIBELYS PC row there), and, while signed in, the "Auto-sync with account"
  * switch and "Log out". Other features only call this.
  */
 @Composable

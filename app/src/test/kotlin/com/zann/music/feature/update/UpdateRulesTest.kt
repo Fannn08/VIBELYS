@@ -192,17 +192,17 @@ class UpdateRulesTest {
         val now = 100 * day
         val files =
             listOf(
-                CacheEntry("Auvalys-548.apk", now - 1 * day), // installed: used
+                CacheEntry("Vibelys-548.apk", now - 1 * day), // installed: used
                 CacheEntry("Vibelys-549.apk", now - 1 * day), // newer, fresh: kept for a retry
-                CacheEntry("Auvalys-550.apk", now - 4 * day), // newer but untouched for 4 days
+                CacheEntry("Vibelys-550.apk", now - 4 * day), // newer but untouched for 4 days
                 CacheEntry("Vibelys-549.apk.part", now - 1 * day), // partial, fresh: kept for resuming
-                CacheEntry("Auvalys-551.apk.part", now - 3 * day - 1), // partial, older than 3 days
-                CacheEntry("Auvalys-540.apk.part", now - 1 * day), // partial of an old version
+                CacheEntry("Vibelys-551.apk.part", now - 3 * day - 1), // partial, older than 3 days
+                CacheEntry("Vibelys-540.apk.part", now - 1 * day), // partial of an old version
                 CacheEntry("notes.txt", now - 50 * day), // not ours
-                CacheEntry("Auvalys-abc.apk", now - 50 * day), // not a code
+                CacheEntry("Vibelys-abc.apk", now - 50 * day), // not a code
             )
         val gone = UpdateRules.staleFiles(files, now, installedCode = 548).toSet()
-        assertEquals(setOf("Auvalys-548.apk", "Auvalys-550.apk", "Auvalys-551.apk.part", "Auvalys-540.apk.part"), gone)
+        assertEquals(setOf("Vibelys-548.apk", "Vibelys-550.apk", "Vibelys-551.apk.part", "Vibelys-540.apk.part"), gone)
     }
 
     @Test

@@ -24,10 +24,10 @@ import androidx.compose.ui.unit.dp
 import com.zann.music.graph
 import com.zann.music.ui.icons.AuIcons
 import com.zann.music.ui.theme.Au
-import com.zann.music.ui.theme.AuvalysTheme
+import com.zann.music.ui.theme.VibelysTheme
 
 /**
- * Opens the PC sync for an auvalys://sync link (or the earlier zaneva://sync and auralys://sync) scanned with another camera app. The code is only shown; the sync starts
+ * Opens the PC sync for an vibelys://sync link (or the earlier zaneva://sync and auralys://sync) scanned with another camera app. The code is only shown; the sync starts
  * when the user taps Start (the phone sends its library before the PC confirms, so a link never starts it by itself).
  */
 class SyncLinkActivity : ComponentActivity() {
@@ -42,7 +42,7 @@ class SyncLinkActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         code = intent?.dataString
         setContent {
-            AuvalysTheme {
+            VibelysTheme {
                 Box(Modifier.fillMaxSize().background(Au.colors.background)) {
                     // a new link replaces the whole flow (and ends a session that had not started merging)
                     key(generation) {

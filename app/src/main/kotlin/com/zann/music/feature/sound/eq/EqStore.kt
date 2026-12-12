@@ -148,7 +148,7 @@ object EqStore {
     }
 
     /**
-     * Akun Auvalys restore: adds the own presets (by name) and profiles (by id) of [other] that are missing here; with
+     * Akun VIBELYS restore: adds the own presets (by name) and profiles (by id) of [other] that are missing here; with
      * [curve] (the backup's settings are restored) also its 10-band curve and the curve that plays. The on/off switch is
      * a setting ([SoundPrefs.EqEnabled]) and comes with the settings.
      */

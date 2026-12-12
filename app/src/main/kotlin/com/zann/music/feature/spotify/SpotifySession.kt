@@ -72,11 +72,22 @@ class SpotifySession(context: Context) {
             }
             SEALED -> {
                 try {
-                    val key = existingKey() ?: throw UnrecoverableKeyException("no key")
-                    val iv = bytes.copyOfRange(1, 13)
-                    val c = Cipher.getInstance(TRANSFORM)
-                    c.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
-                    val v = String(c.doFinal(bytes, 13, bytes.size - 13), Charsets.UTF_8)
+                    // sesi dari build lama dibuka dengan kunci lama, lalu disegel ulang dengan kunci baru
+                    val old = runCatching { keyOfAlias(com.zann.music.core.LegacyNames.SPOTIFY_KEY_ALIAS) }.getOrNull()
+                    val fromOld = old?.let { runCatching { open(bytes, it) }.getOrNull() }
+                    val key = if (fromOld == null) existingKey() else null
+                    if (fromOld == null && key == null && old != null) {
+                        Log.w(TAG, "keystore busy (old key)")
+                        return null
+                    }
+                    val v = fromOld ?: open(bytes, key ?: throw UnrecoverableKeyException("no key"))
+                    if (fromOld != null) {
+                        val sealed = encrypt(v)
+                        if (sealed != null) {
+                            writeAtomic(sealed)
+                            deleteAlias(com.zann.music.core.LegacyNames.SPOTIFY_KEY_ALIAS)
+                        }
+                    }
                     remember(v)
                     v
                 } catch (e: Exception) {
@@ -127,10 +138,21 @@ class SpotifySession(context: Context) {
 
     /** Deletes the Keystore key (last step of Disconnect). */
     fun deleteKey() {
+        deleteAlias(ALIAS)
+        deleteAlias(com.zann.music.core.LegacyNames.SPOTIFY_KEY_ALIAS)
+    }
+
+    private fun deleteAlias(alias: String) {
         runCatching {
             val ks = KeyStore.getInstance(KEYSTORE).apply { load(null) }
-            if (ks.containsAlias(ALIAS)) ks.deleteEntry(ALIAS)
+            if (ks.containsAlias(alias)) ks.deleteEntry(alias)
         }
+    }
+
+    private fun open(bytes: ByteArray, key: SecretKey): String {
+        val c = Cipher.getInstance(TRANSFORM)
+        c.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, bytes.copyOfRange(1, 13)))
+        return String(c.doFinal(bytes, 13, bytes.size - 13), Charsets.UTF_8)
     }
 
     private fun dropLocked() {
@@ -162,9 +184,11 @@ class SpotifySession(context: Context) {
             byteArrayOf(SEALED) + iv + c.doFinal(v.toByteArray(Charsets.UTF_8))
         }.getOrNull()
 
-    private fun existingKey(): SecretKey? {
+    private fun existingKey(): SecretKey? = keyOfAlias(ALIAS)
+
+    private fun keyOfAlias(alias: String): SecretKey? {
         val ks = KeyStore.getInstance(KEYSTORE).apply { load(null) }
-        return (ks.getEntry(ALIAS, null) as? KeyStore.SecretKeyEntry)?.secretKey
+        return (ks.getEntry(alias, null) as? KeyStore.SecretKeyEntry)?.secretKey
     }
 
     private fun newKey(): SecretKey {
@@ -180,9 +204,9 @@ class SpotifySession(context: Context) {
     }
 
     companion object {
-        private const val TAG = "AuvalysSpotify"
+        private const val TAG = "VibelysSpotify"
         private const val KEYSTORE = "AndroidKeyStore"
-        private const val ALIAS = "auvalys_spotify_session"
+        private const val ALIAS = "vibelys_spotify_session"
         private const val TRANSFORM = "AES/GCM/NoPadding"
         private const val PLAIN: Byte = 0
         private const val SEALED: Byte = 1

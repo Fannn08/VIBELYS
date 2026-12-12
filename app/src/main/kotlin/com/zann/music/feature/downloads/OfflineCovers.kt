@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit
  * At most 3 MB per picture and 150 MB in total; when over, the oldest go until 135 MB are left.
  */
 object OfflineCovers {
-    private const val TAG = "AuvalysCovers"
+    private const val TAG = "VibelysCovers"
     private const val MAX_FILE = 3L * 1024 * 1024
     private const val MAX_TOTAL = 150L * 1024 * 1024
     private const val TRIM_TO = 135L * 1024 * 1024

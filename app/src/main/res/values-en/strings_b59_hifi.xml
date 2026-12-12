@@ -7,5 +7,5 @@
     <string name="hifi_very_high">Very High (MP3 320 kbps)</string>
     <string name="hifi_lossless">Lossless (FLAC 16-bit)</string>
     <string name="hifi_hires">Hi-Res (FLAC 24-bit)</string>
-    <string name="quality_source_auvalys">VIBELYS</string>
+    <string name="quality_source_vibelys">VIBELYS</string>
 </resources>

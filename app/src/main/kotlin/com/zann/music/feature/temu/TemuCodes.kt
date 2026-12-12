@@ -5,20 +5,20 @@ import java.util.Locale
 
 /**
  * Invite codes and links (TITIK-TEMU.md sections 3 and 6): 8 characters from [ALPHABET], matched without case, spaces
- * and dashes ignored; the link `<server>/t/<CODE>` (also in the QR) and the app link `auvalys://temu/<CODE>`. The
+ * and dashes ignored; the link `<server>/t/<CODE>` (also in the QR) and the app link `vibelys://temu/<CODE>`. The
  * server's address and the `/t/` part are sealed strings (docs/spec/SEAL.md): when they cannot be opened (a copy of the
  * app that is not recognised) only the app link is read and written. Pure, so it is tested on the JVM.
  */
 object TemuCodes {
     const val ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
     const val LENGTH = 8
-    private const val APP_PREFIX = "auvalys://temu/"
+    private const val APP_PREFIX = "vibelys://temu/"
 
     /** The forms an invite link can start with, the app link last. */
     internal fun prefixes(): List<String> = InviteLinks.prefixes(Sealed.temuLinkPrefix(), APP_PREFIX)
 
     /** Finds the invite links in text: the server's (`[https://]<host><route><CODE>`) and the app link. */
-    private fun linkInText(): Regex = InviteLinks.regex(Sealed.serverHost(), Sealed.temuRoute(), "auvalys://temu/")
+    private fun linkInText(): Regex = InviteLinks.regex(Sealed.serverHost(), Sealed.temuRoute(), "vibelys://temu/")
 
     /** The code in [raw] as the server writes it ("k7p2-qx9m " -> "K7P2QX9M"); null when it is not 8 code characters. */
     fun normalize(raw: String?): String? {
@@ -37,7 +37,7 @@ object TemuCodes {
     /** The invite link of [code]. */
     fun link(code: String): String = (Sealed.temuLinkPrefix() ?: APP_PREFIX) + code
 
-    /** The code of an invite link (https or auvalys://temu), or null when [raw] is not one. */
+    /** The code of an invite link (https or vibelys://temu), or null when [raw] is not one. */
     fun fromLink(raw: String?): String? {
         val text = raw?.trim() ?: return null
         if (text.length > 512) return null
@@ -50,7 +50,7 @@ object TemuCodes {
     /** A code typed, pasted or scanned: an invite link or the bare code. */
     fun parse(raw: String?): String? = fromLink(raw) ?: normalize(raw)
 
-    /** The code of the first invite link inside shared text ("Gabung ke Titik Temu aku di Auvalys: https://..."). */
+    /** The code of the first invite link inside shared text ("Gabung ke Titik Temu aku di VIBELYS: https://..."). */
     fun findIn(text: String?): String? {
         if (text.isNullOrBlank() || text.length > 4096) return null
         return linkInText().findAll(text).firstNotNullOfOrNull { fromLink(it.value) }

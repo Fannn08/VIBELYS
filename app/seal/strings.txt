@@ -30,7 +30,7 @@ ua.chrome140=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML
 ua.chrome142=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36
 ua.chrome124m=Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36
 
-# Auvalys streaming API (b59): search and stream routes (uses server.base)
+# VIBELYS streaming API (b59): search and stream routes (uses server.base)
 api.search=/search
 api.stream=/stream/
 
@@ -40,4 +40,4 @@ wiki.query=https://query.wikidata.org/sparql
 ua.wiki=VIBELYS/{v} (https://github.com/Fannn08/VIBELYS; recap genres)
 
 # google.client (the public Google Web client id of the sign-in) is not listed here: the build adds it from the Gradle
-# property auvalysGoogleWebClientId, and leaves it out when that property is empty (no sign-in then).
+# property vibelysGoogleWebClientId, and leaves it out when that property is empty (no sign-in then).

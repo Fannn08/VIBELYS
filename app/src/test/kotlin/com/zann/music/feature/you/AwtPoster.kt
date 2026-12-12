@@ -146,7 +146,7 @@ internal object AwtPoster {
         return img
     }
 
-    /** The Auvalys mark from its grid (AuvalysMark): the open arc band and the three bars, its box [height] tall. */
+    /** The VIBELYS mark from its grid (VibelysMark): the open arc band and the three bars, its box [height] tall. */
     fun mark(g: java.awt.Graphics2D, cx: Float, cy: Float, height: Float, color: Int) {
         val k = height / 373f
         fun x(gx: Float) = cx + (gx - 256f) * k

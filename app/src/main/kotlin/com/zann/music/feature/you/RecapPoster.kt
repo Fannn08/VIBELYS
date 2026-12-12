@@ -20,8 +20,8 @@ import com.zann.engine.model.sized
 import com.zann.music.R
 import com.zann.music.feature.share.Gfx
 import com.zann.music.feature.you.RecapEmblem.drawEmblem
-import com.zann.music.ui.components.AuvalysMark
-import com.zann.music.ui.components.drawAuvalysMark
+import com.zann.music.ui.components.VibelysMark
+import com.zann.music.ui.components.drawVibelysMark
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -207,10 +207,10 @@ internal object RecapPoster {
         p.shader = null
     }
 
-    /** The Auvalys mark (the shared drawing), its box [height] tall, centred on ([cx], [cy]). */
+    /** The VIBELYS mark (the shared drawing), its box [height] tall, centred on ([cx], [cy]). */
     private fun mark(c: Canvas, cx: Float, cy: Float, height: Float, color: Int) {
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(c), Size(RecapPosterLayout.W, RecapPosterLayout.H)) {
-            drawAuvalysMark(AuvalysMark.Look(ComposeColor(color)), scale = height / AuvalysMark.BOX_H, centre = Offset(cx, cy))
+            drawVibelysMark(VibelysMark.Look(ComposeColor(color)), scale = height / VibelysMark.BOX_H, centre = Offset(cx, cy))
         }
     }
 

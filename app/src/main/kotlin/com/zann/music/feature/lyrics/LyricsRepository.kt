@@ -402,7 +402,7 @@ class LyricsRepository private constructor(private val graph: AppGraph) {
     private fun now() = System.currentTimeMillis()
 
     companion object {
-        private const val TAG = "AuvalysLyrics"
+        private const val TAG = "VibelysLyrics"
         const val MAX_HAND_MADE = 450
         const val MAX_PICKS = 400
         const val MAX_PREVIOUS_SONGS = 400

@@ -15,8 +15,8 @@ import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * The user on the app's own server (srv.auvalys.id, TITIK-TEMU.md section 2, DENGAR-BERSAMA.md section 1): an id, a
- * display name, this device's secret session token (given at the Google sign-in of Akun Auvalys, SATU-AKUN.md; older
+ * The user on the app's own server (<server.base>, TITIK-TEMU.md section 2, DENGAR-BERSAMA.md section 1): an id, a
+ * display name, this device's secret session token (given at the Google sign-in of Akun VIBELYS, SATU-AKUN.md; older
  * builds registered anonymous users), and for Dengar Bersama and Obrolan umum a unique [username] (null until chosen)
  * and the [role] ("user" or "admin"), and the profile photo's link ([avatar], server 0.5.0, DENGAR-BERSAMA-2.md 2.1;
  * null = no photo). [token] is internal and never part of [toString], so it can never reach a log line by accident.
@@ -49,7 +49,7 @@ class SocialUser(
  * holds only the database, the settings and the playlist covers, see feature/backup). Nothing here is ever logged.
  */
 object SocialIdentity {
-    private const val TAG = "AuvalysSocial"
+    private const val TAG = "VibelysSocial"
     const val DIR = "social"
     private const val FILE = "identity.json"
 
@@ -104,7 +104,7 @@ object SocialIdentity {
         }
     }
 
-    /** Forgets the identity on this phone (the server side is "Hapus akun" of Akun Auvalys) and tells the features. */
+    /** Forgets the identity on this phone (the server side is "Hapus akun" of Akun VIBELYS) and tells the features. */
     suspend fun wipe(context: Context) {
         lock.withLock {
             withContext(Dispatchers.IO) { runCatching { File(context.filesDir, DIR).deleteRecursively() } }
@@ -117,7 +117,7 @@ object SocialIdentity {
     }
 
     /**
-     * Akun Auvalys (AKUN-AUVALYS.md section 3): stores the identity the server gave at a Google sign-in, with this
+     * Akun VIBELYS (AKUN-VIBELYS.md section 3): stores the identity the server gave at a Google sign-in, with this
      * device's own session token, in place of the stored one. When it is another user than before (the phone's
      * anonymous identity was merged into the account, or another account), the features first forget what they kept
      * of the old one (the [onWipe] listeners run; the new identity is already stored then).

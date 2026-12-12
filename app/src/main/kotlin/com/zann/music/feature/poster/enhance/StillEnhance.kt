@@ -250,7 +250,7 @@ class StillEnhance(
     }
 
     companion object {
-        private const val TAG = "AuvalysPoster"
+        private const val TAG = "VibelysPoster"
 
         /** The network's input at most (larger photos are shrunk first): about a minute on a weak phone. */
         const val AI_MAX_PIXELS = 300_000

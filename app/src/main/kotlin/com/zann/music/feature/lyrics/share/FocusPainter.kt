@@ -196,7 +196,7 @@ internal class FocusPainter(
     fun release() {
         if (frames > 1) {
             Log.i(
-                "AuvalysVideo",
+                "VibelysVideo",
                 "focus: $frames frames; sharp ${sharpNanos / 1_000_000} ms, blurred ${blurNanos / 1_000_000} ms, layer ${layerNanos / 1_000_000} ms; " +
                     "${sharps.size + blurs.size} masks made in ${maskNanos / 1_000_000} ms",
             )

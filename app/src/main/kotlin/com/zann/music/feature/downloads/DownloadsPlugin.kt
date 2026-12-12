@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 @OptIn(UnstableApi::class)
 internal object DownloadsPlugin : PlayerPlugin {
-    private const val TAG = "AuvalysDownloads"
+    private const val TAG = "VibelysDownloads"
 
     @Volatile private var graphRef: AppGraph? = null
     private var listener: Player.Listener? = null
@@ -116,7 +116,7 @@ internal object DownloadsPlugin : PlayerPlugin {
 }
 
 /**
- * One read of a song. "auvalys://song/local:<id>" (or the older "zaneva://" and "auralys://" forms) reads the phone file, a finished download reads its file, and
+ * One read of a song. "vibelys://song/local:<id>" (or the older "zaneva://" and "auralys://" forms) reads the phone file, a finished download reads its file, and
  * everything else goes to the cache / network chain unchanged.
  */
 @OptIn(UnstableApi::class)

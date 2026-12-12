@@ -2,7 +2,7 @@ package com.zann.engine.spotify
 
 import kotlin.math.abs
 
-/** The song playing in Auvalys, as the animated-cover lookups see it. */
+/** The song playing in VIBELYS, as the animated-cover lookups see it. */
 data class PlayingSong(
     val title: String,
     /** Credits as shown ("A, B" or "A & B" are both fine). */

@@ -54,8 +54,8 @@ import com.zann.music.ui.theme.AuMenuSheet
 /*
  * The iOS sheets of Dengar Bersama (the shared AuMenuSheet): the chat rules, creating a room, the invite and the
  * members (host). Joining by code, the song search and the room's queue have their own files (LiveJoin.kt,
- * LiveSearch.kt, LiveQueue.kt). The username sheet is the shared one of Akun Auvalys
- * (feature/account/auvalys/UsernamePicker.kt).
+ * LiveSearch.kt, LiveQueue.kt). The username sheet is the shared one of Akun VIBELYS
+ * (feature/account/vibelys/UsernamePicker.kt).
  */
 
 @Composable

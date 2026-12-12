@@ -13,7 +13,7 @@ import com.zann.engine.model.pick
 import com.zann.engine.model.sized
 import kotlinx.serialization.Serializable
 
-/** Songs are played from "auvalys://song/<videoId>" ([SongUris]); the service turns that into a real URL when the bytes are needed. */
+/** Songs are played from "vibelys://song/<videoId>" ([SongUris]); the service turns that into a real URL when the bytes are needed. */
 internal fun songUri(videoId: String) = SongUris.song(videoId).toUri()
 
 internal const val EXTRA_DURATION = "duration_sec"

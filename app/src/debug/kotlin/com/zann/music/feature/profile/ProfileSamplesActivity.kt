@@ -24,7 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.zann.music.ui.theme.Au
-import com.zann.music.ui.theme.AuvalysTheme
+import com.zann.music.ui.theme.VibelysTheme
 import com.zann.music.ui.theme.LocalLook
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -49,7 +49,7 @@ class ProfileSamplesActivity : ComponentActivity() {
         val name = intent?.getStringExtra("sample") ?: "rich"
         val flat = intent?.getBooleanExtra("flat", false) == true
         setContent {
-            AuvalysTheme {
+            VibelysTheme {
                 val look = Au.look
                 val context = this
                 CompositionLocalProvider(

@@ -10,7 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import com.zann.music.playback.PlayerConnection
 import com.zann.music.ui.AppRoot
-import com.zann.music.ui.theme.AuvalysTheme
+import com.zann.music.ui.theme.VibelysTheme
 import kotlinx.coroutines.flow.first
 
 class MainActivity : ComponentActivity() {
@@ -32,9 +32,9 @@ class MainActivity : ComponentActivity() {
         com.zann.music.ui.screens.home.HomeData.start(graph)
         // create the account gate's Compose state here, in the global snapshot: first touched inside a composition it
         // threw "Reading a state that was created after the snapshot was taken" (after "Nanti" on the update alert)
-        com.zann.music.feature.account.auvalys.AccountGate.warm()
+        com.zann.music.feature.account.vibelys.AccountGate.warm()
         setContent {
-            AuvalysTheme {
+            VibelysTheme {
                 // the splash plays to the end first; only then is the app's page built
                 com.zann.music.ui.components.Splash.Gate {
                     androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -46,8 +46,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        android.util.Log.i("AuvalysPerf", "activity onCreate: ${android.os.SystemClock.uptimeMillis() - t0} ms")
-        window.decorView.post { android.util.Log.i("AuvalysPerf", "first frame posted: ${android.os.SystemClock.uptimeMillis() - t0} ms after onCreate") }
+        android.util.Log.i("VibelysPerf", "activity onCreate: ${android.os.SystemClock.uptimeMillis() - t0} ms")
+        window.decorView.post { android.util.Log.i("VibelysPerf", "first frame posted: ${android.os.SystemClock.uptimeMillis() - t0} ms after onCreate") }
     }
 
     override fun onNewIntent(intent: android.content.Intent) {

@@ -33,7 +33,7 @@ import kotlinx.coroutines.withContext
  * - `clear` no requests
  */
 internal object LiveDebugRequests {
-    private const val TAG = "AuvalysLiveDebug"
+    private const val TAG = "VibelysLiveDebug"
     private const val ACTION = "com.zann.music.debug.LIVE_REQ"
     private const val PLAYLIST_PREFIX = "Uji · "
     private var registered = false

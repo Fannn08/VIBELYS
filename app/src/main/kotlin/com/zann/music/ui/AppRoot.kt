@@ -435,6 +435,14 @@ fun AppRoot(graph: AppGraph, player: PlayerConnection, onExit: () -> Unit) {
             }
         }
 
+        // Live Room yang masih berjalan: pil kembali di atas halaman lain
+        val onRooms = (nav.current.route as? com.zann.music.ui.nav.Route.Feature)?.id == com.zann.music.feature.vsocial.VsRoomScreen.ID
+        if (!onRooms) Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+            com.zann.music.feature.vsocial.VsRoomMiniBar(Modifier) {
+                nav.open(com.zann.music.ui.nav.Route.Feature(com.zann.music.feature.vsocial.VsRoomScreen.ID))
+            }
+        }
+
         // the cover flying between the mini player and the full player, above everything
         if (hasPlayer) FlyingCover(sheet, player.current)
 
@@ -697,7 +705,7 @@ private fun WindowEffects(activity: Activity?, lightTheme: Boolean, playerOpen: 
 @Composable
 private fun ApplyLanguageBelow33(activity: Activity?) {
     if (Build.VERSION.SDK_INT >= 33 || activity == null) return
-    val prefs = LocalContext.current.applicationContext.let { (it as com.zann.music.AuvalysApp).graph.prefs }
+    val prefs = LocalContext.current.applicationContext.let { (it as com.zann.music.VibelysApp).graph.prefs }
     val tag by prefs.state(ContentPrefs.AppLanguage)
     remember(tag) {
         val locale = if (tag.isBlank()) null else Locale.forLanguageTag(tag)

@@ -236,7 +236,7 @@ class PosterViewModel(app: Application) : AndroidViewModel(app) {
                         lite = true
                         null
                     } catch (t: Throwable) {
-                        Log.w("AuvalysPoster", "preview failed", t)
+                        Log.w("VibelysPoster", "preview failed", t)
                         null
                     }
                 val ms = SystemClock.uptimeMillis() - t0
@@ -818,7 +818,7 @@ class PosterViewModel(app: Application) : AndroidViewModel(app) {
                     } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                         null
                     } catch (t: Throwable) {
-                        Log.w("AuvalysPoster", "cut-out failed", t)
+                        Log.w("VibelysPoster", "cut-out failed", t)
                         null
                     }
                 ticker.cancel()
@@ -831,7 +831,7 @@ class PosterViewModel(app: Application) : AndroidViewModel(app) {
                     return@launch
                 }
                 if (fullPhoto !== photo) return@launch
-                Log.i("AuvalysPoster", "cut-out took ${SystemClock.uptimeMillis() - started} ms")
+                Log.i("VibelysPoster", "cut-out took ${SystemClock.uptimeMillis() - started} ms")
                 session?.let { s ->
                     withContext(Dispatchers.IO) {
                         val buf = ByteBuffer.allocate(mask.rowBytes * mask.height)
@@ -1017,7 +1017,7 @@ class PosterViewModel(app: Application) : AndroidViewModel(app) {
                     matte?.close()
                     return@launch
                 } catch (t: Throwable) {
-                    Log.w("AuvalysCutout", "video cut-out failed", t)
+                    Log.w("VibelysCutout", "video cut-out failed", t)
                     problem = if (t is OutOfMemoryError) CutoutProblem.OUT_OF_MEMORY else CutoutProblem.FAILED
                 }
                 if (cutoutCancel !== cancel || cancel.cancelled) {
@@ -1037,7 +1037,7 @@ class PosterViewModel(app: Application) : AndroidViewModel(app) {
                     scheduleMotion()
                     return@launch
                 }
-                Log.i("AuvalysCutout", "video cut-out with its still took ${SystemClock.uptimeMillis() - started} ms")
+                Log.i("VibelysCutout", "video cut-out with its still took ${SystemClock.uptimeMillis() - started} ms")
                 // only the newest cut-out stays on the disk
                 s.videoCutDir.listFiles()?.forEach { if (it != matte.dir) it.deleteRecursively() }
                 videoMatte = matte
@@ -1246,7 +1246,7 @@ class PosterViewModel(app: Application) : AndroidViewModel(app) {
                 System.gc()
                 null
             } catch (t: Throwable) {
-                Log.w("AuvalysPoster", "export failed", t)
+                Log.w("VibelysPoster", "export failed", t)
                 null
             } finally {
                 exportRenderer.clear()
@@ -1361,14 +1361,14 @@ class PosterViewModel(app: Application) : AndroidViewModel(app) {
                     finishExport(null)
                     return@launch
                 } catch (t: Throwable) {
-                    Log.w("AuvalysPoster", "video export could not start", t)
+                    Log.w("VibelysPoster", "video export could not start", t)
                     finishExport(null)
                     return@launch
                 }
                 if (videoJob !== job) return@launch
                 job.start(
                     onDone = { file, took ->
-                        Log.i("AuvalysPoster", "poster video ${job.size.first}x${job.size.second} ${job.lengthMs} ms made in $took ms")
+                        Log.i("VibelysPoster", "poster video ${job.size.first}x${job.size.second} ${job.lengthMs} ms made in $took ms")
                         if (output == MotionOutput.VIDEO) {
                             finishExport(PosterExport.Done(output, file, "video/mp4", VideoMaker.SaveKind.VIDEO))
                         } else {
@@ -1394,7 +1394,7 @@ class PosterViewModel(app: Application) : AndroidViewModel(app) {
                     val jpeg = java.io.ByteArrayOutputStream().also { writeStill(bmp, ImageSaver.Format.JPEG, it) }.toByteArray()
                     MotionPhoto.write(jpeg, mp4, target, presentationTimestampUs = 0)
                     true
-                }.onFailure { Log.w("AuvalysPoster", "motion photo failed", it) }.getOrDefault(false)
+                }.onFailure { Log.w("VibelysPoster", "motion photo failed", it) }.getOrDefault(false)
             }
         bmp.recycle()
         mp4.delete()

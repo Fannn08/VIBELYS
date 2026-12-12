@@ -6,7 +6,7 @@ import java.util.concurrent.ConcurrentHashMap
  * What the invite links of Titik Temu (`<server>/t/<CODE>`) and Dengar Bersama (`<server>/r/<CODE>`) share: the forms a
  * link starts with and the pattern that finds one inside shared text. The server's address and the `/t/`, `/r/` routes
  * are sealed strings (docs/spec/SEAL.md), so none of this is a constant: callers pass what the vault gave, and with
- * null (a closed vault) only the app link (`auvalys://temu/`, `auvalys://room/`) counts. Pure.
+ * null (a closed vault) only the app link (`vibelys://temu/`, `vibelys://room/`) counts. Pure.
  */
 internal object InviteLinks {
     private val patterns = ConcurrentHashMap<String, Regex>()

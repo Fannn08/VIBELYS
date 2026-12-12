@@ -30,12 +30,12 @@ data class ShareLines(val selected: List<VideoLine>, val before: List<VideoLine>
             val stored = withTimeoutOrNull(3_000) { LyricsRepository.get(graph).observe(songId).first() } ?: return plain(texts)
             val indices = VideoClip.match(stored.doc, texts, positionMs + stored.offsetMs)
             if (indices == null) {
-                Log.i("AuvalysVideo", "lines not found (${stored.doc.kind})")
+                Log.i("VibelysVideo", "lines not found (${stored.doc.kind})")
                 return plain(texts)
             }
             val selected = VideoClip.timedLines(stored.doc, indices, stored.offsetMs)
             val (before, after) = VideoClip.around(stored.doc, indices, stored.offsetMs)
-            Log.i("AuvalysVideo", "lines $indices (${stored.doc.kind}, offset ${stored.offsetMs} ms): " + selected.joinToString { "${it.startMs}-${it.endMs}" })
+            Log.i("VibelysVideo", "lines $indices (${stored.doc.kind}, offset ${stored.offsetMs} ms): " + selected.joinToString { "${it.startMs}-${it.endMs}" })
             return ShareLines(selected, before, after)
         }
     }

@@ -84,7 +84,7 @@ object VideoExport {
     }
 
     /**
-     * Saves a finished video into Movies/Auvalys ([picture]: a PNG into Pictures/Auvalys). Null when it failed (Android
+     * Saves a finished video into Movies/VIBELYS ([picture]: a PNG into Pictures/VIBELYS). Null when it failed (Android
      * 8/9 also need the storage permission).
      */
     fun saveToGallery(context: Context, file: File, baseName: String, picture: Boolean = false): Uri? =

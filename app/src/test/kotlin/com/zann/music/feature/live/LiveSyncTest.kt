@@ -117,12 +117,12 @@ class LiveSyncTest {
 
     @Test
     fun roomCodesAndLinksAreRead() {
-        assertEquals("https", "K7P2QX9M", RoomCodes.fromLink("https://srv.auvalys.id/r/k7p2qx9m"))
-        assertEquals("app link", "K7P2QX9M", RoomCodes.fromLink("auvalys://room/K7P2QX9M?x=1"))
-        assertNull("a Titik Temu link is not a room", RoomCodes.fromLink("https://srv.auvalys.id/t/K7P2QX9M"))
-        assertNull("other host", RoomCodes.fromLink("https://srv.auvalys.id.evil/r/K7P2QX9M"))
+        assertEquals("https", "K7P2QX9M", RoomCodes.fromLink("https://srv.vibelys.test/r/k7p2qx9m"))
+        assertEquals("app link", "K7P2QX9M", RoomCodes.fromLink("vibelys://room/K7P2QX9M?x=1"))
+        assertNull("a Titik Temu link is not a room", RoomCodes.fromLink("https://srv.vibelys.test/t/K7P2QX9M"))
+        assertNull("other host", RoomCodes.fromLink("https://srv.vibelys.test.evil/r/K7P2QX9M"))
         assertEquals("bare code", "K7P2QX9M", RoomCodes.parse("k7p2 qx9m"))
-        assertEquals("in shared text", "K7P2QX9M", RoomCodes.findIn("Dengar bersama aku di Auvalys: https://srv.auvalys.id/r/K7P2QX9M"))
-        assertEquals("link", "https://srv.auvalys.id/r/K7P2QX9M", RoomCodes.link("K7P2QX9M"))
+        assertEquals("in shared text", "K7P2QX9M", RoomCodes.findIn("Dengar bersama aku di VIBELYS: https://srv.vibelys.test/r/K7P2QX9M"))
+        assertEquals("link", "https://srv.vibelys.test/r/K7P2QX9M", RoomCodes.link("K7P2QX9M"))
     }
 }

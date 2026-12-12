@@ -13,7 +13,7 @@ object Usernames {
 
     val RESERVED =
         setOf(
-            "admin", "administrator", "auvalys", "auralys", "zaneva", "dapz", "dapzdev", "support", "help", "moderator",
+            "admin", "administrator", "vibelys", "auralys", "zaneva", "dapz", "dapzdev", "support", "help", "moderator",
             "mod", "official", "system", "server", "root", "null", "undefined", "everyone", "here", "staff", "team",
         )
 
@@ -31,7 +31,7 @@ object Usernames {
         if (!(name[0] in 'a'..'z' || name[0] in '0'..'9')) return Problem.START
         if (name.contains("..")) return Problem.DOTS
         if (name.endsWith('.')) return Problem.END
-        if (name in RESERVED || name.startsWith("auvalys")) return Problem.RESERVED
+        if (name in RESERVED || name.startsWith("vibelys")) return Problem.RESERVED
         return null
     }
 

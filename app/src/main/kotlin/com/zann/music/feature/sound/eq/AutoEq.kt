@@ -249,7 +249,7 @@ class AutoEqRepository(context: Context, private val http: OkHttpClient) {
         const val OWNER = "jaakkopasanen"
         const val REPO = "AutoEq"
         private val BRANCHES = listOf("master", "main")
-        private const val USER_AGENT = "Auvalys-Android"
+        private const val USER_AGENT = "VIBELYS-Android"
         const val MAX_AGE_MS = 24L * 60 * 60 * 1000
         private const val MAX_FILE_BYTES = 512 * 1024L
 

@@ -132,7 +132,7 @@ private class CrashColors(val dark: Boolean) {
 
 /**
  * The crash screen (FEATURES 34.3): a calm page that follows the phone's light / dark setting. From the top: a close X
- * in the corner, then the page that scrolls (the app tile, "Auvalys berhenti", one line, one quiet line about the send
+ * in the corner, then the page that scrolls (the app tile, "VIBELYS berhenti", one line, one quiet line about the send
  * of the report, and a "Lihat detail" row that opens the report wrapped inside the page), then the bar with "Buka
  * lagi" and "Bagikan laporan" that never covers anything. With a report to send it also shows the iOS alert that asks
  * first ([ask], only when the user chose to be asked) and, when the automatic send is the default nobody chose

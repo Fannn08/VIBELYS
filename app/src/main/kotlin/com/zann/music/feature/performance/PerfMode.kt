@@ -160,7 +160,7 @@ object PerfMode {
         val next = PerfNow(level, PerfRules.shownLevel(level, d, ps), PerfRules.effective(level, customOf(p), d, ps))
         if (next != state.value) {
             state.value = next
-            android.util.Log.i("AuvalysPerf", "performance mode: ${next.picked} -> ${next.shown}, ${next.choices}")
+            android.util.Log.i("VibelysPerf", "performance mode: ${next.picked} -> ${next.shown}, ${next.choices}")
         }
     }
 
@@ -181,7 +181,7 @@ object PerfMode {
             keys.forEach { m.remove(it) }
         }
         graph?.let { g -> g.scope.launch { runCatching { g.prefs.update(change) } } }
-        if (kept != null) android.util.Log.i("AuvalysPerf", "old switches kept as Kustom: $old")
+        if (kept != null) android.util.Log.i("VibelysPerf", "old switches kept as Kustom: $old")
         return p.toMutablePreferences().also(change)
     }
 

@@ -51,7 +51,7 @@ class SealCodecTest {
 
     @Test
     fun `every value makes the round trip`() {
-        for (value in listOf("a", "https://srv.auvalys.id", "Auvalys/{v} Android", "tidak ada éè 日本語 🎵", "x".repeat(5000))) {
+        for (value in listOf("a", "https://srv.vibelys.test", "VIBELYS/{v} Android", "tidak ada éè 日本語 🎵", "x".repeat(5000))) {
             val blob = SealCodec.seal(key, "n.$value".take(40), value)
             assertEquals(value, SealCodec.open(blob, "n.$value".take(40), key))
         }
@@ -115,11 +115,11 @@ class SealCodecTest {
 
     @Test
     fun `the blob carries no readable value`() {
-        val value = "https://srv.auvalys.id"
+        val value = "https://srv.vibelys.test"
         val blob = SealCodec.seal(key, "server.base", value)
-        assertTrue(!blob.contains("auvalys") && !blob.contains("https"))
+        assertTrue(!blob.contains("vibelys") && !blob.contains("https"))
         val raw = Base64.getDecoder().decode(blob)
         assertEquals("IV, the value's bytes, the tag", 12 + value.length + 16, raw.size)
-        assertEquals("the value is not inside the bytes", -1, String(raw, Charsets.ISO_8859_1).indexOf("auvalys"))
+        assertEquals("the value is not inside the bytes", -1, String(raw, Charsets.ISO_8859_1).indexOf("vibelys"))
     }
 }

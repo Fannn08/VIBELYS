@@ -60,7 +60,7 @@ sealed interface ScanState {
  * the user leaves the screen. It never mass-deletes: see [applyRemovals].
  */
 object LocalScanner {
-    private const val TAG = "AuvalysLocal"
+    private const val TAG = "VibelysLocal"
     private const val BATCH = 200
     private const val MIN_DURATION_MS = 30_000L
 

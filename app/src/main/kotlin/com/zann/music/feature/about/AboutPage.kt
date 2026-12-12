@@ -77,8 +77,8 @@ import com.zann.music.core.feature.SettingsScope
 import com.zann.music.feature.appearance.PageColumn
 import com.zann.music.ui.components.PillButton
 import com.zann.music.ui.components.Toasts
-import com.zann.music.ui.components.AuvalysMark
-import com.zann.music.ui.components.drawAuvalysMark
+import com.zann.music.ui.components.VibelysMark
+import com.zann.music.ui.components.drawVibelysMark
 import com.zann.music.ui.findActivity
 import com.zann.music.ui.icons.AuIcons
 import com.zann.music.ui.nav.Route
@@ -109,7 +109,7 @@ internal object AboutPage {
                 Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).fillMaxWidth().clip(com.zann.music.ui.settings.SettingsCardShape).background(c.surface).padding(20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ComposeCanvas(Modifier.size(64.dp)) { drawAuvalysMark(AuvalysMark.forPage(c.dark)) }
+                ComposeCanvas(Modifier.size(64.dp)) { drawVibelysMark(VibelysMark.forPage(c.dark)) }
                 Spacer(Modifier.width(16.dp))
                 Column {
                     Text("VIBELYS", style = Au.type.display.copy(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold), color = c.text)

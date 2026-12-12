@@ -71,7 +71,7 @@ import kotlinx.coroutines.withContext
 /*
  * The iOS sheets of Titik Temu (the shared AuMenuSheet: 38 dp corners, grabber, drag down to close, the page behind
  * dims): the join confirm, the invite and the members, and the QR scanner. "Gabung dengan kode" is the centred pop-up
- * shared with Dengar Bersama (feature/live/LiveJoin.kt). Signing in is the shared "Masuk dulu" of Akun Auvalys
+ * shared with Dengar Bersama (feature/live/LiveJoin.kt). Signing in is the shared "Masuk dulu" of Akun VIBELYS
  * (SATU-AKUN.md 3.2).
  */
 

@@ -17,15 +17,15 @@ import kotlin.math.abs
 internal enum class MigrateGroup { PLAYLISTS, LIKED, LIBRARY, HISTORY, SAVED, LYRICS, SEARCHES, RECOGNIZED }
 
 /**
- * How old rows become Auvalys rows (FEATURES 30.7). Pure functions over plain rows, so the rules are tested without a
- * phone. The one rule above all: nothing the user already has in Auvalys is replaced or deleted; only empty fields are
+ * How old rows become VIBELYS rows (FEATURES 30.7). Pure functions over plain rows, so the rules are tested without a
+ * phone. The one rule above all: nothing the user already has in VIBELYS is replaced or deleted; only empty fields are
  * filled and missing rows added.
  */
 internal object MigrateRules {
-    /** Shorter listens are not plays in Auvalys (PlayTracker's 30 s rule, FEATURES 11.2). */
+    /** Shorter listens are not plays in VIBELYS (PlayTracker's 30 s rule, FEATURES 11.2). */
     const val MIN_PLAY_MS = 30_000L
 
-    /** The lyrics timing range of Auvalys (FEATURES 16.7). */
+    /** The lyrics timing range of VIBELYS (FEATURES 16.7). */
     const val MAX_OFFSET_MS = 15_000
 
     /** YouTube's own lists (liked music, episodes for later, new episodes): never copied as playlists. */
@@ -49,7 +49,7 @@ internal object MigrateRules {
             else -> v
         }
 
-    /** Seconds; the old app wrote -1 for an unknown length, Auvalys stores null. */
+    /** Seconds; the old app wrote -1 for an unknown length, VIBELYS stores null. */
     fun durationSec(v: Long?): Int? = v?.takeIf { it in 1..86_400 }?.toInt()
 
     fun earliest(a: Long?, b: Long?): Long? = if (a == null) b else if (b == null) a else minOf(a, b)
@@ -71,19 +71,19 @@ internal object MigrateRules {
     class SongPlan(val like: Long?, val library: Long?, val needed: Boolean)
 
     /**
-     * [inLocalPlaylist] = it sits in a moved playlist of the user's own (such songs belong to the library in Auvalys);
+     * [inLocalPlaylist] = it sits in a moved playlist of the user's own (such songs belong to the library in VIBELYS);
      * [inUse] = a moved online playlist or the moved history needs the song stored.
      */
     fun planSong(old: OldSong, groups: Set<MigrateGroup>, inLocalPlaylist: Boolean, inUse: Boolean, now: Long): SongPlan {
         val like = if (MigrateGroup.LIKED in groups && old.liked) old.likedAt ?: old.inLibraryAt ?: now else null
         var library: Long? = if (MigrateGroup.LIBRARY in groups) old.inLibraryAt else null
-        // a liked song is in the library in Auvalys, and so is a song of the user's own playlist
+        // a liked song is in the library in VIBELYS, and so is a song of the user's own playlist
         if (like != null) library = earliest(library, old.inLibraryAt ?: like)
         if (inLocalPlaylist) library = earliest(library, old.inLibraryAt ?: now)
         return SongPlan(like, library, like != null || library != null || inLocalPlaylist || inUse)
     }
 
-    /** A new Auvalys song from an old one; [artistIds] in the song's order, names from [artists]. */
+    /** A new VIBELYS song from an old one; [artistIds] in the song's order, names from [artists]. */
     fun newSong(old: OldSong, artistIds: List<String>, artists: Map<String, OldArtist>, likedAt: Long?, addedAt: Long?): SongEntity {
         val refs = artistIds.mapNotNull { id -> artists[id]?.takeIf { it.name.isNotBlank() && !it.phone }?.let { id to it.name } }
         return SongEntity(
@@ -105,7 +105,7 @@ internal object MigrateRules {
     }
 
     /**
-     * An existing Auvalys song with what the old one adds: empty fields filled, the like kept when either side liked it
+     * An existing VIBELYS song with what the old one adds: empty fields filled, the like kept when either side liked it
      * (earliest time), the library date the earliest one. The user's title, artists, cover and counts stay.
      */
     fun mergeSong(mine: SongEntity, fresh: SongEntity, like: Long?, library: Long?): SongEntity {
@@ -124,7 +124,7 @@ internal object MigrateRules {
         )
     }
 
-    /** A phone song of Auvalys keeps its own details (its scan owns them); only the like and library date come over. */
+    /** A phone song of VIBELYS keeps its own details (its scan owns them); only the like and library date come over. */
     fun mergePhoneSong(mine: SongEntity, like: Long?, library: Long?): SongEntity =
         mine.copy(
             likedAt = if (like != null) earliest(mine.likedAt, like) else mine.likedAt,
@@ -132,7 +132,7 @@ internal object MigrateRules {
         )
 
     /**
-     * The Auvalys phone song that is the old phone song: same title (case and accents ignored) and, when both lengths
+     * The VIBELYS phone song that is the old phone song: same title (case and accents ignored) and, when both lengths
      * are known, within 2 s. Only an unambiguous match counts.
      */
     fun matchPhoneSong(old: OldSong, byTitle: Map<String, List<SongEntity>>): String? = matchPhoneSong(old.title, old.durationSec, byTitle)
@@ -187,7 +187,7 @@ internal object MigrateRules {
         )
     }
 
-    /** Podcast shows are kept by their YouTube browse id ("MPSP..."); other ids cannot be opened in Auvalys. */
+    /** Podcast shows are kept by their YouTube browse id ("MPSP..."); other ids cannot be opened in VIBELYS. */
     fun movablePodcast(p: OldPodcast): Boolean = p.id.startsWith("MPSP") && p.title.isNotBlank() && p.savedAt != null
 
     fun mergePodcast(mine: PodcastEntity?, p: OldPodcast): PodcastEntity =
@@ -240,7 +240,7 @@ internal object MigrateRules {
 
     // ---- history
 
-    /** One old play as Auvalys stores it (start in ms, played ms), or null: no date, in the future, or under 30 s. */
+    /** One old play as VIBELYS stores it (start in ms, played ms), or null: no date, in the future, or under 30 s. */
     fun play(e: OldEvent, seconds: Boolean, now: Long): Pair<Long, Long>? {
         val at = ms(e.timestamp) ?: return null
         if (at > now + DAY_MS) return null
@@ -252,9 +252,9 @@ internal object MigrateRules {
     // ---- lyrics
 
     /**
-     * Old lyrics in the stored form of Auvalys, or null when there is nothing to keep. The old word lines
-     * `<word:start:end|...>` become Auvalys's word blocks `{...}`; the text then goes through Auvalys's own reader and
-     * writer, so it is stored exactly as lyrics found by Auvalys are.
+     * Old lyrics in the stored form of VIBELYS, or null when there is nothing to keep. The old word lines
+     * `<word:start:end|...>` become VIBELYS's word blocks `{...}`; the text then goes through VIBELYS's own reader and
+     * writer, so it is stored exactly as lyrics found by VIBELYS are.
      */
     fun lyricsText(raw: String): Pair<String, Boolean>? {
         val t = raw.trim()
@@ -280,7 +280,7 @@ internal object MigrateRules {
         )
     }
 
-    /** The Auvalys source key for an old provider name; unknown ones count as hand-made text. */
+    /** The VIBELYS source key for an old provider name; unknown ones count as hand-made text. */
     fun lyricsSource(provider: String?): String {
         val p = provider.orEmpty().lowercase(Locale.ROOT).filter { it.isLetterOrDigit() }
         if (p.isEmpty() || p == "unknown") return SourceNames.MANUAL

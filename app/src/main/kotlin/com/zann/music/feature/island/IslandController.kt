@@ -76,7 +76,7 @@ internal class IslandView(context: Context, val isCard: Boolean) : View(context)
  */
 @SuppressLint("StaticFieldLeak")
 object IslandController {
-    private const val TAG = "AuvalysIsland"
+    private const val TAG = "VibelysIsland"
     private lateinit var app: Context
     private lateinit var graph: AppGraph
     private val main = Handler(Looper.getMainLooper())

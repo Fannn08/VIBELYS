@@ -145,7 +145,7 @@ fun SearchScreen(entry: Entry, yt: YouTubeMusic, actions: ItemActions, bottomPad
     SearchPage(model, actions, bottomPadding, screen, standalone = false, onBack = null)
 }
 
-/** Online results for one query as a page of its own (links, "Play on Auvalys"). */
+/** Online results for one query as a page of its own (links, "Play on VIBELYS"). */
 @Composable
 fun SearchResultsPage(scope: ScreenScope) {
     val graph = scope.graph

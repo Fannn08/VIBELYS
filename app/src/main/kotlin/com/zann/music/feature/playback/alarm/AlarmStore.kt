@@ -44,7 +44,7 @@ internal fun formatTime(hour: Int, minute: Int): String = String.format(Locale.R
  * phone is unlocked for the first time after a reboot. Small file, written atomically.
  */
 internal object AlarmStore {
-    private const val TAG = "AuvalysAlarm"
+    private const val TAG = "VibelysAlarm"
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val state = MutableStateFlow<List<MusicAlarm>>(emptyList())
     @Volatile private var loaded = false

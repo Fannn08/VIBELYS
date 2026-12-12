@@ -15,7 +15,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
 /**
- * Where the moved data goes: Auvalys's Room database in the app ([RoomMigrateTarget]), a plain in-memory copy in the
+ * Where the moved data goes: VIBELYS's Room database in the app ([RoomMigrateTarget]), a plain in-memory copy in the
  * tests. Only reads, inserts and merges over existing tables; never a schema change, never a delete.
  */
 internal interface MigrateTarget {
@@ -29,7 +29,7 @@ internal interface MigrateTarget {
     /** Inserts the songs that are not stored yet; stored ones are left alone. */
     suspend fun insertSongsIfAbsent(songs: List<SongEntity>)
 
-    /** The phone songs Auvalys found on this phone ("local:" ids). */
+    /** The phone songs VIBELYS found on this phone ("local:" ids). */
     suspend fun phoneSongs(): List<SongEntity>
 
     suspend fun artists(ids: List<String>): List<ArtistEntity>
@@ -122,7 +122,7 @@ internal class MigrateEnv(
 )
 
 /**
- * Moves the chosen [groups] from an old Auralys database into Auvalys (FEATURES 30.7). Work is written in batches of
+ * Moves the chosen [groups] from an old Auralys database into VIBELYS (FEATURES 30.7). Work is written in batches of
  * at most 500 rows, each batch one transaction: if the run stops, what was written stays valid and a new run of the same
  * backup completes the rest without doubling anything (playlists by name and songs, plays by song and start time,
  * everything else by id).
@@ -139,13 +139,13 @@ internal class AuralysMigrator(
 ) {
     private val now = env.now
 
-    /** Old phone-song id -> the Auvalys phone song it was matched to. */
+    /** Old phone-song id -> the VIBELYS phone song it was matched to. */
     private val phoneMatch = HashMap<String, String>()
 
     /** Old ids of phone songs. */
     private val phoneIds = HashSet<String>()
 
-    /** Old YouTube song ids now stored in Auvalys. */
+    /** Old YouTube song ids now stored in VIBELYS. */
     private val stored = HashSet<String>()
 
     /** Lyrics timing and romanization of songs where they are not the default. */
@@ -212,7 +212,7 @@ internal class AuralysMigrator(
         }
         mergeAliases()
 
-        // songs Auvalys already has downloaded or queued need nothing
+        // songs VIBELYS already has downloaded or queued need nothing
         val states = HashMap<String, String>()
         for (part in redownload.map { it.id }.chunked(PAGE)) states += target.downloadStates(part)
         val again = redownload.filter { states[it.id] !in setOf("QUEUED", "RUNNING", "DONE") }.distinctBy { it.id }
@@ -302,7 +302,7 @@ internal class AuralysMigrator(
         }
     }
 
-    /** The Auvalys id of an old song, when it is stored now. */
+    /** The VIBELYS id of an old song, when it is stored now. */
     private fun resolve(oldId: String): String? = phoneMatch[oldId] ?: oldId.takeIf { it in stored }
 
     // ---- playlists
@@ -324,7 +324,7 @@ internal class AuralysMigrator(
             val entries = raw.mapNotNull { e -> resolve(e.songId)?.let { it to e.setVideoId } }
             val remote = p.remoteId
             if (remote != null) {
-                // a YouTube list: saved the way Auvalys saves one (its YouTube id, with the songs the backup has)
+                // a YouTube list: saved the way VIBELYS saves one (its YouTube id, with the songs the backup has)
                 if (remote !in taken) {
                     val created = p.savedAt ?: p.createdAt ?: now
                     val entity =
@@ -448,7 +448,7 @@ internal class AuralysMigrator(
                     val fresh = fromPage.filter { p -> p.songId + "@" + p.startedAt !in known && p.songId + "@" + env.dayOf(p.startedAt) !in removed }
                     if (fresh.isNotEmpty()) {
                         target.insertPlays(fresh)
-                        // the song's totals grow with its plays, as when Auvalys stores a play itself
+                        // the song's totals grow with its plays, as when VIBELYS stores a play itself
                         for ((id, list) in fresh.groupBy { it.songId }) target.addPlays(id, list.size, list.sumOf { it.playedMs }, list.maxOf { it.startedAt })
                         plays += fresh.size
                     }
@@ -514,7 +514,7 @@ internal class AuralysMigrator(
         }
     }
 
-    /** Auvalys's own aliases win; the old ones fill in the rest. */
+    /** VIBELYS's own aliases win; the old ones fill in the rest. */
     private suspend fun mergeAliases() {
         if (aliases.isEmpty()) return
         val mine = target.aliases() ?: return

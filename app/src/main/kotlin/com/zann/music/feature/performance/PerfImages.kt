@@ -45,7 +45,7 @@ object PerfImages : Interceptor {
                 cache.maxSize = if (full) normalMax else normalMax / 2
                 cacheFull = full
             }
-            android.util.Log.i("AuvalysPerf", "picture memory: ${cache.maxSize / (1024 * 1024)} MB (${if (full) "normal" else "hemat"})")
+            android.util.Log.i("VibelysPerf", "picture memory: ${cache.maxSize / (1024 * 1024)} MB (${if (full) "normal" else "hemat"})")
         }
     }
 }

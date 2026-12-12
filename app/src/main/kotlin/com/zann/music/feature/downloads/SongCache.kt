@@ -23,12 +23,12 @@ import java.util.TreeSet
 /**
  * The player cache: the one [SimpleCache] of the app (folder cacheDir/audio). Its size limit and the on/off switch
  * follow the Storage settings and apply at once, without a restart. A song's cache key is its item URI
- * ("auvalys://song/<id>"), so one song is one cached resource. Keys are made from the song id only, so an item that still
+ * ("vibelys://song/<id>"), so one song is one cached resource. Keys are made from the song id only, so an item that still
  * plays an older "zaneva://song/<id>" or "auralys://song/<id>" address reaches the same cached bytes.
  */
 @OptIn(UnstableApi::class)
 object SongCache {
-    private const val TAG = "AuvalysCache"
+    private const val TAG = "VibelysCache"
 
     @Volatile private var cache: SimpleCache? = null
 

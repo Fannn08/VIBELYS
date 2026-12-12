@@ -18,7 +18,7 @@ import kotlinx.coroutines.runBlocking
  * a burst of events costs one redraw. Nothing runs on a timer: redraws only follow events (FEATURES.md 24.3).
  */
 object WidgetUpdater {
-    private val thread = HandlerThread("auvalys-widgets").apply { start() }
+    private val thread = HandlerThread("vibelys-widgets").apply { start() }
     private val handler = Handler(thread.looper)
 
     private val lock = Any()
@@ -113,10 +113,10 @@ object WidgetUpdater {
                     rv
                 } catch (t: Throwable) {
                     // out of memory or a launcher problem: a plain dark widget instead of the grey "cannot load" tile
-                    Log.w("AuvalysWidget", "widget $id drawing failed", t)
+                    Log.w("VibelysWidget", "widget $id drawing failed", t)
                     runCatching { WidgetRenderer.fallback(context, now) }.getOrNull()
                 }
-            if (views != null) runCatching { manager.updateAppWidget(id, views) }.onFailure { Log.w("AuvalysWidget", "update $id failed", it) }
+            if (views != null) runCatching { manager.updateAppWidget(id, views) }.onFailure { Log.w("VibelysWidget", "update $id failed", it) }
         }
         hasProgressWidgets = synchronized(progressIds) { progressIds.retainAll(all.toSet()); progressIds.isNotEmpty() }
         if (hasProgressWidgets) WidgetHub.wakeTicker()

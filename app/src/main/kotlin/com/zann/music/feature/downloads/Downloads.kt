@@ -38,7 +38,7 @@ object Downloads {
         DownloadEngine.onUserLiked(context, graph, songIds)
     }
 
-    /** Copies a finished download to Music/Auvalys (Android 10+); runs in the background and reports with a message. */
+    /** Copies a finished download to Music/VIBELYS (Android 10+); runs in the background and reports with a message. */
     fun saveToDevice(context: Context, graph: AppGraph, songId: String) {
         DownloadEngine.saveToDevice(context, graph, songId)
     }

@@ -131,7 +131,7 @@ fun LocalPlaylistScreen(scope: ScreenScope) {
         val f = PlaylistRepo.customCoverFile(p.thumbnailUrl)
         if (f != null && withContext(Dispatchers.IO) { !f.exists() }) graph.db.playlists().setThumbnail(id, null, System.currentTimeMillis())
     }
-    // shared with an Auvalys link: "Dibagikan" in the meta line (FEATURES 44)
+    // shared with an VIBELYS link: "Dibagikan" in the meta line (FEATURES 44)
     val shared = rememberShared(id).takeIf { p.editable }
     val linked = p.remoteId
     val remotePage by produceState<com.zann.engine.model.PlaylistPage?>(null, linked) {
@@ -338,7 +338,7 @@ private suspend fun saveCover(scope: ScreenScope, p: PlaylistEntity, jpeg: ByteA
                 }
             }
             true
-        }.onFailure { Log.w("AuvalysPlaylists", "saving cover failed", it) }.getOrDefault(false)
+        }.onFailure { Log.w("VibelysPlaylists", "saving cover failed", it) }.getOrDefault(false)
     }
 
 private suspend fun removeCover(scope: ScreenScope, p: PlaylistEntity) {

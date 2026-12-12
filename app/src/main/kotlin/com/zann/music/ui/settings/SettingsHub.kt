@@ -66,8 +66,8 @@ import com.zann.music.ui.theme.Au
 import com.zann.music.ui.theme.AuShape
 
 /**
- * The settings hub: the search, "Akun & sinkron" (the YouTube Music and Spotify tiles, the Akun Auvalys group, the
- * Auvalys PC sync row and, while signed in, the YouTube Music group), then two cards with the other seven parts. Every part opens one page; a
+ * The settings hub: the search, "Akun & sinkron" (the YouTube Music and Spotify tiles, the Akun VIBELYS group, the
+ * VIBELYS PC sync row and, while signed in, the YouTube Music group), then two cards with the other seven parts. Every part opens one page; a
  * hub row shows the part's name (also the page title), its icon and a grey line saying what is inside.
  */
 object HubRules {
@@ -78,7 +78,9 @@ object HubRules {
     val lists =
         listOf(
             listOf("general", "sound_playback", "look", "performance", "lyrics", "island"),
-            listOf("data", "about"),
+            listOf("data"),
+            listOf("integrations"),
+            listOf("about"),
         )
 
     private val names =
@@ -92,6 +94,7 @@ object HubRules {
             "island" to R.string.settings_part_island,
             "data" to R.string.settings_part_data,
             "about" to R.string.settings_part_about,
+            "integrations" to R.string.settings_integrations,
         )
 
     private val captions =
@@ -105,6 +108,7 @@ object HubRules {
             "data" to R.string.settings_cap_data,
             "about" to R.string.settings_cap_about,
             PC_SYNC to R.string.settings_cap_pc_sync,
+            "integrations" to R.string.settings_cap_integrations,
         )
 
     /** Pages opened from a row of another page, and the part their settings are filed under in the search. */
@@ -115,9 +119,10 @@ object HubRules {
             "lyrics_romanization" to "lyrics",
             PC_SYNC to ACCOUNT,
             "spotify" to ACCOUNT,
-            com.zann.music.feature.account.auvalys.AuvalysAccountFeature.PAGE to ACCOUNT,
-            com.zann.music.feature.account.auvalys.AuvalysAccountFeature.PROFILE_PAGE to ACCOUNT,
+            com.zann.music.feature.account.vibelys.VibelysAccountFeature.PAGE to ACCOUNT,
+            com.zann.music.feature.account.vibelys.VibelysAccountFeature.PROFILE_PAGE to ACCOUNT,
             "about_licences" to "about",
+            "discord" to "integrations",
         )
 
     fun nameRes(id: String): Int? = names[id]
@@ -149,6 +154,7 @@ object HubRules {
             "island" -> AuIcons.Island
             "data" -> AuIcons.Storage
             "about" -> AuIcons.Info
+            "integrations" -> AuIcons.Link
             PC_SYNC -> AuIcons.Qr
             else -> AuIcons.Settings
         }
@@ -250,8 +256,8 @@ fun SettingsHub(scope: ScreenScope, route: Route.Settings) {
                         com.zann.music.feature.account.AccountBlock(
                             scope,
                             underTiles = {
-                                // Akun Auvalys: Google sign-in and the automatic backup (FEATURES 42)
-                                com.zann.music.feature.account.auvalys.AuvalysAccountBlock(scope)
+                                // Akun VIBELYS: Google sign-in and the automatic backup (FEATURES 42)
+                                com.zann.music.feature.account.vibelys.VibelysAccountBlock(scope)
                                 if (pages.any { it.id == HubRules.PC_SYNC }) {
                                     Column(Modifier.padding(horizontal = 16.dp)) {
                                         Spacer(Modifier.height(16.dp))
@@ -268,6 +274,7 @@ fun SettingsHub(scope: ScreenScope, route: Route.Settings) {
                     item(key = "list$listIndex") {
                         Column(Modifier.padding(horizontal = 16.dp)) {
                             Spacer(Modifier.height(24.dp))
+                            if ("integrations" in rows) GroupTitle(stringResource(R.string.settings_services))
                             SettingsCard {
                                 rows.forEach { id ->
                                     val p = pages.first { it.id == id }
@@ -294,7 +301,7 @@ private fun HubRow(id: String, title: Int, onClick: () -> Unit) {
     )
 }
 
-/** Opens the system page where Auvalys can be chosen for YouTube Music links (Android 12+). */
+/** Opens the system page where VIBELYS can be chosen for YouTube Music links (Android 12+). */
 fun openLinkSettings(context: android.content.Context) {
     val intent = Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, Uri.parse("package:${context.packageName}"))
     runCatching { context.startActivity(intent) }.onFailure { Toasts.show(context.getString(R.string.settings_links_failed), failure = true) }

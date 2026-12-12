@@ -127,7 +127,7 @@ class AuralysRulesTest {
     }
 
     @Test
-    fun lyricsBecomeAuvalysText() {
+    fun lyricsBecomeVibelysText() {
         val synced = "[00:01.00]Baris satu\n<Baris:1.000:1.400|satu:1.400:2.000>\n[00:03.00]Baris dua"
         val (text, isSynced) = MigrateRules.lyricsText(synced)!!
         assertTrue("synced", isSynced)

@@ -486,7 +486,7 @@ fun PopupWindowSetup() {
 }
 
 /**
- * Auvalys' signature on every pop-up surface: a 1 dp rim that catches the light, bright at the top-left corner, faint
+ * VIBELYS' signature on every pop-up surface: a 1 dp rim that catches the light, bright at the top-left corner, faint
  * along the sides and warm again at the bottom-right (the app's Liquid Glass rim), drawn over the content's edge. The
  * path is made once per size; nothing is allocated while drawing.
  */

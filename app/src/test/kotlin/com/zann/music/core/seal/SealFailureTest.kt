@@ -7,11 +7,11 @@ import com.zann.music.R
 import com.zann.music.feature.about.CrashAdminData
 import com.zann.music.feature.about.CrashHttp
 import com.zann.music.feature.about.CrashSender
-import com.zann.music.feature.account.auvalys.AccountApi
-import com.zann.music.feature.account.auvalys.AccountException
-import com.zann.music.feature.account.auvalys.AccountMessages
-import com.zann.music.feature.account.auvalys.AccountProblem
-import com.zann.music.feature.account.auvalys.AuvalysLogin
+import com.zann.music.feature.account.vibelys.AccountApi
+import com.zann.music.feature.account.vibelys.AccountException
+import com.zann.music.feature.account.vibelys.AccountMessages
+import com.zann.music.feature.account.vibelys.AccountProblem
+import com.zann.music.feature.account.vibelys.VibelysLogin
 import com.zann.music.feature.live.LiveConnection
 import com.zann.music.feature.live.RoomCodes
 import com.zann.music.feature.social.Avatars
@@ -96,7 +96,7 @@ class SealFailureTest {
         }
         assertEquals(R.string.seal_short, AccountMessages.of(AccountProblem.UNKNOWN_COPY))
         assertEquals(R.string.seal_short, AccountMessages.signIn(AccountProblem.UNKNOWN_COPY))
-        assertFalse("no sign-in button without the Google client id", AuvalysLogin.enabled)
+        assertFalse("no sign-in button without the Google client id", VibelysLogin.enabled)
     }
 
     @Test
@@ -134,22 +134,22 @@ class SealFailureTest {
     @Test
     fun `no profile photo is loaded from a server nobody can name`() {
         assertNull(Avatars.clean("/v1/avatars/u_1.jpg"))
-        assertNull(Avatars.clean("https://srv.auvalys.id/v1/avatars/u_1.jpg?v=3"))
+        assertNull(Avatars.clean("https://srv.vibelys.test/v1/avatars/u_1.jpg?v=3"))
         assertNull(Avatars.clean(null))
     }
 
     @Test
     fun `invite links keep the app link and drop the server's`() {
-        assertEquals("auvalys://temu/$code", TemuCodes.link(code))
-        assertEquals("auvalys://room/$code", RoomCodes.link(code))
-        assertEquals(code, TemuCodes.fromLink("auvalys://temu/$code"))
-        assertEquals(code, RoomCodes.fromLink("AUVALYS://room/${code.lowercase()}"))
-        assertNull(TemuCodes.fromLink("https://srv.auvalys.id/t/$code"))
-        assertNull(RoomCodes.fromLink("https://srv.auvalys.id/r/$code"))
-        assertEquals(code, TemuCodes.findIn("Gabung ke Titik Temu: auvalys://temu/$code"))
-        assertNull(TemuCodes.findIn("Gabung ke Titik Temu: https://srv.auvalys.id/t/$code"))
-        assertEquals(code, RoomCodes.findIn("Dengar bersama: auvalys://room/$code"))
-        assertNull(RoomCodes.findIn("Dengar bersama: https://srv.auvalys.id/r/$code"))
+        assertEquals("vibelys://temu/$code", TemuCodes.link(code))
+        assertEquals("vibelys://room/$code", RoomCodes.link(code))
+        assertEquals(code, TemuCodes.fromLink("vibelys://temu/$code"))
+        assertEquals(code, RoomCodes.fromLink("VIBELYS://room/${code.lowercase()}"))
+        assertNull(TemuCodes.fromLink("https://srv.vibelys.test/t/$code"))
+        assertNull(RoomCodes.fromLink("https://srv.vibelys.test/r/$code"))
+        assertEquals(code, TemuCodes.findIn("Gabung ke Titik Temu: vibelys://temu/$code"))
+        assertNull(TemuCodes.findIn("Gabung ke Titik Temu: https://srv.vibelys.test/t/$code"))
+        assertEquals(code, RoomCodes.findIn("Dengar bersama: vibelys://room/$code"))
+        assertNull(RoomCodes.findIn("Dengar bersama: https://srv.vibelys.test/r/$code"))
         // the bare code still works: it needs no server to be read
         assertEquals(code, TemuCodes.parse(" k7p2-qx9m "))
     }

@@ -26,7 +26,7 @@ class UsernamesTest {
         assertEquals("two dots", Usernames.Problem.DOTS, Usernames.problem("ri..zal"))
         assertEquals("ends with .", Usernames.Problem.END, Usernames.problem("rizal."))
         assertEquals("reserved", Usernames.Problem.RESERVED, Usernames.problem("admin"))
-        assertEquals("reserved prefix", Usernames.Problem.RESERVED, Usernames.problem("auvalys_id"))
+        assertEquals("reserved prefix", Usernames.Problem.RESERVED, Usernames.problem("vibelys_id"))
         assertEquals("every reserved name", 21, Usernames.RESERVED.size)
         assertTrue("all reserved refused", Usernames.RESERVED.all { Usernames.problem(it) != null })
     }

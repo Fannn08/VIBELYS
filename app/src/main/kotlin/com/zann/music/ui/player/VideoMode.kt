@@ -327,7 +327,7 @@ internal fun VideoLayer(player: PlayerConnection, item: MediaItem?, modifier: Mo
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            android.util.Log.w("AuvalysVideo", "video stream of ${item.mediaId} failed", e)
+            android.util.Log.w("VibelysVideo", "video stream of ${item.mediaId} failed", e)
             if (attempt < 2) {
                 delay(if (attempt == 0) 1_000 else 3_000)
                 attempt++
@@ -382,7 +382,7 @@ internal fun VideoLayer(player: PlayerConnection, item: MediaItem?, modifier: Mo
                 }
 
                 override fun onPlayerError(error: PlaybackException) {
-                    android.util.Log.w("AuvalysVideo", "video player of ${item.mediaId} failed: ${error.errorCodeName}", error)
+                    android.util.Log.w("VibelysVideo", "video player of ${item.mediaId} failed: ${error.errorCodeName}", error)
                     // a fresh address once or twice (they expire or get refused), then back to audio
                     if (attempt < 2) {
                         stream = null
@@ -444,7 +444,7 @@ internal fun VideoLayer(player: PlayerConnection, item: MediaItem?, modifier: Mo
                     if (playing && !ready) {
                         if (waitingSince == 0L) waitingSince = now
                         if (now - waitingSince > 20_000) {
-                            android.util.Log.w("AuvalysVideo", "video of ${item.mediaId} stalled")
+                            android.util.Log.w("VibelysVideo", "video of ${item.mediaId} stalled")
                             giveUp(missing = false)
                             break
                         }

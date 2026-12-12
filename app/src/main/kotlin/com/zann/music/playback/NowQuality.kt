@@ -5,7 +5,7 @@ import com.zann.music.feature.playback.QualityPick
 import com.zann.music.feature.playback.StreamQuality
 
 /** Where the bytes of the playing song come from (the quality sheet's "Sumber"). */
-enum class QualitySource { YOUTUBE, DOWNLOAD, PHONE, AUVALYS }
+enum class QualitySource { YOUTUBE, DOWNLOAD, PHONE, VIBELYS }
 
 /** How the shown bit rate is known; the sheet says which. */
 enum class BitrateKind {
@@ -70,7 +70,7 @@ data class NowQuality(
      * so they keep the quality of that time whatever the setting says today.
      */
     val fromCache: Boolean = false,
-    /** Auvalys: the Hi-Fi tier that chose this stream, for the sheet's setting row. */
+    /** VIBELYS: the Hi-Fi tier that chose this stream, for the sheet's setting row. */
     val hifi: HifiQuality? = null,
 )
 
@@ -138,11 +138,11 @@ object QualityText {
         }
 
     /**
-     * Only a file on the phone or an Auvalys API stream can be lossless: YouTube sends lossy audio only, and a download is
+     * Only a file on the phone or an VIBELYS API stream can be lossless: YouTube sends lossy audio only, and a download is
      * a copy of a YouTube stream, whatever its container says.
      */
     fun compressionFor(source: QualitySource, codec: String?): Compression =
-        if (source == QualitySource.PHONE || source == QualitySource.AUVALYS) compression(codec) else Compression.LOSSY
+        if (source == QualitySource.PHONE || source == QualitySource.VIBELYS) compression(codec) else Compression.LOSSY
 
     /** Where the playing bytes come from. */
     fun source(phoneFile: Boolean, downloaded: Boolean): QualitySource =
@@ -224,7 +224,7 @@ object QualityText {
     fun hint(q: NowQuality): QualityHint? =
         when (q.source) {
             QualitySource.PHONE -> if (q.compression != Compression.LOSSY) QualityHint.LOSSLESS_FILE else null
-            QualitySource.AUVALYS -> if (q.compression != Compression.LOSSY) QualityHint.LOSSLESS_FILE else null
+            QualitySource.VIBELYS -> if (q.compression != Compression.LOSSY) QualityHint.LOSSLESS_FILE else null
             QualitySource.YOUTUBE ->
                 when {
                     // the cache keeps the quality of the earlier play: say so, it explains a number below the setting

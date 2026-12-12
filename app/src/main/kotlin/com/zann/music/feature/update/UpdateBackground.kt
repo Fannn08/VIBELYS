@@ -36,7 +36,7 @@ class UpdateCheckJob : JobService() {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.i("AuvalysUpdate", "background check failed: ${e.javaClass.simpleName}")
+                    Log.i("VibelysUpdate", "background check failed: ${e.javaClass.simpleName}")
                 } finally {
                     jobFinished(params, false)
                 }
@@ -53,7 +53,7 @@ class UpdateCheckJob : JobService() {
 
 /** What the background check does, and the scheduling of it. */
 object UpdateBackground {
-    private const val TAG = "AuvalysUpdate"
+    private const val TAG = "VibelysUpdate"
     const val JOB_ID = 4201
 
     /** One check: posts the notification when it is due, otherwise nothing at all. */
@@ -116,7 +116,7 @@ object UpdateBackground {
 
 /**
  * `MY_PACKAGE_REPLACED`: the new version starts here after an update. When this app started that update (the code was
- * written down before the install), it posts "Auvalys sudah diperbarui". An update from elsewhere posts nothing.
+ * written down before the install), it posts "VIBELYS sudah diperbarui". An update from elsewhere posts nothing.
  */
 class UpdateReplacedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

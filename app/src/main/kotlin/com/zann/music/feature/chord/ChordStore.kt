@@ -47,7 +47,7 @@ data class ChordUser(
  * Files are read and written on a worker thread.
  */
 internal object ChordStore {
-    private const val TAG = "AuvalysChord"
+    private const val TAG = "VibelysChord"
     private const val MAX_ANALYSES = 600
     private val json = Json { ignoreUnknownKeys = true }
 

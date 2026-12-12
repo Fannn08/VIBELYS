@@ -38,7 +38,7 @@ object LocalModule {
                 val due = last == 0L || now - last >= AUTO_SCAN_EVERY_MS || now < last
                 val saver = (app.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true
                 if (due && !saver) LocalScanner.scan(app, graph)
-            }.onFailure { Log.w("AuvalysLocal", "automatic scan failed", it) }
+            }.onFailure { Log.w("VibelysLocal", "automatic scan failed", it) }
         }
     }
 

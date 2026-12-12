@@ -7,7 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.zann.music.feature.account.YtSession
-import com.zann.music.feature.account.auvalys.AccountStore
+import com.zann.music.feature.account.vibelys.AccountStore
 import com.zann.music.feature.profile.AvatarLetters
 import com.zann.music.feature.social.Avatars
 import com.zann.music.feature.social.SocialIdentity
@@ -25,11 +25,11 @@ internal class RecapIdentity(val name: String?, val photo: String?) {
         val NONE = RecapIdentity(null, null)
 
         /**
-         * The identity from the app's accounts: the Akun Auvalys user as the server knows them (name, profile photo; the
+         * The identity from the app's accounts: the Akun VIBELYS user as the server knows them (name, profile photo; the
          * same as the "Profil" page shows), else the signed-in account's name, else the YouTube Music account's name and
          * picture; [NONE] when nobody is signed in anywhere.
          */
-        fun of(social: com.zann.music.feature.social.SocialUser?, account: com.zann.music.feature.account.auvalys.AccountState?, yt: YtSession.Data?): RecapIdentity {
+        fun of(social: com.zann.music.feature.social.SocialUser?, account: com.zann.music.feature.account.vibelys.AccountState?, yt: YtSession.Data?): RecapIdentity {
             val own = social?.name?.trim()?.ifEmpty { null } ?: account?.name?.trim()?.ifEmpty { null }
             if (own != null || social != null) return RecapIdentity(own, Avatars.clean(social?.avatar))
             val ytName = yt?.name?.trim()?.ifEmpty { null } ?: return NONE

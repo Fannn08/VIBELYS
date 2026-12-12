@@ -34,7 +34,7 @@ import com.zann.music.ui.components.AuSegmented
 import com.zann.music.ui.components.ToastHost
 import com.zann.music.ui.components.Ts
 import com.zann.music.ui.theme.Au
-import com.zann.music.ui.theme.AuvalysTheme
+import com.zann.music.ui.theme.VibelysTheme
 import com.zann.music.ui.theme.LocalLook
 import com.zann.music.ui.theme.LocalPalette
 import com.zann.music.ui.theme.PressPoint.watchPresses
@@ -67,7 +67,7 @@ class DevChatActivity : ComponentActivity() {
         val ops = DevOps(msgs)
         val appGraph = this.graph
         setContent {
-            AuvalysTheme {
+            VibelysTheme {
                 val base = remember { neutralPalette(dark, false) }
                 val palette = remember { if (accent == null) base else base.copy(accent = accent, onAccent = contentOn(accent), accentSoft = accent.copy(alpha = 0.12f), neutral = false) }
                 val look = LocalLook.current.copy(glass = glass)

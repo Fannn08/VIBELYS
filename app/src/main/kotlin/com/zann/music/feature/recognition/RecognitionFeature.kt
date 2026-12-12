@@ -66,7 +66,7 @@ object RecognitionFeature : Feature {
         // the request is used once: a later recreation of the activity must not open recognition again
         runCatching { activity.intent = Intent(intent).setAction(Intent.ACTION_MAIN) }
         runCatching { activity.startActivity(RecognitionActivity.intent(activity, autostart = autostart)) }
-            .onFailure { Log.w("AuvalysRecognition", "could not open recognition", it) }
+            .onFailure { Log.w("VibelysRecognition", "could not open recognition", it) }
     }
 
     /** Screen ids for `Route.Feature`. */
@@ -93,7 +93,7 @@ object RecognitionFeature : Feature {
                         resultId = scope.args[ARG_RESULT]?.toLongOrNull(),
                         onBack = scope.back,
                         onHistory = { scope.open(historyRoute()) },
-                        onPlay = { row -> PlayOnAuvalys.play(context, scope.graph, scope.player, row) },
+                        onPlay = { row -> PlayOnVibelys.play(context, scope.graph, scope.player, row) },
                         onClose = scope.back,
                         bottomPadding = scope.bottomPadding,
                     )
@@ -104,7 +104,7 @@ object RecognitionFeature : Feature {
                     RecognitionHistoryScreen(
                         graph = scope.graph,
                         onBack = scope.back,
-                        onPlay = { row -> PlayOnAuvalys.play(context, scope.graph, scope.player, row) },
+                        onPlay = { row -> PlayOnVibelys.play(context, scope.graph, scope.player, row) },
                         bottomPadding = scope.bottomPadding,
                     )
                 },

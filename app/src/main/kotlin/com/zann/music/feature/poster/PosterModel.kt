@@ -21,7 +21,7 @@ enum class PosterShape(val w: Int, val h: Int, val ratio: String) {
 
     val aspect: Float get() = w.toFloat() / h
 
-    /** Height of the band at the bottom that belongs to the Auvalys mark (no card or glint goes there). */
+    /** Height of the band at the bottom that belongs to the VIBELYS mark (no card or glint goes there). */
     val markBand: Int get() = if (h == 1920) 260 else 190
 
     /** Where the darker bottom band starts. */

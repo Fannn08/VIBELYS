@@ -21,7 +21,7 @@ import kotlinx.serialization.json.put
 import java.io.File
 import java.util.UUID
 
-internal const val TAG = "AuvalysSync"
+internal const val TAG = "VibelysSync"
 
 private fun isPhoneFile(id: String) = id.startsWith("local:")
 

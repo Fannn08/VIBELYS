@@ -48,7 +48,7 @@ class TranslatorTest {
     @Test
     fun liveGoogle() =
         runBlocking {
-            assumeTrue(System.getProperty("auvalys.live") == "true")
+            assumeTrue(System.getProperty("vibelys.live") == "true")
             val req = TranslateRequest(TranslateProvider.GOOGLE, language = "id", languageName = "Bahasa Indonesia")
             val last = t.translate(listOf("I love you", "", "Good night"), req).toList().last()
             println(last)

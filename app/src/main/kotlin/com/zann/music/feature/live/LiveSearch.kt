@@ -57,7 +57,7 @@ import com.zann.engine.model.Track
 import com.zann.engine.model.pick
 import com.zann.music.AppGraph
 import com.zann.music.R
-import com.zann.music.feature.account.auvalys.AlertField
+import com.zann.music.feature.account.vibelys.AlertField
 import com.zann.music.ui.components.BrandLoader
 import com.zann.music.ui.components.RowCover
 import com.zann.music.ui.components.SpecRow

@@ -20,8 +20,8 @@ import androidx.compose.ui.unit.dp
 import com.zann.music.AppGraph
 import com.zann.music.R
 import com.zann.music.core.db.PlaylistEntity
-import com.zann.music.feature.account.auvalys.AccountGate
-import com.zann.music.feature.account.auvalys.rememberSignedIn
+import com.zann.music.feature.account.vibelys.AccountGate
+import com.zann.music.feature.account.vibelys.rememberSignedIn
 import com.zann.music.feature.library.CoverImage
 import com.zann.music.feature.library.MosaicCover
 import com.zann.music.feature.menus.MenuActions
@@ -44,15 +44,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Sharing an own playlist with an Auvalys link (FEATURES 44, contract b56 3.3). The "Bagikan" entry of an own playlist
+ * Sharing an own playlist with an VIBELYS link (FEATURES 44, contract b56 3.3). The "Bagikan" entry of an own playlist
  * (its page menu and its long-press menu) opens one share menu over every screen ([PlaylistShareHost]): "Bagikan
- * tautan" (Akun Auvalys first, then the songs go to the server and the system share sheet opens with a short text),
+ * tautan" (Akun VIBELYS first, then the songs go to the server and the system share sheet opens with a short text),
  * while shared also "Salin tautan", "Perbarui" and "Berhenti bagikan", and always the old "Kirim daftar lagu" (and the
  * YouTube Music link of a linked list). Sharing the same playlist again updates the same link. What is shared lives in
  * [PlaylistShareStore]; the account's own list on the server corrects it whenever the menu opens.
  */
 internal object PlaylistShare {
-    private const val TAG = "AuvalysPlShare"
+    private const val TAG = "VibelysPlShare"
     private const val REFRESH_MS = 60_000L
 
     /** The playlist whose share menu shows. */
@@ -74,7 +74,7 @@ internal object PlaylistShare {
 
     @Volatile private var lastRefresh = 0L
 
-    /** An own playlist (made in the app or the user's own YouTube list) can get an Auvalys link. */
+    /** An own playlist (made in the app or the user's own YouTube list) can get an VIBELYS link. */
     fun offered(p: PlaylistEntity): Boolean = p.editable
 
     fun openMenu(playlistId: String) {
@@ -114,8 +114,8 @@ internal object PlaylistShare {
     }
 
     /**
-     * "Bagikan tautan" ([send]) or "Perbarui": Akun Auvalys first ("Masuk dulu" when needed, then it goes on by
-     * itself), then the upload; the share sheet opens with "Dengar playlist <judul> di Auvalys: <tautan>".
+     * "Bagikan tautan" ([send]) or "Perbarui": Akun VIBELYS first ("Masuk dulu" when needed, then it goes on by
+     * itself), then the upload; the share sheet opens with "Dengar playlist <judul> di VIBELYS: <tautan>".
      */
     fun share(graph: AppGraph, playlistId: String, send: Boolean) {
         if (playlistId in _busy.value) return

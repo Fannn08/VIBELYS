@@ -20,7 +20,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 
-private const val TAG = "AuvalysMove"
+private const val TAG = "VibelysMove"
 
 /**
  * One "Pindahkan dari Auralys" at a time (FEATURES 30.7): read the old backup, show what it holds, move the chosen

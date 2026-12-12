@@ -32,7 +32,7 @@ import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.rememberDynamicColorScheme
 
 /**
- * Auvalys colours. The first ten names are the ones every screen uses; [background] is the page colour, [text] the
+ * VIBELYS colours. The first ten names are the ones every screen uses; [background] is the page colour, [text] the
  * ink, [muted] secondary text and [faint] hints. In Neutral mode the accent IS the ink (buttons, switches and sliders
  * are drawn in ink).
  */
@@ -266,7 +266,7 @@ internal fun typeFor(family: FontFamily, shift: Int): Type {
 }
 
 @Composable
-fun AuvalysTheme(content: @Composable () -> Unit) {
+fun VibelysTheme(content: @Composable () -> Unit) {
     val prefs = LocalContext.current.graph.prefs
     val themeMode by prefs.state(LookPrefs.Theme)
     val colorMode by prefs.state(LookPrefs.Color)

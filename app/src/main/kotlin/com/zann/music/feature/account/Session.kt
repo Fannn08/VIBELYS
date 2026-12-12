@@ -41,7 +41,7 @@ object YtSession {
 
     private const val FILE = "yt_session"
     private const val KEY = "data"
-    private const val KEY_ALIAS = "auvalys_yt_session"
+    private const val KEY_ALIAS = "vibelys_yt_session"
     private val json = Json { ignoreUnknownKeys = true }
 
     private val _state = MutableStateFlow<Data?>(null)
@@ -57,7 +57,7 @@ object YtSession {
     fun init(context: Context, graph: AppGraph) {
         val data =
             runCatching { read(context) }.getOrElse {
-                android.util.Log.w("Auvalys", "stored YouTube session unreadable; signing out", it)
+                android.util.Log.w("VIBELYS", "stored YouTube session unreadable; signing out", it)
                 wipe(context)
                 null
             }?.takeIf { it.signedIn }
@@ -98,8 +98,21 @@ object YtSession {
 
     private fun read(context: Context): Data? {
         val sealed = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY, null) ?: return null
-        return json.decodeFromString(Data.serializer(), String(decrypt(sealed)))
+        legacyKey()?.let { old ->
+            // sesi dari build lama: buka dengan kunci lama, segel ulang dengan kunci baru, lalu hapus kunci lama
+            runCatching { decrypt(sealed, old) }.getOrNull()?.let { plain ->
+                context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString(KEY, encrypt(plain)).commit()
+                runCatching { keyStore().deleteEntry(com.zann.music.core.LegacyNames.YT_KEY_ALIAS) }
+                return json.decodeFromString(Data.serializer(), String(plain))
+            }
+        }
+        return json.decodeFromString(Data.serializer(), String(decrypt(sealed, key())))
     }
+
+    private fun keyStore(): KeyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+
+    private fun legacyKey(): SecretKey? =
+        runCatching { (keyStore().getEntry(com.zann.music.core.LegacyNames.YT_KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)?.secretKey }.getOrNull()
 
     private fun key(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -121,10 +134,10 @@ object YtSession {
         return Base64.encodeToString(out, Base64.NO_WRAP)
     }
 
-    private fun decrypt(sealed: String): ByteArray {
+    private fun decrypt(sealed: String, secret: SecretKey): ByteArray {
         val all = Base64.decode(sealed, Base64.NO_WRAP)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, all, 0, 12))
+        cipher.init(Cipher.DECRYPT_MODE, secret, GCMParameterSpec(128, all, 0, 12))
         return cipher.doFinal(all, 12, all.size - 12)
     }
 }

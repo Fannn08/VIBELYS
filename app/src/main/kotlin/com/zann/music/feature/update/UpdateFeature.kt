@@ -20,7 +20,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.zann.music.AppGraph
 import com.zann.music.core.feature.Feature
-import com.zann.music.ui.theme.AuvalysTheme
+import com.zann.music.ui.theme.VibelysTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -35,7 +35,7 @@ object UpdateFeature : Feature {
 
     private const val MAIN = "com.zann.music.MainActivity"
     private const val HANDLED = "com.zann.music.extra.UPDATE_HANDLED"
-    private const val HOST_TAG = "auvalys-update-host"
+    private const val HOST_TAG = "vibelys-update-host"
 
     @Volatile private var firstOpen = true
 
@@ -101,11 +101,11 @@ object UpdateFeature : Feature {
             view.tag = HOST_TAG
             (activity as? LifecycleOwner)?.let { view.setViewTreeLifecycleOwner(it) }
             (activity as? SavedStateRegistryOwner)?.let { view.setViewTreeSavedStateRegistryOwner(it) }
-            view.setContent { AuvalysTheme { UpdateAlerts() } }
+            view.setContent { VibelysTheme { UpdateAlerts() } }
             activity.addContentView(view, ViewGroup.LayoutParams(0, 0))
             // a notification tapped while the app is already open arrives here (the activity is single-task)
             (activity as? ComponentActivity)?.addOnNewIntentListener(Consumer<Intent> { handleOpenIntent(activity, it) })
-        }.onFailure { android.util.Log.w("AuvalysUpdate", "update alerts could not be added", it) }
+        }.onFailure { android.util.Log.w("VibelysUpdate", "update alerts could not be added", it) }
     }
 
     /** The update rows of About: "Periksa pembaruan" and "Beri tahu saat ada pembaruan" (the name is kept for AboutPage). */

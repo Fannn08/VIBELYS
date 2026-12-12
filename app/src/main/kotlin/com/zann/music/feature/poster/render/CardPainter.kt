@@ -368,7 +368,7 @@ object CardPainter {
 
     /**
      * The card's content at [k] pixels per card unit on a clear background (the glass under it is [GlassBody]): a soft
-     * glow of the cover colour behind the cover, the cover, the "Auvalys" device line, title and artist with a heart,
+     * glow of the cover colour behind the cover, the cover, the "VIBELYS" device line, title and artist with a heart,
      * progress with times, the transport glyphs and the volume row. Texts carry a small shadow so they stay crisp and
      * readable on any glass.
      */
@@ -400,7 +400,7 @@ object CardPainter {
         c.restore()
 
         val textShadow = Gfx.withAlpha(Color.BLACK, 0.38f)
-        // device line: wave glyph + "Auvalys"
+        // device line: wave glyph + "VIBELYS"
         val muted = 0xFFC3C9D4.toInt()
         val faint = 0xFFA3AAB7.toInt()
         val text = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)

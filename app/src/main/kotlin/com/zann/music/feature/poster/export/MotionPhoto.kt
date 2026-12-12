@@ -33,7 +33,7 @@ object MotionPhoto {
     fun xmp(videoLength: Long, presentationTimestampUs: Long): String =
         buildString {
             append("<?xpacket begin=\"﻿\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n")
-            append("<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" x:xmptk=\"Auvalys\">\n")
+            append("<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" x:xmptk=\"VIBELYS\">\n")
             append(" <rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\n")
             append("  <rdf:Description rdf:about=\"\"\n")
             append("    xmlns:Camera=\"http://ns.google.com/photos/1.0/camera/\"\n")

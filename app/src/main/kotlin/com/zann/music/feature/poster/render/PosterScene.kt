@@ -495,7 +495,7 @@ class PosterScene(
         }
 
         lap(8)
-        // 7. the Auvalys mark, always last, cannot be moved or hidden
+        // 7. the VIBELYS mark, always last, cannot be moved or hidden
         BrandMark.posterMark(c, w, h, input.fonts.extraBold)
         lap(9)
     }

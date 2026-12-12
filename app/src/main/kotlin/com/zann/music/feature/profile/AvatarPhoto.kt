@@ -95,7 +95,7 @@ internal class AvatarPicture(val bitmap: Bitmap) {
  * strips any metadata.
  */
 internal object AvatarPhoto {
-    private const val TAG = "AuvalysProfile"
+    private const val TAG = "VibelysProfile"
 
     sealed interface Loaded {
         class Ok(val bitmap: Bitmap) : Loaded

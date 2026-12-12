@@ -44,7 +44,7 @@ class RecapPosterV6Test {
             }
         val names = if (long) listOf("Orkes Keroncong Bintang Timur dan Kawan Kawan", "A", "Penyanyi dengan Nama Panjang", "Duo Senja", "Band") else listOf("The 1975", "Alex Crichton", "sombr", "The 1975", "Arctic Monkeys")
         return V6PosterInput(
-            brand = "Auvalys",
+            brand = "VIBELYS",
             kicker = if (english) "YOUR RECAP" else "RECAP KAMU",
             period = if (long) "30 hari terakhir" else "2026",
             name = who,

@@ -63,7 +63,7 @@ object LockScreenLyrics {
                             }
                         }
                     } catch (e: RuntimeException) {
-                        Log.w("AuvalysLock", "lock screen event failed", e)
+                        Log.w("VibelysLock", "lock screen event failed", e)
                     }
                 }
             }
@@ -77,7 +77,7 @@ object LockScreenLyrics {
             ContextCompat.registerReceiver(app, r, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
             receiver = r
         } catch (e: RuntimeException) {
-            Log.w("AuvalysLock", "receiver failed", e)
+            Log.w("VibelysLock", "receiver failed", e)
         }
     }
 
@@ -111,7 +111,7 @@ object LockScreenLyrics {
         try {
             app.startActivity(intent)
         } catch (e: RuntimeException) {
-            Log.w("AuvalysLock", "could not start the lock-screen page", e)
+            Log.w("VibelysLock", "could not start the lock-screen page", e)
         }
     }
 

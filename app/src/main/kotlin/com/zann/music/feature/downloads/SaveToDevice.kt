@@ -16,11 +16,11 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * "Save to device": copies a finished download byte for byte into the public Music/Auvalys folder (Android 10+), so
+ * "Save to device": copies a finished download byte for byte into the public Music/VIBELYS folder (Android 10+), so
  * other apps can play it. Title, artist and album go into the system media index, not into the file.
  */
 internal object SaveToDevice {
-    private const val TAG = "AuvalysSave"
+    private const val TAG = "VibelysSave"
 
     fun run(context: Context, graph: AppGraph, songId: String) {
         if (Build.VERSION.SDK_INT < 29) {
@@ -65,7 +65,7 @@ internal object SaveToDevice {
                 }
             }
 
-        // the music collection first; some phones refuse a type (Samsung with webm), then try without it, then Download/Auvalys
+        // the music collection first; some phones refuse a type (Samsung with webm), then try without it, then Download/VIBELYS
         val attempts =
             listOf(
                 Triple(audioCollection, values(true, music, true), music),

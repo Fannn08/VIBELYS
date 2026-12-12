@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.zann.music.AppGraph
 import com.zann.music.R
-import com.zann.music.feature.account.auvalys.AccountGate
+import com.zann.music.feature.account.vibelys.AccountGate
 import com.zann.music.feature.live.JoinCodes
 import com.zann.music.feature.live.LiveFeature
 import com.zann.music.feature.social.SocialException
@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Creating and joining (TITIK-TEMU.md section 1): the screens are open only with Akun Auvalys (SATU-AKUN.md 3.2; the
+ * Creating and joining (TITIK-TEMU.md section 1): the screens are open only with Akun VIBELYS (SATU-AKUN.md 3.2; the
  * app no longer registers anonymous users, so there is no name step); joining looks the code up and shows the confirm
  * sheet, and nothing changes before the user taps "Gabung". After creating or joining the taste is uploaded at once (up
  * to 20 s, it goes on in the background after that) and the page opens. "Gabung dengan kode" takes a Dengar Bersama
@@ -93,7 +93,7 @@ internal class TemuFlow(
                     codeError = context.getString(TemuMessages.of(e.problem, TemuPlace.CODE))
                 }
             } catch (e: Exception) {
-                android.util.Log.w("AuvalysTemu", "code failed: ${e.javaClass.simpleName}")
+                android.util.Log.w("VibelysTemu", "code failed: ${e.javaClass.simpleName}")
                 codeError = context.getString(R.string.social_err_later)
             } finally {
                 busy = false
@@ -173,7 +173,7 @@ internal class TemuFlow(
                 // an identity the server no longer knows (or not linked): the screen's gate asks to sign in again
                 if (e.problem == SocialProblem.UNAUTHORIZED || e.problem == SocialProblem.NEED_ACCOUNT) step = Step.None
             } catch (e: Exception) {
-                android.util.Log.w("AuvalysTemu", "flow failed: ${e.javaClass.simpleName}")
+                android.util.Log.w("VibelysTemu", "flow failed: ${e.javaClass.simpleName}")
                 Toasts.show(context.getString(com.zann.music.R.string.social_err_later), failure = true)
             } finally {
                 busy = false

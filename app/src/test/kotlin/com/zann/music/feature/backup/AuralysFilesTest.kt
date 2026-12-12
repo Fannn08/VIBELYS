@@ -17,11 +17,11 @@ class AuralysFilesTest {
     }
 
     @Test
-    fun auvalysBackupsAreToldFromTheirManifestOrDatabaseFolder() {
-        val withManifest = Fixtures.zip(listOf(BackupFormat.MANIFEST to "{\"format\":\"auvalys-backup\"}".toByteArray(), "song.db" to ByteArray(10)))
-        assertEquals("manifest first", BackupKind.AUVALYS, OldBackupZip.peek(withManifest.inputStream()))
+    fun vibelysBackupsAreToldFromTheirManifestOrDatabaseFolder() {
+        val withManifest = Fixtures.zip(listOf(BackupFormat.MANIFEST to "{\"format\":\"vibelys-backup\"}".toByteArray(), "song.db" to ByteArray(10)))
+        assertEquals("manifest first", BackupKind.VIBELYS, OldBackupZip.peek(withManifest.inputStream()))
         val withDb = Fixtures.zip(listOf(BackupFormat.DB_DIR + BackupFormat.DB_NAME to ByteArray(10)))
-        assertEquals("database folder", BackupKind.AUVALYS, OldBackupZip.peek(withDb.inputStream()))
+        assertEquals("database folder", BackupKind.VIBELYS, OldBackupZip.peek(withDb.inputStream()))
     }
 
     @Test
@@ -55,10 +55,10 @@ class AuralysFilesTest {
     }
 
     @Test
-    fun aZipWithoutSongDatabaseOrAnAuvalysBackupIsNotStaged() {
+    fun aZipWithoutSongDatabaseOrAnVibelysBackupIsNotStaged() {
         assertNull("no song.db", OldBackupZip.stage(Fixtures.zip(listOf(Fixtures.OLD_SETTINGS_ENTRY to Fixtures.FAKE_SETTINGS)).inputStream(), File(Fixtures.tempDir(), "x")))
-        val auvalys = Fixtures.zip(listOf(BackupFormat.MANIFEST to "{}".toByteArray(), "song.db" to ByteArray(10)))
-        assertNull("Auvalys backup", OldBackupZip.stage(auvalys.inputStream(), File(Fixtures.tempDir(), "y")))
+        val vibelys = Fixtures.zip(listOf(BackupFormat.MANIFEST to "{}".toByteArray(), "song.db" to ByteArray(10)))
+        assertNull("VIBELYS backup", OldBackupZip.stage(vibelys.inputStream(), File(Fixtures.tempDir(), "y")))
         assertNull("empty song.db", OldBackupZip.stage(Fixtures.zip(listOf("song.db" to ByteArray(0))).inputStream(), File(Fixtures.tempDir(), "z")))
     }
 

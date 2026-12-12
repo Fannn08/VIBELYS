@@ -56,7 +56,7 @@ internal object BackupRun {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w("AuvalysBackup", "backup failed", e)
+                Log.w("VibelysBackup", "backup failed", e)
                 Msg.show(context, R.string.backup_failed)
             } finally {
                 work = Work.NONE
@@ -95,7 +95,7 @@ internal object BackupRun {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("AuvalysBackup", "restore failed", e)
+                Log.e("VibelysBackup", "restore failed", e)
                 Msg.show(context, R.string.backup_restore_failed, long = true)
                 work = Work.NONE
             }

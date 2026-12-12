@@ -10,7 +10,7 @@ import kotlinx.coroutines.delay
 import java.io.File
 import java.io.FileOutputStream
 
-internal const val TAG = "Auvalys"
+internal const val TAG = "VIBELYS"
 
 /** Runs a YouTube read up to 3 times (waits 1 s, then 2 s). A missing sign-in is not retried. */
 internal suspend fun <T> retried(block: suspend () -> T): T {

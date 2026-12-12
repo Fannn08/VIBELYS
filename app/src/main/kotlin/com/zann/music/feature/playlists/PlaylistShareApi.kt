@@ -30,7 +30,7 @@ enum class ShareProblem {
     /** Too many uploads in the last hour. */
     RATE,
 
-    /** Akun Auvalys is needed (the gate opens by itself). */
+    /** Akun VIBELYS is needed (the gate opens by itself). */
     NEED_ACCOUNT,
 
     /** The identity was forgotten by the server. */

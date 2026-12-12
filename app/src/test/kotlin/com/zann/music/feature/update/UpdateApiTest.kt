@@ -29,7 +29,7 @@ class UpdateApiTest {
             .apply { if (etag != null) header("ETag", etag) }
             .body(body.toResponseBody("application/json".toMediaType())).build()
 
-    private fun api(c: OkHttpClient, pkg: String = PKG) = UpdateApi(c, BASE, pkg, "Auvalys/5.0.0 Android")
+    private fun api(c: OkHttpClient, pkg: String = PKG) = UpdateApi(c, BASE, pkg, "VIBELYS/5.0.0 Android")
 
     @Test
     fun aTwoHundredIsReadAsAManifest() {
@@ -45,7 +45,7 @@ class UpdateApiTest {
         val r = seen.single()
         assertEquals("GET", r.method)
         assertEquals("$BASE/v1/update/latest?pkg=$PKG", r.url.toString())
-        assertEquals("Auvalys/5.0.0 Android", r.header("User-Agent"))
+        assertEquals("VIBELYS/5.0.0 Android", r.header("User-Agent"))
         assertNull("no cookie", r.header("Cookie"))
         assertNull("no token", r.header("Authorization"))
         assertNull("no etag unless asked", r.header("If-None-Match"))

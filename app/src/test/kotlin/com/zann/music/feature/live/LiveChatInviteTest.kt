@@ -30,12 +30,12 @@ class LiveChatInviteTest {
             chatMsg(
                 """
                 {"t":"chat.msg","ch":"global","msg":{"id":"m_1","at":5,"user":{"id":"u_1","username":"rizal","name":"Rizal","role":"user",
-                 "avatar":"https://srv.auvalys.id/v1/avatars/u_1.jpg?v=3"},"text":"","reply":null,
+                 "avatar":"https://srv.vibelys.test/v1/avatars/u_1.jpg?v=3"},"text":"","reply":null,
                  "invite":{"code":"k7p2-qx9m","name":"Ruang Rizal","host":{"username":"rizal","name":"Rizal"},"members":4,
                  "song":{"id":"vid1","title":"Kartonyono","artists":["Denny Caknan"],"thumb":"https://i.ytimg.com/vi/vid1/hq.jpg","dur":245}}}}
                 """.trimIndent(),
             )
-        assertEquals("photo", "https://srv.auvalys.id/v1/avatars/u_1.jpg?v=3", ChatPhotos.url(m.user.avatar))
+        assertEquals("photo", "https://srv.vibelys.test/v1/avatars/u_1.jpg?v=3", ChatPhotos.url(m.user.avatar))
         val inv = ChatInvites.of(m)
         assertNotNull("drawn as a card", inv)
         assertEquals("code as the server writes it", "K7P2QX9M", inv!!.code)
@@ -65,7 +65,7 @@ class LiveChatInviteTest {
         val inv = ChatInvites.of(odd)!!
         assertEquals("listeners not below zero", 0, inv.members)
         assertNull("only https covers", inv.song?.thumb)
-        assertNull("http", ChatPhotos.url("http://srv.auvalys.id/a.jpg"))
+        assertNull("http", ChatPhotos.url("http://srv.vibelys.test/a.jpg"))
         assertNull("file", ChatPhotos.url("file:///sdcard/a.jpg"))
         assertNull("blank", ChatPhotos.url("  "))
         assertNull("too long", ChatPhotos.url("https://" + "a".repeat(600)))
@@ -97,7 +97,7 @@ class LiveChatInviteTest {
     @Test
     fun anInviteWithoutTextCopiesTheLinkAndQuotesTheRoom() {
         val m = LiveMsg("m_6", text = "", invite = LiveInvite(code = "K7P2QX9M", name = "Ruang Rizal"))
-        assertEquals("link", "https://srv.auvalys.id/r/K7P2QX9M", ChatInvites.copyText(m))
+        assertEquals("link", "https://srv.vibelys.test/r/K7P2QX9M", ChatInvites.copyText(m))
         assertEquals("reply preview", "Ruang Rizal", ChatInvites.preview(m))
         val withText = m.copy(text = "ayo gabung")
         assertEquals("own text first", "ayo gabung", ChatInvites.copyText(withText))

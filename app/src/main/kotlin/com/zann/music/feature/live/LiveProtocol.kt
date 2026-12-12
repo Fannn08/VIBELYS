@@ -13,7 +13,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /*
- * The live protocol of srv.auvalys.id (docs/spec/DENGAR-BERSAMA.md sections 2, 3, 5, 6): JSON text frames, one object
+ * The live protocol of <server.base> (docs/spec/DENGAR-BERSAMA.md sections 2, 3, 5, 6): JSON text frames, one object
  * each, the type in "t". Pure, so parsing and building are tested on the JVM.
  */
 

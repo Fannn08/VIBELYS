@@ -89,7 +89,7 @@ internal object PerfPage {
                         }
                     }
                 val pick = PerfRules.recommend(PerfMode.device, stats)
-                android.util.Log.i("AuvalysPerf", "Tes HP: $stats -> $pick on ${PerfMode.device}")
+                android.util.Log.i("VibelysPerf", "Tes HP: $stats -> $pick on ${PerfMode.device}")
                 PerfMode.saveTest(pick, stats)
                 test = TestUi.Done(stats, pick)
             }

@@ -234,11 +234,11 @@ object LiveBackoff {
 }
 
 /**
- * Room codes and links (same alphabet as Titik Temu): `<server>/r/<CODE>`, `auvalys://room/<CODE>`. The server's address
+ * Room codes and links (same alphabet as Titik Temu): `<server>/r/<CODE>`, `vibelys://room/<CODE>`. The server's address
  * and the `/r/` part are sealed strings (docs/spec/SEAL.md); without them only the app link is read and written. Pure.
  */
 object RoomCodes {
-    private const val APP_PREFIX = "auvalys://room/"
+    private const val APP_PREFIX = "vibelys://room/"
 
     private fun prefixes(): List<String> = InviteLinks.prefixes(Sealed.roomLinkPrefix(), APP_PREFIX)
 

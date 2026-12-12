@@ -32,13 +32,13 @@ fun HttpAnswer.asMissOrFail(): SourceAnswer =
     }
 
 /**
- * Shared HTTP rules for lyrics services (16.1): an honest Auvalys user agent, short timeouts, capped bodies, and a
+ * Shared HTTP rules for lyrics services (16.1): an honest VIBELYS user agent, short timeouts, capped bodies, and a
  * clear split between "the source has nothing" and "the source could not be reached". Requests are cancelled when the
  * calling coroutine is.
  */
 class LyricsHttp(
     private val base: OkHttpClient,
-    /** "Auvalys (Android)" on phones, "Auvalys (Windows)" on the PC app. */
+    /** "VIBELYS (Android)" on phones, "VIBELYS (Windows)" on the PC app. */
     val userAgent: String = ANDROID_UA,
 ) {
     private val clients = ConcurrentHashMap<String, OkHttpClient>()
@@ -139,16 +139,16 @@ class LyricsHttp(
     }
 
     companion object {
-        const val ANDROID_UA = "Auvalys (Android)"
-        const val WINDOWS_UA = "Auvalys (Windows)"
+        const val ANDROID_UA = "VIBELYS (Android)"
+        const val WINDOWS_UA = "VIBELYS (Windows)"
 
         /** Bodies over 2 MB are refused. */
         const val MAX_BODY = 2L * 1024 * 1024
 
         /**
          * A desktop browser identity for services that refuse unknown clients (BetterLyrics, 16.1); it still ends with
-         * "Auvalys" so the app never hides who it is.
+         * "VIBELYS" so the app never hides who it is.
          */
-        val DESKTOP_BROWSER_UA: String get() = com.zann.engine.net.BrowserAgents.chrome140 + " Auvalys"
+        val DESKTOP_BROWSER_UA: String get() = com.zann.engine.net.BrowserAgents.chrome140 + " VIBELYS"
     }
 }

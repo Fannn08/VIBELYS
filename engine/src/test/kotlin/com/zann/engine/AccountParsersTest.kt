@@ -53,7 +53,7 @@ class AccountParsersTest {
                       "channelHandle":{"simpleText":"@dapz"},"accountByline":{"simpleText":"12 subscriber"},
                       "serviceEndpoint":{"selectActiveIdentityEndpoint":{"supportedTokens":[
                         {"accountStateToken":{"hasChannel":true}},{"datasyncIdToken":{"datasyncIdToken":"111||"}}]}}}},
-                    {"accountItem":{"accountName":{"simpleText":"Auvalys Music"},"isSelected":false,
+                    {"accountItem":{"accountName":{"simpleText":"VIBELYS Music"},"isSelected":false,
                       "serviceEndpoint":{"selectActiveIdentityEndpoint":{"supportedTokens":[
                         {"pageIdToken":{"pageId":"222"}},{"datasyncIdToken":{"datasyncIdToken":"222||111"}},
                         {"accountSigninToken":{"signinUrl":"https://www.youtube.com/signin?pageid=222"}}]}}}}

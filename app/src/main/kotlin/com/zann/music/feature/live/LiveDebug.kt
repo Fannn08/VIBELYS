@@ -21,13 +21,13 @@ import com.zann.music.playback.PlaybackHub
  *   for "everyone may control" with that member controlling now); `member` a room where it only listens (suggestions on)
  * - `suggest --es title <t> [--es id <videoId>] [--es by <username>]` a member's suggestion arrives at the host
  * - `add --es id <videoId> --es title <t> [--ez next true]` the host's "Tambah lagu" ("Putar berikutnya" with next)
- * - `queue` writes the play order to logcat (tag AuvalysLiveDebug; "room" = added in the room)
+ * - `queue` writes the play order to logcat (tag VibelysLiveDebug; "room" = added in the room)
  * - `echo` the room's playback as the server would send it back to the host (so the room screen shows what plays)
  * - `shuffle [--ez on false]` shuffle on (off) on the player
  * - `end` the room ends
  */
 internal object LiveDebug {
-    private const val TAG = "AuvalysLiveDebug"
+    private const val TAG = "VibelysLiveDebug"
     private const val ACTION = "com.zann.music.debug.LIVE"
     private var registered = false
     private var count = 0

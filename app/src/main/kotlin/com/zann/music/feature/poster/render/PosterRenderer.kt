@@ -68,7 +68,7 @@ class RenderInput(
  * The one software renderer for the poster (FEATURES.md 22): the editor preview, the moving preview and every export
  * (picture, video frames) draw with it through [PosterScene], so the poster looks the same on every Android version.
  * Drawing order per 22.7: background, cards, person shadow on cards, glints behind the person, person, glints on the
- * person, stickers, texts, grade/light/vignette/band/dither, bloom, streak, grain, the Auvalys mark. This class keeps
+ * person, stickers, texts, grade/light/vignette/band/dither, bloom, streak, grain, the VIBELYS mark. This class keeps
  * the caches the scenes share (card contents, glow masks, blurred photos and covers).
  */
 class PosterRenderer {

@@ -27,7 +27,7 @@ import kotlinx.serialization.json.put
  * engine and kept per day). Every call that touches the network runs through [SocialClient] (IO dispatcher).
  */
 internal object TemuRepo {
-    private const val TAG = "AuvalysTemu"
+    private const val TAG = "VibelysTemu"
 
     class ListState(val items: List<TemuInfo>?, val loading: Boolean = false, val problem: SocialProblem? = null)
 

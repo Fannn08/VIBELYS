@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Spotify (FEATURES.md section 19): sign-in with the user's own Spotify web session, the Spotify library (playlists
- * and Liked Songs) matched to YouTube Music, and saving them as Auvalys playlists. Spotify audio is never played.
+ * and Liked Songs) matched to YouTube Music, and saving them as VIBELYS playlists. Spotify audio is never played.
  *
  * Ways in for other features:
  * - `Route.Feature(SpotifyFeature.PAGE)`: the Spotify page (connect / connected account).

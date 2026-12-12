@@ -72,7 +72,7 @@ class FrameFarm(
                 advanceVideo()
             }
         } catch (t: Throwable) {
-            if (!stopped) Log.w("AuvalysPoster", "frame worker $k failed", t)
+            if (!stopped) Log.w("VibelysPoster", "frame worker $k failed", t)
             synchronized(lock) {
                 failure = t
                 lock.notifyAll()

@@ -38,7 +38,7 @@ class VideoTarget(
 enum class VideoLookup { SEARCHING, FOUND, NONE }
 
 object VideoFinder {
-    private const val TAG = "AuvalysVideo"
+    private const val TAG = "VibelysVideo"
     private const val KEEP = 300
     private const val NONE_FOR_MS = 30 * 60_000L
     private const val UNUSABLE_FOR_MS = 10 * 60_000L

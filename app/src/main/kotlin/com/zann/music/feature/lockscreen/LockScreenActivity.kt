@@ -137,7 +137,7 @@ class LockScreenActivity : ComponentActivity() {
             WindowCompat.setDecorFitsSystemWindows(window, false)
             if (com.zann.music.feature.performance.PerfMode.current.highRefresh) preferFastestRefresh()
         } catch (e: RuntimeException) {
-            android.util.Log.w("AuvalysLock", "window setup failed", e)
+            android.util.Log.w("VibelysLock", "window setup failed", e)
         }
         LockScreenLyrics.attach(this)
         val connection = PlayerConnection(this)

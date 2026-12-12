@@ -67,24 +67,24 @@ import com.zann.music.R
 import com.zann.music.core.feature.ScreenScope
 import com.zann.music.feature.account.YtSession
 import com.zann.music.feature.account.YouTubeMusicMark
-import com.zann.music.feature.account.auvalys.AccountGate
-import com.zann.music.feature.account.auvalys.AccountStore
-import com.zann.music.feature.account.auvalys.AuvalysLogin
-import com.zann.music.feature.account.auvalys.AuvalysSignInButton
-import com.zann.music.feature.account.auvalys.CloudRestoreFlow
-import com.zann.music.feature.account.auvalys.SatuAkun
-import com.zann.music.feature.account.auvalys.SatuAkun.WelcomeStep
-import com.zann.music.feature.account.auvalys.UsernameForm
-import com.zann.music.feature.account.auvalys.rememberSignedIn
-import com.zann.music.feature.account.auvalys.rememberUsernamePick
+import com.zann.music.feature.account.vibelys.AccountGate
+import com.zann.music.feature.account.vibelys.AccountStore
+import com.zann.music.feature.account.vibelys.VibelysLogin
+import com.zann.music.feature.account.vibelys.VibelysSignInButton
+import com.zann.music.feature.account.vibelys.CloudRestoreFlow
+import com.zann.music.feature.account.vibelys.SatuAkun
+import com.zann.music.feature.account.vibelys.SatuAkun.WelcomeStep
+import com.zann.music.feature.account.vibelys.UsernameForm
+import com.zann.music.feature.account.vibelys.rememberSignedIn
+import com.zann.music.feature.account.vibelys.rememberUsernamePick
 import com.zann.music.feature.live.LiveIcons
 import com.zann.music.feature.social.SocialIdentity
-import com.zann.music.ui.components.AuvalysMark
+import com.zann.music.ui.components.VibelysMark
 import com.zann.music.ui.components.AvatarWithBadge
 import com.zann.music.ui.components.BackButton
 import com.zann.music.ui.components.BrandLoader
 import com.zann.music.ui.components.Ts
-import com.zann.music.ui.components.drawAuvalysMark
+import com.zann.music.ui.components.drawVibelysMark
 import com.zann.music.ui.icons.AuIcons
 import com.zann.music.ui.nav.Route
 import com.zann.music.ui.screens.common.YtScreens
@@ -251,23 +251,23 @@ private fun Intro(signedIn: Boolean, busy: Boolean, onContinue: () -> Unit, onSk
     val rise = remember { Animatable(0f) }
     val wave = rememberInfiniteTransition(label = "wave").animateFloat(0f, 1f, infiniteRepeatable(tween(3200, easing = LinearEasing)), label = "phase")
     LaunchedEffect(Unit) { rise.animateTo(1f, tween(1500, easing = FastOutSlowInEasing)) }
-    val unavailable by AuvalysLogin.unavailable.collectAsState()
-    val google = AuvalysLogin.enabled && !unavailable
+    val unavailable by VibelysLogin.unavailable.collectAsState()
+    val google = VibelysLogin.enabled && !unavailable
     // the headline rises in after the mark has drawn itself
     val words = remember { Animatable(0f) }
     LaunchedEffect(Unit) { words.animateTo(1f, tween(600, delayMillis = 700, easing = FastOutSlowInEasing)) }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         // the mark and one line, nothing else (owner, 29 Nov 2026: less text, nothing that reads made-up)
         Spacer(Modifier.weight(1f))
-        val look = remember(c.dark) { AuvalysMark.forPage(c.dark) }
+        val look = remember(c.dark) { VibelysMark.forPage(c.dark) }
         val levels = remember { FloatArray(3) }
         androidx.compose.foundation.Canvas(Modifier.size(112.dp)) {
             // the arc draws in over the first 60 %, the bars rise over the last 70 %, then they move gently (80-100 %)
             val r = rise.value
             val grown = ((r - 0.3f) / 0.7f).coerceIn(0f, 1f)
-            AuvalysMark.levels(wave.value, 0.8f, levels)
+            VibelysMark.levels(wave.value, 0.8f, levels)
             for (i in 0..2) levels[i] = grown * (1f - grown + grown * levels[i])
-            drawAuvalysMark(look, arc = (r / 0.6f).coerceIn(0f, 1f), bars = levels)
+            drawVibelysMark(look, arc = (r / 0.6f).coerceIn(0f, 1f), bars = levels)
         }
         Spacer(Modifier.height(36.dp))
         Text(
@@ -282,9 +282,9 @@ private fun Intro(signedIn: Boolean, busy: Boolean, onContinue: () -> Unit, onSk
         Spacer(Modifier.weight(1.3f))
         // the Google button stays (busy) from the sign-in until the onboarding's next step shows
         when {
-            signedIn && !busy -> PrimaryPill(stringResource(R.string.account_auvalys_continue), onClick = onContinue)
-            google || signedIn -> AuvalysSignInButton(height = 56.dp, from = AuvalysLogin.Origin.WELCOME, holdBusy = busy, onSignedIn = {})
-            vsUser?.username != null -> PrimaryPill(stringResource(R.string.account_auvalys_continue), onClick = onAuthed)
+            signedIn && !busy -> PrimaryPill(stringResource(R.string.account_vibelys_continue), onClick = onContinue)
+            google || signedIn -> VibelysSignInButton(height = 56.dp, from = VibelysLogin.Origin.WELCOME, holdBusy = busy, onSignedIn = {})
+            vsUser?.username != null -> PrimaryPill(stringResource(R.string.account_vibelys_continue), onClick = onAuthed)
             else -> PrimaryPill(stringResource(R.string.vs_auth_both), icon = Icons.AutoMirrored.Rounded.Login, onClick = { auth = true })
         }
         if (!signedIn && vsUser?.username == null) {
@@ -320,7 +320,7 @@ private fun UsernameStep(scope: ScreenScope, onBack: () -> Unit, onNext: () -> U
     StepPage(
         onBack = onBack,
         buttons = {
-            PrimaryPill(stringResource(R.string.account_auvalys_continue), enabled = pick.canSubmit, busy = pick.busy) { ui.launch { if (pick.submit()) onNext() } }
+            PrimaryPill(stringResource(R.string.account_vibelys_continue), enabled = pick.canSubmit, busy = pick.busy) { ui.launch { if (pick.submit()) onNext() } }
             Spacer(Modifier.height(8.dp))
             QuietButton(stringResource(R.string.start_welcome_skip)) { if (!pick.busy) onNext() }
         },
@@ -328,10 +328,10 @@ private fun UsernameStep(scope: ScreenScope, onBack: () -> Unit, onNext: () -> U
         Spacer(Modifier.height(12.dp))
         account?.let { a ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AvatarWithBadge(a.picture, a.name.ifBlank { null } ?: a.email) { m -> com.zann.music.feature.account.auvalys.AuvalysTile(20.dp, m) }
+                AvatarWithBadge(a.picture, a.name.ifBlank { null } ?: a.email) { m -> com.zann.music.feature.account.vibelys.VibelysTile(20.dp, m) }
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    a.email?.let { stringResource(R.string.account_auvalys_signed_in_as, it) } ?: stringResource(R.string.account_auvalys_signed_in),
+                    a.email?.let { stringResource(R.string.account_vibelys_signed_in_as, it) } ?: stringResource(R.string.account_vibelys_signed_in),
                     style = Ts.secondary,
                     color = c.muted,
                     maxLines = 1,

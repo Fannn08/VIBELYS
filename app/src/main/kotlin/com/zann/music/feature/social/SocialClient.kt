@@ -45,14 +45,14 @@ enum class SocialProblem {
     /** The username is taken by someone else. */
     TAKEN,
 
-    /** The username is reserved (admin, auvalys...). */
+    /** The username is reserved (admin, vibelys...). */
     RESERVED,
 
     /** The username was changed less than 30 days ago. */
     TOO_SOON,
 
     /**
-     * The feature needs Akun Auvalys (`need_account`, server 0.4.0): the identity is not linked to Google. Nothing is
+     * The feature needs Akun VIBELYS (`need_account`, server 0.4.0): the identity is not linked to Google. Nothing is
      * wiped; the app asks the user to sign in.
      */
     NEED_ACCOUNT,
@@ -158,7 +158,7 @@ class SocialAnswer(val status: Int, val body: String, val etag: String?)
  * next action asks to sign in again. Request and answer bodies and the token are never logged.
  */
 object SocialClient {
-    private const val TAG = "AuvalysSocial"
+    private const val TAG = "VibelysSocial"
     // exactly "application/json" (a String body would get "; charset=utf-8" added); the text is sent as UTF-8
     private val JSON_TYPE = "application/json".toMediaType()
 
@@ -235,12 +235,12 @@ object SocialClient {
     private val _needAccount = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /**
-     * A call was refused with `need_account` (server 0.4.0: Dengar Bersama and Titik Temu need Akun Auvalys): the
-     * account's gate opens ([com.zann.music.feature.account.auvalys.AccountGate]). Nothing is wiped.
+     * A call was refused with `need_account` (server 0.4.0: Dengar Bersama and Titik Temu need Akun VIBELYS): the
+     * account's gate opens ([com.zann.music.feature.account.vibelys.AccountGate]). Nothing is wiped.
      */
     val needAccount: SharedFlow<Unit> = _needAccount
 
-    /** Tells the gate that the server asked for Akun Auvalys (also the live socket's refusal). */
+    /** Tells the gate that the server asked for Akun VIBELYS (also the live socket's refusal). */
     fun reportNeedAccount() {
         _needAccount.tryEmit(Unit)
     }

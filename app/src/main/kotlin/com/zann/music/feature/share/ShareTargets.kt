@@ -20,7 +20,7 @@ enum class ShareTargetKind(val label: Int) {
     /** The system share sheet. */
     OTHER(R.string.lyrics_share_target_other),
 
-    /** The phone's gallery (videos: Movies/Auvalys). */
+    /** The phone's gallery (videos: Movies/VIBELYS). */
     SAVE(R.string.lyrics_share_target_save),
 }
 
@@ -102,5 +102,5 @@ object ShareTargets {
             context.packageManager.queryIntentActivities(intent, 0).map { it.activityInfo.name }.firstOrNull { it.contains("story", ignoreCase = true) }
         }.getOrNull()
 
-    private const val TAG = "AuvalysShare"
+    private const val TAG = "VibelysShare"
 }

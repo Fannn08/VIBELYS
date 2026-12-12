@@ -39,7 +39,7 @@ internal sealed interface PosterOp {
     /** One line of text; [x] is its start, its end when [end], its middle when [centre]. */
     class Line(val text: String, val x: Float, val baseline: Float, val face: PosterFace, val size: Float, val color: Int, val tracking: Float = 0f, val end: Boolean = false, val centre: Boolean = false) : PosterOp
 
-    /** The Auvalys mark, its box [height] tall, centred on ([cx], [cy]). */
+    /** The VIBELYS mark, its box [height] tall, centred on ([cx], [cy]). */
     class Mark(val cx: Float, val cy: Float, val height: Float, val color: Int) : PosterOp
 
     /** A character's emblem in the square at ([l], [t]) of [side]: the mark in [ink], its cut parts in [cut]. */
@@ -224,7 +224,7 @@ internal object TextFit {
     }
 }
 
-/** The proportions of the Auvalys mark's box (AuvalysMark: 402 x 373 grid units). */
-internal object AuvalysMarkBox {
+/** The proportions of the VIBELYS mark's box (VibelysMark: 402 x 373 grid units). */
+internal object VibelysMarkBox {
     const val ASPECT = 402f / 373f
 }

@@ -5,7 +5,7 @@ import kotlinx.serialization.json.JsonObject
 import java.util.Base64
 
 /**
- * What Auvalys reads from Spotify's public web-player page and script bundles: the client version (for the client
+ * What VIBELYS reads from Spotify's public web-player page and script bundles: the client version (for the client
  * token) and the identifiers of the persisted GraphQL queries, which Spotify changes from time to time.
  */
 object SpotifyWebPlayer {
@@ -75,7 +75,7 @@ object SpotifyWebPlayer {
     }
 
     /**
-     * The bundles worth reading to learn the queries Auvalys uses, best first: the main web-player bundle, then the
+     * The bundles worth reading to learn the queries VIBELYS uses, best first: the main web-player bundle, then the
      * search, playlist and library chunks. At most [max].
      */
     fun bundlesToRead(front: FrontPage, mainBundle: String?, max: Int = 8): List<String> {
