@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -559,7 +560,7 @@ private fun NobarFloatingChat(chat: List<VsRoomMsg>, liveId: String?, source: In
             for ((who, text) in lines) {
                 Text(
                     androidx.compose.ui.text.buildAnnotatedString {
-                        androidx.compose.ui.text.withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White.copy(alpha = 0.7f), fontWeight = FontWeight.Bold)) { append(who) }
+                        withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White.copy(alpha = 0.7f), fontWeight = FontWeight.Bold)) { append(who) }
                         append("  "); append(text)
                     },
                     color = Color.White, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
