@@ -15,4 +15,18 @@
             <certificates src="system" />
         </trust-anchors>
     </base-config>
+    <!--
+        Spotify only: also carry the public DigiCert Global Root G2 in the app, for phones where the system copy is
+        missing or switched off (Canvas failed there with "Trust anchor for certification path not found").
+        Certificate and host name checks stay on; this is not a pin.
+    -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">spotify.com</domain>
+        <domain includeSubdomains="true">scdn.co</domain>
+        <domain includeSubdomains="true">spotifycdn.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/digicert_global_root_g2" />
+        </trust-anchors>
+    </domain-config>
 </network-security-config>

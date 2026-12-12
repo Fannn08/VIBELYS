@@ -157,3 +157,18 @@ Belum dikompilasi; titik yang paling mungkin perlu dibetulkan bila ada error: `V
 - Canvas tidak bergerak: token Spotify sekarang diambil lewat peramban tersembunyi saja, seperti Auvalys (yang Canvas-nya bergerak). Jalur TOTP lewat HTTP (`SpotifyTotp.kt`, bergantung pada gist pihak ketiga) DIBUANG: tokennya diterima untuk perpustakaan tetapi tanpa cookie `sp_t`/client token sehingga kueri Canvas ditolak. Pencarian cadangan cara 2.1.19 kini memakai jalur `query()` yang sama (client token ikut dikirim). Berkas cache Canvas dinaikkan ke `index_v4.json` supaya jawaban "tidak ada" dari build lama tidak dipakai.
 - Discord, foto artis: `PresenceTrack.artistArtworkUrl` tidak pernah diisi (hanya `artworkUrl`), jadi "Foto artis" selalu jatuh ke sampul. Kini `trackOf` membawa `artistId`; `data/discord/ArtistPhotos.kt` mencari fotonya (artis yang sudah tersimpan dulu, lalu halaman artis YouTube Music), di latar belakang, lalu mengirim ulang status.
 - Discord, sampul: gambar besar kini berjenjang (pilihan -> sampul lagu -> logo) sehingga tidak pernah kosong; gambar kecil "Foto artis" yang belum ada fotonya memakai logo, bukan menggandakan sampul.
+
+## Canvas Spotify: jalur 2.1.19 dipindahkan apa adanya (belum dikompilasi, belum diuji dengan akun Spotify)
+- Berkas baru `feature/canvas/ClassicSpotify.kt` = `SpotifyAccount.canvasFor` dari VIBELYS 2.1.19: token web-player lewat HTTP (server-time + kode TOTP + cookie `sp_dc` ke `open.spotify.com/api/token`), kueri `searchTracks` (cadangan `searchDesktop`) dengan nilai judul + artis + durasi, lalu kueri `canvas`; hanya klip mp4 yang dipakai.
+- `AnimatedCovers.spotifyCanvas`: jalur 2.1.19 DICOBA PERTAMA (batas 40 dtk, tanpa client token dan tanpa peramban tersembunyi). Jalur peramban tersembunyi (`searchDesktop` + client token) hanya jadi cadangan bila Spotify tidak menjawab; kalau lagunya memang tidak punya Canvas, hasilnya "tidak ada" dan cadangan tidak dicoba.
+- Ini membalik catatan sebelumnya: jalur TOTP yang dulu dibuang kini dipakai lagi. Perbedaan dengan 2.1.19: rahasia TOTP terakhir yang berhasil disimpan ke disk (`canvas_classic`) sehingga daftar "nuances" yang sesekali tak terjangkau tidak lagi mematikan Canvas; kunci kueri yang dicabut dibaca ulang dari bundel utama dan potongan web-player; ambang kecocokan lagu 50 (3 kandidat teratas dicoba).
+- Cache Canvas dinaikkan ke `index_v5.json`. Teks status di bawah sakelar "Sampul animasi dari Spotify" kini memuat alasan gagal (sesi kedaluwarsa, tak ada jaringan, kunci kueri berubah, dibatasi Spotify, waktu habis).
+- Tes baru `ClassicSpotifyTest` (vektor RFC 6238 untuk TOTP, base32, penilaian judul).
+- Tidak diubah: tampilan Canvas layar penuh (`CanvasBackdrop`), pemutar klip, cache klip, jalur Apple Music, `SpotifyApi` (fungsi `classicSearchTracks`/`classicCanvasUrl` di sana kini tidak dipakai lagi).
+
+---
+# 3.0.1: lupa password (belum dikompilasi)
+- Layar masuk: tautan "Lupa password?" -> `VsRecoverForm` (`feature/vsocial/VsRecovery.kt`): username -> kode 6 digit ke email pemulihan (`/v1/recover/request`) -> kode + password baru (`/v1/recover/confirm`) -> langsung masuk. "Sudah punya kode" melompat ke langkah 2 untuk kode 8 karakter dari admin (panel admin, berlaku 24 jam). Jeda kirim ulang 60 dtk, sama dengan server.
+- Edit profil: bagian "Email pemulihan" (`VsMailSection`): `/v1/auth/email-status`, `email-set`, `email-verify`. Tanpa email terverifikasi, hanya kode admin yang bisa memulihkan.
+- Server `admin-server` TIDAK diubah; email butuh `MAIL_RELAY_URL` + `MAIL_RELAY_KEY` (atau Brevo/Resend) di Worker. Password lama tidak pernah ada di server; yang diganti rahasia sinkron akun, jadi HP lain yang masih memakai rahasia lama akan diminta masuk ulang.
+- Versi: versionCode 101, versionName 3.0.1.

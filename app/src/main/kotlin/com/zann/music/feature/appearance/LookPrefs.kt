@@ -78,6 +78,11 @@ object LookPrefs {
     /** -3..+3: every text style moves by 100 weight units per step. */
     val FontWeightShift = Pref.int("look_font_weight", 0)
 
+    // latar belakang foto/video di halaman utama (berkasnya hanya ada di HP ini)
+    val HomeBg = Pref.bool("look_home_bg", false)
+    val HomeBgDim = Pref.float("look_home_bg_dim", 0.45f)
+    val HomeBgStamp = Pref.long("look_home_bg_stamp", 0L)
+
     // mini player
     val MiniBackground = Pref.enum("look_mini_background", MiniPlayerBackground.THEME)
 

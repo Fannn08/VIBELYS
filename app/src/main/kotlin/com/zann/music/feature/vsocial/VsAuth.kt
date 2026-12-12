@@ -68,7 +68,7 @@ import javax.crypto.spec.PBEKeySpec
  * dengan password yang sama. Server: /v1/auth/login untuk masuk, /v1/sync untuk membuat akun baru.
  */
 object VsAuth {
-    enum class Err { USERNAME_INVALID, PASSWORD_SHORT, MISMATCH, WRONG, NOT_FOUND, TAKEN, LOCKED, OFFLINE }
+    enum class Err { USERNAME_INVALID, PASSWORD_SHORT, MISMATCH, WRONG, NOT_FOUND, TAKEN, LOCKED, OFFLINE, BAD_CODE }
 
     const val USERNAME_MIN = 3
     const val USERNAME_MAX = 20
@@ -99,6 +99,20 @@ object VsAuth {
             val req = Request.Builder().url(base.trimEnd('/') + path).header("x-zann-key", BuildConfig.ANALYTICS_KEY)
                 .post(body.toString().toRequestBody(JSON)).build()
             client.newCall(req).execute().use { r -> if (r.isSuccessful) JSONObject(r.body?.string().orEmpty()) else null }
+        }.getOrNull()
+    }
+
+    /** Jawaban server dengan kode HTTP-nya (post() membuang jawaban non-2xx; pemulihan butuh 400/429/503 untuk pesan yang tepat). */
+    internal class Reply(val code: Int, val json: JSONObject?)
+
+    /** null = tidak ada jaringan atau alamat server kosong. */
+    internal suspend fun postRaw(path: String, body: JSONObject): Reply? = withContext(Dispatchers.IO) {
+        val base = BuildConfig.ANALYTICS_URL
+        if (base.isBlank()) return@withContext null
+        runCatching {
+            val req = Request.Builder().url(base.trimEnd('/') + path).header("x-zann-key", BuildConfig.ANALYTICS_KEY)
+                .post(body.toString().toRequestBody(JSON)).build()
+            client.newCall(req).execute().use { r -> Reply(r.code, runCatching { JSONObject(r.body?.string().orEmpty()) }.getOrNull()) }
         }.getOrNull()
     }
 
@@ -162,6 +176,7 @@ object VsAuth {
         Err.TAKEN -> R.string.vs_auth_err_taken
         Err.LOCKED -> R.string.vs_auth_err_locked
         Err.OFFLINE -> R.string.vs_auth_err_offline
+        Err.BAD_CODE -> R.string.vs_rec_err_code
     }
 }
 
@@ -180,8 +195,17 @@ fun VsAuthDialog(onDismiss: () -> Unit, onDone: () -> Unit) {
     }
 }
 
+/** Masuk / Daftar, dan dari sana "Lupa password?" membuka pemulihan akun (kode lewat email atau dari admin). */
 @Composable
 fun VsAuthForm(onDone: () -> Unit) {
+    var recover by remember { mutableStateOf(false) }
+    var prefill by remember { mutableStateOf("") }
+    if (recover) VsRecoverForm(initialUsername = prefill, onBack = { recover = false }, onDone = onDone)
+    else VsAuthMain(onDone = onDone, onForgot = { prefill = it; recover = true })
+}
+
+@Composable
+private fun VsAuthMain(onDone: () -> Unit, onForgot: (String) -> Unit) {
     val p = LocalPalette.current
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -234,6 +258,12 @@ fun VsAuthForm(onDone: () -> Unit) {
             AuthField(confirm, { confirm = it }, stringResource(R.string.vs_auth_confirm), secret = !show)
             Text(stringResource(R.string.vs_auth_rules), color = p.faint, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp))
         }
+        if (!register) {
+            Text(
+                stringResource(R.string.vs_rec_forgot), color = p.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.End).padding(top = 6.dp).clip(RoundedCornerShape(50)).clickable { onForgot(username) }.padding(horizontal = 8.dp, vertical = 6.dp),
+            )
+        }
         error?.let { Text(stringResource(VsAuth.message(it)), color = p.error, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp)) }
         Spacer(Modifier.height(22.dp))
         Box(
@@ -247,7 +277,7 @@ fun VsAuthForm(onDone: () -> Unit) {
 }
 
 @Composable
-private fun AuthField(value: String, onChange: (String) -> Unit, hint: String, secret: Boolean = false, trailing: String? = null, onTrailing: () -> Unit = {}) {
+internal fun AuthField(value: String, onChange: (String) -> Unit, hint: String, secret: Boolean = false, trailing: String? = null, onTrailing: () -> Unit = {}) {
     val p = LocalPalette.current
     val shape = RoundedCornerShape(16.dp)
     BasicTextField(

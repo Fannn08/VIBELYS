@@ -18,6 +18,8 @@ internal object RestorableSettings {
             "profile_share_stats",
             // the launcher icon is a component switch, not only a setting
             "look_launcher_icon",
+            // the background picture or video is a file of this phone, not part of a backup
+            "look_home_bg", "look_home_bg_dim", "look_home_bg_stamp",
             // markers of this phone: update notices, scans, history clearing, generated lists
             "update_notified_code", "privacy_history_cleared_at", "you_cleared_up_to_day", "you_stats_playlists_built_at", "local_last_scan_at", "local_permission_asked",
         )

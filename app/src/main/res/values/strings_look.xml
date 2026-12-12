@@ -244,4 +244,11 @@
     <string name="look_panel_title">Panel kontrol</string>
     <string name="look_panel_volume">Volume</string>
     <string name="look_panel_left">%1$s tersisa</string>
+    <string name="look_bg_title">Latar belakang</string>
+    <string name="look_bg_note">Foto atau video di Beranda, Cari, Perpustakaan, dan Kamu. Video diputar tanpa suara, maksimal 100 MB, dan lebih boros baterai.</string>
+    <string name="look_bg_choose">Pilih foto atau video</string>
+    <string name="look_bg_change">Ganti foto atau video</string>
+    <string name="look_bg_dim">Redupkan</string>
+    <string name="look_bg_remove">Hapus latar belakang</string>
+    <string name="look_bg_failed">Berkas itu tidak bisa dipakai.</string>
 </resources>

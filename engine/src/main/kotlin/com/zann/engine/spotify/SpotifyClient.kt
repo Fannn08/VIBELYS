@@ -231,7 +231,7 @@ class SpotifyClient(base: OkHttpClient, private val limits: SpotifyLimits = Spot
                             when (e) {
                                 is SpotifyException -> e
                                 is UnknownHostException, is ConnectException, is NoRouteToHostException -> SpotifyException.Offline(e)
-                                else -> SpotifyException.Failed("network: ${e.javaClass.simpleName}", e)
+                                else -> SpotifyException.Failed("network: ${e.javaClass.simpleName} di ${call.request().url.host}: ${e.message.orEmpty().take(90)}", e)
                             }
                         cont.resumeWithException(mapped)
                     }

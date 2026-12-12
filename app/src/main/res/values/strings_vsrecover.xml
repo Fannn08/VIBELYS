@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lupa password / pemulihan akun -->
+    <string name="vs_rec_forgot">Lupa password?</string>
+    <string name="vs_rec_title">Pulihkan akun</string>
+    <string name="vs_rec_intro">Masukkan username. Kami kirim kode 6 digit ke email pemulihan akun ini.</string>
+    <string name="vs_rec_send">Kirim kode</string>
+    <string name="vs_rec_have_code">Sudah punya kode</string>
+    <string name="vs_rec_have_code_hint">Masukkan kode dari email atau dari admin, lalu pilih password baru.</string>
+    <string name="vs_rec_sent">Kalau akun ini punya email pemulihan, kode sudah dikirim (berlaku 15 menit). Cek folder spam juga.</string>
+    <string name="vs_rec_no_email">Tidak ada email masuk? Akun mungkin belum mengatur email pemulihan. Minta kode pemulihan ke admin, lalu masukkan di sini.</string>
+    <string name="vs_rec_code">Kode</string>
+    <string name="vs_rec_new_password">Password baru</string>
+    <string name="vs_rec_change">Ganti password</string>
+    <string name="vs_rec_resend">Kirim ulang kode</string>
+    <string name="vs_rec_resend_in">Kirim ulang (%1$d dtk)</string>
+    <string name="vs_rec_other_user">Ganti username</string>
+    <string name="vs_rec_back">Kembali masuk</string>
+    <string name="vs_rec_err_code">Kode salah atau sudah kedaluwarsa.</string>
+
+    <!-- Email pemulihan (Edit profil) -->
+    <string name="vs_mail_title">Email pemulihan</string>
+    <string name="vs_mail_none">Belum diatur. Tanpa email, password yang lupa hanya bisa dipulihkan lewat admin.</string>
+    <string name="vs_mail_ok">%1$s (terverifikasi)</string>
+    <string name="vs_mail_set">Atur email</string>
+    <string name="vs_mail_change">Ganti email</string>
+    <string name="vs_mail_hint">Kami kirim kode verifikasi ke email ini. Dipakai hanya untuk memulihkan password.</string>
+    <string name="vs_mail_field">Alamat email</string>
+    <string name="vs_mail_send">Kirim kode</string>
+    <string name="vs_mail_sent_to">Kode 6 digit dikirim ke %1$s. Berlaku 15 menit.</string>
+    <string name="vs_mail_code">Kode dari email</string>
+    <string name="vs_mail_verify">Verifikasi</string>
+    <string name="vs_mail_saved">Email terverifikasi. Kalau lupa password, pakai Lupa password di layar masuk.</string>
+    <string name="vs_mail_err_bad">Alamat email tidak valid.</string>
+    <string name="vs_mail_err_not_ready">Server belum bisa mengirim email. Hubungi admin.</string>
+    <string name="vs_mail_err_soon">Tunggu semenit sebelum kirim ulang.</string>
+    <string name="vs_mail_err_failed">Email gagal dikirim. Coba lagi nanti.</string>
+    <string name="vs_mail_err_signed_out">Masuk dulu ke akunmu.</string>
+</resources>

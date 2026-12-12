@@ -269,6 +269,10 @@ object VsProfileEdit {
                     }
                 }
 
+                // ---- email pemulihan (lupa password) ----
+                Spacer(Modifier.height(8.dp))
+                VsMailSection()
+
                 // ---- statistik HP: milik satu akun saja ----
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.vsx_scope_title), color = p.faint, fontSize = 12.sp, fontWeight = FontWeight.Bold)

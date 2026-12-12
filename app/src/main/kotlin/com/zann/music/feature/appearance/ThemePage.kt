@@ -80,7 +80,7 @@ private val NoColourMarker = Color(0xFFC2623F)
  * self-titled cards "Efek berbayang" and "Font".
  */
 internal object ThemePage {
-    val rows = listOf(R.string.look_theme_mode, R.string.look_palette, R.string.look_shade, R.string.look_font, R.string.look_font_weight, R.string.look_font_reset)
+    val rows = listOf(R.string.look_theme_mode, R.string.look_palette, R.string.look_shade, R.string.look_font, R.string.look_font_weight, R.string.look_font_reset, R.string.look_bg_title)
 
     private val colorNames =
         listOf(
@@ -189,6 +189,8 @@ internal object ThemePage {
                 }
             }
         }
+        Spacer(Modifier.height(16.dp))
+        ThemeCard { HomeBackgroundControls() }
         Spacer(Modifier.height(16.dp))
         ThemeCard {
             val font = AppFont.of(fontId)

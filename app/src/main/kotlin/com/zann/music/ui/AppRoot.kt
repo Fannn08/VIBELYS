@@ -119,6 +119,7 @@ import com.zann.music.ui.theme.GlassDevice
 import com.zann.music.ui.theme.GlassMaterial
 import com.zann.music.ui.theme.Hsl
 import com.zann.music.ui.theme.LocalBackdrop
+import com.zann.music.ui.theme.LocalPalette
 import com.zann.music.ui.theme.rememberPowerSave
 import com.zann.engine.YouTubeMusic
 import com.zann.engine.model.Album
@@ -144,6 +145,9 @@ internal fun Context.findActivity(): Activity? {
     }
     return null
 }
+
+/** Beranda, Cari, Perpustakaan, dan Kamu. */
+private fun Route.isMainTab(): Boolean = this == Route.Home || this == Route.Search || this == Route.Library || this == Route.You
 
 /** Keeps the navigator across a configuration change (the activity is recreated, the view model store is kept). */
 class NavKeeper : androidx.lifecycle.ViewModel() {
@@ -324,6 +328,9 @@ fun AppRoot(graph: AppGraph, player: PlayerConnection, onExit: () -> Unit) {
     val material = look.material
     val sampling = remember(material) { com.zann.music.ui.theme.glassSamples(material, context) }
     val pageColor = c.background
+    val homeBgOn by prefs.state(LookPrefs.HomeBg)
+    val homeBgStamp by prefs.state(LookPrefs.HomeBgStamp)
+    val homeBg = remember(homeBgOn, homeBgStamp) { if (homeBgOn) com.zann.music.feature.appearance.HomeWallpaper.current(context) else null }
     val shadeColor = rememberShade(shade, nav.current.route, glassStyle)
     val backdrop =
         rememberLayerBackdrop {
@@ -386,7 +393,12 @@ fun AppRoot(graph: AppGraph, player: PlayerConnection, onExit: () -> Unit) {
                             .then(if (sampling) Modifier.layerBackdrop(backdrop) else Modifier)
                             .nestedScroll(fold.connection),
                     ) {
-                        Box(Modifier.fillMaxSize().drawBehind { shadeColor.draw(this) })
+                        if (homeBg != null) {
+                            val onMainTab = nav.current.route.isMainTab()
+                            com.zann.music.feature.appearance.HomeBackgroundLayer(homeBg) { onMainTab && !fullyOpenState.value }
+                        } else {
+                            Box(Modifier.fillMaxSize().drawBehind { shadeColor.draw(this) })
+                        }
                         CompositionLocalProvider(
                             com.zann.music.ui.player.LocalPagesHidden provides fullyOpenState,
                             com.zann.music.ui.components.LocalSideRail provides rail,
@@ -394,7 +406,16 @@ fun AppRoot(graph: AppGraph, player: PlayerConnection, onExit: () -> Unit) {
                         Box(Modifier.fillMaxSize().padding(end = pagesEnd)) {
                         PageHost(nav, ios = look.iosMotion, enabled = notExpanded) { entry ->
                             // every page is opaque, so a page can slide over the one below; the shade shows through
-                            Box(Modifier.fillMaxSize().background(if (shadeColor.active) Color.Transparent else c.background)) {
+                            // halaman utama tembus ke latar belakang; halaman lain tetap tertutup
+                            val showBg = homeBg != null && entry.route.isMainTab()
+                            val pageModifier =
+                                when {
+                                    showBg -> Modifier
+                                    homeBg != null -> Modifier.background(c.background).drawBehind { shadeColor.draw(this) }
+                                    else -> Modifier.background(if (shadeColor.active) Color.Transparent else c.background)
+                                }
+                            Box(Modifier.fillMaxSize().then(pageModifier)) {
+                                CompositionLocalProvider(LocalPalette provides if (showBg) c.copy(background = c.background.copy(alpha = 0f)) else c) {
                                 saveable.SaveableStateProvider(entry.key) {
                                     when (val r = entry.route) {
                                         Route.Home -> HomeScreen(entry, yt, radioActions, nav::open, bottom, scopeOf(entry, forActions = radioActions))
@@ -413,6 +434,7 @@ fun AppRoot(graph: AppGraph, player: PlayerConnection, onExit: () -> Unit) {
                                                 ?: PlaylistScreen(entry, r, yt, actions, { player.playList(it, shuffled = true) }, { nav.back() }, bottom, nowPlaying, scopeOf(entry))
                                         is Route.Shelves -> ShelvesScreen(entry, r, yt, radioActions, nav::open, { nav.back() }, bottom, scopeOf(entry, forActions = radioActions))
                                     }
+                                }
                                 }
                             }
                         }

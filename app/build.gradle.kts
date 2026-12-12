@@ -458,8 +458,8 @@ android {
         targetSdk = 36
         // the old Auralys ended at 463; the rewrite starts above it (it has had its own id since the first rename; com.zann.music since the rename to VIBELYS)
         // VIBELYS 2.1.17 = 92; versi baru harus di atasnya supaya terpasang sebagai update biasa
-        versionCode = 93
-        versionName = "3.0.0"
+        versionCode = 101
+        versionName = "3.0.1"
         // aplikasi Discord yang sama dengan VIBELYS 2.1.17 (Rich Presence, OAuth2 PKCE)
         val discordAppId = "1165706613961789445"
         buildConfigField("String", "DISCORD_APPLICATION_ID", "\"$discordAppId\"")
