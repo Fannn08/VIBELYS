@@ -323,7 +323,7 @@ internal object LiveConnection {
             if (unauthorized) {
                 _stopped.value = Stop.IDENTITY
                 _status.value = Status.OFF
-                runCatching { SocialIdentity.wipe(graph.app) }
+                runCatching { SocialIdentity.wipeRefused(graph.app) }
                 break
             }
             if (stop != null) {

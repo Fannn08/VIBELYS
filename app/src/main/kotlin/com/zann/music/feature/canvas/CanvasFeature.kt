@@ -14,6 +14,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.zann.music.AppGraph
@@ -126,4 +128,13 @@ fun AnimatedCoverRows(prefs: Prefs, highlight: Int?) {
         highlight = highlight,
         enabled = connected && enabled,
     )
+    val status by CanvasStatus.text.collectAsState()
+    if (connected && status.isNotEmpty()) {
+        androidx.compose.material3.Text(
+            "Canvas: $status",
+            color = com.zann.music.ui.theme.LocalPalette.current.muted,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+        )
+    }
 }

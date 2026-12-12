@@ -1,7 +1,9 @@
 package com.zann.music.feature.canvas
 
 import android.view.TextureView
+import android.content.res.Configuration
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -14,13 +16,17 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -57,15 +63,71 @@ fun AnimatedArtwork(
     val request = remember(item?.mediaMetadata?.artworkUri) { coil3.request.ImageRequest.Builder(context).data(item?.mediaMetadata?.artworkUri).crossfade(180).build() }
     Box(modifier.clip(shape).then(if (shape == androidx.compose.ui.graphics.RectangleShape) Modifier else Modifier.background(Au.colors.surfaceHigh))) {
         AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        if (item != null) MotionLayer(item, owner)
+        if (item != null) {
+            // Canvas Spotify di pemutar penuh digambar [CanvasBackdrop], bukan di kotak sampul
+            val onBackdrop = owner == OWNER_PLAYER && canvasFullScreenAllowed()
+            MotionLayer(item, owner, accept = { !onBackdrop || !isSpotifyClip(it) })
+        }
     }
 }
 
 const val OWNER_PLAYER = "player"
 const val OWNER_AMBIENT = "ambient"
+private const val OWNER_BACKDROP = "backdrop"
+
+/** Lagu yang Canvas-nya sedang tampil layar penuh (sampul diam memudar selama itu). */
+internal object CanvasStage {
+    var mediaId by mutableStateOf<String?>(null)
+}
+
+private fun isSpotifyClip(file: File) = file.name.startsWith(AnimatedCovers.SPOTIFY_PREFIX)
+
+/** Layar penuh hanya di tema gelap dan potret, supaya teks pemutar tetap terbaca. */
+@Composable
+private fun canvasFullScreenAllowed(): Boolean =
+    Au.colors.dark && LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
+
+/** Canvas Spotify memenuhi pemutar penuh, di belakang tombol-tombol, seperti VIBELYS 2.1.19. */
+@Composable
+fun CanvasBackdrop(item: MediaItem?, modifier: Modifier) {
+    if (item == null || !canvasFullScreenAllowed()) return
+    var shown by remember(item.mediaId) { mutableStateOf(false) }
+    DisposableEffect(item.mediaId) {
+        onDispose { if (CanvasStage.mediaId == item.mediaId) CanvasStage.mediaId = null }
+    }
+    Box(modifier) {
+        MotionLayer(item, OWNER_BACKDROP, accept = ::isSpotifyClip) { visible ->
+            shown = visible
+            if (visible) {
+                CanvasStage.mediaId = item.mediaId
+            } else if (CanvasStage.mediaId == item.mediaId) {
+                CanvasStage.mediaId = null
+            }
+        }
+        val scrim by animateFloatAsState(if (shown) 1f else 0f, tween(520), label = "canvasScrim")
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = scrim }
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.35f),
+                        0.25f to Color.Transparent,
+                        0.5f to Color.Black.copy(alpha = 0.20f),
+                        1f to Color.Black.copy(alpha = 0.85f),
+                    ),
+                ),
+        )
+    }
+}
 
 @Composable
-private fun MotionLayer(item: MediaItem, owner: String) {
+private fun MotionLayer(
+    item: MediaItem,
+    owner: String,
+    accept: (File) -> Boolean,
+    onShown: (Boolean) -> Unit = {},
+) {
     val context = LocalContext.current
     val prefs = context.graph.prefs
     val enabled = com.zann.music.feature.performance.PerfMode.current.animatedCovers
@@ -83,13 +145,19 @@ private fun MotionLayer(item: MediaItem, owner: String) {
     val hidden = sheet?.hidden?.value == true
     val atRest = sheet?.atRest?.value ?: true
     var clip by remember(item.mediaId) { mutableStateOf<File?>(null) }
-    LaunchedEffect(item.mediaId) {
+    LaunchedEffect(item.mediaId, connected, spotifyOn) {
         // the cover is really on screen: the sheet rests open, then 600 ms
         if (sheet != null) snapshotFlow { sheet.atRest.value }.first { it }
         delay(600)
-        clip = CanvasFeature.covers.clipFor(item, allowSpotify = spotifyOn && connected)
+        val allowSpotify = spotifyOn && connected
+        clip = CanvasFeature.covers.clipFor(item, allowSpotify)
+        // Spotify belum siap saat pertama dicari: coba sekali lagi
+        if (clip == null && allowSpotify) {
+            delay(65_000)
+            clip = CanvasFeature.covers.clipFor(item, allowSpotify)
+        }
     }
-    val file = clip ?: return
+    val file = clip?.takeIf(accept) ?: return
     // the decoder and its view are first made while the sheet rests (not when a close has just started)
     val made = remember(file) { booleanArrayOf(false) }
     if (atRest) made[0] = true
@@ -106,13 +174,17 @@ private fun MotionLayer(item: MediaItem, owner: String) {
         onDispose { lifecycle.removeObserver(obs) }
     }
     // while ambient mode is visible the full player's clip pauses behind it; it also pauses while the sheet moves
-    val active = playing && inFront && !(owner == OWNER_PLAYER && ambient) && atRest
+    val active = playing && inFront && !(owner != OWNER_AMBIENT && ambient) && atRest
 
     val alpha = remember(file) { Animatable(0f) }
     val clipPlayer = remember(owner) { ClipPlayers.get(context, owner) }
     var view by remember { mutableStateOf<TextureView?>(null) }
     // the first frame of this clip is on the view (resumed = a kept decoder showed it again)
     var firstFrame by remember(file) { mutableStateOf<Boolean?>(null) }
+    val visibleNow = firstFrame != null && atRest
+    val latestShown by rememberUpdatedState(onShown)
+    LaunchedEffect(visibleNow) { latestShown(visibleNow) }
+    DisposableEffect(file) { onDispose { latestShown(false) } }
     LaunchedEffect(firstFrame, atRest) {
         val resumed = firstFrame ?: return@LaunchedEffect
         if (atRest) {

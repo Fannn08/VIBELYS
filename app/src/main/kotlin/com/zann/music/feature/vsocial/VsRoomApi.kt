@@ -25,7 +25,7 @@ data class VsRoomSummary(val id: String, val name: String, val isPrivate: Boolea
     val full: Boolean get() = count >= max
 }
 
-data class VsRoomMsg(val id: Long, val user: String, val text: String, val ts: Long, val cid: String? = null, val pending: Boolean = false, val failed: Boolean = false) {
+data class VsRoomMsg(val id: Long, val user: String, val text: String, val ts: Long, val cid: String? = null, val pending: Boolean = false, val failed: Boolean = false, val media: Long = 0L) {
     val key: String get() = cid ?: "s$id"
 }
 
@@ -39,7 +39,7 @@ object VsRoomApi {
     private val JSON = "application/json; charset=utf-8".toMediaType()
     private val client by lazy { OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).build() }
 
-    private suspend fun call(context: Context, path: String, extra: JSONObject.() -> Unit = {}): VsResult<JSONObject> =
+    internal suspend fun call(context: Context, path: String, extra: JSONObject.() -> Unit = {}): VsResult<JSONObject> =
         withContext(Dispatchers.IO) {
             val base = BuildConfig.ANALYTICS_URL
             val user = SocialIdentity.current(context.applicationContext)
@@ -159,13 +159,12 @@ object VsRoomApi {
         return VsResult(WatchResult(o.optJSONObject("watch")?.let(::parseWatch)))
     }
 
-    private fun parseChat(o: JSONObject): VsRoomMsg? {
+    internal fun parseChat(o: JSONObject): VsRoomMsg? {
         val id = o.optLong("id")
         val user = o.optString("user")
         if (id <= 0L || user.isEmpty()) return null
-        // foto belum didukung di klien ini: pesan foto tampil sebagai teks keterangannya saja
-        val text = if (o.optString("kind") == "image") "🖼 " + o.optString("text") else o.optString("text")
-        return VsRoomMsg(id, user, text.trim(), o.optLong("ts"))
+        val media = if (o.optString("kind") == "image") o.optLong("media") else 0L
+        return VsRoomMsg(id, user, o.optString("text").trim(), o.optLong("ts"), media = media)
     }
 
     suspend fun chatSend(context: Context, id: String, text: String, cid: String): VsResult<VsRoomMsg> {

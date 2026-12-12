@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="vs_fav_title">Lagu favorit</string>
-    <string name="vs_fav_empty">Belum ada lagu favorit</string>
-    <string name="vs_fav_add">Tambah lagu favorit</string>
-    <string name="vs_fav_search">Cari lagu...</string>
-</resources>

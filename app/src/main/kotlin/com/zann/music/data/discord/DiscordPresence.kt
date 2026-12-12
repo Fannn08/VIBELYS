@@ -33,6 +33,8 @@ data class PresenceTrack(
     val album: String = "",
     val artworkUrl: String? = null,
     val artistArtworkUrl: String? = null,
+    /** The first artist's YouTube Music id; the artist's photo is looked up from it when no [artistArtworkUrl] is given. */
+    val artistId: String? = null,
     val youtubeId: String? = null,
     val paused: Boolean = false,
     /** Current synced lyric line; shown as the activity state when the lyrics option is on. */
@@ -77,6 +79,8 @@ object DiscordPresence {
     private val spinning by lazy {
         SpinningArtwork(scope, ::nudge) { source, size -> loadLocalPicture(DiscordAccount.context(), source, size) }
     }
+    // The artist's photo for the playing song, looked up in the background (saved artists first, then YouTube Music).
+    private val artistPhotos by lazy { ArtistPhotos(DiscordAccount.context(), scope, ::nudge) }
 
     private fun nudge() {
         synchronized(lock) {
@@ -231,9 +235,17 @@ object DiscordPresence {
         if (!force && key == synchronized(lock) { sentKey }) return
         val activities = JSONArray()
         if (track != null) {
-            val large = access?.let { pictureFor(settings.discordLargeImage, track, settings, large = true, access = it) }
-            val small = access?.let { pictureFor(settings.discordSmallImage, track, settings, large = false, access = it) }
-            activities.put(activity(track, settings, DiscordAccount.applicationId, large, small))
+            // the artist's photo is looked up in the background; until it is found the fallbacks in [pictureFor] show,
+            // and [nudge] sends the status again once it is there
+            val withArtist =
+                if ((settings.discordLargeImage.usesArtist || settings.discordSmallImage.usesArtist) && track.artistArtworkUrl.isNullOrBlank()) {
+                    track.copy(artistArtworkUrl = artistPhotos.urlFor(track.artistId))
+                } else {
+                    track
+                }
+            val large = access?.let { pictureFor(settings.discordLargeImage, withArtist, settings, large = true, access = it) }
+            val small = access?.let { pictureFor(settings.discordSmallImage, withArtist, settings, large = false, access = it) }
+            activities.put(activity(withArtist, settings, DiscordAccount.applicationId, large, small))
         }
         val payload = JSONObject().put("op", 3).put(
             "d",
@@ -285,16 +297,25 @@ object DiscordPresence {
             PresenceImages.isWebImage(url) -> url
             else -> uploads.urlFor(url)
         }
-        val web = when (source) {
+        val chosen = when (source) {
             PresenceImage.OFF -> null
             PresenceImage.ARTWORK -> still(artwork)
-            PresenceImage.ARTIST -> still(artist ?: artwork)
+            // the artist's own photo only: a missing photo must not pass the song's cover off as the artist
+            PresenceImage.ARTIST -> still(artist)
             PresenceImage.APP_LOGO -> PresenceImages.LogoUrl
             PresenceImage.CUSTOM -> still(custom)
             PresenceImage.SPINNING_ARTWORK -> artwork?.let { spinning.urlFor(it, spin) ?: still(it) }
-            PresenceImage.SPINNING_ARTIST -> (artist ?: artwork)?.let { spinning.urlFor(it, spin) ?: still(it) }
-        } ?: PresenceImages.LogoUrl
-        return resolveImage(access, web)
+            PresenceImage.SPINNING_ARTIST -> artist?.let { spinning.urlFor(it, spin) ?: still(it) }
+        }
+        // What stands in while the chosen picture is not up (or Discord refused it): the big picture falls back to the
+        // song's cover and then the logo, so it never goes blank; the small one falls back to the logo.
+        val candidates = buildList<String?> {
+            add(chosen)
+            if (large) add(still(artwork))
+            add(PresenceImages.LogoUrl)
+        }.filterNotNull().distinct()
+        for (candidate in candidates) resolveImage(access, candidate)?.let { return it }
+        return null
     }
 
     /** Builds the activity: title / artist (or the person's own lines), a picture, timestamps and buttons. */

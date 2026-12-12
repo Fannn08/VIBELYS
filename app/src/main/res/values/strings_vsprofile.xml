@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vsp_active_account">AKUN AKTIF</string>
+    <string name="vsp_account_settings">PENGATURAN AKUN</string>
+    <string name="vsp_view_profile">Lihat profil</string>
+    <string name="vsp_more_settings">Pengaturan akun lainnya</string>
+    <string name="vsp_switch_account">GANTI AKUN</string>
+    <string name="vsp_remove">Hapus</string>
+    <string name="vsp_add_account">Tambah akun</string>
+    <string name="vsp_sign_out_this">Keluar dari akun ini</string>
+    <string name="vsp_shared_data">Pustaka dan riwayat di HP ini dipakai bersama oleh semua akun. Statistik dengar hanya dikirim ke profil satu akun (pemilik data HP ini).</string>
+    <string name="vsp_sign_out_ask">Keluar dari akun ini? Untuk masuk lagi perlu password.</string>
+    <string name="vsp_remove_ask">Hapus @%1$s dari HP ini?</string>
+    <string name="vsp_friends_pill">" teman ›"</string>
+    <string name="vsp_joined">Bergabung %1$s</string>
+    <string name="vsp_this_month">Bulan ini</string>
+    <string name="vsp_days_row">hari beruntun</string>
+    <string name="vsp_streak_alive">Kamu sudah mendengarkan hari ini. Apinya menyala.</string>
+    <string name="vsp_streak_todo">Dengarkan hari ini supaya apinya menyala.</string>
+    <string name="vsp_best">Terbaik: %1$d</string>
+    <string name="vsp_favorites">LAGU FAVORIT</string>
+    <string name="vsp_favorites_empty">Belum ada lagu favorit.</string>
+    <string name="vsp_time_hm">%1$d j %2$d mnt</string>
+    <string name="vsp_time_m">%1$d mnt</string>
+</resources>

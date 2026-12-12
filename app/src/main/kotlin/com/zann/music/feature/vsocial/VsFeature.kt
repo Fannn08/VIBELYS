@@ -32,6 +32,11 @@ object VsFeature : Feature {
         // update langsung dari VIBELYS 2.1.17: salin data lama sekali
         if (VibelysImport.pending(context)) graph.scope.launch { VibelysImport.run(context, graph.db) }
         VsStatsSync.start(graph)
+        // setiap akun yang pernah masuk dicatat supaya bisa dipilih lagi di Kelola akun
+        graph.scope.launch {
+            SocialIdentity.current(context)
+            SocialIdentity.state.collect { user -> if (user?.username != null) VsAccounts.remember(context, user) }
+        }
     }
 
     override fun screens(): Map<String, FeatureScreen> = mapOf(
@@ -39,6 +44,7 @@ object VsFeature : Feature {
         VsProfileScreen.ID to FeatureScreen { VsProfileScreen.Content(it) },
         VsProfileHome.ID to FeatureScreen { VsProfileHome.Content(it) },
         VsProfileEdit.ID to FeatureScreen { VsProfileEdit.Content(it) },
+        VsAccountsScreen.ID to FeatureScreen { VsAccountsScreen.Content(it) },
         VsRoomScreen.ID to FeatureScreen { VsRoomScreen.Content(it) },
     )
 

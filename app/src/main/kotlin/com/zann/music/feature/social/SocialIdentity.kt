@@ -117,6 +117,16 @@ object SocialIdentity {
     }
 
     /**
+     * Dipakai jalur lama yang menghapus sesi saat server menjawab 401. Akun username + password (id = username) bukan
+     * sesi Google yang dikenal jalur itu, jadi tidak boleh ikut terhapus; keluar hanya lewat tombol Keluar.
+     */
+    suspend fun wipeRefused(context: Context) {
+        val user = current(context) ?: return
+        if (user.username != null && user.id == user.username.lowercase()) return
+        wipe(context)
+    }
+
+    /**
      * Akun VIBELYS (AKUN-VIBELYS.md section 3): stores the identity the server gave at a Google sign-in, with this
      * device's own session token, in place of the stored one. When it is another user than before (the phone's
      * anonymous identity was merged into the account, or another account), the features first forget what they kept

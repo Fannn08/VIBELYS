@@ -71,7 +71,7 @@ object VsRoomScreen {
         val context = LocalContext.current
         var me by remember { mutableStateOf<String?>(null) }
         var ready by remember { mutableStateOf(false) }
-        var room by remember { mutableStateOf<VsRoomState?>(null) }
+        var room by remember { mutableStateOf(VsRoomSession.room) }
         LaunchedEffect(Unit) { me = VsApi.me(context); ready = true }
         // keluar dari layar (tombol back) tidak otomatis keluar dari room: anggota tetap tercatat sampai menekan "Keluar"
         BackHandler(enabled = room != null) { room = null }
@@ -86,7 +86,7 @@ object VsRoomScreen {
             when {
                 !ready -> Unit
                 me == null -> Notice(stringResource(R.string.vs_need_login))
-                room != null -> InRoom(me!!, room!!, onLeft = { room = null })
+                room != null -> InRoom(me!!, room!!, pauseMusic = { scope.player.pause() }, onLeft = { VsRoomSession.end(); room = null })
                 else -> RoomList(onEnter = { room = it })
             }
         }
@@ -237,7 +237,7 @@ private fun CreateDialog(onDismiss: () -> Unit, onCreated: (VsRoomState) -> Unit
 }
 
 @Composable
-private fun InRoom(me: String, initial: VsRoomState, onLeft: () -> Unit) {
+private fun InRoom(me: String, initial: VsRoomState, pauseMusic: () -> Unit, onLeft: () -> Unit) {
     val p = LocalPalette.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -255,14 +255,19 @@ private fun InRoom(me: String, initial: VsRoomState, onLeft: () -> Unit) {
     val isHost = room.host.equals(me, ignoreCase = true)
 
     // voice chat (LiveKit): bergabung sebagai pendengar, mic dinyalakan sendiri
-    val engine = remember(initial.id) { LiveKitVoiceEngine(context) }
+    val engine = remember(initial.id) { VsRoomSession.attach(context, initial) }
     val voice by engine.snapshot.collectAsState()
-    val localMuted = remember(initial.id) { mutableStateMapOf<String, Boolean>() }
+    val localMuted = remember(initial.id) { mutableStateMapOf<String, Boolean>().apply { putAll(VsRoomSession.muted()) } }
     var voiceBusy by remember { mutableStateOf(false) }
     var voiceError by remember { mutableStateOf<String?>(null) }
-    DisposableEffect(initial.id) { onDispose { engine.disconnect() } }
+    // keluar dari layar tidak memutus suara: sesi dijaga VsRoomSession sampai menekan "Keluar"
+    DisposableEffect(initial.id) { onDispose { VsRoomSession.detach(context, initial.id) } }
+    LaunchedEffect(room) { VsRoomSession.update(room) }
+    LaunchedEffect(room.members.map { it.username }) { VsRoomSession.loadLooks(context, room.members.map { it.username }) }
+    fun look(name: String, av: Long = 0L) = VsRoomSession.looks[name.lowercase()] ?: VsUser(name, av = av)
+    var confirm by remember { mutableStateOf<Pair<VsMember, Boolean>?>(null) } // true = keluarkan
     val inVoice = voice.connection == VoiceConnection.CONNECTED || voice.connection == VoiceConnection.RECONNECTING
-    val myMember = room.members.firstOrNull { it.username.equals(me, ignoreCase = true) }
+    val myMember = room.member(me)
 
     fun joinVoice() {
         if (voiceBusy) return
@@ -329,6 +334,8 @@ private fun InRoom(me: String, initial: VsRoomState, onLeft: () -> Unit) {
     }
     LaunchedEffect(chat.size) { if (chat.isNotEmpty()) listState.animateScrollToItem(chat.size - 1) }
 
+    // musik aplikasi dijeda saat ada video nobar supaya suaranya tidak bertumpuk
+    LaunchedEffect(watch?.url) { if (watch != null) pauseMusic() }
     val liveId = watch?.takeIf { it.kind == com.zann.music.data.room.watch.WatchKind.YOUTUBE }?.let { com.zann.music.data.room.watch.WatchSources.youtubeId(it.url) }
     LaunchedEffect(liveId) { if (liveId == null && tab == 2) tab = 0 }
     Column(Modifier.fillMaxSize()) {
@@ -367,7 +374,7 @@ private fun InRoom(me: String, initial: VsRoomState, onLeft: () -> Unit) {
             LazyColumn(Modifier.fillMaxSize()) {
                 items(room.members, key = { it.username }) { m ->
                     Row2(
-                        VsUser(m.username, av = m.av),
+                        look(m.username, m.av),
                         listOfNotNull(
                             if (m.host) stringResource(R.string.vs_role_host) else null,
                             if (voice.speaking.contains(m.username.lowercase())) "\uD83D\uDD0A" else null,
@@ -386,16 +393,30 @@ private fun InRoom(me: String, initial: VsRoomState, onLeft: () -> Unit) {
                 items(chat, key = { it.key }) { m ->
                     val mine = m.user.equals(me, true)
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
-                        if (!mine) Text(m.user, color = p.faint, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
-                        Column(Modifier.widthIn(max = 290.dp).clip(RoundedCornerShape(18.dp)).background(if (mine) p.accent else p.surfaceHigh).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        if (!mine) Row(verticalAlignment = Alignment.CenterVertically) {
+                            VsAvatar(look(m.user, room.member(m.user)?.av ?: 0L), 26.dp)
+                            Text(m.user, color = p.faint, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
+                        }
+                        Column(Modifier.widthIn(max = 290.dp).clip(RoundedCornerShape(18.dp)).background(if (mine) p.accent else p.surfaceHigh).clickable(enabled = m.failed) {
+                            // kirim ulang dengan cid yang sama: server tidak membuat pesan ganda
+                            val i = chat.indexOfFirst { it.cid == m.cid }
+                            if (i >= 0) chat[i] = m.copy(pending = true, failed = false)
+                            scope.launch {
+                                val r = VsRoomApi.chatSend(context, initial.id, m.text, m.cid ?: return@launch)
+                                val k = chat.indexOfFirst { it.cid == m.cid }
+                                if (k >= 0) chat[k] = if (r.ok) r.value!! else m
+                            }
+                        }.padding(horizontal = 12.dp, vertical = 8.dp)) {
                             val ink = if (mine) p.onAccent else p.text
-                            Text(m.text, color = ink, fontSize = 15.sp)
+                            if (m.media > 0L) VsRoomPhoto(initial.id, m.media)
+                            if (m.text.isNotEmpty()) Text(m.text, color = ink, fontSize = 15.sp)
                             Text(clock(m.ts) + if (m.pending) "  ⏱" else if (m.failed) "  !" else "", color = ink.copy(alpha = 0.6f), fontSize = 11.sp, modifier = Modifier.align(Alignment.End))
                         }
                     }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                VsRoomPhotoButton(initial.id, caption = text, onSent = { m -> text = ""; if (chat.none { it.id == m.id }) chat.add(m) }, onError = { error = it })
                 BasicTextField(
                     value = text, onValueChange = { text = it.take(500) },
                     textStyle = TextStyle(color = p.text, fontSize = 15.sp), cursorBrush = SolidColor(p.accent), maxLines = 4, modifier = Modifier.weight(1f),
@@ -439,8 +460,13 @@ private fun InRoom(me: String, initial: VsRoomState, onLeft: () -> Unit) {
                 MenuItem(stringResource(if (here) R.string.vs_unmute_here else R.string.vs_mute_here)) {
                     target = null
                     localMuted[t.username.lowercase()] = !here
-                    engine.setPeerGain(t.username, if (here) 1f else 0f)
+                    VsRoomSession.setGain(t.username, if (here) 1f else 0f)
                 }
+                var gain by remember(t.username) { mutableStateOf(VsRoomSession.gain(t.username)) }
+                androidx.compose.material3.Slider(
+                    value = gain, onValueChange = { gain = it; VsRoomSession.setGain(t.username, it); localMuted[t.username.lowercase()] = it == 0f },
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
                 if (isHost) {
                     MenuItem(stringResource(if (t.mutedByHost) R.string.vs_unmute else R.string.vs_mute)) {
                         target = null
@@ -448,11 +474,29 @@ private fun InRoom(me: String, initial: VsRoomState, onLeft: () -> Unit) {
                     }
                     MenuItem(stringResource(R.string.vs_make_host)) {
                         target = null
-                        scope.launch { VsRoomApi.transfer(context, initial.id, t.username).value?.let { room = it } }
+                        confirm = t to false
                     }
                     MenuItem(stringResource(R.string.vs_kick)) {
                         target = null
-                        scope.launch { VsRoomApi.kick(context, initial.id, t.username).value?.let { room = it } }
+                        confirm = t to true
+                    }
+                }
+            }
+        }
+    }
+
+    confirm?.let { (m, kick) ->
+        Dialog(onDismissRequest = { confirm = null }) {
+            Column(Modifier.clip(RoundedCornerShape(20.dp)).background(p.sheet).padding(20.dp)) {
+                Text(stringResource(if (kick) R.string.vr_kick_ask else R.string.vr_host_ask, m.username), color = p.text, fontSize = 16.sp)
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.End) {
+                    Pill(stringResource(R.string.vs_cancel), strong = false) { confirm = null }
+                    Pill(stringResource(if (kick) R.string.vs_kick else R.string.vs_make_host)) {
+                        confirm = null
+                        scope.launch {
+                            val r = if (kick) VsRoomApi.kick(context, initial.id, m.username) else VsRoomApi.transfer(context, initial.id, m.username)
+                            r.value?.let { room = it } ?: run { error = r.error }
+                        }
                     }
                 }
             }

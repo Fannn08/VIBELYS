@@ -108,7 +108,7 @@ internal object AccountApi {
         try {
             send(graph, method, path, body, auth, headers)
         } catch (e: AccountException) {
-            if (auth && e.problem == AccountProblem.UNAUTHORIZED && e.status == 401) SocialIdentity.wipe(graph.app)
+            if (auth && e.problem == AccountProblem.UNAUTHORIZED && e.status == 401) SocialIdentity.wipeRefused(graph.app)
             throw e
         }
 
@@ -207,7 +207,7 @@ internal object AccountApi {
             }
         } catch (e: AccountException) {
             into.delete()
-            if (e.problem == AccountProblem.UNAUTHORIZED && e.status == 401) SocialIdentity.wipe(graph.app)
+            if (e.problem == AccountProblem.UNAUTHORIZED && e.status == 401) SocialIdentity.wipeRefused(graph.app)
             throw e
         }
     }

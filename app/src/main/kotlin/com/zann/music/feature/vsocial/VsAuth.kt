@@ -49,7 +49,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.zann.music.BuildConfig
 import com.zann.music.R
 import com.zann.music.feature.social.SocialIdentity
-import com.zann.music.feature.social.SocialUser
 import com.zann.music.ui.theme.LocalPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -104,7 +103,8 @@ object VsAuth {
     }
 
     private suspend fun store(context: Context, name: String, secret: String) {
-        SocialIdentity.save(context.applicationContext, SocialUser(id = name.lowercase(), name = name, token = secret, createdAt = System.currentTimeMillis(), username = name))
+        // adopt: kalau berganti akun, fitur lain ikut melupakan data akun sebelumnya
+        SocialIdentity.adopt(context.applicationContext, id = name.lowercase(), name = name, token = secret, createdAt = System.currentTimeMillis(), username = name)
     }
 
     /** Masuk ke akun yang sudah ada. null = berhasil. */
@@ -146,7 +146,12 @@ object VsAuth {
         }
     }
 
-    suspend fun logout(context: Context) = SocialIdentity.wipe(context.applicationContext)
+    /** Keluar dari akun yang aktif; akun lain yang tersimpan di HP ini tetap ada. */
+    suspend fun logout(context: Context) {
+        SocialIdentity.current(context.applicationContext)?.username?.let { VsAccounts.forget(context, it) }
+        VsMeCache.clear(context)
+        SocialIdentity.wipe(context.applicationContext)
+    }
 
     fun message(e: Err): Int = when (e) {
         Err.USERNAME_INVALID -> R.string.vs_auth_err_username

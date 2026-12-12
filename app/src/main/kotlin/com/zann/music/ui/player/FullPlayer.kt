@@ -253,6 +253,8 @@ fun FullPlayer(
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
             .draggable(dragState, Orientation.Vertical, onDragStopped = { v -> sheet.release(-v) }),
     ) {
+        // Canvas Spotify layar penuh, paling belakang
+        if (!landscape) CanvasStageLayer(player, item, morph)
         if (landscape) {
             LandscapePlayer(player, graph, sheet, item, ink, sliderStyle, glass, hideThumb, showLyrics, lyricsSlot, open, onCollapse, onMore, { morph.toggle() })
         } else {
@@ -291,6 +293,22 @@ fun FullPlayer(
         // sleep timer, tempo and sound style dialogs that the player's buttons open
         PlaybackDialogsHost(player)
         PlayerMenuHost(player, graph, item, showMenu, menuAnchor, onDismiss = { showMenu = false }, open = open)
+    }
+}
+
+/** Canvas Spotify di belakang pemutar; memudar dan berhenti bersama sampul saat lirik dibuka. */
+@Composable
+private fun CanvasStageLayer(player: PlayerConnection, item: MediaItem?, morph: LyricsMorph) {
+    if (rememberIssue(player) != null) return
+    val inner = rememberCoverSheet(morph)
+    androidx.compose.runtime.CompositionLocalProvider(LocalPlayerSheet provides inner) {
+        com.zann.music.feature.canvas.CanvasBackdrop(
+            item,
+            Modifier.fillMaxSize().graphicsLayer {
+                alpha = morph.coverChrome(morph.progress.value)
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            },
+        )
     }
 }
 
@@ -656,6 +674,13 @@ private fun CoverPager(player: PlayerConnection, sheet: PlayerSheetState, item: 
             val pageItem = order.getOrNull(page)?.let { player.queue.getOrNull(it) } ?: item
             val isCurrent = page == currentPage
             DisposableEffect(page) { onDispose { placed.remove(page) } }
+            // sampul diam larut ke Canvas layar penuh
+            val canvasFade =
+                animateFloatAsState(
+                    if (isCurrent && pageItem != null && com.zann.music.feature.canvas.CanvasStage.mediaId == pageItem.mediaId) 0f else 1f,
+                    tween(520),
+                    label = "canvasFade",
+                )
             Box(
                 Modifier
                     .fillMaxSize()
@@ -685,7 +710,7 @@ private fun CoverPager(player: PlayerConnection, sheet: PlayerSheetState, item: 
                             // the flying cover takes over until the last 12 % of the travel
                             if (isCurrent) {
                                 val u = sheet.progress.value.coerceIn(0f, 1f)
-                                alpha = if (sheet.flying()) smoothstep((u - 0.88f) / 0.12f) else 1f
+                                alpha = (if (sheet.flying()) smoothstep((u - 0.88f) / 0.12f) else 1f) * canvasFade.value
                             }
                         }
                 if (fullBleed) {

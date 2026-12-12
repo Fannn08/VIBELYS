@@ -18,10 +18,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,22 +35,34 @@ import androidx.compose.ui.unit.sp
 import com.zann.music.R
 import com.zann.music.core.feature.ScreenScope
 import com.zann.music.data.profile.ProfileFx
+import com.zann.music.feature.social.SocialIdentity
 import com.zann.music.ui.components.AuraWash
 import com.zann.music.ui.components.EffectName
 import com.zann.music.ui.components.FrameWash
 import com.zann.music.ui.nav.Route
 import com.zann.music.ui.theme.LocalPalette
 
-/** Profil sendiri untuk tab Kamu: dimuat sekali per tampilan. null = belum masuk atau belum termuat. */
+/**
+ * Profil sendiri untuk tab Kamu. Langsung dari salinan di HP ([VsMeCache]), lalu disegarkan dari server.
+ * null hanya kalau memang belum masuk: koneksi lambat atau gagal tidak membuat profil hilang.
+ */
 @Composable
-fun rememberVsMe(): State<VsProfile?> {
+fun rememberVsMe(): VsProfile? {
     val context = LocalContext.current
-    val state = remember { mutableStateOf<VsProfile?>(null) }
-    LaunchedEffect(Unit) {
-        val me = VsApi.me(context) ?: return@LaunchedEffect
-        VsApi.profile(context, me)?.let { state.value = it }
+    val identity by SocialIdentity.state.collectAsState()
+    val cached by remember { VsMeCache.state(context) }.collectAsState()
+    var checked by remember { mutableStateOf(false) }
+    val name = identity?.username
+    LaunchedEffect(name) {
+        val me = VsApi.me(context)
+        checked = true
+        if (me != null) VsApi.profile(context, me)
     }
-    return state
+    // identitas belum selesai dibaca dari file: percaya salinan di HP
+    if (name == null) return if (checked) null else cached
+    return cached?.takeIf { it.user.username.equals(name, ignoreCase = true) }
+        // baru masuk dan belum pernah termuat: tetap tampil sebagai sudah masuk
+        ?: VsProfile(VsUser(name), bio = "", hidden = false, bannerVer = 0L, listenerNo = null, listening = null, friends = emptyList())
 }
 
 /** Aura profil memenuhi seluruh halaman Kamu, seperti 2.1.17. Taruh di belakang daftar. */

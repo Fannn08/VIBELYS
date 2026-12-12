@@ -24,6 +24,8 @@ object SpotifyWebPlayer {
             "profileAttributes" to "08ffb4730af3746e04a8301396f20875dbbce10c75243803091a9274eacc8ac0",
             "searchDesktop" to "eef7cc54888d91bdd6802623477873caa3948ae173a0c34fd86827b267e94c03",
             "canvas" to "575138ab27cd5c1b3e54da54d0a7cc8d85485402de26340c2145f0f6bb5e7a9f",
+            // pencarian cara 2.1.19, cadangan Canvas
+            "searchTracks" to "b02683192a98dde7966b5e6655a79eeb62713eab703eda9902c932818dd52751",
         )
 
     data class FrontPage(val clientVersion: String?, val scripts: List<String>)

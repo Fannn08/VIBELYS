@@ -53,7 +53,6 @@ class SpotifyApi(private val context: Context, private val graph: AppGraph) {
     private val client = SpotifyClient(graph.http, SpotifyLimits.LIBRARY)
     private val canvasClient = SpotifyClient(graph.http, SpotifyLimits.CANVAS)
     private val tokenPage = HiddenTokenPage(context, graph.http)
-    private val totp = SpotifyTotp(graph.http)
 
     // ---------------------------------------------------------------- tokens
 
@@ -109,9 +108,10 @@ class SpotifyApi(private val context: Context, private val graph: AppGraph) {
         val job =
             fetchLock.withLock {
                 fetch?.takeIf { it.isActive } ?: scope.async(Dispatchers.Default) {
-                    // cara 2.1.19 dulu (HTTP, ~1 dtk); peramban tersembunyi hanya cadangan
-                    var outcome: HiddenTokenPage.Outcome =
-                        totp.fetch(cookie)?.let { HiddenTokenPage.Outcome.Token(it) } ?: tokenPage.fetch(cookie)
+                    // Token lewat peramban tersembunyi, seperti Auvalys: cookie sp_t dan client token ikut terbentuk,
+                    // dan itu yang dibutuhkan kueri Canvas. (Jalur TOTP lewat HTTP dibuang: tokennya diterima untuk
+                    // perpustakaan, tetapi kueri Canvas ditolak, sehingga sampul tidak pernah bergerak.)
+                    var outcome = tokenPage.fetch(cookie)
                     // a second attempt starts from wiped web storage (done by every attempt) once more
                     if (outcome is HiddenTokenPage.Outcome.Failed) outcome = tokenPage.fetch(cookie)
                     when (outcome) {
@@ -393,6 +393,30 @@ class SpotifyApi(private val context: Context, private val graph: AppGraph) {
 
     suspend fun canvasUrl(trackUri: String): String? =
         query("canvas", buildJsonObject { put("trackUri", trackUri) }, canvas = true) { SpotifyParsers.canvasUrl(it) }
+
+    // ---- cadangan cara 2.1.19: operasi searchTracks ----
+
+    suspend fun classicSearchTracks(term: String): List<SpotifyTrack> =
+        classicQuery(
+            "searchTracks",
+            buildJsonObject {
+                put("searchTerm", term)
+                put("offset", 0)
+                put("limit", 8)
+                put("numberOfTopResults", 5)
+                put("includeAudiobooks", false)
+                put("includePreReleases", false)
+                put("includeLocalConcertsField", false)
+                put("includeAuthors", false)
+            },
+        ) { SpotifyParsers.searchTracks(it) }
+
+    suspend fun classicCanvasUrl(trackUri: String): String? =
+        classicQuery("canvas", buildJsonObject { put("trackUri", trackUri) }) { SpotifyParsers.canvasUrl(it) }
+
+    // Jalur kueri yang sama dengan pencarian utama: token + client token, ulang saat 401, id baru dipelajari saat dicabut
+    private suspend fun <T> classicQuery(op: String, variables: JsonObject, read: (JsonElement) -> T): T =
+        query(op, variables, canvas = true, read = read)
 
     /** Downloads a canvas clip (credential-free, spotifycdn/scdn only). */
     suspend fun downloadClip(url: String, maxBytes: Long, sink: java.io.OutputStream) =

@@ -141,3 +141,19 @@ Belum dikompilasi; titik yang paling mungkin perlu dibetulkan bila ada error: `V
 - Paket, folder, class, resource, properti Gradle, dan nama penyimpanan lama diganti menjadi VIBELYS.
 - Data build lama dipindahkan otomatis: database, sesi YouTube/Spotify, cadangan, alamat lagu, alarm, kanal notifikasi. Nama lama hanya ada di `core/LegacyNames.kt`.
 - Atribusi lisensi pihak ketiga (app/licenses) dan asal kode di README sengaja dipertahankan (kewajiban GPL-3.0 / Apache-2.0).
+
+## Perbaikan profil hilang di tab Kamu (belum dikompilasi)
+- Penyebab: `rememberVsMe` mengosongkan profil lalu memuat ulang dari server tiap tab Kamu dibuka; selama memuat / gagal, kartu menampilkan "Masuk atau daftar".
+- Profil sendiri kini disalin di HP (`VsMeCache.kt`) dan langsung tampil, lalu disegarkan. Halaman profil juga memakai salinan itu.
+- Ketuk kartu profil langsung membuka halaman profil selama sudah masuk (termasuk saat offline).
+- Pengaman: 401 dari jalur lama tidak lagi menghapus sesi akun username + password (`SocialIdentity.wipeRefused`).
+
+## Perbaikan Canvas Spotify (belum dikompilasi, belum diuji dengan akun Spotify)
+- Kalau jalur utama (searchDesktop) tidak menghasilkan klip, dicoba cara 2.1.19 (searchTracks + pencocokan judul/artis).
+- Cache "tidak ada Canvas" lama dibuang (index_v3).
+- Status pencarian terakhir tampil di bawah sakelar "Sampul animasi dari Spotify".
+
+## Perbaikan Canvas Spotify + foto artis Discord (belum dikompilasi)
+- Canvas tidak bergerak: token Spotify sekarang diambil lewat peramban tersembunyi saja, seperti Auvalys (yang Canvas-nya bergerak). Jalur TOTP lewat HTTP (`SpotifyTotp.kt`, bergantung pada gist pihak ketiga) DIBUANG: tokennya diterima untuk perpustakaan tetapi tanpa cookie `sp_t`/client token sehingga kueri Canvas ditolak. Pencarian cadangan cara 2.1.19 kini memakai jalur `query()` yang sama (client token ikut dikirim). Berkas cache Canvas dinaikkan ke `index_v4.json` supaya jawaban "tidak ada" dari build lama tidak dipakai.
+- Discord, foto artis: `PresenceTrack.artistArtworkUrl` tidak pernah diisi (hanya `artworkUrl`), jadi "Foto artis" selalu jatuh ke sampul. Kini `trackOf` membawa `artistId`; `data/discord/ArtistPhotos.kt` mencari fotonya (artis yang sudah tersimpan dulu, lalu halaman artis YouTube Music), di latar belakang, lalu mengirim ulang status.
+- Discord, sampul: gambar besar kini berjenjang (pilihan -> sampul lagu -> logo) sehingga tidak pernah kosong; gambar kecil "Foto artis" yang belum ada fotonya memakai logo, bukan menggandakan sampul.

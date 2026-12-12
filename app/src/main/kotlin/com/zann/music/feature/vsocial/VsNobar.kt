@@ -56,7 +56,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -86,6 +85,7 @@ import com.zann.music.data.room.watch.WatchCommand
 import com.zann.music.data.room.watch.WatchKind
 import com.zann.music.data.room.watch.WatchSources
 import com.zann.music.data.room.watch.WatchState
+import com.zann.music.data.room.watch.WebStreamSniffer
 import com.zann.music.data.room.watch.WatchSync
 import com.zann.music.ui.theme.LocalPalette
 import kotlinx.coroutines.delay
@@ -110,7 +110,11 @@ private interface NobarPlayer {
     fun release()
 }
 
-private class DirectPlayer(context: Context) : NobarPlayer {
+@OptIn(UnstableApi::class)
+private class DirectPlayer(private val context: Context) : NobarPlayer {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var job: Job? = null
+    @Volatile private var sniffing = false
     private val exo = ExoPlayer.Builder(context).build()
     override var failed = false
     override val view: View = SurfaceView(context).also { exo.setVideoSurfaceView(it) }
@@ -122,22 +126,42 @@ private class DirectPlayer(context: Context) : NobarPlayer {
         })
     }
 
+    /** File video langsung diputar apa adanya; halaman web biasa dicari dulu aliran videonya (sniffer 2.1.19). */
     override fun load(url: String, startMs: Long, play: Boolean) {
         failed = false
-        exo.setMediaItem(MediaItem.fromUri(url), startMs)
+        job?.cancel()
+        exo.stop()
+        val ext = WebStreamSniffer.pathExtension(url).removePrefix(".").lowercase()
         exo.playWhenReady = play
-        exo.prepare()
+        if (ext in setOf("mp4", "m4v", "mov", "webm", "mkv", "m3u8", "mp3", "m4a", "ts")) {
+            sniffing = false
+            exo.setMediaItem(MediaItem.fromUri(url), startMs)
+            exo.prepare()
+            return
+        }
+        sniffing = true
+        job = scope.launch {
+            val found = WebStreamSniffer.sniff(context, url)
+            sniffing = false
+            if (found == null) { failed = true; return@launch }
+            val http = androidx.media3.datasource.DefaultHttpDataSource.Factory()
+                .setUserAgent(found.userAgent).setDefaultRequestProperties(found.headers).setAllowCrossProtocolRedirects(true)
+            val item = MediaItem.Builder().setUri(found.url)
+                .setMimeType(if (found.isHls) androidx.media3.common.MimeTypes.APPLICATION_M3U8 else null).build()
+            exo.setMediaSource(androidx.media3.exoplayer.source.DefaultMediaSourceFactory(context).setDataSourceFactory(http).createMediaSource(item), startMs)
+            exo.prepare()
+        }
     }
 
     override fun play() { exo.play() }
     override fun pause() { exo.pause() }
     override fun seek(ms: Long) { exo.seekTo(ms) }
-    override fun stop() { exo.stop() }
-    override suspend fun snapshot() = Triple(exo.currentPosition, exo.playWhenReady, exo.playbackState != Player.STATE_READY)
+    override fun stop() { job?.cancel(); sniffing = false; exo.stop() }
+    override suspend fun snapshot() = Triple(exo.currentPosition, exo.playWhenReady, sniffing || exo.playbackState != Player.STATE_READY)
     override fun durationMs(): Long = exo.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
     override val supportsQuality = false
     override var quality = 0
-    override fun release() { exo.release() }
+    override fun release() { job?.cancel(); scope.cancel(); exo.release() }
 }
 
 /**
@@ -288,7 +312,12 @@ internal fun VsNobarPanel(roomId: String, watch: WatchState?, isHost: Boolean, c
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (watch != null) Row { Pill(stringResource(R.string.nb_stop), strong = false) { send(WatchCommand.Clear) } }
-        NobarSearch { video -> send(WatchCommand.Load(WatchKind.YOUTUBE, "https://www.youtube.com/watch?v=" + video.videoId, video.title.take(120))) }
+        var browsing by remember { mutableStateOf(false) }
+        Pill(stringResource(R.string.vr_browse)) { browsing = true }
+        if (browsing) VsNobarBrowse(onDismiss = { browsing = false }) { video ->
+            browsing = false
+            send(WatchCommand.Load(WatchKind.YOUTUBE, "https://www.youtube.com/watch?v=" + video.videoId, video.title.take(120)))
+        }
         Row {
             BasicTextField(
                 value = link, onValueChange = { link = it }, singleLine = true,
@@ -305,66 +334,6 @@ internal fun VsNobarPanel(roomId: String, watch: WatchState?, isHost: Boolean, c
                 val parsed = WatchSources.parse(link)
                 if (parsed == null) message = R.string.nb_bad
                 else { link = ""; send(WatchCommand.Load(parsed.kind, parsed.url, parsed.suggestedTitle)) }
-            }
-        }
-    }
-}
-
-/** Cari video YouTube untuk host (tanpa menempel tautan): kolom cari, lalu daftar hasil bergambar. */
-@Composable
-private fun NobarSearch(onPick: (Track) -> Unit) {
-    val p = LocalPalette.current
-    val context = LocalContext.current
-    val tasks = rememberCoroutineScope()
-    var query by remember { mutableStateOf("") }
-    var results by remember { mutableStateOf<List<Track>?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    fun run() {
-        val q = query.trim()
-        if (q.isEmpty() || busy) return
-        busy = true
-        tasks.launch {
-            results = runCatching {
-                withContext(Dispatchers.IO) {
-                    context.graph.youtube.search(q, SearchFilter.VIDEOS, withLogin = false).shelves.flatMap { it.items }.filterIsInstance<Track>().filter { !it.isEpisode }.take(12)
-                }
-            }.getOrDefault(emptyList())
-            busy = false
-        }
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row {
-            BasicTextField(
-                value = query, onValueChange = { query = it }, singleLine = true,
-                textStyle = TextStyle(color = p.text, fontSize = 14.sp), cursorBrush = SolidColor(p.accent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { run() }),
-                modifier = Modifier.weight(1f),
-                decorationBox = { inner ->
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.surfaceHigh).padding(horizontal = 12.dp, vertical = 9.dp)) {
-                        if (query.isEmpty()) Text(stringResource(R.string.nb_search), color = p.faint, fontSize = 13.sp, maxLines = 1)
-                        inner()
-                    }
-                },
-            )
-            Pill(stringResource(if (busy) R.string.nb_searching else R.string.nb_search_go)) { run() }
-        }
-        val list = results
-        if (list != null && list.isEmpty() && !busy) Text(stringResource(R.string.nb_none), color = p.muted, fontSize = 13.sp)
-        list?.forEach { t ->
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onPick(t); results = null; query = "" }.padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                AsyncImage(
-                    model = t.thumbnails.pick(240)?.url, contentDescription = null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.width(112.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)).background(p.surfaceHigh),
-                )
-                Column(Modifier.weight(1f)) {
-                    Text(t.title, color = p.text, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    val sub = listOfNotNull(t.artists.firstOrNull()?.name, t.plays).joinToString(" · ")
-                    if (sub.isNotEmpty()) Text(sub, color = p.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
             }
         }
     }
@@ -590,7 +559,7 @@ private fun NobarFloatingChat(chat: List<VsRoomMsg>, liveId: String?, source: In
             for ((who, text) in lines) {
                 Text(
                     androidx.compose.ui.text.buildAnnotatedString {
-                        withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White.copy(alpha = 0.7f), fontWeight = FontWeight.Bold)) { append(who) }
+                        androidx.compose.ui.text.withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White.copy(alpha = 0.7f), fontWeight = FontWeight.Bold)) { append(who) }
                         append("  "); append(text)
                     },
                     color = Color.White, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,

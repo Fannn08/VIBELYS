@@ -53,8 +53,8 @@ object CanvasHooks {
  */
 class AnimatedCovers(private val context: Context, private val graph: AppGraph) {
     private val dir = File(context.cacheDir, "canvas").apply { mkdirs() }
-    // v2: jawaban "tidak ada" versi lama bisa salah (token Spotify belum siap), jadi tidak dipakai lagi
-    private val indexFile = File(dir, "index_v2.json")
+    // v4: jawaban "tidak ada" dan klip Apple dari build dengan token TOTP bisa salah, jadi tidak dipakai lagi
+    private val indexFile = File(dir, "index_v4.json")
     private val lock = Mutex()
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -137,16 +137,25 @@ class AnimatedCovers(private val context: Context, private val graph: AppGraph) 
         var spotifyAnswered = !allowSpotify
         val outcome =
             withTimeoutOrNull(if (spotify) 90_000L else 20_000L) {
-                if (spotify && tokenReady()) {
-                    when (val answer = withTimeoutOrNull(12_000) { spotifyCanvas(song) } ?: Canvas.Unavailable) {
+                val ready = spotify && tokenReady()
+                if (spotify && !ready) CanvasStatus.set("gagal mengambil token Spotify, coba hubungkan ulang Spotify")
+                if (ready) {
+                    when (val answer = withTimeoutOrNull(25_000) { spotifyCanvas(song) } ?: Canvas.Unavailable) {
                         is Canvas.Found -> {
                             download(SPOTIFY_PREFIX, key) { sink -> SpotifyFeature.api.downloadClip(answer.url, MAX_FILE, sink) }
-                                ?.let { return@withTimeoutOrNull it }
+                                ?.let {
+                                    CanvasStatus.set("Canvas \"${song.title}\" tampil")
+                                    return@withTimeoutOrNull it
+                                }
+                            CanvasStatus.set("klip Canvas \"${song.title}\" gagal diunduh")
                             // the clip could not be fetched: drop this answer for 10 minutes; Apple gets its turn now
                             synchronized(this@AnimatedCovers) { spotifyBadUntil[key] = System.currentTimeMillis() + FAIL_MS }
                         }
-                        Canvas.None -> spotifyAnswered = true
-                        Canvas.Unavailable -> Unit
+                        Canvas.None -> {
+                            spotifyAnswered = true
+                            CanvasStatus.set("\"${song.title}\" tidak punya Canvas")
+                        }
+                        Canvas.Unavailable -> CanvasStatus.set("Spotify tidak menjawab untuk \"${song.title}\"")
                     }
                 }
                 for (master in runCatching { apple.motionArtwork(song) }.getOrDefault(emptyList())) {
@@ -203,8 +212,46 @@ class AnimatedCovers(private val context: Context, private val graph: AppGraph) 
         data object Unavailable : Canvas
     }
 
-    /** Spotify Canvas: search, strict match (loose as a fallback), then the canvas of up to 3 ranked candidates. */
+    /** Jalur utama dulu; kalau tidak menghasilkan klip, coba cara 2.1.19. */
     private suspend fun spotifyCanvas(song: PlayingSong): Canvas {
+        val first = currentCanvas(song)
+        if (first is Canvas.Found || System.currentTimeMillis() < SpotifyFeature.api.canvasPausedUntil) return first
+        val second = classicCanvas(song)
+        return when {
+            second is Canvas.Found -> second
+            first == Canvas.None || second == Canvas.None -> Canvas.None
+            else -> Canvas.Unavailable
+        }
+    }
+
+    /** Cara VIBELYS 2.1.19: cari lagunya, nilai judul + artis, ambil Canvas dari hasil terbaik. */
+    private suspend fun classicCanvas(song: PlayingSong): Canvas {
+        val api = SpotifyFeature.api
+        try {
+            val artists = song.artists.joinToString(", ")
+            val durationMs = (song.durationSec ?: 0) * 1000L
+            val picks =
+                api.classicSearchTracks("${song.title} $artists")
+                    .map { it to ClassicMatch.score(song.title, artists, it.title, it.artists.joinToString(", "), durationMs, it.durationMs ?: 0L) }
+                    .filter { it.second >= ClassicMatch.ACCEPT }
+                    .sortedByDescending { it.second }
+            for ((c, _) in picks.take(3)) {
+                val url = api.classicCanvasUrl(c.uri ?: continue) ?: continue
+                if (url.startsWith("https://") && url.substringBefore('?').endsWith(".mp4")) return Canvas.Found(url)
+            }
+            return Canvas.None
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SpotifyException.Busy) {
+            api.canvasPausedUntil = System.currentTimeMillis() + 10 * 60_000L
+        } catch (e: Exception) {
+            Log.w(TAG, "classic canvas lookup: ${e.javaClass.simpleName}")
+        }
+        return Canvas.Unavailable
+    }
+
+    /** Spotify Canvas: search, strict match (loose as a fallback), then the canvas of up to 3 ranked candidates. */
+    private suspend fun currentCanvas(song: PlayingSong): Canvas {
         val api = SpotifyFeature.api
         try {
             val candidates = api.searchTracksForCanvas(CanvasMatch.searchQuery(song))

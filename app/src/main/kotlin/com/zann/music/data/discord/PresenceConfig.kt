@@ -17,6 +17,9 @@ enum class PresenceImage(val forLargeImage: Boolean) {
 
     val isRotating: Boolean get() = this == SPINNING_ARTIST || this == SPINNING_ARTWORK
 
+    /** The picture is the artist's photo (still or turning), which has to be looked up for the playing song. */
+    val usesArtist: Boolean get() = this == ARTIST || this == SPINNING_ARTIST
+
     companion object {
         val ForLarge = entries.filter { it.forLargeImage }
         val ForSmall = entries

@@ -263,7 +263,7 @@ object SocialClient {
         try {
             block()
         } catch (e: SocialException) {
-            if (auth && e.problem == SocialProblem.UNAUTHORIZED && e.status == 401) SocialIdentity.wipe(graph.app)
+            if (auth && e.problem == SocialProblem.UNAUTHORIZED && e.status == 401) SocialIdentity.wipeRefused(graph.app)
             if (e.problem == SocialProblem.NEED_ACCOUNT) reportNeedAccount()
             throw e
         }

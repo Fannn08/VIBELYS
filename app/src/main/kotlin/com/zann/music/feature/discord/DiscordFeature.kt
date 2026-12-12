@@ -48,8 +48,13 @@ import com.zann.music.data.discord.PresenceTrack
 import com.zann.music.data.settings.DiscordActivityKind
 import com.zann.music.data.settings.DiscordOnlineStatus
 import com.zann.music.data.settings.SettingsRepository
+import com.zann.music.playback.EXTRA_ARTIST_ID
+import com.zann.music.playback.EXTRA_ARTIST_IDS
 import com.zann.music.ui.icons.AuIcons
 import com.zann.music.ui.nav.Route
+import com.zann.music.ui.settings.SettingsCard
+import com.zann.music.ui.settings.SettingsRow
+import com.zann.music.ui.settings.SettingsSection
 import com.zann.music.ui.theme.LocalPalette
 
 object DiscordFeature : Feature {
@@ -84,6 +89,11 @@ object DiscordFeature : Feature {
         val m = p.mediaMetadata
         val title = m.title?.toString()?.takeIf { it.isNotBlank() } ?: return null
         val start = System.currentTimeMillis() - p.currentPosition.coerceAtLeast(0L)
+        // the first artist's YouTube Music id, for the artist's photo ("Foto artis" in the status pictures)
+        val extras = item.mediaMetadata.extras
+        val artistId =
+            extras?.getString(EXTRA_ARTIST_ID)?.takeIf { it.isNotBlank() }
+                ?: extras?.getString(EXTRA_ARTIST_IDS)?.split(',')?.firstOrNull { it.isNotBlank() }
         return PresenceTrack(
             title = title,
             artist = m.artist?.toString().orEmpty(),
@@ -91,6 +101,7 @@ object DiscordFeature : Feature {
             endsAt = if (p.duration > 0) start + p.duration else 0L,
             album = m.albumTitle?.toString().orEmpty(),
             artworkUrl = m.artworkUri?.toString(),
+            artistId = artistId,
             youtubeId = item.mediaId.takeIf { Regex("[A-Za-z0-9_-]{11}").matches(it) },
             paused = !p.playWhenReady,
         )
@@ -98,7 +109,30 @@ object DiscordFeature : Feature {
 
     override fun screens(): Map<String, FeatureScreen> = mapOf(SCREEN to FeatureScreen { DiscordPage(it) })
 
+    /** Pengaturan > Layanan > Integrasi (susunan VIBELYS 2.1.19). */
+    @Composable
+    private fun IntegrationsPage(screen: ScreenScope) {
+        SettingsSection(R.string.settings_integrations) {
+            SettingsCard {
+                SettingsRow(
+                    stringResource(R.string.dc_title),
+                    subtitle = stringResource(if (SettingsRepository.current.discordPresence) R.string.integrations_on else R.string.integrations_off),
+                    icon = AuIcons.Link,
+                    onClick = { screen.open(Route.Feature(SCREEN)) },
+                )
+            }
+        }
+    }
+
     override fun settingsPages(): List<SettingsPage> = listOf(
+        SettingsPage(
+            id = "integrations",
+            group = SettingsGroup.DATA,
+            title = R.string.settings_integrations,
+            icon = AuIcons.Link,
+            order = 90,
+            rows = listOf(R.string.dc_title),
+        ) { s -> IntegrationsPage(s.screen) },
         SettingsPage(
             id = "discord",
             group = SettingsGroup.ACCOUNT,
