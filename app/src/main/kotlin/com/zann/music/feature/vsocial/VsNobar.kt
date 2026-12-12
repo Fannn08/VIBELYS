@@ -1,5 +1,7 @@
 package com.zann.music.feature.vsocial
 
+import androidx.compose.ui.text.withStyle
+
 import android.content.Context
 import android.view.SurfaceView
 import android.view.View
@@ -559,7 +561,7 @@ private fun NobarFloatingChat(chat: List<VsRoomMsg>, liveId: String?, source: In
             for ((who, text) in lines) {
                 Text(
                     androidx.compose.ui.text.buildAnnotatedString {
-                        androidx.compose.ui.text.withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White.copy(alpha = 0.7f), fontWeight = FontWeight.Bold)) { append(who) }
+                        withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White.copy(alpha = 0.7f), fontWeight = FontWeight.Bold)) { append(who) }
                         append("  "); append(text)
                     },
                     color = Color.White, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,

@@ -436,7 +436,7 @@ fun AppRoot(graph: AppGraph, player: PlayerConnection, onExit: () -> Unit) {
         }
 
         // Live Room yang masih berjalan: pil kembali di atas halaman lain
-        val onRooms = (nav.current.route as? com.zann.music.ui.nav.Route.Feature)?.id == com.zann.music.feature.vsocial.VsRoomScreen.ID
+        val onRooms = (nav.current.route as? com.zann.music.ui.nav.Route.Feature)?.screenId == com.zann.music.feature.vsocial.VsRoomScreen.ID
         if (!onRooms) Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
             com.zann.music.feature.vsocial.VsRoomMiniBar(Modifier) {
                 nav.open(com.zann.music.ui.nav.Route.Feature(com.zann.music.feature.vsocial.VsRoomScreen.ID))

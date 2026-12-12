@@ -267,7 +267,7 @@ private fun InRoom(me: String, initial: VsRoomState, pauseMusic: () -> Unit, onL
     fun look(name: String, av: Long = 0L) = VsRoomSession.looks[name.lowercase()] ?: VsUser(name, av = av)
     var confirm by remember { mutableStateOf<Pair<VsMember, Boolean>?>(null) } // true = keluarkan
     val inVoice = voice.connection == VoiceConnection.CONNECTED || voice.connection == VoiceConnection.RECONNECTING
-    val myMember = room.member(me)
+    val myMember = room.members.firstOrNull { it.username.equals(me, ignoreCase = true) }
 
     fun joinVoice() {
         if (voiceBusy) return
@@ -394,7 +394,7 @@ private fun InRoom(me: String, initial: VsRoomState, pauseMusic: () -> Unit, onL
                     val mine = m.user.equals(me, true)
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
                         if (!mine) Row(verticalAlignment = Alignment.CenterVertically) {
-                            VsAvatar(look(m.user, room.member(m.user)?.av ?: 0L), 26.dp)
+                            VsAvatar(look(m.user, room.members.firstOrNull { it.username.equals(m.user, ignoreCase = true) }?.av ?: 0L), 26.dp)
                             Text(m.user, color = p.faint, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
                         }
                         Column(Modifier.widthIn(max = 290.dp).clip(RoundedCornerShape(18.dp)).background(if (mine) p.accent else p.surfaceHigh).clickable(enabled = m.failed) {

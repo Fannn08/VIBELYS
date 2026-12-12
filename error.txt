@@ -1,0 +1,125 @@
+build	Build debug APK	﻿2026-12-12T15:02:27.7705234Z ##[group]Run ./gradlew :app:assembleDebug
+build	Build debug APK	2026-12-12T15:02:27.7705976Z ^[[36;1m./gradlew :app:assembleDebug^[[0m
+build	Build debug APK	2026-12-12T15:02:27.7732859Z shell: /usr/bin/bash -e {0}
+build	Build debug APK	2026-12-12T15:02:27.7733345Z env:
+build	Build debug APK	2026-12-12T15:02:27.7733904Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Build debug APK	2026-12-12T15:02:27.7734631Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Build debug APK	2026-12-12T15:02:27.7735209Z   MAVEN_ARGS: -ntp
+build	Build debug APK	2026-12-12T15:02:27.7735654Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+build	Build debug APK	2026-12-12T15:02:27.7736178Z   GRADLE_USER_HOME: /home/runner/.gradle
+build	Build debug APK	2026-12-12T15:02:27.7736647Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+build	Build debug APK	2026-12-12T15:02:27.7737262Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+build	Build debug APK	2026-12-12T15:02:27.7738265Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+build	Build debug APK	2026-12-12T15:02:27.7738811Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+build	Build debug APK	2026-12-12T15:02:27.7739580Z   ANALYTICS_URL: ***
+build	Build debug APK	2026-12-12T15:02:27.7740164Z   ANALYTICS_KEY: ***
+build	Build debug APK	2026-12-12T15:02:27.7740698Z   GOOGLE_CLIENT_ID: ***
+build	Build debug APK	2026-12-12T15:02:27.7741128Z ##[endgroup]
+build	Build debug APK	2026-12-12T15:02:27.9800759Z Fetching distribution.
+build	Build debug APK	2026-12-12T15:02:27.9802275Z Downloading https://services.gradle.org/distributions/gradle-9.7.1-bin.zip
+build	Build debug APK	2026-12-12T15:02:30.3468446Z ..............10%..............20%...............30%..............40%...............50%..............60%...............70%..............80%..............90%...............100%
+build	Build debug APK	2026-12-12T15:02:31.9130075Z 
+build	Build debug APK	2026-12-12T15:02:31.9132581Z Welcome to Gradle 9.7.1!
+build	Build debug APK	2026-12-12T15:02:31.9133421Z 
+build	Build debug APK	2026-12-12T15:02:31.9134116Z Here are the highlights of this release:
+build	Build debug APK	2026-12-12T15:02:31.9135288Z  - Isolated Projects graduates to incubating
+build	Build debug APK	2026-12-12T15:02:31.9136319Z  - Broader Configuration Cache compatibility
+build	Build debug APK	2026-12-12T15:02:31.9137361Z  - Resilient Sync helps you fix broken builds
+build	Build debug APK	2026-12-12T15:02:31.9138645Z  - More source locations in problem reports
+build	Build debug APK	2026-12-12T15:02:31.9139272Z 
+build	Build debug APK	2026-12-12T15:02:31.9139785Z For more details see https://docs.gradle.org/9.7.1/release-notes.html
+build	Build debug APK	2026-12-12T15:02:31.9140650Z 
+build	Build debug APK	2026-12-12T15:02:32.1122690Z Starting a Gradle Daemon (subsequent builds will be faster)
+build	Build debug APK	2026-12-12T15:03:19.4148746Z 
+build	Build debug APK	2026-12-12T15:03:19.4179356Z > Configure project :app
+build	Build debug APK	2026-12-12T15:03:19.4181082Z w: file:///home/runner/work/VIBELYS/VIBELYS/app/build.gradle.kts:527:20: 'fun srcDir(srcDir: Any): Any' is deprecated. Use `directories` mutable set instead.
+build	Build debug APK	2026-12-12T15:03:19.4183178Z w: file:///home/runner/work/VIBELYS/VIBELYS/app/build.gradle.kts:537:20: 'fun srcDir(srcDir: Any): Any' is deprecated. Use `directories` mutable set instead.
+build	Build debug APK	2026-12-12T15:03:22.4123684Z vibelysApiKey is empty: this build sends no X-API-Key, Hi-Fi will get 401
+build	Build debug APK	2026-12-12T15:03:22.6122675Z vibelysApiKey is empty: this build sends no X-API-Key, Hi-Fi will get 401
+build	Build debug APK	2026-12-12T15:03:22.6125138Z vibelysApiKey is empty: this build sends no X-API-Key, Hi-Fi will get 401
+build	Build debug APK	2026-12-12T15:03:23.4124300Z 
+build	Build debug APK	2026-12-12T15:03:23.4149444Z > Task :app:preBuild UP-TO-DATE
+build	Build debug APK	2026-12-12T15:03:23.4161319Z > Task :engine:checkKotlinGradlePluginConfigurationErrors SKIPPED
+build	Build debug APK	2026-12-12T15:03:23.4172127Z > Task :app:preDebugBuild UP-TO-DATE
+build	Build debug APK	2026-12-12T15:03:23.5129240Z > Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+build	Build debug APK	2026-12-12T15:03:23.6130650Z > Task :app:generateDebugBuildConfig
+build	Build debug APK	2026-12-12T15:03:23.7146701Z > Task :app:generateDebugResources
+build	Build debug APK	2026-12-12T15:03:24.6148040Z > Task :app:packageDebugResources
+build	Build debug APK	2026-12-12T15:03:30.1122530Z > Task :engine:processResources NO-SOURCE
+build	Build debug APK	2026-12-12T15:03:40.8132191Z > Task :app:processDebugNavigationResources
+build	Build debug APK	2026-12-12T15:03:42.7129269Z > Task :app:parseDebugLocalResources
+build	Build debug APK	2026-12-12T15:03:43.7189750Z > Task :app:validateSigningDebug
+build	Build debug APK	2026-12-12T15:03:43.8167910Z 
+build	Build debug APK	2026-12-12T15:03:43.8170135Z > Task :app:generateDebugSeal
+build	Build debug APK	2026-12-12T15:03:43.8171547Z Sealed strings: 19 for the debug variant (key from debug.keystore, alias AndroidDebugKey)
+build	Build debug APK	2026-12-12T15:03:43.9128428Z 
+build	Build debug APK	2026-12-12T15:03:43.9199439Z > Task :app:generateDebugRFile
+build	Build debug APK	2026-12-12T15:03:45.0149991Z > Task :app:generateDebugAssets UP-TO-DATE
+build	Build debug APK	2026-12-12T15:03:45.0159397Z > Task :app:javaPreCompileDebug
+build	Build debug APK	2026-12-12T15:03:47.4121092Z 
+build	Build debug APK	2026-12-12T15:03:47.4122672Z > Task :app:licenseeAndroidDebug
+build	Build debug APK	2026-12-12T15:03:47.4123762Z WARNING: Allowed SPDX identifier 'BSD-2-Clause' is unused
+build	Build debug APK	2026-12-12T15:03:47.4124866Z WARNING: Allowed SPDX identifier 'ISC' is unused
+build	Build debug APK	2026-12-12T15:03:47.4125903Z WARNING: Allowed SPDX identifier '0BSD' is unused
+build	Build debug APK	2026-12-12T15:03:47.4149425Z WARNING: Allowed SPDX identifier 'Unlicense' is unused
+build	Build debug APK	2026-12-12T15:03:47.4150650Z WARNING: Allowed SPDX identifier 'CC0-1.0' is unused
+build	Build debug APK	2026-12-12T15:03:47.4151123Z 
+build	Build debug APK	2026-12-12T15:03:47.6134073Z 
+build	Build debug APK	2026-12-12T15:03:47.6139459Z > Task :app:generateDebugNotices
+build	Build debug APK	2026-12-12T15:03:47.6150061Z Third-party notices: 61 components, 257 libraries, 516517 characters
+build	Build debug APK	2026-12-12T15:03:47.9120786Z 
+build	Build debug APK	2026-12-12T15:03:47.9139253Z > Task :app:mergeDebugAssets
+build	Build debug APK	2026-12-12T15:03:48.2139352Z > Task :app:compressDebugAssets
+build	Build debug APK	2026-12-12T15:03:51.5141379Z > Task :app:generateDebugGlobalSynthetics
+build	Build debug APK	2026-12-12T15:03:53.4169523Z > Task :engine:compileKotlin
+build	Build debug APK	2026-12-12T15:03:54.8149450Z > Task :app:desugarDebugFileDependencies
+build	Build debug APK	2026-12-12T15:03:54.9159892Z > Task :app:checkDebugDuplicateClasses
+build	Build debug APK	2026-12-12T15:03:55.1129663Z > Task :app:checkDebugAarMetadata
+build	Build debug APK	2026-12-12T15:04:25.1122227Z > Task :app:mergeExtDexDebug
+build	Build debug APK	2026-12-12T15:04:48.7148269Z 
+build	Build debug APK	2026-12-12T15:04:48.7159790Z > Task :engine:compileKotlin
+build	Build debug APK	2026-12-12T15:04:48.7199160Z w: file:///home/runner/work/VIBELYS/VIBELYS/engine/src/main/kotlin/com/zann/engine/api/VibelysApi.kt:63:44 Redundant call of conversion method.
+build	Build debug APK	2026-12-12T15:04:48.7209646Z w: file:///home/runner/work/VIBELYS/VIBELYS/engine/src/main/kotlin/com/zann/engine/chord/Chords.kt:166:20 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
+build	Build debug APK	2026-12-12T15:04:51.5148568Z 
+build	Build debug APK	2026-12-12T15:04:51.5179101Z > Task :engine:compileJava NO-SOURCE
+build	Build debug APK	2026-12-12T15:04:51.5209036Z > Task :engine:classes UP-TO-DATE
+build	Build debug APK	2026-12-12T15:04:51.9121792Z > Task :engine:jar
+build	Build debug APK	2026-12-12T15:05:55.9144100Z > Task :app:mapDebugSourceSetPaths
+build	Build debug APK	2026-12-12T15:05:56.3132913Z > Task :app:compileDebugNavigationResources
+build	Build debug APK	2026-12-12T15:05:56.5141826Z > Task :app:mergeLibDexDebug
+build	Build debug APK	2026-12-12T15:05:59.6127969Z > Task :app:createDebugCompatibleScreenManifests
+build	Build debug APK	2026-12-12T15:05:59.6204430Z > Task :app:extractDeepLinksDebug
+build	Build debug APK	2026-12-12T15:06:01.3139319Z > Task :app:processDebugMainManifest
+build	Build debug APK	2026-12-12T15:06:01.4150100Z > Task :app:processDebugManifest
+build	Build debug APK	2026-12-12T15:06:02.0147633Z /home/runner/work/VIBELYS/VIBELYS/app/src/main/res/values-en/strings_vsprofile.xml:11:4: Failed to flatten XML for resource 'vsp_shared_data' with error: Invalid unicode escape sequence in string
+build	Build debug APK	2026-12-12T15:06:02.0159134Z 
+build	Build debug APK	2026-12-12T15:06:02.0159579Z "{str}"
+build	Build debug APK	2026-12-12T15:06:02.0160411Z > Task :app:mergeDebugResources
+build	Build debug APK	2026-12-12T15:06:02.0189885Z /home/runner/work/VIBELYS/VIBELYS/app/src/main/res/values-en/strings_vsprofile.xml:11:4: string/vsp_shared_data does not contain a valid string resource.
+build	Build debug APK	2026-12-12T15:06:02.3124559Z 
+build	Build debug APK	2026-12-12T15:06:02.3139359Z > Task :app:processDebugManifestForPackage
+build	Build debug APK	2026-12-12T15:06:02.3179078Z > Task :app:mergeDebugJniLibFolders
+build	Build debug APK	2026-12-12T15:06:02.5122923Z > Task :app:mergeDebugResources FAILED
+build	Build debug APK	2026-12-12T15:06:03.8151639Z > Task :app:mergeDebugNativeLibs
+build	Build debug APK	2026-12-12T15:06:15.1133213Z > Task :app:kspDebugKotlin
+build	Build debug APK	2026-12-12T15:06:30.7140363Z > Task :app:copyRoomSchemas
+build	Build debug APK	2026-12-12T15:06:30.8121752Z 
+build	Build debug APK	2026-12-12T15:06:30.8125711Z FAILURE: Build failed with an exception.
+build	Build debug APK	2026-12-12T15:06:30.8127340Z gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797087757065.json
+build	Build debug APK	2026-12-12T15:06:30.8128911Z 
+build	Build debug APK	2026-12-12T15:06:30.8129375Z * What went wrong:
+build	Build debug APK	2026-12-12T15:06:30.8130823Z Execution failed for task ':app:mergeDebugResources' (registered by plugin 'com.android.internal.application').
+build	Build debug APK	2026-12-12T15:06:30.8132958Z > A failure occurred while executing com.android.build.gradle.internal.res.ResourceCompilerRunnable
+build	Build debug APK	2026-12-12T15:06:30.8136155Z    > Resource compilation failed (Failed to compile values resource file /home/runner/work/VIBELYS/VIBELYS/app/build/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-en/values-en.xml. Cause: java.lang.IllegalStateException: Can not extract resource from com.android.aaptcompiler.ParsedResource@559d357.). Check logs for more details.
+build	Build debug APK	2026-12-12T15:06:30.8138621Z 
+build	Build debug APK	2026-12-12T15:06:30.8139045Z * Try:
+build	Build debug APK	2026-12-12T15:06:30.8139859Z > Run with --stacktrace option to get the stack trace.
+build	Build debug APK	2026-12-12T15:06:30.8140907Z > Run with --info or --debug option to get more log output.
+build	Build debug APK	2026-12-12T15:06:30.8142010Z > Run with --scan to get full insights from a Build Scan (powered by Develocity).
+build	Build debug APK	2026-12-12T15:06:30.8143106Z > Get more help at https://help.gradle.org.
+build	Build debug APK	2026-12-12T15:06:30.8143654Z 
+build	Build debug APK	2026-12-12T15:06:30.8144083Z BUILD FAILED in 4m 2s
+build	Build debug APK	2026-12-12T15:06:30.8158618Z 
+build	Build debug APK	2026-12-12T15:06:30.8160071Z [Incubating] Problems report is available at: file:///home/runner/work/VIBELYS/VIBELYS/build/reports/problems/problems-report.html
+build	Build debug APK	2026-12-12T15:06:30.8161654Z 33 actionable tasks: 33 executed
+build	Build debug APK	2026-12-12T15:06:31.2923410Z ##[error]Process completed with exit code 1.
