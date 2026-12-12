@@ -48,12 +48,9 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.zann.music.R
 import com.zann.music.core.feature.ScreenScope
-import com.zann.music.data.profile.ProfileCover
 import com.zann.music.data.profile.ProfileFx
 import com.zann.music.ui.components.AuraWash
 import com.zann.music.ui.components.EffectName
-import com.zann.music.ui.components.CoverEdgeFx
-import com.zann.music.ui.components.ExclusiveCover
 import com.zann.music.ui.components.FrameWash
 import com.zann.music.ui.icons.AuIcons
 import com.zann.music.ui.nav.Route
@@ -121,11 +118,8 @@ object VsProfileHome {
                         Box(Modifier.fillMaxWidth().height(230.dp), contentAlignment = Alignment.BottomCenter) {
                             Box(Modifier.fillMaxWidth().height(160.dp).align(Alignment.TopCenter).background(p.surfaceHigher)) {
                                 if (banner != null) AsyncImage(banner, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                // sampul eksklusif beranimasi di atas foto sampul (seperti 2.1.17), foto tetap terlihat
-                                if (u.cover != ProfileCover.NONE) ExclusiveCover(u.cover, Modifier.fillMaxSize(), overPhoto = banner != null)
-                                FrameWash(u.frame, ProfileCover.NONE, Modifier.fillMaxSize())
-                                Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(0.55f to androidx.compose.ui.graphics.Color.Transparent, 1f to p.background)))
-                                if (u.fx != ProfileFx.NONE) { AuraWash(u.fx, Modifier.fillMaxSize()); CoverEdgeFx(u.fx, Modifier.fillMaxSize()) }
+                                FrameWash(u.frame, u.cover, Modifier.fillMaxSize())
+                                if (u.fx != ProfileFx.NONE) AuraWash(u.fx, Modifier.fillMaxSize())
                             }
                             VsAvatar(u, 96.dp)
                         }

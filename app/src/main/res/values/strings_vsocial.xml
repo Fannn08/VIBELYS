@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="vs_title">Teman &amp; Chat</string>
+    <string name="vs_title">Akun VIBELYS</string>
     <string name="vs_open">Buka Teman &amp; Chat</string>
     <string name="vs_need_login">Masuk dengan Google dan pilih username dulu untuk memakai teman dan chat.</string>
     <string name="vs_tab_chat">Chat</string>
@@ -83,4 +83,32 @@
     <string name="vs_saved">Tersimpan.</string>
     <string name="vs_bad_image">Foto tidak bisa dipakai.</string>
     <string name="vs_link_discord">Kaitkan Discord</string>
+    <string name="vs_err_voice_server">Suara belum aktif di server. Isi LIVEKIT_URL, LIVEKIT_API_KEY, dan LIVEKIT_API_SECRET di Worker lalu deploy ulang.</string>
+    <string name="vs_look_names">Efek nama</string>
+    <string name="vs_look_auras">Aura animasi</string>
+    <string name="vs_look_frames">Bingkai</string>
+    <string name="vs_look_covers">Sampul eksklusif</string>
+    <string name="vs_look_exclusive">Eksklusif</string>
+    <string name="vs_auth_login">Masuk</string>
+    <string name="vs_auth_register">Daftar</string>
+    <string name="vs_auth_username">Username</string>
+    <string name="vs_auth_password">Password</string>
+    <string name="vs_auth_confirm">Ulangi password</string>
+    <string name="vs_auth_show">Lihat</string>
+    <string name="vs_auth_hide">Sembunyi</string>
+    <string name="vs_auth_wait">Tunggu…</string>
+    <string name="vs_auth_later">Nanti</string>
+    <string name="vs_auth_tagline">Dengar bareng teman, chat, dan nobar.</string>
+    <string name="vs_auth_rules">Username 3 sampai 20 karakter: huruf, angka, titik, atau garis bawah. Password minimal 6 karakter.</string>
+    <string name="vs_auth_err_username">Username tidak valid.</string>
+    <string name="vs_auth_err_short">Password minimal 6 karakter.</string>
+    <string name="vs_auth_err_mismatch">Password tidak sama.</string>
+    <string name="vs_auth_err_wrong">Username atau password salah.</string>
+    <string name="vs_auth_err_not_found">Akun tidak ditemukan. Coba Daftar.</string>
+    <string name="vs_auth_err_taken">Username sudah dipakai orang lain.</string>
+    <string name="vs_auth_err_locked">Terlalu banyak percobaan. Coba lagi nanti.</string>
+    <string name="vs_auth_err_offline">Server tidak bisa dihubungi.</string>
+    <string name="vs_logout">Keluar</string>
+    <string name="vs_signed_in_as">Masuk sebagai %1$s</string>
+    <string name="vs_auth_both">Masuk atau daftar</string>
 </resources>

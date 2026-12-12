@@ -2,6 +2,11 @@ package com.zann.music.feature.vsocial
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.Color
+import com.zann.music.ui.components.AvatarFx
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,7 +53,6 @@ import com.zann.music.data.profile.ProfileFx
 import com.zann.music.feature.social.SocialIdentity
 import com.zann.music.ui.components.AuraWash
 import com.zann.music.ui.components.AvatarRing
-import com.zann.music.ui.components.ExclusiveCover
 import com.zann.music.ui.components.FrameWash
 import com.zann.music.ui.components.FramedAvatar
 import com.zann.music.ui.icons.AuIcons
@@ -65,8 +69,7 @@ internal fun VsProfileCard(user: VsUser, onOpen: () -> Unit, onClose: () -> Unit
     val p = LocalPalette.current
     Dialog(onDismissRequest = onClose) {
         Box(Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(24.dp)).background(p.surfaceHigh), contentAlignment = Alignment.Center) {
-            if (user.cover != ProfileCover.NONE) ExclusiveCover(user.cover, Modifier.fillMaxSize())
-            FrameWash(user.frame, ProfileCover.NONE, Modifier.fillMaxSize())
+            FrameWash(user.frame, user.cover, Modifier.fillMaxSize())
             if (user.fx != ProfileFx.NONE) AuraWash(user.fx, Modifier.fillMaxSize())
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(28.dp)) {
                 VsAvatar(user, 96.dp)
@@ -81,6 +84,11 @@ internal fun VsProfileCard(user: VsUser, onOpen: () -> Unit, onClose: () -> Unit
 object VsProfileScreen {
     const val ID = "vibelys_profile_look"
     private val client by lazy { OkHttpClient() }
+
+    /** Semua hiasan terbuka untuk semua orang (seperti 2.1.17), jadi tidak perlu bertanya ke server siapa yang punya apa. */
+    private val EVERYTHING: Set<String> by lazy {
+        (AvatarFrame.entries.map { it.grantKey } + ProfileFx.entries.map { it.grantKey } + ProfileCover.entries.map { it.grantKey } + NameEffect.entries.map { it.key }).toSet()
+    }
 
     /** `effects` dari `GET /v1/users/me`; null = gagal (belum masuk, offline, atau server lama). */
     private suspend fun grants(context: Context): Set<String>? = withContext(Dispatchers.IO) {
@@ -112,7 +120,7 @@ object VsProfileScreen {
         var frame by remember { mutableStateOf(AvatarFrame.fromKey(prefs.getString("frame", null))) }
         var fx by remember { mutableStateOf(ProfileFx.fromKey(prefs.getString("fx", null))) }
         var cover by remember { mutableStateOf(ProfileCover.fromKey(prefs.getString("cover", null))) }
-        LaunchedEffect(Unit) { me = VsApi.me(context); owned = grants(context); loaded = true }
+        LaunchedEffect(Unit) { me = VsApi.me(context); owned = EVERYTHING; loaded = true }
 
         val have = owned.orEmpty()
         val shownFrame = if (frame.grantKey in have) frame else AvatarFrame.NONE
@@ -146,8 +154,7 @@ object VsProfileScreen {
                 Text(stringResource(R.string.vs_look_title), color = p.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
             Box(Modifier.fillMaxWidth().padding(16.dp).height(200.dp).clip(RoundedCornerShape(20.dp)).background(p.surfaceHigher), contentAlignment = Alignment.Center) {
-                if (shownCover != ProfileCover.NONE) ExclusiveCover(shownCover, Modifier.fillMaxSize())
-                FrameWash(shownFrame, ProfileCover.NONE, Modifier.fillMaxSize())
+                FrameWash(shownFrame, shownCover, Modifier.fillMaxSize())
                 if (shownFx != ProfileFx.NONE) AuraWash(shownFx, Modifier.fillMaxSize())
                 Box(contentAlignment = Alignment.Center) {
                     if (shownFx != ProfileFx.NONE) AvatarRing(shownFx, 96.dp, Modifier.size(150.dp))
@@ -169,26 +176,71 @@ object VsProfileScreen {
             val effects = ProfileFx.entries.filter { it != ProfileFx.NONE && it.grantKey in have }
             val covers = ProfileCover.entries.filter { it != ProfileCover.NONE && it.grantKey in have }
             val names = NameEffect.entries.filter { it != NameEffect.NONE && it.key in have }
-            if (frames.isEmpty() && effects.isEmpty() && covers.isEmpty() && names.isEmpty()) Note(stringResource(R.string.vs_look_empty))
-            // ketuk lagi pilihan yang aktif untuk melepasnya
-            names.forEach { n -> Choice(n.label ?: n.key.replaceFirstChar { it.uppercase() }, n == shownEffect) { effect = if (n == effect) NameEffect.NONE else n; save() } }
-            frames.forEach { v -> Choice(v.label, v == shownFrame) { frame = if (v == frame) AvatarFrame.NONE else v; save() } }
-            effects.forEach { e -> Choice(e.label, e == shownFx) { fx = if (e == fx) ProfileFx.NONE else e; save() } }
-            covers.forEach { c -> Choice(c.label, c == shownCover) { cover = if (c == cover) ProfileCover.NONE else c; save() } }
+            // seperti 2.1.17: ketuk lagi pilihan yang aktif untuk melepasnya; aura dan bingkai saling menggantikan
+            Section(stringResource(R.string.vs_look_names))
+            names.forEach { n ->
+                LookRow(n == shownEffect, { effect = if (n == effect) NameEffect.NONE else n; save() }, n.label ?: n.key.replaceFirstChar { it.uppercase() }, null, {
+                    EffectName("@" + me.orEmpty(), n, 20.sp)
+                }, showTitle = false)
+            }
+            Section(stringResource(R.string.vs_look_auras))
+            effects.forEach { e ->
+                LookRow(e == shownFx, { if (e == fx) fx = ProfileFx.NONE else { fx = e; frame = AvatarFrame.NONE }; save() }, e.label, null, {
+                    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                        AvatarFx(e, 36.dp) { Box(Modifier.size(36.dp).clip(CircleShape).background(p.accent.copy(alpha = 0.7f))) }
+                    }
+                })
+            }
+            Section(stringResource(R.string.vs_look_frames))
+            frames.forEach { v ->
+                LookRow(v == shownFrame, { if (v == frame) frame = AvatarFrame.NONE else { frame = v; fx = ProfileFx.NONE }; save() }, v.label, stringResource(R.string.vs_look_exclusive), {
+                    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                        FramedAvatar(v, 56.dp) { Box(Modifier.fillMaxSize().background(p.accent.copy(alpha = 0.7f))) }
+                    }
+                })
+            }
+            Section(stringResource(R.string.vs_look_covers))
+            covers.forEach { c ->
+                LookRow(c == shownCover, { cover = if (c == cover) ProfileCover.NONE else c; save() }, c.label, stringResource(R.string.vs_look_exclusive), {
+                    Box(Modifier.width(88.dp).height(52.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1B26))) {
+                        FrameWash(AvatarFrame.NONE, c, Modifier.fillMaxSize())
+                    }
+                })
+            }
+            Spacer(Modifier.height(32.dp))
+        }
+    }
+
+    @Composable
+    private fun Section(text: String) {
+        Text(text, color = LocalPalette.current.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 6.dp))
+    }
+
+    /** Satu baris pilihan seperti di 2.1.17: pratinjau di kiri, judul, bingkai tebal kalau terpilih. */
+    @Composable
+    private fun LookRow(selected: Boolean, onClick: () -> Unit, title: String, subtitle: String?, preview: @Composable () -> Unit, showTitle: Boolean = true) {
+        val p = LocalPalette.current
+        val shape = RoundedCornerShape(18.dp)
+        Row(
+            Modifier.padding(horizontal = 20.dp, vertical = 4.dp).fillMaxWidth().clip(shape).background(p.surfaceHigh)
+                .border(if (selected) 2.dp else 1.dp, if (selected) p.accent else p.faint.copy(alpha = 0.25f), shape)
+                .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (showTitle) { preview(); Spacer(Modifier.width(12.dp)) }
+            Column(Modifier.weight(1f)) {
+                if (!showTitle) { preview(); Text(title, color = p.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp)) }
+                else {
+                    Text(title, color = p.text, fontSize = 16.sp)
+                    if (subtitle != null) Text(subtitle, color = p.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+                }
+            }
+            if (selected) Text("✓", color = p.accent, fontSize = 16.sp)
         }
     }
 
     @Composable
     private fun Note(text: String) {
         Text(text, color = LocalPalette.current.faint, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
-    }
-
-    @Composable
-    private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
-        val p = LocalPalette.current
-        Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = if (selected) p.accent else p.text, fontSize = 16.sp)
-            if (selected) Text("✓", color = p.accent, fontSize = 16.sp)
-        }
     }
 }

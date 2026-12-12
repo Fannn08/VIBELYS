@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="you_profile_sub">View and edit profile</string>
-    <string name="you_profile_signin">Sign in to VIBELYS</string>
-    <string name="you_profile_signin_sub">For your profile, friends, chat and watch parties</string>
-    <string name="you_manage">Manage account</string>
-    <string name="you_manage_look">Profile decorations</string>
-    <string name="you_manage_friends">Friends &amp; Chat</string>
-</resources>

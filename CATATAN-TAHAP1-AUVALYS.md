@@ -93,18 +93,14 @@ Batasan yang diketahui:
 ## Tahap 5c: nama Auvalys diganti VIBELYS
 Nama yang tampil ke pengguna dan nama file/folder: vibelys-recap.png, VIBELYS-Song/Streak/Recap/Poster, folder Music/Downloads/Pictures/Movies "VIBELYS", cadangan VIBELYS_*.backup, APK Vibelys-<kode>.apk, laporan crash, teks licence. Nama class, tag log, skema auvalys:// dan nama database tidak diubah.
 
-## Tahap 5d - Nobar, suara, dan hiasan profil di room (belum dikompilasi)
-- Nobar YouTube: `VsNobar.kt` tidak lagi memakai IFrame/WebView (penyebab layar hitam). `YouTubePlayer` sekarang ExoPlayer: stream di-resolve lewat `StreamResolver` engine, video H.264 maks 720p + audio digabung dengan `MergingMediaSource` (progresif, tanpa library baru, jadi daftar lisensi tidak berubah). Tautan langsung (.mp4/.m3u8) tetap lewat `DirectPlayer`. Kontrol Host dan sinkron tidak diubah.
-- Suara: di `VsRoomUi.kt`, begitu masuk room suara tersambung otomatis sebagai pendengar (mic tetap mati), dicoba ulang dengan jeda bertahap bila gagal, seperti 2.1.17. Tombol "Keluar suara" menghentikan sambung otomatis sampai "Gabung suara" ditekan lagi.
-- Hiasan profil: `VsLooks.kt` (baru) mengambil efek nama, bingkai, aura, dan versi foto anggota lewat profil publik, di-cache 10 menit. Daftar anggota room dan gelembung chat room sekarang menampilkan avatar berbingkai/aura dan nama dengan efek (setara `MemberStyles` 2.1.17).
-- Perbaikan: `VsRoomState.member(name)` dipakai `VsRoomUi` tetapi belum ada; ditambahkan di `VsRoomApi.kt`.
-- Belum: kamera/kualitas resolusi nobar, siaran langsung YouTube, dan seluruh isi `ProfileVisuals` 2.1.17 (halaman profil sudah punya sampul, bingkai, aura, efek nama; tampilan detailnya belum disamakan piksel demi piksel).
+## Tahap 5d
+- Nobar YouTube: IFrame di WebView diganti stream langsung (video + suara digabung, ExoPlayer), seperti 2.1.17; layar hitam karena IFrame ditolak YouTube. Host bisa mencari video YouTube dari panel Nobar.
+- Voice: error "suara belum aktif di server" (voice_unavailable) kini jelas. Itu berarti secret LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET belum ada di Worker.
+- Profil: semua aura, bingkai, sampul, dan efek nama bisa dipilih semua orang dan tampil ke semua orang (server tidak membatasi).
+- Pemilih hiasan dibuat seperti 2.1.17: baris bergambar (efek nama, aura animasi, bingkai, sampul), bingkai tebal kalau terpilih; aura dan bingkai saling menggantikan.
 
-## Tahap 5e - Sampul eksklusif beranimasi di profil (belum dikompilasi)
-- Dibawa dari 2.1.17 ke `ui/components`: `SakuraCover.kt` (memuat `ExclusiveCover`), `ExclusiveCovers.kt` (Badai, Imut, Gotik, Kabut Hantu; bagian pemutar video sampul sengaja tidak dibawa), `ExclusiveCoversTheme.kt` (10 sampul tematik), `CoverEdgeFx.kt`, dan `res/drawable-nodpi/cover_sakura.webp`.
-- `VsProfileHome` (halaman profil), `VsProfile` (kartu profil dan layar Hiasan profil): sampul eksklusif digambar di atas foto sampul seperti 2.1.17, lalu pudar ke latar, dengan aura dan efek tepi.
-- Belum: aura/bingkai/efek nama di tombol akun Beranda (tata letak Beranda v3 berbeda dari 2.1.17), efek tepi sampul yang dipilih terpisah (di server v3 hanya ada satu pilihan aura), sampul video.
-
-## Tahap 5f - API Streak di panel admin (belum dikompilasi)
-- `admin-server/src/admin.js`: di editor pengguna panel admin (khusus owner) ada bagian "API Streak": nilai 0-99999, gaya api (otomatis/oranye/biru/ungu/emas/pelangi), label lencana maks 16 huruf, tombol Simpan, Tambah +10, dan Cabut. Memakai endpoint yang sudah ada `POST /admin/api/flame`; `node test/flame.test.mjs` lulus 14. Setelah ini deploy ulang Worker (deploy-admin.yml).
-- Belum: aplikasi 3.0.0 belum menampilkan kartu "API Streak" dari server di profil (data `flame` sudah dikirim server di profil sendiri dan teman; kartu api hidup dari 2.1.17 `ApiStreakCard` belum dibawa).
+## Tahap 5f: masuk dengan username + password (tanpa Google), seperti 2.1.17
+- `feature/vsocial/VsAuth.kt`: Masuk/Daftar. Rahasia sinkron = PBKDF2 yang sama dengan 2.1.17 (salt "vibelys-sync:<username>", 120000 putaran), jadi akun 2.1.17 masuk dengan password yang sama. Masuk = /v1/auth/login, daftar = /v1/sync.
+- Layar Selamat datang: tombol "Masuk atau daftar". Pengaturan > Akun VIBELYS: formulir masuk, atau menu Profil/Hiasan/Teman/Room/Discord/Keluar.
+- Google dimatikan (`AuvalysLogin.enabled = false`), jadi halaman "Akun Auvalys" dan "Profil" lama (dengan email) tidak muncul lagi. Profil sekarang `VsProfileHome`.
+- GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, AUTH_PEPPER tidak dibutuhkan lagi.

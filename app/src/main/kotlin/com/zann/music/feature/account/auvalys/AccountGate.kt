@@ -220,7 +220,7 @@ internal fun AccountGateHost(graph: AppGraph) {
     val login by AuvalysLogin.state.collectAsState()
     LaunchedEffect(login) { (login as? AuvalysLogin.State.Done)?.let { AccountGate.onSignIn(graph, it) } }
     when (val a = AccountGate.ask) {
-        is AccountGate.Ask.SignIn -> AccountGateSheet(onSignedIn = { AccountGate.signedInFromGate(graph, a) }, onDismiss = { AccountGate.close() })
+        is AccountGate.Ask.SignIn -> com.zann.music.feature.vsocial.VsAuthDialog(onDismiss = { AccountGate.close() }, onDone = { AccountGate.close(); a.then?.invoke() })
         is AccountGate.Ask.Username -> {
             val done = remember(a) { { AccountGate.usernameDone(a) } }
             UsernameSheet(graph, UsernamePurpose.AFTER_SIGN_IN, onDone = done, onDismiss = done)

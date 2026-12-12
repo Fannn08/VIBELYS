@@ -12,6 +12,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zann.music.R
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.zann.music.feature.social.SocialIdentity
 import kotlinx.coroutines.launch
 import com.zann.music.core.feature.Feature
 import com.zann.music.core.feature.FeatureScreen
@@ -44,21 +47,31 @@ object VsFeature : Feature {
             title = R.string.vs_title,
             icon = AuIcons.User,
             order = 20,
-            rows = listOf(R.string.vs_open, R.string.vs_rooms_title, R.string.vs_profile, R.string.vs_look_title),
+            rows = listOf(R.string.vs_auth_login, R.string.vs_auth_register, R.string.vs_open, R.string.vs_rooms_title, R.string.vs_profile, R.string.vs_look_title),
         ) { s ->
             val p = LocalPalette.current
-            Column {
-                Row(Modifier.fillMaxWidth().clickable { s.screen.open(Route.Feature(VsScreen.ID)) }.padding(horizontal = 20.dp, vertical = 18.dp)) {
-                    Text(stringResource(R.string.vs_open), color = p.text, fontSize = 16.sp)
+            val me by SocialIdentity.state.collectAsState()
+            androidx.compose.runtime.LaunchedEffect(Unit) { SocialIdentity.current(s.screen.graph.app) }
+            val tasks = androidx.compose.runtime.rememberCoroutineScope()
+            val user = me?.username
+            if (user == null) {
+                VsAuthForm(onDone = {})
+            } else {
+                fun row(label: Int, target: Route) = @Composable {
+                    Row(Modifier.fillMaxWidth().clickable { s.screen.open(target) }.padding(horizontal = 20.dp, vertical = 18.dp)) {
+                        Text(stringResource(label), color = p.text, fontSize = 16.sp)
+                    }
                 }
-                Row(Modifier.fillMaxWidth().clickable { s.screen.open(Route.Feature(VsRoomScreen.ID)) }.padding(horizontal = 20.dp, vertical = 18.dp)) {
-                    Text(stringResource(R.string.vs_rooms_title), color = p.text, fontSize = 16.sp)
-                }
-                Row(Modifier.fillMaxWidth().clickable { s.screen.open(Route.Feature(VsProfileHome.ID)) }.padding(horizontal = 20.dp, vertical = 18.dp)) {
-                    Text(stringResource(R.string.vs_profile), color = p.text, fontSize = 16.sp)
-                }
-                Row(Modifier.fillMaxWidth().clickable { s.screen.open(Route.Feature(VsProfileScreen.ID)) }.padding(horizontal = 20.dp, vertical = 18.dp)) {
-                    Text(stringResource(R.string.vs_look_title), color = p.text, fontSize = 16.sp)
+                Column {
+                    Text(stringResource(R.string.vs_signed_in_as, user), color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp))
+                    row(R.string.vs_profile, Route.Feature(VsProfileHome.ID))()
+                    row(R.string.vs_look_title, Route.Feature(VsProfileScreen.ID))()
+                    row(R.string.vs_open, Route.Feature(VsScreen.ID))()
+                    row(R.string.vs_rooms_title, Route.Feature(VsRoomScreen.ID))()
+                    row(R.string.vs_link_discord, Route.Settings("discord"))()
+                    Row(Modifier.fillMaxWidth().clickable { tasks.launch { VsAuth.logout(s.screen.graph.app) } }.padding(horizontal = 20.dp, vertical = 18.dp)) {
+                        Text(stringResource(R.string.vs_logout), color = p.error, fontSize = 16.sp)
+                    }
                 }
             }
         },

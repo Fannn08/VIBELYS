@@ -17,4 +17,8 @@
     <string name="nb_load">Watch</string>
     <string name="nb_bad">That link cannot be used.</string>
     <string name="nb_error">This video cannot be played here.</string>
+    <string name="nb_search">Search YouTube videos</string>
+    <string name="nb_search_go">Search</string>
+    <string name="nb_searching">Searching…</string>
+    <string name="nb_none">No videos found.</string>
 </resources>

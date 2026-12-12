@@ -53,18 +53,9 @@ internal fun YouTab(scope: ScreenScope) {
             item(key = "title") {
                 LargeTitleRow(stringResource(R.string.you_title), { if (list.firstVisibleItemIndex > 0) 1f else largeTitleCollapse(list.firstVisibleItemScrollOffset.toFloat(), rowPx) })
             }
-            item(key = "me") { YouProfileCard(scope) }
             item(key = "streak") { StreakBanner(scope) }
-            // "Kelola akun" (VIBELYS 2.1.17): the profile page of the account, right under the streak
-            item(key = "manage") {
-                Card(top = 16) {
-                    GroupRow(stringResource(R.string.you_manage), icon = AuIcons.User) {
-                        scope.open(Route.Settings(com.zann.music.feature.account.auvalys.AuvalysAccountFeature.PROFILE_PAGE))
-                    }
-                }
-            }
             item(key = "activity") {
-                Card(top = 24) {
+                Card(top = 16) {
                     GroupRow(stringResource(R.string.you_history), icon = AuIcons.History) { scope.open(Route.Feature(YtScreens.HISTORY)) }
                     GroupRow(stringResource(R.string.you_stats_recap), icon = AuIcons.Chart) { scope.open(Route.Feature(YtScreens.STATS)) }
                     // Teman & Chat and Live Room (VIBELYS server, feature/vsocial)

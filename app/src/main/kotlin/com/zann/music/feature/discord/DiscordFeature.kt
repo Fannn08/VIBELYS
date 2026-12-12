@@ -54,7 +54,7 @@ import com.zann.music.ui.theme.LocalPalette
 
 object DiscordFeature : Feature {
     override val id = "discord"
-    const val SCREEN = "vibelys_discord"
+    private const val SCREEN = "vibelys_discord"
 
     override fun onAppStart(context: Context, graph: AppGraph) {
         SecureBox.init(context)
@@ -103,17 +103,12 @@ object DiscordFeature : Feature {
             id = "discord",
             group = SettingsGroup.ACCOUNT,
             title = R.string.dc_title,
-            icon = AuIcons.Link,
+            icon = AuIcons.User,
             order = 30,
             rows = listOf(R.string.dc_title),
         ) { s ->
-            val on = com.zann.music.data.settings.SettingsRepository.current.discordPresence
-            Row(
-                Modifier.fillMaxWidth().clickable { s.screen.open(Route.Feature(SCREEN)) }.padding(horizontal = 20.dp, vertical = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.dc_title), color = LocalPalette.current.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                Text(stringResource(if (on) R.string.dc_on else R.string.dc_off), color = LocalPalette.current.muted, fontSize = 14.sp)
+            Row(Modifier.fillMaxWidth().clickable { s.screen.open(Route.Feature(SCREEN)) }.padding(horizontal = 20.dp, vertical = 18.dp)) {
+                Text(stringResource(R.string.dc_title), color = LocalPalette.current.text, fontSize = 16.sp)
             }
         },
     )

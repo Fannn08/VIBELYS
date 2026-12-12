@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="vs_title">Friends &amp; Chat</string>
+    <string name="vs_title">VIBELYS account</string>
     <string name="vs_open">Open Friends &amp; Chat</string>
     <string name="vs_need_login">Sign in with Google and pick a username first to use friends and chat.</string>
     <string name="vs_tab_chat">Chats</string>
@@ -83,4 +83,32 @@
     <string name="vs_saved">Saved.</string>
     <string name="vs_bad_image">That photo can\'t be used.</string>
     <string name="vs_link_discord">Link Discord</string>
+    <string name="vs_err_voice_server">Voice is not enabled on the server. Set LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET on the Worker and redeploy.</string>
+    <string name="vs_look_names">Name effects</string>
+    <string name="vs_look_auras">Animated auras</string>
+    <string name="vs_look_frames">Frames</string>
+    <string name="vs_look_covers">Exclusive covers</string>
+    <string name="vs_look_exclusive">Exclusive</string>
+    <string name="vs_auth_login">Sign in</string>
+    <string name="vs_auth_register">Sign up</string>
+    <string name="vs_auth_username">Username</string>
+    <string name="vs_auth_password">Password</string>
+    <string name="vs_auth_confirm">Repeat password</string>
+    <string name="vs_auth_show">Show</string>
+    <string name="vs_auth_hide">Hide</string>
+    <string name="vs_auth_wait">Please wait…</string>
+    <string name="vs_auth_later">Later</string>
+    <string name="vs_auth_tagline">Listen with friends, chat and watch together.</string>
+    <string name="vs_auth_rules">Username 3 to 20 characters: letters, digits, dots or underscores. Password at least 6 characters.</string>
+    <string name="vs_auth_err_username">Invalid username.</string>
+    <string name="vs_auth_err_short">Password must be at least 6 characters.</string>
+    <string name="vs_auth_err_mismatch">Passwords do not match.</string>
+    <string name="vs_auth_err_wrong">Wrong username or password.</string>
+    <string name="vs_auth_err_not_found">Account not found. Try Sign up.</string>
+    <string name="vs_auth_err_taken">That username is taken.</string>
+    <string name="vs_auth_err_locked">Too many attempts. Try again later.</string>
+    <string name="vs_auth_err_offline">Cannot reach the server.</string>
+    <string name="vs_logout">Sign out</string>
+    <string name="vs_signed_in_as">Signed in as %1$s</string>
+    <string name="vs_auth_both">Sign in or sign up</string>
 </resources>

@@ -260,8 +260,6 @@ private fun InRoom(me: String, initial: VsRoomState, onLeft: () -> Unit) {
     val localMuted = remember(initial.id) { mutableStateMapOf<String, Boolean>() }
     var voiceBusy by remember { mutableStateOf(false) }
     var voiceError by remember { mutableStateOf<String?>(null) }
-    // true setelah pengguna menekan "Keluar suara": jangan disambungkan otomatis lagi
-    var voiceOptOut by remember(initial.id) { mutableStateOf(false) }
     DisposableEffect(initial.id) { onDispose { engine.disconnect() } }
     val inVoice = voice.connection == VoiceConnection.CONNECTED || voice.connection == VoiceConnection.RECONNECTING
     val myMember = room.member(me)
@@ -273,22 +271,9 @@ private fun InRoom(me: String, initial: VsRoomState, onLeft: () -> Unit) {
         scope.launch {
             val t = VsRoomApi.voiceTicket(context, initial.id)
             if (t.ok) {
-                try { val (vu, vt) = t.value!!; engine.connect(vu, vt) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { voiceError = "voice_failed" }
+                try { val (vu, vt) = t.value!!; engine.connect(vu, vt) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("VibelysVoice", "voice connect failed", e); voiceError = "voice_failed" }
             } else voiceError = t.error
             voiceBusy = false
-        }
-    }
-    // seperti VIBELYS 2.1.17: begitu masuk room, suara tersambung otomatis sebagai pendengar (mic tetap mati) dan dicoba lagi bila gagal
-    LaunchedEffect(initial.id) {
-        var wait = 2_000L
-        while (true) {
-            val s = engine.snapshot.value
-            if (!voiceOptOut && (s.connection == VoiceConnection.IDLE || (s.connection == VoiceConnection.FAILED && s.retryable))) {
-                joinVoice()
-                delay(1_500)
-                wait = if (engine.snapshot.value.connection == VoiceConnection.CONNECTED) 2_000L else (wait * 2).coerceAtMost(30_000L)
-            }
-            delay(wait)
         }
     }
     fun setMic(on: Boolean) {
@@ -310,12 +295,6 @@ private fun InRoom(me: String, initial: VsRoomState, onLeft: () -> Unit) {
         if (voice.micLive) { setMic(false); return }
         val has = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (has) setMic(true) else micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
-    }
-
-    // hiasan profil (efek nama, bingkai, aura) anggota room dan pengirim chat, supaya tampil di semua tempat
-    val looks by VsLooks.looks.collectAsState()
-    LaunchedEffect(room.members.map { it.username }, chat.map { it.user }.distinct()) {
-        VsLooks.ensure(context, room.members.map { it.username } + chat.map { it.user })
     }
 
     // keadaan room (anggota) dan pesan baru
@@ -366,15 +345,15 @@ private fun InRoom(me: String, initial: VsRoomState, onLeft: () -> Unit) {
         if (error != null) Text(errorText(error), color = p.error, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (!inVoice) {
-                Pill(stringResource(if (voiceBusy || voice.connection == VoiceConnection.CONNECTING) R.string.vs_voice_connecting else R.string.vs_voice_join)) { voiceOptOut = false; joinVoice() }
+                Pill(stringResource(if (voiceBusy || voice.connection == VoiceConnection.CONNECTING) R.string.vs_voice_connecting else R.string.vs_voice_join)) { joinVoice() }
             } else {
                 Pill(stringResource(if (voice.micLive) R.string.vs_mic_mute else R.string.vs_mic_on), strong = voice.micLive) {
                     if (!voice.canPublish || myMember?.mutedByHost == true) voiceError = "muted_by_host" else toggleMic()
                 }
-                Pill(stringResource(R.string.vs_voice_leave), strong = false) { voiceOptOut = true; engine.disconnect(); scope.launch { VsRoomApi.setMyMic(context, initial.id, true) } }
+                Pill(stringResource(R.string.vs_voice_leave), strong = false) { engine.disconnect(); scope.launch { VsRoomApi.setMyMic(context, initial.id, true) } }
             }
             if (voiceError != null) Text(
-                stringResource(when (voiceError) { "muted_by_host" -> R.string.vs_err_muted_host; "mic_denied" -> R.string.vs_err_mic; else -> R.string.vs_err_voice }),
+                stringResource(when (voiceError) { "muted_by_host" -> R.string.vs_err_muted_host; "mic_denied" -> R.string.vs_err_mic; "voice_unavailable" -> R.string.vs_err_voice_server; else -> R.string.vs_err_voice }),
                 color = p.error, fontSize = 12.sp, modifier = Modifier.padding(start = 10.dp),
             )
         }
@@ -383,7 +362,7 @@ private fun InRoom(me: String, initial: VsRoomState, onLeft: () -> Unit) {
             LazyColumn(Modifier.fillMaxSize()) {
                 items(room.members, key = { it.username }) { m ->
                     Row2(
-                        VsLooks.styled(looks, m.username, m.av),
+                        VsUser(m.username, av = m.av),
                         listOfNotNull(
                             if (m.host) stringResource(R.string.vs_role_host) else null,
                             if (voice.speaking.contains(m.username.lowercase())) "\uD83D\uDD0A" else null,
@@ -402,17 +381,7 @@ private fun InRoom(me: String, initial: VsRoomState, onLeft: () -> Unit) {
                 items(chat, key = { it.key }) { m ->
                     val mine = m.user.equals(me, true)
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
-                        if (!mine) {
-                            val who = VsLooks.styled(looks, m.user, room.member(m.user)?.av ?: 0L)
-                            Row(Modifier.padding(start = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                VsAvatar(who, 22.dp)
-                                Spacer(Modifier.width(6.dp))
-                                com.zann.music.ui.components.EffectName(who.username, who.effect, 12.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                        } else {
-                            val who = VsLooks.styled(looks, m.user, room.member(m.user)?.av ?: 0L)
-                            if (who.effect != com.zann.music.data.profile.NameEffect.NONE) com.zann.music.ui.components.EffectName(who.username, who.effect, 12.sp, Modifier.padding(end = 6.dp, bottom = 2.dp), fontWeight = FontWeight.SemiBold)
-                        }
+                        if (!mine) Text(m.user, color = p.faint, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
                         Column(Modifier.widthIn(max = 290.dp).clip(RoundedCornerShape(18.dp)).background(if (mine) p.accent else p.surfaceHigh).padding(horizontal = 12.dp, vertical = 8.dp)) {
                             val ink = if (mine) p.onAccent else p.text
                             Text(m.text, color = ink, fontSize = 15.sp)

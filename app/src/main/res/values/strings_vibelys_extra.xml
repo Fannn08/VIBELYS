@@ -17,4 +17,8 @@
     <string name="nb_load">Nobar</string>
     <string name="nb_bad">Tautan tidak bisa dipakai.</string>
     <string name="nb_error">Video tidak bisa diputar di sini.</string>
+    <string name="nb_search">Cari video YouTube</string>
+    <string name="nb_search_go">Cari</string>
+    <string name="nb_searching">Mencari…</string>
+    <string name="nb_none">Video tidak ditemukan.</string>
 </resources>

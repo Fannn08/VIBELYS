@@ -106,19 +106,17 @@ object VsApi {
     internal fun userOf(o: JSONObject, relation: String? = null): VsUser? {
         val name = o.optString("username")
         if (name.isBlank()) return null
-        // pilihan hiasan hanya dipakai kalau memang diberikan admin ke pengguna itu
-        val e = o.optJSONArray("effects")
-        val owned = (0 until (e?.length() ?: 0)).map { e!!.optString(it) }.toSet()
+        // seperti 2.1.17: hiasan yang dipilih siapa pun tampil ke semua orang, tanpa menunggu diberi admin
         val effect = NameEffect.fromKey(o.optString("effect"))
         val frame = AvatarFrame.fromKey(o.optString("frm"))
         val fx = ProfileFx.fromKey(o.optString("fx"))
         val cover = ProfileCover.fromKey(o.optString("cvr"))
         return VsUser(
             name, o.optBoolean("verified"), o.optBoolean("official"), relation ?: o.optString("relation", "none"), o.optLong("av", 0L),
-            effect = if (effect.key in owned) effect else NameEffect.NONE,
-            frame = if (frame.grantKey in owned) frame else AvatarFrame.NONE,
-            fx = if (fx.grantKey in owned) fx else ProfileFx.NONE,
-            cover = if (cover.grantKey in owned) cover else ProfileCover.NONE,
+            effect = effect,
+            frame = frame,
+            fx = fx,
+            cover = cover,
         )
     }
 

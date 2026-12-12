@@ -182,6 +182,7 @@ internal fun Welcome(scope: ScreenScope, onDone: () -> Unit) {
                         busy = settling || closing || (signedIn && !planned),
                         onContinue = { next() },
                         onSkip = { close(onDone) },
+                        onAuthed = { close(onDone) },
                         onYoutube = { close { onDone(); scope.open(Route.Feature(YtScreens.SIGN_IN)) } },
                     )
                 WelcomeStep.USERNAME -> UsernameStep(scope, onBack = { SatuAkun.back(plan, s)?.let { go(it) } }, onNext = { next() })
@@ -242,7 +243,10 @@ private fun PrimaryPill(text: String, enabled: Boolean = true, busy: Boolean = f
  * sign-in. Signed in already (the onboarding was left by Back): "Lanjut".
  */
 @Composable
-private fun Intro(signedIn: Boolean, busy: Boolean, onContinue: () -> Unit, onSkip: () -> Unit, onYoutube: () -> Unit) {
+private fun Intro(signedIn: Boolean, busy: Boolean, onContinue: () -> Unit, onSkip: () -> Unit, onAuthed: () -> Unit, onYoutube: () -> Unit) {
+    val vsUser by com.zann.music.feature.social.SocialIdentity.state.collectAsState()
+    var auth by remember { mutableStateOf(false) }
+    if (auth) com.zann.music.feature.vsocial.VsAuthDialog(onDismiss = { auth = false }, onDone = { auth = false; onAuthed() })
     val c = Au.colors
     val rise = remember { Animatable(0f) }
     val wave = rememberInfiniteTransition(label = "wave").animateFloat(0f, 1f, infiniteRepeatable(tween(3200, easing = LinearEasing)), label = "phase")
@@ -280,9 +284,10 @@ private fun Intro(signedIn: Boolean, busy: Boolean, onContinue: () -> Unit, onSk
         when {
             signedIn && !busy -> PrimaryPill(stringResource(R.string.account_auvalys_continue), onClick = onContinue)
             google || signedIn -> AuvalysSignInButton(height = 56.dp, from = AuvalysLogin.Origin.WELCOME, holdBusy = busy, onSignedIn = {})
-            else -> PrimaryPill(stringResource(R.string.start_welcome_sign_in), icon = Icons.AutoMirrored.Rounded.Login, onClick = onYoutube)
+            vsUser?.username != null -> PrimaryPill(stringResource(R.string.account_auvalys_continue), onClick = onAuthed)
+            else -> PrimaryPill(stringResource(R.string.vs_auth_both), icon = Icons.AutoMirrored.Rounded.Login, onClick = { auth = true })
         }
-        if (!signedIn) {
+        if (!signedIn && vsUser?.username == null) {
             Spacer(Modifier.height(8.dp))
             QuietButton(stringResource(R.string.start_welcome_skip), onClick = onSkip)
         }

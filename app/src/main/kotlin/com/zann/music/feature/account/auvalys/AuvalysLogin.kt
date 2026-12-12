@@ -59,7 +59,8 @@ internal object AuvalysLogin {
      * The build has a Google Web client id (sealed, docs/spec/SEAL.md) and the vault opens: the sign-in exists. An empty
      * id, or a copy of the app that is not recognised, hides every "Masuk dengan Google".
      */
-    val enabled: Boolean get() = !Sealed.googleClientId().isNullOrBlank()
+    // VIBELYS memakai username + password seperti 2.1.17 (feature/vsocial/VsAuth); masuk dengan Google dimatikan
+    val enabled: Boolean get() = false
 
     private val _state = MutableStateFlow<State>(State.Idle)
     val state: StateFlow<State> = _state
