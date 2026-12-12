@@ -51,7 +51,7 @@ object CanvasHooks {
  */
 class AnimatedCovers(private val context: Context, private val graph: AppGraph) {
     private val dir = File(context.cacheDir, "canvas").apply { mkdirs() }
-    private val indexFile = File(dir, "index_v6.json")
+    private val indexFile = File(dir, "index_v7.json")
     private val lock = Mutex()
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -130,12 +130,30 @@ class AnimatedCovers(private val context: Context, private val graph: AppGraph) 
         if (dataSaver()) return null
 
         val spotify = allowSpotify && spotifyAllowed(key)
+        var answered = !allowSpotify
+        // token (lewat peramban tersembunyi) bisa lama di pemakaian pertama: ditunggu di luar batas pencarian
+        if (spotify && SpotifyFeature.api.cachedToken() == null) {
+            CanvasStatus.set("meminta token Spotify…")
+            try {
+                withTimeoutOrNull(60_000) { SpotifyFeature.api.token() } ?: CanvasStatus.set("token Spotify: waktu habis")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                CanvasStatus.set("token gagal: ${e.javaClass.simpleName} ${e.message.orEmpty().take(80)}")
+            }
+        }
+        if (allowSpotify && !spotify) CanvasStatus.set("pencarian Spotify sedang dijeda, coba lagi sebentar")
         val outcome =
-            withTimeoutOrNull(if (spotify) 26_000L else 20_000L) {
+            withTimeoutOrNull(if (spotify) 45_000L else 20_000L) {
                 if (spotify) {
-                    val url = withTimeoutOrNull(6_000) { spotifyCanvas(song) }
+                    CanvasStatus.set("mencari \"${song.title}\"…")
+                    val url = withTimeoutOrNull(25_000) { spotifyCanvas(song) { answered = true } }
                     if (url != null) {
-                        download(key) { sink -> SpotifyFeature.api.downloadClip(url, MAX_FILE, sink) }?.let { return@withTimeoutOrNull it }
+                        download(key) { sink -> SpotifyFeature.api.downloadClip(url, MAX_FILE, sink) }?.let {
+                            CanvasStatus.set("Canvas \"${song.title}\" diunduh")
+                            return@withTimeoutOrNull it
+                        }
+                        CanvasStatus.set("klip Canvas gagal diunduh")
                         // the clip could not be fetched: drop this answer for 10 minutes; Apple gets its turn now
                         synchronized(this@AnimatedCovers) { spotifyBadUntil[key] = System.currentTimeMillis() + FAIL_MS }
                     }
@@ -149,7 +167,8 @@ class AnimatedCovers(private val context: Context, private val graph: AppGraph) 
         synchronized(this) {
             when (outcome) {
                 null -> failedAt[key] = System.currentTimeMillis() // timed out
-                MISS -> index[key] = Entry(null, System.currentTimeMillis())
+                // Spotify belum menjawab: jangan simpan "tidak ada"
+                MISS -> if (answered) index[key] = Entry(null, System.currentTimeMillis()) else failedAt[key] = System.currentTimeMillis()
                 is File -> {
                     index[key] = Entry(outcome.name, System.currentTimeMillis())
                     recent[item.mediaId] = outcome
@@ -164,32 +183,38 @@ class AnimatedCovers(private val context: Context, private val graph: AppGraph) 
         val api = SpotifyFeature.api
         if (!api.session.connected.value) return false
         if (System.currentTimeMillis() < api.canvasPausedUntil) return false
-        if (api.isFetchingToken) return false
-        synchronized(this) { spotifyBadUntil[key]?.let { if (System.currentTimeMillis() < it) return false } }
+                synchronized(this) { spotifyBadUntil[key]?.let { if (System.currentTimeMillis() < it) return false } }
         return true
     }
 
     /** Spotify Canvas: search, strict match, then the canvas of up to 3 ranked candidates. */
-    private suspend fun spotifyCanvas(song: PlayingSong): String? {
+    private suspend fun spotifyCanvas(song: PlayingSong, onAnswer: () -> Unit): String? {
         val api = SpotifyFeature.api
         try {
             if (api.cachedToken() == null) api.token()
             val candidates = api.searchTracksForCanvas(CanvasMatch.searchQuery(song))
-            for (c in CanvasMatch.rank(song, candidates).take(3)) {
+            val picks = CanvasMatch.rank(song, candidates).take(3)
+            CanvasStatus.set("hasil cari ${candidates.size}, cocok ${picks.size}")
+            for (c in picks) {
                 val uri = c.uri ?: continue
                 val url = api.canvasUrl(uri) ?: continue
                 if (url.startsWith("https://") && url.substringBefore('?').endsWith(".mp4")) return url
             }
+            onAnswer()
+            if (picks.isNotEmpty()) CanvasStatus.set("\"${song.title}\": Spotify tidak memberi klip Canvas")
         } catch (e: CancellationException) {
             // the 6 s budget ran out: Spotify pauses for a minute, Apple gets its turn
             api.canvasPausedUntil = System.currentTimeMillis() + 60_000
             throw e
         } catch (e: SpotifyException.Busy) {
             api.canvasPausedUntil = System.currentTimeMillis() + 10 * 60_000L
+            CanvasStatus.set("Spotify membatasi permintaan (tunggu 10 menit)")
         } catch (e: SpotifySignInException) {
+            CanvasStatus.set("masuk Spotify gagal: ${e.reason.javaClass.simpleName}")
             api.canvasPausedUntil = System.currentTimeMillis() + 60_000
         } catch (e: Exception) {
             Log.w(TAG, "canvas lookup: ${e.javaClass.simpleName}")
+            CanvasStatus.set("gagal: ${e.javaClass.simpleName} ${e.message.orEmpty().take(80)}")
         }
         return null
     }
