@@ -1,0 +1,2 @@
+JAIN-SIP was developed at the National Institute of Standards and Technology (NIST)
+and is declared by its publisher to be in the public domain.
