@@ -139,7 +139,7 @@ class AnimatedCovers(private val context: Context, private val graph: AppGraph) 
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                CanvasStatus.set("token gagal: ${e.javaClass.simpleName} ${e.message.orEmpty().take(80)}")
+                CanvasStatus.set("token gagal: ${e.javaClass.simpleName} ${e.message.orEmpty().take(220)}")
             }
         }
         if (allowSpotify && !spotify) CanvasStatus.set("pencarian Spotify sedang dijeda, coba lagi sebentar")
@@ -214,7 +214,7 @@ class AnimatedCovers(private val context: Context, private val graph: AppGraph) 
             api.canvasPausedUntil = System.currentTimeMillis() + 60_000
         } catch (e: Exception) {
             Log.w(TAG, "canvas lookup: ${e.javaClass.simpleName}")
-            CanvasStatus.set("gagal: ${e.javaClass.simpleName} ${e.message.orEmpty().take(80)}")
+            CanvasStatus.set("gagal: ${e.javaClass.simpleName} ${e.message.orEmpty().take(220)}")
         }
         return null
     }
