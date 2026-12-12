@@ -767,6 +767,23 @@
       "note": "ThirdPartyNotices.txt is Microsoft's notice file of release 1.31.1, taken unchanged from the official onnxruntime 1.31.1 package on PyPI. The native library contains Eigen (https://gitlab.com/libeigen/eigen), unmodified, under the Mozilla Public License 2.0; its source code form is available there, and the exact Eigen version is pinned in cmake/deps.txt of the ONNX Runtime source at tag v1.31.1 (MPL-2.0 section 3.2(a)). The classes.jar of the AAR also carries the Apache License 2.0 as META-INF/LICENSE-1DS."
     },
     {
+      "id": "digicert-root-g2",
+      "name": "DigiCert Global Root G2 (public root certificate)",
+      "group": "data",
+      "use": "trust anchor for the Spotify connection on phones whose system copy is missing",
+      "url": "https://www.digicert.com/kb/digicert-root-certificates.htm",
+      "licences": [
+        "Public certificate"
+      ],
+      "licenceLabel": "Public root certificate (no licence terms)",
+      "files": [
+        "src/main/res/raw/digicert_global_root_g2.pem"
+      ],
+      "include": [
+        "digicert-NOTICE.txt"
+      ]
+    },
+    {
       "id": "modnet",
       "name": "MODNet portrait matting model",
       "group": "data",

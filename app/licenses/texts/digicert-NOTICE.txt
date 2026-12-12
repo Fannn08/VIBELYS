@@ -1,0 +1,6 @@
+DigiCert Global Root G2
+A public root certificate (X.509) published by DigiCert Inc.
+https://www.digicert.com/kb/digicert-root-certificates.htm
+It is a public key certificate, not software, and carries no licence terms. VIBELYS includes it unchanged so that
+connections to Spotify can be verified on phones whose system certificate store lacks it.
+DigiCert is a trademark of DigiCert, Inc.
