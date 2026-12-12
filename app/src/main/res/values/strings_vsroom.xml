@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="vr_kick_ask">Keluarkan @%1$s dari room?</string>
-    <string name="vr_host_ask">Jadikan @%1$s sebagai host?</string>
-    <string name="vr_browse">Jelajahi YouTube</string>
-</resources>

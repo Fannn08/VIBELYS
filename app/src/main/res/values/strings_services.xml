@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="settings_services">Layanan</string>
-    <string name="settings_integrations">Integrasi</string>
-    <string name="settings_cap_integrations">Discord</string>
-    <string name="integrations_on">Aktif</string>
-    <string name="integrations_off">Tidak aktif</string>
-</resources>
