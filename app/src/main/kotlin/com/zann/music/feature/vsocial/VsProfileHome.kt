@@ -7,16 +7,6 @@ import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.runtime.collectAsState
-import com.zann.music.feature.profile.ProfileStreak
-import com.zann.music.feature.you.FlameTiers
-import com.zann.music.feature.you.SpecFlame
-import com.zann.music.feature.you.Streak
-import com.zann.music.feature.you.UnlitTier
-import com.zann.music.feature.you.tierOf
-import org.json.JSONObject
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -113,34 +103,22 @@ object VsProfileHome {
                     item {
                         val u = pr.user
                         val banner = VsApi.bannerUrl(u.username, pr.bannerVer)
-                        Box(Modifier.fillMaxWidth().height(215.dp)) {
-                            Box(Modifier.fillMaxWidth().height(165.dp).background(p.surfaceHigher)) {
+                        Box(Modifier.fillMaxWidth().height(230.dp), contentAlignment = Alignment.BottomCenter) {
+                            Box(Modifier.fillMaxWidth().height(160.dp).align(Alignment.TopCenter).background(p.surfaceHigher)) {
                                 if (banner != null) AsyncImage(banner, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                 FrameWash(u.frame, u.cover, Modifier.fillMaxSize())
                                 if (u.fx != ProfileFx.NONE) AuraWash(u.fx, Modifier.fillMaxSize())
                             }
-                            Box(Modifier.align(Alignment.BottomStart).padding(start = 20.dp)) { VsAvatar(u, 96.dp) }
+                            VsAvatar(u, 96.dp)
                         }
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-                            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                EffectName("@" + u.username, u.effect, 26.sp, fontWeight = FontWeight.Black)
-                                if (u.verified || u.official) VerifiedBadge(24.dp, Modifier.padding(start = 8.dp), checkColorOf(pr.checkColor))
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                EffectName(u.username, u.effect, 22.sp, fontWeight = FontWeight.Bold)
+                                if (u.verified || u.official) Text("  ✔", color = p.accent, fontSize = 16.sp)
                             }
-                            TagChips(pr.tags, Modifier.padding(top = 8.dp))
-                            val since = remember(pr.joined) {
-                                runCatching { java.time.LocalDate.parse(pr.joined).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy")) }.getOrNull()
-                            }
-                            val line = listOfNotNull(
-                                pr.listenerNo?.let { stringResource(R.string.vs_listener_no, it) },
-                                since?.let { stringResource(R.string.vs_joined, it) },
-                            ).joinToString("  ·  ")
-                            if (line.isNotEmpty()) Text(line, color = p.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-                            val medals = pr.badges.mapNotNull { BadgeKind.fromKey(it) }
-                            if (medals.isNotEmpty()) Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                medals.forEach { BadgeCircle(it, earned = true, size = 46.dp) }
-                            }
+                            pr.listenerNo?.let { Text(stringResource(R.string.vs_listener_no, it), color = p.faint, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp)) }
                             if (pr.hidden && !own) Text(stringResource(R.string.vs_private_profile), color = p.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
-                            if (!pr.hidden && pr.bio.isNotBlank()) Text(pr.bio, color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+                            if (!pr.hidden && pr.bio.isNotBlank()) Text(pr.bio, color = p.muted, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
                             if (own) Row(Modifier.padding(top = 12.dp)) { Pill(stringResource(R.string.vs_edit_profile)) { scope.open(Route.Feature(VsProfileEdit.ID)) } }
                             if (!own) Row(Modifier.padding(top = 12.dp)) {
                                 when (u.relation) {
@@ -154,13 +132,13 @@ object VsProfileHome {
                     }
                     if (!pr.hidden) item {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            pr.stats?.takeIf { it.timeMs > 0 || it.songs > 0 }?.let { st ->
+                            pr.stats?.let { st ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     StatTile(Modifier.weight(1f), listenTime(st.timeMs), stringResource(R.string.vs_stat_time))
                                     StatTile(Modifier.weight(1f), st.songs.toString(), stringResource(R.string.vs_stat_songs))
+                                    StatTile(Modifier.weight(1f), st.streak.toString(), stringResource(R.string.vs_stat_streak))
                                 }
                             }
-                            StreakBox(scope, own, pr.hidden, pr.stats)
                             pr.listening?.let { (t, a, playing) ->
                                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.surfaceHigh).padding(16.dp)) {
                                     Text(stringResource(if (playing) R.string.vs_listening_now else R.string.vs_listening_last), color = p.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -170,58 +148,11 @@ object VsProfileHome {
                             }
                         }
                     }
-                    if (!pr.hidden) item(key = "favorites") {
-                        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { FavoritesBox(scope, own, pr.favorites) }
-                    }
                     item { Header(stringResource(R.string.vs_friends) + " (" + pr.friends.size + ")") }
                     items(pr.friends, key = { it.username }) { f -> Row2(f, null, onClick = { shown = f.username; profile = null }) }
                 }
             }
         }
-        }
-    }
-}
-
-/**
- * Api streak 3.0.0, angkanya sama dengan tab Kamu. Profil sendiri memakai streak di HP ini lalu mengirimnya ke server
- * supaya teman melihat angka yang sama; profil teman memakai data server.
- */
-@Composable
-private fun StreakBox(scope: ScreenScope, own: Boolean, hidden: Boolean, stats: VsStats?) {
-    val p = LocalPalette.current
-    val context = LocalContext.current
-    LaunchedEffect(Unit) { Streak.start(scope.graph) }
-    val local by Streak.state.collectAsState()
-    val mine = local?.takeIf { own }
-    val days = mine?.count ?: stats?.streak ?: 0
-    val best = mine?.longest ?: stats?.best ?: 0
-    val tier = when {
-        mine != null -> tierOf(mine)
-        days > 0 -> FlameTiers[ProfileStreak.hero(days, best).level]
-        else -> UnlitTier
-    }
-    val lit = mine?.lit ?: (days > 0)
-    LaunchedEffect(mine?.count, mine?.longest, mine?.lit) {
-        val st = mine ?: return@LaunchedEffect
-        // streak yang padam dikirim 0 agar teman tidak melihat api menyala
-        val sent = if (st.lit) st.count else 0
-        if (hidden || (stats?.streak == sent && stats.best == st.longest)) return@LaunchedEffect
-        VsApi.patchProfile(context) {
-            put("stats", (optJSONObject("stats") ?: JSONObject()).put("streak", sent).put("best", st.longest))
-        }
-    }
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(p.surfaceHigh).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SpecFlame(tier, lit, Modifier.size(80.dp, 92.dp))
-        Spacer(Modifier.width(14.dp))
-        Column {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(days.toString(), color = if (lit) p.text else p.muted, fontSize = 40.sp, fontWeight = FontWeight.Black)
-                Text(stringResource(R.string.vs_stat_streak_days), color = p.muted, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, bottom = 8.dp))
-            }
-            Text(stringResource(R.string.vs_streak_best, best), color = p.faint, fontSize = 13.sp)
         }
     }
 }

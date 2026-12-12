@@ -262,7 +262,7 @@ private fun InRoom(me: String, initial: VsRoomState, onLeft: () -> Unit) {
     var voiceError by remember { mutableStateOf<String?>(null) }
     DisposableEffect(initial.id) { onDispose { engine.disconnect() } }
     val inVoice = voice.connection == VoiceConnection.CONNECTED || voice.connection == VoiceConnection.RECONNECTING
-    val myMember = room.members.firstOrNull { it.username.equals(me, ignoreCase = true) }
+    val myMember = room.member(me)
 
     fun joinVoice() {
         if (voiceBusy) return
@@ -329,14 +329,17 @@ private fun InRoom(me: String, initial: VsRoomState, onLeft: () -> Unit) {
     }
     LaunchedEffect(chat.size) { if (chat.isNotEmpty()) listState.animateScrollToItem(chat.size - 1) }
 
+    val liveId = watch?.takeIf { it.kind == com.zann.music.data.room.watch.WatchKind.YOUTUBE }?.let { com.zann.music.data.room.watch.WatchSources.youtubeId(it.url) }
+    LaunchedEffect(liveId) { if (liveId == null && tab == 2) tab = 0 }
     Column(Modifier.fillMaxSize()) {
-        VsNobarPanel(initial.id, watch, isHost) {
+        VsNobarPanel(initial.id, watch, isHost, chat) {
             watch = it
             quietUntil = android.os.SystemClock.elapsedRealtime() + com.zann.music.data.room.watch.WatchSync.HOST_QUIET_MS
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             TabChip(stringResource(R.string.vs_tab_chat), tab == 0) { tab = 0 }
             TabChip(stringResource(R.string.vs_room_members, room.members.size), tab == 1) { tab = 1 }
+            if (liveId != null) TabChip(stringResource(R.string.vs_tab_live), tab == 2) { tab = 2 }
             Spacer(Modifier.weight(1f))
             Pill(stringResource(R.string.vs_room_leave), strong = false) {
                 scope.launch { withContext(NonCancellable) { VsRoomApi.leave(context, initial.id) }; onLeft() }
@@ -358,7 +361,9 @@ private fun InRoom(me: String, initial: VsRoomState, onLeft: () -> Unit) {
             )
         }
 
-        if (tab == 1) {
+        if (tab == 2 && liveId != null) {
+            VsLiveChatPanel(liveId)
+        } else if (tab == 1) {
             LazyColumn(Modifier.fillMaxSize()) {
                 items(room.members, key = { it.username }) { m ->
                     Row2(

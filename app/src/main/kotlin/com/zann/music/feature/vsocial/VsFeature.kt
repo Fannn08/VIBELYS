@@ -31,6 +31,7 @@ object VsFeature : Feature {
     override fun onAppStart(context: android.content.Context, graph: com.zann.music.AppGraph) {
         // update langsung dari VIBELYS 2.1.17: salin data lama sekali
         if (VibelysImport.pending(context)) graph.scope.launch { VibelysImport.run(context, graph.db) }
+        VsStatsSync.start(graph)
     }
 
     override fun screens(): Map<String, FeatureScreen> = mapOf(

@@ -108,3 +108,16 @@ Nama yang tampil ke pengguna dan nama file/folder: vibelys-recap.png, VIBELYS-So
 ## Tahap 5g: profil seperti 2.1.17
 - `VsProfileHome` jadi tampilan saja: aura memenuhi halaman, sampul, foto berbingkai, nama berefek, bio, tombol "Edit profil", ubin statistik (waktu dengar, lagu, streak dari server), kartu "sedang didengar", daftar teman.
 - `VsProfileEdit` (baru): foto, sampul, bio, hiasan. Baris "Kaitkan Discord" dihapus dari profil; Discord hanya di Pengaturan.
+
+## Tahap 5h
+- VsStatsSync: statistik dengar (waktu, lagu, streak, rekor, 30 hari) dikirim ke profil VIBELYS tiap 6 jam saat sudah masuk, mengikuti pengaturan Tampilkan statistik di profil.
+
+## Tahap 5i
+- Tab Kamu: kartu profil di atas kartu streak (foto berbingkai beraura, nama berefek, centang, tag DEVELOPER/OWNER animasi, "Lihat dan atur profil"); aura profil memenuhi seluruh halaman (`VsYouProfile.kt`, `VsTags.kt`). Belum masuk: kartu mengajak masuk/daftar.
+- Nobar: pemutar bersudut bulat dengan kontrol seperti 2.1.17 (ketuk tampil/sembunyi, tombol putar besar dengan -10/+10, waktu, seekbar tipis, layar penuh miring, ketuk dua kali loncat 10 detik). Host saja yang mengontrol.
+
+## Tahap 5j — Nobar: kualitas, chat melayang, live chat YouTube
+- Kualitas video (YouTube saja): chip "720p" di pojok kanan atas pemutar → menu 1080/720/480/360/240. Memuat ulang stream di posisi yang sama. Pilihan per-perangkat (tidak disinkronkan ke room).
+- Layar penuh: chat melayang (5 pesan terakhir, memudar 6 detik, bisa disematkan lewat chip "Chat"); chip "Room/YouTube" mengganti sumber.
+- Live chat YouTube: tab "Live YouTube" di room (muncul saat Nobar YouTube), `VsLiveChat.kt` (API internal YouTube, tanpa login).
+- Belum diverifikasi di perangkat: siaran langsung (live) mungkin tidak bisa diputar karena `videoStream` untuk VOD; chat-nya tetap tampil.

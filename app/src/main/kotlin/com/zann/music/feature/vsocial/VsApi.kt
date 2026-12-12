@@ -28,6 +28,11 @@ data class VsUser(
     val frame: AvatarFrame = AvatarFrame.NONE,
     val fx: ProfileFx = ProfileFx.NONE,
     val cover: ProfileCover = ProfileCover.NONE,
+    /** Tag di samping nama (DEVELOPER, OWNER, ...) dari admin: nama + warna #RRGGBB. */
+    val tags: List<Pair<String, String>> = emptyList(),
+    /** Jumlah centang biru (0..5) dan warnanya. */
+    val checks: Int = 0,
+    val checkColor: String = "",
 )
 
 data class VsLists(val friends: List<VsUser>, val incoming: List<VsUser>, val sent: List<VsUser>)
@@ -117,6 +122,9 @@ object VsApi {
             frame = frame,
             fx = fx,
             cover = cover,
+            tags = o.optJSONArray("tags")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { t -> t.optString("n").takeIf { n -> n.isNotBlank() }?.let { n -> n to t.optString("c") } } } }.orEmpty(),
+            checks = o.optInt("checks", 0),
+            checkColor = o.optString("check_color"),
         )
     }
 
@@ -172,10 +180,6 @@ object VsApi {
             listening = l?.let { Triple(it.optString("title"), it.optString("artist"), it.optBoolean("playing")) },
             friends = users(r.optJSONArray("friends")),
             stats = pub.optJSONObject("stats")?.let { VsStats(it.optLong("time_ms"), it.optInt("songs"), it.optInt("streak"), it.optInt("best")) },
-            tags = c.optJSONArray("tags")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { VsTag(it.optString("n"), it.optString("c")) } }.orEmpty(),
-            badges = c.optJSONArray("badges")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
-            checkColor = c.optString("check_color"), joined = c.optString("created").take(10),
-            favorites = pub.optJSONArray("favorites")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { VsFav(it.optString("id"), it.optString("title"), it.optString("artist"), it.optString("thumbnail")) }.filter { it.id.isNotBlank() } }.orEmpty(),
         )
     }
 
@@ -260,11 +264,6 @@ data class VsProfile(
     val friends: List<VsUser>,
     /** Statistik publik dari server (time_ms, songs, streak, best); null = disembunyikan / belum ada. */
     val stats: VsStats? = null,
-    val tags: List<VsTag> = emptyList(),
-    val badges: List<String> = emptyList(),
-    val checkColor: String = "",
-    val joined: String = "",
-    val favorites: List<VsFav> = emptyList(),
 )
 
 data class VsStats(val timeMs: Long, val songs: Int, val streak: Int, val best: Int)

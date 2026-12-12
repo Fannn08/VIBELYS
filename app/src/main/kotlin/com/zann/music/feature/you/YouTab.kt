@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -42,7 +43,9 @@ internal fun YouTab(scope: ScreenScope) {
     val list = rememberLazyListState()
     val rowPx = with(LocalDensity.current) { 56.dp.toPx() }
     val frost = rememberTopFrost()
+    val vsMe by com.zann.music.feature.vsocial.rememberVsMe()
     Box(Modifier.fillMaxSize()) {
+        com.zann.music.feature.vsocial.VsPageAura(vsMe)
         // the top bar's recording wraps the list from outside (on the list's own node the page redrew every frame)
         Box(Modifier.fillMaxSize().then(if (frost != null) Modifier.layerBackdrop(frost) else Modifier)) {
         LazyColumn(
@@ -53,7 +56,8 @@ internal fun YouTab(scope: ScreenScope) {
             item(key = "title") {
                 LargeTitleRow(stringResource(R.string.you_title), { if (list.firstVisibleItemIndex > 0) 1f else largeTitleCollapse(list.firstVisibleItemScrollOffset.toFloat(), rowPx) })
             }
-            item(key = "streak") { StreakBanner(scope) }
+            item(key = "profile") { com.zann.music.feature.vsocial.VsYouProfileCard(scope, vsMe) }
+            item(key = "streak") { Column(Modifier.padding(top = 12.dp)) { StreakBanner(scope) } }
             item(key = "activity") {
                 Card(top = 16) {
                     GroupRow(stringResource(R.string.you_history), icon = AuIcons.History) { scope.open(Route.Feature(YtScreens.HISTORY)) }

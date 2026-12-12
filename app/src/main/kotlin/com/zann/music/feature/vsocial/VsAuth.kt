@@ -69,7 +69,7 @@ import javax.crypto.spec.PBEKeySpec
  * dengan password yang sama. Server: /v1/auth/login untuk masuk, /v1/sync untuk membuat akun baru.
  */
 object VsAuth {
-    enum class Err { USERNAME_INVALID, PASSWORD_SHORT, MISMATCH, WRONG, NOT_FOUND, TAKEN, LOCKED, OFFLINE, BAD_CODE }
+    enum class Err { USERNAME_INVALID, PASSWORD_SHORT, MISMATCH, WRONG, NOT_FOUND, TAKEN, LOCKED, OFFLINE }
 
     const val USERNAME_MIN = 3
     const val USERNAME_MAX = 20
@@ -116,11 +116,7 @@ object VsAuth {
         val o = post("/v1/auth/login", JSONObject().put("u", name).put("s", s)) ?: return Err.OFFLINE
         return when (o.optString("status")) {
             "ok" -> { store(context, o.optString("username").ifBlank { name }, s); null }
-            // Setelah admin mereset pemilik akun, hanya /v1/sync yang bisa mengklaimnya lagi.
-            "wrong" -> {
-                val claim = post("/v1/sync", JSONObject().put("u", name).put("s", s).put("v", BuildConfig.VERSION_NAME).put("device", android.os.Build.MODEL))
-                if (claim?.optString("status") == "ok") { store(context, name, s); null } else Err.WRONG
-            }
+            "wrong" -> Err.WRONG
             "not_found" -> Err.NOT_FOUND
             "locked" -> Err.LOCKED
             else -> Err.OFFLINE
@@ -150,25 +146,6 @@ object VsAuth {
         }
     }
 
-    /** Minta kode pemulihan ke email yang terverifikasi. Server selalu menjawab sama agar akun tidak bisa ditebak. */
-    suspend fun requestCode(username: String): Err? {
-        val name = username.trim()
-        if (!validUsername(name)) return Err.USERNAME_INVALID
-        return if (post("/v1/recover/request", JSONObject().put("u", name)) == null) Err.OFFLINE else null
-    }
-
-    /** Ganti password dengan kode dari email atau dari admin, lalu langsung masuk. null = berhasil. */
-    suspend fun reset(context: Context, username: String, code: String, password: String, confirm: String): Err? {
-        val name = username.trim()
-        if (!validUsername(name)) return Err.USERNAME_INVALID
-        if (password.length < PASSWORD_MIN) return Err.PASSWORD_SHORT
-        if (password != confirm) return Err.MISMATCH
-        val s = secret(name, password)
-        post("/v1/recover/confirm", JSONObject().put("u", name).put("code", code.trim()).put("s", s)) ?: return Err.BAD_CODE
-        store(context, name, s)
-        return null
-    }
-
     suspend fun logout(context: Context) = SocialIdentity.wipe(context.applicationContext)
 
     fun message(e: Err): Int = when (e) {
@@ -180,7 +157,6 @@ object VsAuth {
         Err.TAKEN -> R.string.vs_auth_err_taken
         Err.LOCKED -> R.string.vs_auth_err_locked
         Err.OFFLINE -> R.string.vs_auth_err_offline
-        Err.BAD_CODE -> R.string.vs_auth_err_code
     }
 }
 
@@ -211,29 +187,12 @@ fun VsAuthForm(onDone: () -> Unit) {
     var show by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<VsAuth.Err?>(null) }
-    var forgot by remember { mutableStateOf(false) }
-    var code by remember { mutableStateOf("") }
-    var codeSent by remember { mutableStateOf(false) }
-
-    fun sendCode() {
-        if (busy) return
-        busy = true; error = null; codeSent = false
-        scope.launch {
-            val r = VsAuth.requestCode(username)
-            busy = false
-            if (r == null) codeSent = true else error = r
-        }
-    }
 
     fun submit() {
         if (busy) return
         busy = true; error = null
         scope.launch {
-            val r = when {
-                forgot -> VsAuth.reset(context, username, code, password, confirm)
-                register -> VsAuth.register(context, username, password, confirm)
-                else -> VsAuth.login(context, username, password)
-            }
+            val r = if (register) VsAuth.register(context, username, password, confirm) else VsAuth.login(context, username, password)
             busy = false
             if (r == null) onDone() else error = r
         }
@@ -255,7 +214,7 @@ fun VsAuthForm(onDone: () -> Unit) {
                 val on = register == isReg
                 Box(
                     Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (on) p.accent else p.surfaceHigh)
-                        .clickable { register = isReg; forgot = false; error = null }.padding(vertical = 10.dp),
+                        .clickable { register = isReg; error = null }.padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) { Text(stringResource(label), color = if (on) p.onAccent else p.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp) }
             }
@@ -263,32 +222,20 @@ fun VsAuthForm(onDone: () -> Unit) {
         Spacer(Modifier.height(20.dp))
 
         AuthField(username, { username = it.filter { c -> !c.isWhitespace() }.take(VsAuth.USERNAME_MAX) }, stringResource(R.string.vs_auth_username))
-        if (forgot) {
-            Text(
-                stringResource(R.string.vs_auth_send_code), color = p.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) { sendCode() }.padding(vertical = 10.dp, horizontal = 4.dp),
-            )
-            if (codeSent) Text(stringResource(R.string.vs_auth_code_sent), color = p.muted, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp, start = 4.dp))
-            AuthField(code, { code = it.filter { c -> !c.isWhitespace() }.take(12) }, stringResource(R.string.vs_auth_code))
-        }
         Spacer(Modifier.height(10.dp))
         AuthField(password, { password = it }, stringResource(R.string.vs_auth_password), secret = !show, trailing = if (show) stringResource(R.string.vs_auth_hide) else stringResource(R.string.vs_auth_show)) { show = !show }
-        if (register || forgot) {
+        if (register) {
             Spacer(Modifier.height(10.dp))
             AuthField(confirm, { confirm = it }, stringResource(R.string.vs_auth_confirm), secret = !show)
             Text(stringResource(R.string.vs_auth_rules), color = p.faint, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp))
         }
-        if (!register) Text(
-            stringResource(if (forgot) R.string.vs_auth_back else R.string.vs_auth_forgot), color = p.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.clickable { forgot = !forgot; error = null; password = ""; confirm = "" }.padding(top = 14.dp, bottom = 4.dp),
-        )
         error?.let { Text(stringResource(VsAuth.message(it)), color = p.error, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp)) }
         Spacer(Modifier.height(22.dp))
         Box(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(p.accent).clickable(enabled = !busy) { submit() }.padding(vertical = 15.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(stringResource(if (busy) R.string.vs_auth_wait else if (forgot) R.string.vs_auth_reset else if (register) R.string.vs_auth_register else R.string.vs_auth_login), color = p.onAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(stringResource(if (busy) R.string.vs_auth_wait else if (register) R.string.vs_auth_register else R.string.vs_auth_login), color = p.onAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
         Spacer(Modifier.height(32.dp))
     }
