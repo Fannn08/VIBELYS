@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vr_kick_ask">Remove @%1$s from the room?</string>
+    <string name="vr_host_ask">Make @%1$s the host?</string>
+    <string name="vr_browse">Browse YouTube</string>
+</resources>

@@ -74,6 +74,9 @@ object DiscordAccount {
     private const val KEY_AVATAR = "user_avatar"
 
     val applicationId: String get() = BuildConfig.DISCORD_APPLICATION_ID
+
+    /** The application context, for pictures that are read from the phone. */
+    fun context(): Context = checkNotNull(appContext) { "DiscordAccount.init() was not called" }
     val redirectUri: String get() = "${BuildConfig.DISCORD_REDIRECT_SCHEME}:/authorize/callback"
 
     private var appContext: Context? = null

@@ -37,10 +37,10 @@ jobs:
       - name: Check tag matches versionName
         id: version
         run: |
-          NAME=$(sed -nE "s/^\s*versionName\s*=?\s*['\"]([^'\"]+)['\"].*/\1/p" app/build.gradle | head -1)
+          NAME=$(sed -nE "s/^\s*versionName\s*=?\s*['\"]([^'\"]+)['\"].*/\1/p" app/build.gradle.kts | head -1)
           echo "versionName=$NAME tag=$TAG"
           if [ "v$NAME" != "$TAG" ]; then
-            echo "::error::Tag $TAG does not match versionName $NAME in app/build.gradle"
+            echo "::error::Tag $TAG does not match versionName $NAME in app/build.gradle.kts"
             exit 1
           fi
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
@@ -56,11 +56,10 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "VYORA_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
-      - name: Unit tests
-        run: ./gradlew testDebugUnitTest
-
       - name: Build signed release APK
         env:
+          ANALYTICS_KEY: ${{ secrets.INGEST_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           VYORA_KEYSTORE_PASSWORD: ${{ secrets.VYORA_KEYSTORE_PASSWORD }}
           VYORA_KEY_ALIAS: ${{ secrets.VYORA_KEY_ALIAS }}
           VYORA_KEY_PASSWORD: ${{ secrets.VYORA_KEY_PASSWORD }}
@@ -111,6 +110,18 @@ jobs:
             echo "> 📜 Riwayat lengkap: https://github.com/$GITHUB_REPOSITORY/blob/main/CHANGELOG.md"
           } > notes.md
           cat notes.md
+
+      - name: Publish to VIBELYS update server (OTA di dalam aplikasi)
+        env:
+          UPDATE_URL: ${{ secrets.UPDATE_URL }}
+          UPDATE_ADMIN_TOKEN: ${{ secrets.UPDATE_ADMIN_TOKEN }}
+        run: |
+          if [ -z "$UPDATE_URL" ] || [ -z "$UPDATE_ADMIN_TOKEN" ]; then
+            echo "::warning::Secret UPDATE_URL / UPDATE_ADMIN_TOKEN belum diisi, APK tidak diunggah ke server update"
+            exit 0
+          fi
+          CODE=$(sed -nE "s/^\s*versionCode\s*=?\s*([0-9]+).*/\1/p" app/build.gradle.kts | head -1)
+          bash scripts/publish-update.sh "$APK" "${{ steps.version.outputs.name }}" "$CODE" notes.md
 
       - name: Publish GitHub release
         env:

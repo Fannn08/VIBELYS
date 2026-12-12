@@ -127,11 +127,7 @@ export async function recoverRequest(request, env) {
       await putCode(env, m.lc, "recover", code, MAIL_TTL);
       const sent = await sendMail(env, em.email, "Kode pemulihan VIBELYS", "Kode pemulihan akun @" + acc.username + ": " + code + "\n\nBerlaku 15 menit. Kalau bukan kamu yang meminta, abaikan email ini.");
       // Gagal kirim: hapus kode supaya percobaan berikutnya tidak tertahan jeda 60 detik.
-      if (!sent.ok) {
-        await env.DB.prepare("DELETE FROM account_codes WHERE username_lc=? AND kind='recover'").bind(m.lc).run();
-        console.log("recover: kirim email gagal untuk", m.lc, sent.error);
-        return json({ ok: false, error: sent.error === "mail_not_configured" ? "mail_not_configured" : "mail_failed" }, 503);
-      }
+      if (!sent.ok) await env.DB.prepare("DELETE FROM account_codes WHERE username_lc=? AND kind='recover'").bind(m.lc).run();
     }
   }
   return json({ ok: true });

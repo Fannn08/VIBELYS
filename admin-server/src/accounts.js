@@ -2,10 +2,12 @@
 
 import { json, clip, int, readBody, authIngest, all, sha256 } from "./util.js";
 import { isOwner } from "./admins.js";
+import { buildAlerts } from "./alerts.js";
+import { flameMap } from "./flame.js";
 
 const USERNAME_RE = /^[A-Za-z0-9_.]{3,20}$/;
 const SECRET_RE = /^[0-9a-f]{32,64}$/;
-export const EFFECTS = ["gradient", "glow", "shimmer", "rainbow", "fire", "neon", "glitch", "blood", "ghost", "toxic", "ice", "gold", "jelly", "candy", "alien", "pumpkin", "pfx_sakura", "pfx_aurora", "pfx_galaxy", "pfx_sparkle", "pfx_ember", "pfx_confetti", "pfx_neonrain", "pfx_snow"];
+export const EFFECTS = ["gradient", "glow", "shimmer", "rainbow", "fire", "neon", "glitch", "blood", "ghost", "toxic", "ice", "gold", "jelly", "candy", "alien", "pumpkin", "aurora", "sakuraname", "galaxy", "sunset", "hologram", "bubbletea", "kitty", "wobble", "popcorn", "pixel", "pfx_liquidglass", "pfx_glitchspark", "pfx_velvetsmoke", "pfx_golddust", "pfx_circuit", "pfx_crimsonflame", "pfx_frostshards", "pfx_voidshadow", "pfx_neonpulse", "pfx_starfield", "pfx_indigostorm", "pfx_raindrop", "pfx_warp", "pfx_solarflare", "pfx_signature", "pfx_bloodrain", "pfx_batswarm", "pfx_ghostfog", "pfx_hellfire", "pfx_demoneyes", "pfx_souls", "pfx_pinkhearts", "pfx_sakurapink", "pfx_candybubble", "pfx_pinksparkle", "pfx_catpaws", "pfx_aurorawave", "pfx_firefly", "pfx_snowfall", "pfx_matrixrain", "pfx_confetti", "pfx_bobapop", "pfx_lavalamp", "pfx_musicnotes", "pfx_meteor", "pfx_toxicgas", "pfx_rosepetals", "pfx_stardrop", "pfx_synthwave", "pfx_jellyfish", "pfx_emeraldfire", "frm_rosegold", "frm_sakurabloom", "frm_stormring", "frm_cutebubble", "frm_gothicbat", "frm_ghostwisp", "cvr_sakura", "cvr_thunder", "cvr_cute", "cvr_gothic", "cvr_ghostfog", "cvr_aurora", "cvr_ocean", "cvr_galaxy", "cvr_snowmoon", "cvr_neoncity", "cvr_fireflyforest", "cvr_volcano", "cvr_matrix", "cvr_deepsea", "cvr_royalgold"];
 export const BADGES = ["early", "streak7", "streak30", "streak100", "listen10h", "songs100", "crown", "diamond", "skull", "ghost", "devil", "bolt", "heart", "cat", "alien", "dev", "dragon", "clown"];
 const TARGETS = ["user", "all", "staff", "verified"];
 const ONLINE_MS = 30 * 60 * 1000;
@@ -41,9 +43,16 @@ function publicUser(r) {
 /* ---------------- tag kustom & centang banyak ---------------- */
 // Tabel dibuat otomatis (tanpa migrasi). tags: JSON [{n:"DEVELOPER",c:"#FF5A5F"}], checks: jumlah centang biru (0-5).
 export const TAG_PRESETS = { DEVELOPER: "#7C5CFF", OWNER: "#FFB020", ADMIN: "#FF5A5F", STAFF: "#2DD4BF", PRINCESS: "#FF7EB6", QUEEN: "#E040FB", KING: "#FFC107", VIP: "#FFD54F", MODERATOR: "#4DA3FF" };
+let checkColorReady = false;
 async function ensureTags(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_tags (username_lc TEXT PRIMARY KEY, tags TEXT NOT NULL DEFAULT '[]', checks INTEGER NOT NULL DEFAULT 0)").run();
+  // Warna centang bebas (#RRGGBB, kosong = biru bawaan). SQLite tidak punya ADD COLUMN IF NOT EXISTS, jadi cukup sekali per Worker.
+  if (!checkColorReady) {
+    try { await env.DB.prepare("ALTER TABLE account_tags ADD COLUMN check_color TEXT NOT NULL DEFAULT ''").run(); } catch {}
+    checkColorReady = true;
+  }
 }
+const cleanColor = (v) => (/^#[0-9a-fA-F]{6}$/.test(String(v || "")) ? String(v).toUpperCase() : "");
 function cleanTags(v) {
   const out = [];
   for (const t of Array.isArray(v) ? v : []) {
@@ -64,7 +73,7 @@ export async function tagMap(env, lcs) {
     const ph = lcs.map(() => "?").join(",");
     for (const r of await all(env, `SELECT * FROM account_tags WHERE username_lc IN (${ph})`, ...lcs)) {
       let tags = []; try { tags = cleanTags(JSON.parse(r.tags)); } catch {}
-      map[r.username_lc] = { tags, checks: r.checks | 0 };
+      map[r.username_lc] = { tags, checks: r.checks | 0, check_color: cleanColor(r.check_color) };
     }
   } catch {}
   return map;
@@ -74,13 +83,67 @@ export async function decorate(env, list) {
   const lcs = list.map((x) => String(x.username).toLowerCase());
   const m = await tagMap(env, lcs);
   const av = await avatarVersions(env, lcs);
-  const bv = await bannerVersions(env, lcs);
+  const fx = await animationKeys(env, lcs);
+  const fl = await flameMap(env, lcs);
+  const looks = await lookMap(env, lcs);
   for (const x of list) {
     const k = String(x.username).toLowerCase();
-    const t = m[k] || { tags: [], checks: 0 };
-    x.tags = t.tags; x.checks = t.checks; x.av = av[k] || 0; x.bv = bv[k] || 0;
+    const t = m[k] || { tags: [], checks: 0, check_color: "" };
+    x.tags = t.tags; x.checks = t.checks; x.check_color = t.check_color || ""; x.av = av[k] || 0; x.fx = fx[k] || ""; x.flame = fl[k] || null;
+    const look = looks[k] || {};
+    x.effect = look.effect || ""; x.frm = look.frm || ""; x.cvr = look.cvr || "";
   }
   return list;
+}
+
+/** Hiasan pilihan tiap pengguna (efek nama, bingkai, sampul). Profil privat = kosong. */
+async function lookMap(env, lcs) {
+  const map = {};
+  const uniq = [...new Set(lcs)];
+  if (!uniq.length) return map;
+  const key = (v) => (typeof v === "string" && /^[a-z]{1,20}$/.test(v) ? v : "");
+  try {
+    for (let i = 0; i < uniq.length; i += 50) {
+      const part = uniq.slice(i, i + 50);
+      const rows = await all(env, `SELECT username_lc, data FROM account_pub WHERE username_lc IN (${part.map(() => "?").join(",")})`, ...part);
+      for (const r of rows) {
+        try {
+          const d = JSON.parse(r.data);
+          if (d && !d.hidden) map[r.username_lc] = { effect: key(d.effect), frm: key(d.frm), cvr: key(d.cvr) };
+        } catch {}
+      }
+    }
+  } catch {}
+  return map;
+}
+
+/** Animasi (kunci "fx") yang dipilih tiap pengguna, supaya avatarnya bisa ikut beraura di daftar/pencarian. Profil privat = kosong. */
+export async function animationKeys(env, lcs) {
+  const map = {};
+  const uniq = [...new Set(lcs)];
+  if (!uniq.length) return map;
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_pub (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL)").run();
+    for (let i = 0; i < uniq.length; i += 50) {
+      const part = uniq.slice(i, i + 50);
+      const rows = await all(env, `SELECT username_lc, data FROM account_pub WHERE username_lc IN (${part.map(() => "?").join(",")})`, ...part);
+      for (const r of rows) {
+        try {
+          const d = JSON.parse(r.data);
+          if (d && !d.hidden && typeof d.fx === "string" && /^[a-z]{1,20}$/.test(d.fx)) map[r.username_lc] = d.fx;
+        } catch {}
+      }
+    }
+  } catch {}
+  return map;
+}
+
+/** Kolom pengirim siaran ditambah sekali saja (SQLite tidak punya ADD COLUMN IF NOT EXISTS). */
+let notifSenderReady = false;
+export async function ensureNotifSender(env) {
+  if (notifSenderReady) return;
+  try { await env.DB.prepare("ALTER TABLE notifications ADD COLUMN sender TEXT").run(); } catch {}
+  notifSenderReady = true;
 }
 
 /** Versi foto profil per username (0 = belum ada). Dipakai app untuk memuat /v1/avatar/<username>?v=<versi>. */
@@ -91,18 +154,6 @@ export async function avatarVersions(env, lcs) {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_avatar (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL, ver INTEGER NOT NULL)").run();
     const ph = lcs.map(() => "?").join(",");
     for (const r of await all(env, `SELECT username_lc, ver FROM account_avatar WHERE username_lc IN (${ph})`, ...lcs)) map[r.username_lc] = r.ver;
-  } catch {}
-  return map;
-}
-
-/** Versi foto sampul per username (0 = belum ada). Dipakai app untuk memuat /v1/banner/<username>?v=<versi>. */
-export async function bannerVersions(env, lcs) {
-  const map = {};
-  if (!lcs.length) return map;
-  try {
-    await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_banner (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL, ver INTEGER NOT NULL)").run();
-    const ph = lcs.map(() => "?").join(",");
-    for (const r of await all(env, `SELECT username_lc, ver FROM account_banner WHERE username_lc IN (${ph})`, ...lcs)) map[r.username_lc] = r.ver;
   } catch {}
   return map;
 }
@@ -121,6 +172,13 @@ async function grantOwner(env, lc, row) {
     if (!row.verified || !row.staff) {
       await env.DB.prepare("UPDATE accounts SET verified=1, staff=1 WHERE username_lc=?").bind(lc).run();
       row.verified = 1; row.staff = 1;
+    }
+    // Owner otomatis memegang semua animasi aura (bisa langsung dipakai tanpa diberikan manual).
+    const have = csv(row.effects);
+    const merged = [...new Set([...have, ...EFFECTS.filter((e) => e.startsWith("pfx_"))])];
+    if (merged.length !== have.length) {
+      await env.DB.prepare("UPDATE accounts SET effects=?1 WHERE username_lc=?2").bind(merged.join(","), lc).run();
+      row.effects = merged.join(",");
     }
   } catch {}
 }
@@ -164,8 +222,8 @@ export async function handleSync(request, env) {
 
   // Profil publik (bio, sampul, favorit) agar teman bisa melihatnya. Hanya disimpan, tidak pernah memberi hak khusus.
   if (b.p && typeof b.p === "object") {
-    const pub = JSON.stringify({
-      bio: clip(b.p.bio, 160) || "", banner: Number(b.p.banner) | 0, effect: clip(b.p.effect, 20) || "", fx: clip(b.p.fx, 20) || "",
+    const pub = JSON.stringify(b.p.public === false ? { hidden: true } : {
+      bio: clip(b.p.bio, 160) || "", banner: Number(b.p.banner) | 0, effect: clip(b.p.effect, 20) || "", fx: clip(b.p.fx, 20) || "", cfx: clip(b.p.cfx, 20) || "", frm: clip(b.p.frm, 20) || "", cvr: clip(b.p.cvr, 20) || "",
       pinned: (Array.isArray(b.p.pinned) ? b.p.pinned : []).slice(0, 6).map((x) => clip(x, 20) || ""),
       stats: b.p.stats && typeof b.p.stats === "object" ? {
         time_ms: Math.max(0, Number(b.p.stats.time_ms) || 0), songs: Math.max(0, Number(b.p.stats.songs) | 0),
@@ -181,12 +239,32 @@ export async function handleSync(request, env) {
     } catch {}
   }
 
+  // Salinan LENGKAP profil milik akun (termasuk saat profil privat) supaya bisa dipulihkan di HP baru / setelah instal ulang.
+  // Hanya pemilik akun yang bisa membacanya (/v1/profile/mine); tidak pernah tampil ke pengguna lain.
+  if (b.p && typeof b.p === "object") {
+    try {
+      const ownJson = JSON.stringify({
+        bio: clip(b.p.bio, 160) || "", banner: Number(b.p.banner) | 0, effect: clip(b.p.effect, 20) || "", fx: clip(b.p.fx, 20) || "",
+        cfx: clip(b.p.cfx, 20) || "", frm: clip(b.p.frm, 20) || "", cvr: clip(b.p.cvr, 20) || "",
+        pinned: (Array.isArray(b.p.pinned) ? b.p.pinned : []).slice(0, 6).map((x) => clip(x, 20) || ""),
+        favorites: (Array.isArray(b.p.favorites) ? b.p.favorites : []).slice(0, 3).map((f) => ({
+          id: clip(f && f.id, 40) || "", title: clip(f && f.title, 100) || "", artist: clip(f && f.artist, 100) || "", thumbnail: clip(f && f.thumbnail, 300) || "",
+        })),
+        public: b.p.public !== false, showl: b.p.showl !== false,
+      });
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS account_own (username_lc TEXT PRIMARY KEY, data TEXT NOT NULL)").run();
+      await env.DB.prepare("INSERT INTO account_own (username_lc, data) VALUES (?1, ?2) ON CONFLICT(username_lc) DO UPDATE SET data=?2").bind(lc, ownJson).run();
+    } catch {}
+  }
+
   if (row.banned) {
     return json({ ok: true, status: "banned", banned: true, ban_reason: row.ban_reason || "" });
   }
 
-  if (await isOwner(env, lc)) await grantOwner(env, lc, row);
-  const tg = (await tagMap(env, [lc]))[lc] || { tags: [], checks: 0 };
+  const owner = await isOwner(env, lc);
+  if (owner) await grantOwner(env, lc, row);
+  const flame = (await flameMap(env, [lc]))[lc] || null;
+  const tg = (await tagMap(env, [lc]))[lc] || { tags: [], checks: 0, check_color: "" };
   let friendRequests = [];
   try {
     friendRequests = (await all(
@@ -196,15 +274,26 @@ export async function handleSync(request, env) {
     )).map((r) => ({ username: r.username, ts: r.ts }));
   } catch {}
   const since = Math.max(0, int(b.since) || 0);
-  const notifs = await all(
+  await ensureNotifSender(env);
+  const rawNotifs = await all(
     env,
-    `SELECT id, ts, title, body FROM notifications
+    `SELECT id, ts, title, body, sender FROM notifications
      WHERE id > ?1 AND (
        (target='user' AND username_lc=?2) OR
        (ts >= ?3 AND (target='all' OR (target='staff' AND ?4=1) OR (target='verified' AND ?5=1)))
      ) ORDER BY id LIMIT ${MAX_SYNC_NOTIFS}`,
     since, lc, row.created, row.staff ? 1 : 0, row.verified ? 1 : 0
   );
+  // Pengirim siaran: username + versi foto profilnya, supaya app bisa menampilkan foto pengirim di notifikasi.
+  const senderLcs = [...new Set(rawNotifs.map((n) => (n.sender || "").toLowerCase()).filter(Boolean))];
+  const senderAv = await avatarVersions(env, senderLcs);
+  const notifs = rawNotifs.map((n) => {
+    const from = n.sender ? String(n.sender) : null;
+    return {
+      id: n.id, ts: n.ts, title: n.title, body: n.body,
+      from, from_av: from ? (senderAv[from.toLowerCase()] || 0) : 0,
+    };
+  });
 
   return json({
     ok: true,
@@ -219,9 +308,13 @@ export async function handleSync(request, env) {
       rank: row.rank,
       tags: tg.tags,
       checks: tg.checks,
+      check_color: tg.check_color || "",
+      flame,
     },
+    owner,
     notifications: notifs,
     friend_requests: friendRequests,
+    alerts: await buildAlerts(env, lc),
   });
 }
 
@@ -243,14 +336,18 @@ export async function adminOverview(env) {
      FROM accounts`,
     today, d7, online
   );
-  const [inst] = await all(env, "SELECT COUNT(*) AS n FROM users");
+  // Perangkat aktif = instalasi yang membuka app dalam 30 hari terakhir. Instalasi lama (instal ulang, hapus data)
+  // tetap ada di tabel users, jadi jumlah totalnya dilaporkan terpisah dan tidak dipakai sebagai "perangkat".
+  const since30 = new Date(now - 30 * 86400000).toISOString();
+  const [inst] = await all(env, "SELECT COUNT(*) AS n FROM users WHERE last_seen>=?1", since30);
+  const [instAll] = await all(env, "SELECT COUNT(*) AS n FROM users");
   const [notif] = await all(env, "SELECT COUNT(*) AS n FROM notifications");
   const recent = await all(env, "SELECT * FROM accounts ORDER BY created DESC LIMIT 5");
   const n = (v) => v || 0;
   return {
     accounts: n(a.total), staff: n(a.staff), verified: n(a.verified), banned: n(a.banned), official: n(a.official),
     active_today: n(a.active_today), active_7d: n(a.active_7d), online: n(a.online), new_today: n(a.new_today),
-    installs: inst.n, notifications: notif.n,
+    installs: inst.n, installs_total: instAll.n, notifications: notif.n,
     sync_ready: true,
     recent: recent.map(publicUser),
   };
@@ -305,14 +402,17 @@ export async function adminUserPatch(request, env) {
     add("banned_at", b.banned ? new Date().toISOString() : null);
   }
   if (b.reset_secret) add("secret_hash", "");
-  const hasTags = "tags" in b, hasChecks = "checks" in b;
-  if (!set.length && !hasTags && !hasChecks) return json({ error: "tidak ada perubahan" }, 400);
-  if (hasTags || hasChecks) {
+  const hasTags = "tags" in b, hasChecks = "checks" in b, hasCheckColor = "check_color" in b;
+  if (!set.length && !hasTags && !hasChecks && !hasCheckColor) return json({ error: "tidak ada perubahan" }, 400);
+  if (hasTags || hasChecks || hasCheckColor) {
     await ensureTags(env);
-    const cur = (await tagMap(env, [lc]))[lc] || { tags: [], checks: 0 };
+    const cur = (await tagMap(env, [lc]))[lc] || { tags: [], checks: 0, check_color: "" };
     const tags = hasTags ? cleanTags(b.tags) : cur.tags;
-    const checks = hasChecks ? Math.max(0, Math.min(5, int(Number(b.checks)) || 0)) : cur.checks;
-    await env.DB.prepare("INSERT INTO account_tags (username_lc, tags, checks) VALUES (?1,?2,?3) ON CONFLICT(username_lc) DO UPDATE SET tags=?2, checks=?3").bind(lc, JSON.stringify(tags), checks).run();
+    // Hanya satu centang verifikasi standar (0 atau 1). Pilihan 2-5 sudah dihapus.
+    const checks = hasChecks ? Math.max(0, Math.min(1, int(Number(b.checks)) || 0)) : cur.checks;
+    // Warna centang bebas, dipilih owner/admin (#RRGGBB). Kosong = kembali ke biru bawaan.
+    const checkColor = hasCheckColor ? cleanColor(b.check_color) : (cur.check_color || "");
+    await env.DB.prepare("INSERT INTO account_tags (username_lc, tags, checks, check_color) VALUES (?1,?2,?3,?4) ON CONFLICT(username_lc) DO UPDATE SET tags=?2, checks=?3, check_color=?4").bind(lc, JSON.stringify(tags), checks, checkColor).run();
   }
   if (!set.length) {
     const fresh0 = (await all(env, "SELECT * FROM accounts WHERE username_lc=?", lc))[0];
@@ -351,8 +451,11 @@ export async function adminNotify(request, env) {
     const row = (await all(env, "SELECT username_lc FROM accounts WHERE username_lc=?", lc))[0];
     if (!row) return json({ error: "Akun tidak ditemukan" }, 404);
   }
-  const r = await env.DB.prepare("INSERT INTO notifications (ts, target, username_lc, title, body) VALUES (?,?,?,?,?)")
-    .bind(new Date().toISOString(), target, lc, title, body).run();
+  // Pengirim: owner (OWNER_USERNAME) secara default, supaya notifikasi "dari ZANN" memakai foto akun ZANN.
+  await ensureNotifSender(env);
+  const sender = String(b.from || env.OWNER_USERNAME || "").trim().replace(/^@/, "").slice(0, 20) || null;
+  const r = await env.DB.prepare("INSERT INTO notifications (ts, target, username_lc, title, body, sender) VALUES (?,?,?,?,?,?)")
+    .bind(new Date().toISOString(), target, lc, title, body, sender).run();
   // simpan maksimal 300 siaran terakhir
   await env.DB.prepare("DELETE FROM notifications WHERE id NOT IN (SELECT id FROM notifications ORDER BY id DESC LIMIT 300)").run();
   return json({ ok: true, id: r.meta && r.meta.last_row_id });

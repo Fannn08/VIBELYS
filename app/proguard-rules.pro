@@ -1,39 +1,24 @@
--keepattributes SourceFile,LineNumberTable
--renamesourcefileattribute SourceFile
-
--keep class org.schabi.newpipe.extractor.** { *; }
--dontwarn org.schabi.newpipe.extractor.**
-
--keep class org.mozilla.javascript.** { *; }
--keep class org.mozilla.classfile.ClassFileWriter
--dontwarn org.mozilla.javascript.**
--dontwarn org.mozilla.classfile.**
--dontwarn java.beans.**
--dontwarn javax.script.**
--dontwarn jdk.dynalink.**
-
--keep class org.jsoup.** { *; }
--dontwarn org.jsoup.**
--keep class com.grack.nanojson.** { *; }
--dontwarn com.google.re2j.**
--dontwarn org.jspecify.annotations.**
-
--dontwarn okhttp3.internal.platform.**
+# Engine models are serialized with kotlinx.serialization (its own rules ship in the library).
+-keepattributes *Annotation*, InnerClasses, Signature, EnclosingMethod
 -dontwarn org.conscrypt.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
 
--keep class androidx.media3.session.** { *; }
+# ONNX Runtime (poster cut-out) is called from native code by class and method name.
+-keep class ai.onnxruntime.** { *; }
+-dontwarn ai.onnxruntime.**
 
--assumenosideeffects class android.util.Log {
-    public static int d(...);
-    public static int v(...);
-    public static int i(...);
-}
+# Kuromoji (Japanese romanization of lyrics) loads its dictionary classes reflectively.
+-keep class com.atilika.kuromoji.** { *; }
+-dontwarn com.atilika.kuromoji.**
 
--keep class com.zann.music.playback.cast.CastOptionsProvider { *; }
+# ZXing (PC sync QR) is plain Java with nothing reflective: R8 keeps only the QR reader the scanner calls (the other
+# barcode formats were kept whole before, about ... of dex for nothing).
 
--keepattributes JavascriptInterface
--keepclassmembers class com.zann.music.ui.screens.zanntube.** {
-    @android.webkit.JavascriptInterface <methods>;
-}
+# Voice chat Live Room (LiveKit + WebRTC)
+-keep class livekit.** { *; }
+-keep class io.livekit.** { *; }
+-keep class org.webrtc.** { *; }
+-dontwarn javax.sip.**
+-dontwarn gov.nist.**
+-dontwarn javax.naming.**

@@ -33,10 +33,14 @@ data class PresenceTrack(
     val album: String = "",
     val artworkUrl: String? = null,
     val artistArtworkUrl: String? = null,
+    /** The first artist's YouTube Music id; the artist's photo is looked up from it when no [artistArtworkUrl] is given. */
+    val artistId: String? = null,
     val youtubeId: String? = null,
     val paused: Boolean = false,
     /** Current synced lyric line; shown as the activity state when the lyrics option is on. */
     val lyric: String? = null,
+    /** The track's SoundCloud page when it plays straight from SoundCloud; used by the "song" button. */
+    val soundCloudUrl: String? = null,
 )
 
 enum class DiscordStatus { OFF, CONNECTING, CONNECTED, AUTH_FAILED, ERROR }
@@ -53,7 +57,11 @@ object DiscordPresence {
     private const val GATEWAY = "wss://gateway.discord.gg/?v=9&encoding=json"
     private const val API = "https://discord.com/api/v10"
     private const val SEND_DELAY_MS = 1_200L
-    private const val CLEAR_GRACE_MS = 1_500L
+    /** Discord drops/closes sessions that send more than 5 presence updates per 20 s, so keep a gap between sends. */
+    private const val MIN_SEND_INTERVAL_MS = 4_200L
+    /** After playback stops the session stays online (activity cleared) this long, so Discord never flaps offline between songs or on pause. */
+    private const val IDLE_KEEP_MS = 10 * 60_000L
+    private const val DEFAULT_STATE = "{artist}"
     private const val GET_VYORA_URL = "https://github.com/Fannn08/VIBELYS"
     private val NON_RESUMABLE = setOf(4004, 4010, 4011, 4012, 4013, 4014)
 
@@ -64,6 +72,22 @@ object DiscordPresence {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Any()
     private val assetCache = ConcurrentHashMap<String, String>()
+
+    // Pictures that have to be made or put on a web host first (a photo from the phone, the rotating artwork).
+    // They are made in the background; when one is up, [nudge] sends the status again so it shows.
+    private val uploads by lazy { UploadedPictures(DiscordAccount.context(), scope, ::nudge) }
+    private val spinning by lazy {
+        SpinningArtwork(scope, ::nudge) { source, size -> loadLocalPicture(DiscordAccount.context(), source, size) }
+    }
+    // The artist's photo for the playing song, looked up in the background (saved artists first, then YouTube Music).
+    private val artistPhotos by lazy { ArtistPhotos(DiscordAccount.context(), scope, ::nudge) }
+
+    private fun nudge() {
+        synchronized(lock) {
+            sentKey = null
+            if (socket != null && ready && wanted != null) scheduleSendLocked()
+        }
+    }
 
     private var socket: WebSocket? = null
     private var connectJob: Job? = null
@@ -79,6 +103,8 @@ object DiscordPresence {
     private var wanted: PresenceTrack? = null
     private var lastTrack: PresenceTrack? = null
     private var sentKey: String? = null
+    private var lastSendAt = 0L
+    private var sendPending = false
 
     private val _status = MutableStateFlow(DiscordStatus.OFF)
     val status: StateFlow<DiscordStatus> = _status.asStateFlow()
@@ -112,15 +138,17 @@ object DiscordPresence {
      */
     private fun clearNowLocked() {
         sendJob?.cancel()
+        sendPending = false
         idleJob?.cancel()
         idleJob = null
         if (socket == null || !ready) {
             disconnectLocked()
             return
         }
-        sendJob = scope.launch {
-            sendPresence(force = true)
-            delay(CLEAR_GRACE_MS)
+        // Wipe the activity right away, but keep the session (status stays online) for a while.
+        sendJob = scope.launch { sendPresence(force = true) }
+        idleJob = scope.launch {
+            delay(IDLE_KEEP_MS)
             synchronized(lock) { if (wanted == null) disconnectLocked() }
         }
     }
@@ -165,6 +193,7 @@ object DiscordPresence {
         connectJob?.cancel()
         heartbeatJob?.cancel()
         sendJob?.cancel()
+        sendPending = false
         reconnectJob?.cancel()
         idleJob?.cancel()
         connectJob = null
@@ -181,9 +210,17 @@ object DiscordPresence {
     }
 
     private fun scheduleSendLocked() {
+        // A send already waiting will read the newest track when it fires, so never restart it (lyric lines
+        // change faster than the delay and would otherwise starve the update).
+        if (sendPending) return
+        sendPending = true
         sendJob?.cancel()
         sendJob = scope.launch {
-            delay(SEND_DELAY_MS)
+            val wait = synchronized(lock) {
+                (lastSendAt + MIN_SEND_INTERVAL_MS - System.currentTimeMillis()).coerceAtLeast(SEND_DELAY_MS)
+            }
+            delay(wait)
+            synchronized(lock) { sendPending = false }
             sendPresence()
         }
     }
@@ -194,13 +231,21 @@ object DiscordPresence {
             wanted to token
         }
         val settings = SettingsRepository.current
-        val key = track?.let { "$it|${settings.discordButtons}|${settings.discordStatus}|${settings.discordActivity}|${settings.discordLyrics}" } ?: "none"
+        val key = track?.let { "$it|${discordKey(settings)}" } ?: "none"
         if (!force && key == synchronized(lock) { sentKey }) return
         val activities = JSONArray()
         if (track != null) {
-            val large = access?.let { resolveImage(it, track.artworkUrl) }
-            val small = access?.let { resolveImage(it, track.artistArtworkUrl) }
-            activities.put(activity(track, settings, DiscordAccount.applicationId, large, small))
+            // the artist's photo is looked up in the background; until it is found the fallbacks in [pictureFor] show,
+            // and [nudge] sends the status again once it is there
+            val withArtist =
+                if ((settings.discordLargeImage.usesArtist || settings.discordSmallImage.usesArtist) && track.artistArtworkUrl.isNullOrBlank()) {
+                    track.copy(artistArtworkUrl = artistPhotos.urlFor(track.artistId))
+                } else {
+                    track
+                }
+            val large = access?.let { pictureFor(settings.discordLargeImage, withArtist, settings, large = true, access = it) }
+            val small = access?.let { pictureFor(settings.discordSmallImage, withArtist, settings, large = false, access = it) }
+            activities.put(activity(withArtist, settings, DiscordAccount.applicationId, large, small))
         }
         val payload = JSONObject().put("op", 3).put(
             "d",
@@ -213,11 +258,67 @@ object DiscordPresence {
         synchronized(lock) {
             val ws = socket ?: return
             if (!ready) return
-            if (ws.send(payload.toString())) sentKey = key
+            if (ws.send(payload.toString())) {
+                sentKey = key
+                lastSendAt = System.currentTimeMillis()
+            }
         }
     }
 
-    /** Builds the activity exactly like Yuma's DiscordRPC: title / artist, cover art, timestamps, buttons. */
+    /** Everything in the settings that changes what the status looks like, so a change sends it again. */
+    private fun discordKey(s: AppSettings): String = listOf(
+        s.discordButtons, s.discordStatus, s.discordActivity, s.discordLyrics,
+        s.discordDetails, s.discordState, s.discordLargeText, s.discordSmallText,
+        s.discordLargeImage, s.discordSmallImage, s.discordLargeCustom, s.discordSmallCustom,
+        s.discordButton1Text, s.discordButton1Target, s.discordButton2Text, s.discordButton2Target,
+        s.discordSpinSeconds, s.discordSpinFps,
+    ).joinToString("|")
+
+    /**
+     * The Discord picture for one slot, as the gateway accepts it. What the person chose in the settings decides:
+     * the song's artwork, the artist's, the app logo, their own photo, or the artwork turning round. A picture that
+     * is not on the web yet is made in the background and the logo stands in until it is up.
+     */
+    private fun pictureFor(
+        source: PresenceImage,
+        track: PresenceTrack,
+        settings: AppSettings,
+        large: Boolean,
+        access: String,
+    ): String? {
+        if (source == PresenceImage.OFF) return null
+        val artwork = track.artworkUrl?.takeIf { it.isNotBlank() }?.let { PresenceImages.sized(it) }
+        val artist = track.artistArtworkUrl?.takeIf { it.isNotBlank() }?.let { PresenceImages.sized(it) }
+        val custom = (if (large) settings.discordLargeCustom else settings.discordSmallCustom).takeIf { it.isNotBlank() }
+        val spin = SpinStyle(settings.discordSpinSeconds, settings.discordSpinFps)
+        // a web picture as it is, anything on the phone as one to put on a host first
+        fun still(url: String?): String? = when {
+            url == null -> null
+            PresenceImages.isWebImage(url) -> url
+            else -> uploads.urlFor(url)
+        }
+        val chosen = when (source) {
+            PresenceImage.OFF -> null
+            PresenceImage.ARTWORK -> still(artwork)
+            // the artist's own photo only: a missing photo must not pass the song's cover off as the artist
+            PresenceImage.ARTIST -> still(artist)
+            PresenceImage.APP_LOGO -> PresenceImages.LogoUrl
+            PresenceImage.CUSTOM -> still(custom)
+            PresenceImage.SPINNING_ARTWORK -> artwork?.let { spinning.urlFor(it, spin) ?: still(it) }
+            PresenceImage.SPINNING_ARTIST -> artist?.let { spinning.urlFor(it, spin) ?: still(it) }
+        }
+        // What stands in while the chosen picture is not up (or Discord refused it): the big picture falls back to the
+        // song's cover and then the logo, so it never goes blank; the small one falls back to the logo.
+        val candidates = buildList<String?> {
+            add(chosen)
+            if (large) add(still(artwork))
+            add(PresenceImages.LogoUrl)
+        }.filterNotNull().distinct()
+        for (candidate in candidates) resolveImage(access, candidate)?.let { return it }
+        return null
+    }
+
+    /** Builds the activity: title / artist (or the person's own lines), a picture, timestamps and buttons. */
     internal fun activity(
         track: PresenceTrack,
         settings: AppSettings = AppSettings(),
@@ -227,16 +328,23 @@ object DiscordPresence {
     ): JSONObject {
         val artist = track.artist.ifBlank { APP_NAME }
         val lyric = track.lyric?.trim()?.takeIf { settings.discordLyrics && it.isNotEmpty() && !track.paused }
-        // The activity name is the app, shown once ("Listening to VIBELYS"); the song title lives only in
-        // `details`, so nothing else in the card repeats it.
-        val state = (lyric ?: artist).takeIf { !it.equals(track.title.trim(), ignoreCase = true) } ?: artist
+        val details = PresenceText.line(settings.discordDetails, track.title, track.artist, track.album)
+        val customState = settings.discordState != DEFAULT_STATE
+        val stateLine = PresenceText.line(settings.discordState, track.title, artist, track.album)
+        // The activity name is the app, shown once ("Listening to VIBELYS"). With the default lines the song title
+        // lives only in `details`, so nothing else in the card repeats it.
+        val state: String? = when {
+            lyric != null -> lyric
+            customState -> stateLine
+            else -> artist
+        }?.takeIf { customState || !it.equals(track.title.trim(), ignoreCase = true) } ?: if (customState) null else artist
         val json = JSONObject()
             .put("name", APP_NAME)
             .put("type", settings.discordActivity.wire)
             .put("application_id", applicationId)
-            .put("details", fit(track.title))
-            .put("state", fit(state))
             .put("platform", "android")
+        details?.let { json.put("details", it) }
+        state?.let { json.put("state", fit(it)) }
         val timestamps = JSONObject()
         if (!track.paused) {
             timestamps.put("start", track.startedAt)
@@ -247,26 +355,50 @@ object DiscordPresence {
         val assets = JSONObject()
         largeImage?.let { assets.put("large_image", it) }
         val albumText = track.album.trim().takeIf { it.isNotEmpty() && !it.equals(track.title.trim(), ignoreCase = true) }
-        albumText?.let { assets.put("large_text", fit(it)) }
+        val largeText = PresenceText.line(settings.discordLargeText, track.title, track.artist, track.album) ?: albumText?.let { fit(it) }
+        largeText?.let { assets.put("large_text", it) }
+        val smallText = PresenceText.line(settings.discordSmallText, track.title, track.artist, track.album)
         if (track.paused) {
             assets.put("small_text", "Paused")
             (smallImage ?: largeImage)?.let { assets.put("small_image", it) }
         } else if (smallImage != null) {
             assets.put("small_image", smallImage)
-            assets.put("small_text", fit(artist))
+            assets.put("small_text", smallText ?: fit(artist))
         }
         json.put("assets", assets)
 
         if (settings.discordButtons) {
-            // Hanya tombol VIBELYS; tombol "Listen on YouTube Music" sengaja dihapus.
             val labels = JSONArray()
             val urls = JSONArray()
-            labels.put("Get VIBELYS")
-            urls.put(GET_VYORA_URL)
-            json.put("buttons", labels)
-            json.put("metadata", JSONObject().put("button_urls", urls))
+            listOf(
+                settings.discordButton1Text to settings.discordButton1Target,
+                settings.discordButton2Text to settings.discordButton2Target,
+            ).forEach { (text, target) ->
+                val url = buttonUrl(target, track) ?: return@forEach
+                val label = PresenceText.fill(text, track.title, track.artist, track.album).trim()
+                    .ifEmpty { defaultButtonText(target) }.take(32)
+                labels.put(label)
+                urls.put(url)
+            }
+            if (labels.length() > 0) {
+                json.put("buttons", labels)
+                json.put("metadata", JSONObject().put("button_urls", urls))
+            }
         }
         return json
+    }
+
+    /** Where a button goes: this song on YouTube Music or SoundCloud, or the app's own page. */
+    private fun buttonUrl(target: PresenceButtonTarget, track: PresenceTrack): String? = when (target) {
+        PresenceButtonTarget.NONE -> null
+        PresenceButtonTarget.VIBELYS -> GET_VYORA_URL
+        PresenceButtonTarget.SONG -> track.soundCloudUrl
+            ?: track.youtubeId?.let { "https://music.youtube.com/watch?v=$it" }
+    }
+
+    private fun defaultButtonText(target: PresenceButtonTarget) = when (target) {
+        PresenceButtonTarget.SONG -> "Listen to this song"
+        else -> "Get VIBELYS"
     }
 
     private fun fit(text: String): String = text.trim().take(128).padEnd(2, ' ')
@@ -319,7 +451,7 @@ object DiscordPresence {
         }
         if (reconnectJob?.isActive == true) return
         _status.value = DiscordStatus.ERROR
-        val wait = (2_000L shl attempts.coerceAtMost(5)).coerceAtMost(60_000L)
+        val wait = (2_000L shl attempts.coerceAtMost(5)).coerceAtMost(30_000L)
         attempts++
         reconnectJob = scope.launch {
             delay(wait)

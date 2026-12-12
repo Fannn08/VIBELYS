@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- API Streak pemberian owner -->
+    <string name="vsx_api_streak">API Streak</string>
+    <string name="vsx_flame_title">API Streak untuk @%1$s</string>
+    <string name="vsx_flame_value">Nilai (0 = padam)</string>
+    <string name="vsx_flame_label">Label lencana (opsional)</string>
+    <string name="vsx_flame_color">Warna api</string>
+    <string name="vsx_flame_auto">Otomatis</string>
+    <string name="vsx_flame_orange">Oranye</string>
+    <string name="vsx_flame_blue">Biru</string>
+    <string name="vsx_flame_purple">Ungu</string>
+    <string name="vsx_flame_gold">Emas</string>
+    <string name="vsx_flame_rainbow">Pelangi</string>
+    <string name="vsx_flame_save">Simpan</string>
+    <string name="vsx_flame_saving">Menyimpan…</string>
+    <string name="vsx_flame_revoke">Cabut</string>
+    <string name="vsx_cancel">Batal</string>
+    <string name="vsx_close">Tutup</string>
+    <string name="vsx_flame_err_number">Isi angka 0 sampai 99999</string>
+    <string name="vsx_flame_err_fail">Gagal. Pastikan kamu owner dan sedang online.</string>
+    <string name="vsx_flame_give">Beri API Streak (owner)</string>
+    <string name="vsx_flame_change">Ubah API Streak (owner)</string>
+
+    <!-- Sampul video -->
+    <string name="vsx_cover_video">Sampul video</string>
+    <string name="vsx_video_big">Video terlalu besar. Maksimal 6 MB.</string>
+    <string name="vsx_video_bad">Video tidak bisa dipakai.</string>
+    <string name="vsx_video_uploading">Mengunggah video…</string>
+
+    <!-- Lagu favorit -->
+    <string name="vsx_favs_title">LAGU FAVORIT</string>
+    <string name="vsx_favs_hint">Tampil sampai 3 lagu di profilmu</string>
+    <string name="vsx_add_song">Tambah lagu</string>
+    <string name="vsx_add_song_empty">Belum ada riwayat dengar. Putar beberapa lagu dulu.</string>
+    <string name="vsx_search_song">Cari lagu yang pernah kamu putar</string>
+
+    <!-- Badge -->
+    <string name="vsx_badges_title">BADGE</string>
+    <string name="vsx_badges_hint">Ketuk badge untuk menampilkannya di profil (%1$d dari %2$d)</string>
+    <string name="badge_early">Pendengar awal</string>
+    <string name="badge_streak7">Streak 7 hari</string>
+    <string name="badge_streak30">Streak 30 hari</string>
+    <string name="badge_streak100">Streak 100 hari</string>
+    <string name="badge_listen10h">10 jam mendengar</string>
+    <string name="badge_songs100">100 lagu</string>
+    <string name="badge_crown">Mahkota</string>
+    <string name="badge_diamond">Berlian</string>
+    <string name="badge_skull">Tengkorak</string>
+    <string name="badge_ghost">Hantu</string>
+    <string name="badge_devil">Iblis</string>
+    <string name="badge_bolt">Petir</string>
+    <string name="badge_heart">Lovely</string>
+    <string name="badge_cat">Kitty</string>
+    <string name="badge_alien">Alien</string>
+    <string name="badge_dev">Developer</string>
+    <string name="badge_dragon">Naga</string>
+    <string name="badge_clown">Badut</string>
+
+    <!-- Statistik per akun -->
+    <string name="vsx_scope_title">STATISTIK HP INI</string>
+    <string name="vsx_scope_mine">Statistik dengar di HP ini tampil di profil akun ini.</string>
+    <string name="vsx_scope_other">Statistik dengar di HP ini milik @%1$s, jadi tidak ikut terkirim ke profil akun ini.</string>
+    <string name="vsx_scope_claim">Pakai statistik HP ini untuk akun ini</string>
+</resources>
