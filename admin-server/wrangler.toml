@@ -7,3 +7,8 @@ compatibility_date = "2025-01-01"
 binding = "DB"
 database_name = "zann-music-db"
 database_id = "GANTI_DENGAN_DATABASE_ID"
+
+# Update OTA: tempat APK disimpan. Buat sekali: `wrangler r2 bucket create vibelys-updates`
+[[r2_buckets]]
+binding = "APK"
+bucket_name = "vibelys-updates"
