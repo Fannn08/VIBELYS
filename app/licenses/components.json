@@ -1141,6 +1141,7 @@
     "about": "Files of the APK that are the owner's own work (DECISIONS.md 11, CLEANROOM.md): no third-party licence applies.",
     "files": [
       "src/main/res/drawable-nodpi/about_photo.jpg",
+      "src/main/res/drawable-nodpi/cover_sakura.webp",
       "src/main/res/raw/keep.xml",
       "src/main/res/drawable-nodpi/about_avatar.png",
       "src/main/res/drawable-nodpi/vibelys_mark.png",
