@@ -111,4 +111,24 @@
     <string name="vs_logout">Keluar</string>
     <string name="vs_signed_in_as">Masuk sebagai %1$s</string>
     <string name="vs_auth_both">Masuk atau daftar</string>
+    <string name="vs_edit_profile">Edit profil</string>
+    <string name="vs_stat_time">Waktu dengar</string>
+    <string name="vs_stat_songs">Lagu</string>
+    <string name="vs_stat_streak">Streak</string>
+    <string name="vs_listening_now">SEDANG DIDENGAR</string>
+    <string name="vs_listening_last">TERAKHIR DIDENGAR</string>
+    <string name="vs_auth_forgot">Lupa password?</string>
+    <string name="vs_auth_back">Kembali ke Masuk</string>
+    <string name="vs_auth_send_code">Kirim kode ke email</string>
+    <string name="vs_auth_code_sent">Kalau akun ini punya email terverifikasi, kodenya sudah dikirim.</string>
+    <string name="vs_auth_code">Kode dari email atau admin</string>
+    <string name="vs_auth_reset">Ganti password</string>
+    <string name="vs_auth_err_code">Kode salah atau kedaluwarsa, atau server tidak bisa dihubungi.</string>
+    <string name="vs_joined">Bergabung %1$s</string>
+    <string name="vs_stat_streak_days">hari beruntun</string>
+    <string name="vs_streak_best">Terbaik: %1$d</string>
+    <string name="vs_fav_title">LAGU FAVORIT</string>
+    <string name="vs_fav_empty">Belum ada lagu favorit.</string>
+    <string name="vs_fav_add">Tambah lagu</string>
+    <string name="vs_fav_search">Cari judul lagu lalu tekan cari</string>
 </resources>

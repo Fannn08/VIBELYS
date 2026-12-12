@@ -104,3 +104,7 @@ Nama yang tampil ke pengguna dan nama file/folder: vibelys-recap.png, VIBELYS-So
 - Layar Selamat datang: tombol "Masuk atau daftar". Pengaturan > Akun VIBELYS: formulir masuk, atau menu Profil/Hiasan/Teman/Room/Discord/Keluar.
 - Google dimatikan (`AuvalysLogin.enabled = false`), jadi halaman "Akun Auvalys" dan "Profil" lama (dengan email) tidak muncul lagi. Profil sekarang `VsProfileHome`.
 - GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, AUTH_PEPPER tidak dibutuhkan lagi.
+
+## Tahap 5g: profil seperti 2.1.17
+- `VsProfileHome` jadi tampilan saja: aura memenuhi halaman, sampul, foto berbingkai, nama berefek, bio, tombol "Edit profil", ubin statistik (waktu dengar, lagu, streak dari server), kartu "sedang didengar", daftar teman.
+- `VsProfileEdit` (baru): foto, sampul, bio, hiasan. Baris "Kaitkan Discord" dihapus dari profil; Discord hanya di Pengaturan.

@@ -37,6 +37,7 @@ object VsFeature : Feature {
         VsScreen.ID to FeatureScreen { VsScreen.Content(it) },
         VsProfileScreen.ID to FeatureScreen { VsProfileScreen.Content(it) },
         VsProfileHome.ID to FeatureScreen { VsProfileHome.Content(it) },
+        VsProfileEdit.ID to FeatureScreen { VsProfileEdit.Content(it) },
         VsRoomScreen.ID to FeatureScreen { VsRoomScreen.Content(it) },
     )
 

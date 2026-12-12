@@ -7,12 +7,23 @@ import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.collectAsState
+import com.zann.music.feature.profile.ProfileStreak
+import com.zann.music.feature.you.FlameTiers
+import com.zann.music.feature.you.SpecFlame
+import com.zann.music.feature.you.Streak
+import com.zann.music.feature.you.UnlitTier
+import com.zann.music.feature.you.tierOf
+import org.json.JSONObject
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,7 +73,7 @@ import java.io.ByteArrayOutputStream
 
 /**
  * Profil: sampul + foto dengan bingkai dan aura, nama dengan efek, bio, lagu yang sedang didengar, daftar teman.
- * Profil sendiri (tanpa arg `user`) bisa mengganti foto, sampul, bio, membuka hiasan, dan mengaitkan Discord.
+ * Tampilan saja, seperti 2.1.17: aura memenuhi halaman, statistik, lagu yang sedang didengar. Mengubah foto, sampul, bio, dan hiasan ada di VsProfileEdit.
  */
 object VsProfileHome {
     const val ID = "vibelys_profile"
@@ -87,22 +98,9 @@ object VsProfileHome {
         }
         val own = me != null && shown.equals(me, ignoreCase = true)
 
-        val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-            if (uri != null) tasks.launch {
-                val b64 = jpeg(context, uri, 256, 256, 65_000)
-                status = if (b64 == null) "bad_image" else if (VsApi.setAvatar(context, b64) != null) "saved" else "offline"
-                tick++
-            }
-        }
-        val pickCover = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-            if (uri != null) tasks.launch {
-                val b64 = jpeg(context, uri, 720, 405, 115_000)
-                status = if (b64 == null) "bad_image" else if (VsApi.setBanner(context, b64) != null) "saved" else "offline"
-                tick++
-            }
-        }
-
-        Column(Modifier.fillMaxSize().background(p.background)) {
+        Box(Modifier.fillMaxSize().background(p.background)) {
+        profile?.user?.takeIf { it.fx != ProfileFx.NONE }?.let { AuraWash(it.fx, Modifier.fillMaxSize(), strength = 0.55f) }
+        Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(top = 36.dp, start = 8.dp, end = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(44.dp).clip(CircleShape).clickable { scope.back() }, contentAlignment = Alignment.Center) { Icon(AuIcons.Back, null, tint = p.text) }
                 Text(stringResource(R.string.vs_profile), color = p.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -115,28 +113,35 @@ object VsProfileHome {
                     item {
                         val u = pr.user
                         val banner = VsApi.bannerUrl(u.username, pr.bannerVer)
-                        Box(Modifier.fillMaxWidth().height(230.dp), contentAlignment = Alignment.BottomCenter) {
-                            Box(Modifier.fillMaxWidth().height(160.dp).align(Alignment.TopCenter).background(p.surfaceHigher)) {
+                        Box(Modifier.fillMaxWidth().height(215.dp)) {
+                            Box(Modifier.fillMaxWidth().height(165.dp).background(p.surfaceHigher)) {
                                 if (banner != null) AsyncImage(banner, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                 FrameWash(u.frame, u.cover, Modifier.fillMaxSize())
                                 if (u.fx != ProfileFx.NONE) AuraWash(u.fx, Modifier.fillMaxSize())
                             }
-                            VsAvatar(u, 96.dp)
+                            Box(Modifier.align(Alignment.BottomStart).padding(start = 20.dp)) { VsAvatar(u, 96.dp) }
                         }
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                EffectName(u.username, u.effect, 22.sp, fontWeight = FontWeight.Bold)
-                                if (u.verified || u.official) Text("  ✔", color = p.accent, fontSize = 16.sp)
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                EffectName("@" + u.username, u.effect, 26.sp, fontWeight = FontWeight.Black)
+                                if (u.verified || u.official) VerifiedBadge(24.dp, Modifier.padding(start = 8.dp), checkColorOf(pr.checkColor))
                             }
-                            pr.listenerNo?.let { Text(stringResource(R.string.vs_listener_no, it), color = p.faint, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp)) }
+                            TagChips(pr.tags, Modifier.padding(top = 8.dp))
+                            val since = remember(pr.joined) {
+                                runCatching { java.time.LocalDate.parse(pr.joined).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy")) }.getOrNull()
+                            }
+                            val line = listOfNotNull(
+                                pr.listenerNo?.let { stringResource(R.string.vs_listener_no, it) },
+                                since?.let { stringResource(R.string.vs_joined, it) },
+                            ).joinToString("  ·  ")
+                            if (line.isNotEmpty()) Text(line, color = p.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+                            val medals = pr.badges.mapNotNull { BadgeKind.fromKey(it) }
+                            if (medals.isNotEmpty()) Row(Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                medals.forEach { BadgeCircle(it, earned = true, size = 46.dp) }
+                            }
                             if (pr.hidden && !own) Text(stringResource(R.string.vs_private_profile), color = p.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
-                            if (!own && !pr.hidden && pr.bio.isNotBlank()) Text(pr.bio, color = p.muted, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
-                            pr.listening?.let { (t, a, playing) ->
-                                Text(
-                                    (if (playing) "▶ " else "⏸ ") + t + if (a.isNotBlank()) " — $a" else "",
-                                    color = p.text, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp),
-                                )
-                            }
+                            if (!pr.hidden && pr.bio.isNotBlank()) Text(pr.bio, color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+                            if (own) Row(Modifier.padding(top = 12.dp)) { Pill(stringResource(R.string.vs_edit_profile)) { scope.open(Route.Feature(VsProfileEdit.ID)) } }
                             if (!own) Row(Modifier.padding(top = 12.dp)) {
                                 when (u.relation) {
                                     "friends" -> Pill(stringResource(R.string.vs_chat)) { scope.open(Route.Feature(VsScreen.ID, mapOf("peer" to u.username))) }
@@ -147,42 +152,76 @@ object VsProfileHome {
                             }
                         }
                     }
-                    if (own) {
-                        item {
-                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Pill(stringResource(R.string.vs_photo_change)) { pickPhoto.launch("image/*") }
-                                    Pill(stringResource(R.string.vs_photo_remove), strong = false) { tasks.launch { VsApi.setAvatar(context, null); status = "saved"; tick++ } }
+                    if (!pr.hidden) item {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            pr.stats?.takeIf { it.timeMs > 0 || it.songs > 0 }?.let { st ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    StatTile(Modifier.weight(1f), listenTime(st.timeMs), stringResource(R.string.vs_stat_time))
+                                    StatTile(Modifier.weight(1f), st.songs.toString(), stringResource(R.string.vs_stat_songs))
                                 }
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Pill(stringResource(R.string.vs_cover_change)) { pickCover.launch("image/*") }
-                                    Pill(stringResource(R.string.vs_cover_remove), strong = false) { tasks.launch { VsApi.setBanner(context, null); status = "saved"; tick++ } }
+                            }
+                            StreakBox(scope, own, pr.hidden, pr.stats)
+                            pr.listening?.let { (t, a, playing) ->
+                                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.surfaceHigh).padding(16.dp)) {
+                                    Text(stringResource(if (playing) R.string.vs_listening_now else R.string.vs_listening_last), color = p.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text(t, color = p.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                                    if (a.isNotBlank()) Text(a, color = p.muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
-                                Text(stringResource(R.string.vs_bio), color = p.faint, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                BasicTextField(
-                                    value = bio.orEmpty(), onValueChange = { bio = it.take(160) }, maxLines = 4,
-                                    textStyle = TextStyle(color = p.text, fontSize = 15.sp), cursorBrush = SolidColor(p.accent), modifier = Modifier.fillMaxWidth(),
-                                    decorationBox = { inner -> Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.surfaceHigh).padding(14.dp)) { inner() } },
-                                )
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Pill(stringResource(R.string.vs_save)) {
-                                        val text = bio.orEmpty().trim()
-                                        tasks.launch { status = if (VsApi.patchProfile(context) { put("bio", text) }) "saved" else "offline"; tick++ }
-                                    }
-                                    if (status != null) Text(
-                                        stringResource(when (status) { "saved" -> R.string.vs_saved; "bad_image" -> R.string.vs_bad_image; else -> R.string.vs_offline }),
-                                        color = p.muted, fontSize = 13.sp, modifier = Modifier.padding(start = 10.dp),
-                                    )
-                                }
-                                LinkRow(stringResource(R.string.vs_look_title)) { scope.open(Route.Feature(VsProfileScreen.ID)) }
-                                LinkRow(stringResource(R.string.vs_link_discord)) { scope.open(Route.Settings("discord")) }
                             }
                         }
+                    }
+                    if (!pr.hidden) item(key = "favorites") {
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { FavoritesBox(scope, own, pr.favorites) }
                     }
                     item { Header(stringResource(R.string.vs_friends) + " (" + pr.friends.size + ")") }
                     items(pr.friends, key = { it.username }) { f -> Row2(f, null, onClick = { shown = f.username; profile = null }) }
                 }
             }
+        }
+        }
+    }
+}
+
+/**
+ * Api streak 3.0.0, angkanya sama dengan tab Kamu. Profil sendiri memakai streak di HP ini lalu mengirimnya ke server
+ * supaya teman melihat angka yang sama; profil teman memakai data server.
+ */
+@Composable
+private fun StreakBox(scope: ScreenScope, own: Boolean, hidden: Boolean, stats: VsStats?) {
+    val p = LocalPalette.current
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { Streak.start(scope.graph) }
+    val local by Streak.state.collectAsState()
+    val mine = local?.takeIf { own }
+    val days = mine?.count ?: stats?.streak ?: 0
+    val best = mine?.longest ?: stats?.best ?: 0
+    val tier = when {
+        mine != null -> tierOf(mine)
+        days > 0 -> FlameTiers[ProfileStreak.hero(days, best).level]
+        else -> UnlitTier
+    }
+    val lit = mine?.lit ?: (days > 0)
+    LaunchedEffect(mine?.count, mine?.longest, mine?.lit) {
+        val st = mine ?: return@LaunchedEffect
+        // streak yang padam dikirim 0 agar teman tidak melihat api menyala
+        val sent = if (st.lit) st.count else 0
+        if (hidden || (stats?.streak == sent && stats.best == st.longest)) return@LaunchedEffect
+        VsApi.patchProfile(context) {
+            put("stats", (optJSONObject("stats") ?: JSONObject()).put("streak", sent).put("best", st.longest))
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(p.surfaceHigh).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SpecFlame(tier, lit, Modifier.size(80.dp, 92.dp))
+        Spacer(Modifier.width(14.dp))
+        Column {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(days.toString(), color = if (lit) p.text else p.muted, fontSize = 40.sp, fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.vs_stat_streak_days), color = p.muted, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp, bottom = 8.dp))
+            }
+            Text(stringResource(R.string.vs_streak_best, best), color = p.faint, fontSize = 13.sp)
         }
     }
 }
@@ -200,8 +239,22 @@ private fun LinkRow(label: String, onClick: () -> Unit) {
     }
 }
 
+@Composable
+private fun StatTile(modifier: Modifier, value: String, label: String) {
+    val p = LocalPalette.current
+    Column(modifier.clip(RoundedCornerShape(16.dp)).background(p.surfaceHigh).padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, color = p.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = p.muted, fontSize = 12.sp)
+    }
+}
+
+private fun listenTime(ms: Long): String {
+    val min = ms / 60_000
+    return if (min >= 60) "${min / 60}j ${min % 60}m" else "${min}m"
+}
+
 /** Foto galeri -> JPEG dipotong ke rasio [w]:[h], diperkecil ke [w] x [h], kualitas diturunkan sampai <= [maxBytes]; base64 atau null. */
-private suspend fun jpeg(context: android.content.Context, uri: Uri, w: Int, h: Int, maxBytes: Int): String? = withContext(Dispatchers.IO) {
+internal suspend fun jpeg(context: android.content.Context, uri: Uri, w: Int, h: Int, maxBytes: Int): String? = withContext(Dispatchers.IO) {
     runCatching {
         val src = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: return@runCatching null
         val target = w.toFloat() / h
