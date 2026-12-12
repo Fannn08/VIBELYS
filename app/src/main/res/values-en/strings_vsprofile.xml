@@ -8,7 +8,7 @@
     <string name="vsp_remove">Remove</string>
     <string name="vsp_add_account">Add account</string>
     <string name="vsp_sign_out_this">Sign out of this account</string>
-    <string name="vsp_shared_data">Library and history on this phone are shared by all accounts. Listening stats are only sent to one account's profile (the owner of this phone's data).</string>
+    <string name="vsp_shared_data">Library and history on this phone are shared by all accounts. Listening stats are only sent to one account\'s profile (the owner of this phone\'s data).</string>
     <string name="vsp_sign_out_ask">Sign out? You will need the password to sign in again.</string>
     <string name="vsp_remove_ask">Remove @%1$s from this phone?</string>
     <string name="vsp_friends_pill">" friends ›"</string>
