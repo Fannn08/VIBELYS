@@ -12,50 +12,27 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
-          java-version: 21
-
-      - name: Pasang google-services.json (Firebase)
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: |
-          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            echo "$GOOGLE_SERVICES_JSON" > app/google-services.json
-          else
-            echo "Secret GOOGLE_SERVICES_JSON kosong, build tanpa Firebase"
-          fi
-
-      - name: Android SDK + NDK
-        run: |
-          bash .github/scripts/install-sdk.sh
+          java-version: 17
 
       - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
 
-      # Runner GitHub baru tidak punya ~/.android/debug.keystore (biasanya dibuat Android Studio),
-      # sedangkan signingConfig "debug" di app/build.gradle.kts menunjuk ke file itu.
-      - name: Buat debug keystore
-        run: |
-          mkdir -p "$HOME/.android"
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            keytool -genkeypair -v \
-              -keystore "$HOME/.android/debug.keystore" \
-              -storepass android -keypass android \
-              -alias androiddebugkey \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
-
       - name: Build debug APK
-        run: ./gradlew :app:assembleUniversalFossDebug --no-daemon
+        run: ./gradlew :app:assembleDebug
+        env:
+          ANALYTICS_URL: ${{ secrets.ANALYTICS_URL }}
+          ANALYTICS_KEY: ${{ secrets.INGEST_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
 
       - name: Upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: zann-music-debug
-          path: app/build/outputs/apk/universalFoss/debug/*.apk
+          name: vibelys-debug
+          path: app/build/outputs/apk/debug/*.apk
+          

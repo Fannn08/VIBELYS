@@ -3,6 +3,7 @@
 
 import { json, readBody, authIngest, all, sha256, clip } from "./util.js";
 import { decorate } from "./accounts.js";
+import { pushTo } from "./push.js";
 
 const USERNAME_RE = /^[A-Za-z0-9_.]{3,20}$/;
 const SECRET_RE = /^[0-9a-f]{32,64}$/;
@@ -55,7 +56,7 @@ export async function friendsSearch(request, env) {
 }
 
 /** POST /v1/friends/add {u,s,to} -> kirim permintaan; kalau dia sudah meminta kita, langsung jadi teman. */
-export async function friendsAdd(request, env) {
+export async function friendsAdd(request, env, ctx) {
   const m = await me(request, env); if (m.err) return m.err;
   const to = String(m.b.to || "").toLowerCase();
   if (!USERNAME_RE.test(to) || to === m.lc) return json({ error: "bad target" }, 400);
@@ -65,24 +66,29 @@ export async function friendsAdd(request, env) {
   const iso = new Date().toISOString();
   if (rel === "incoming") {
     await env.DB.prepare("UPDATE friends SET status='accepted', ts=?3 WHERE a_lc=?1 AND b_lc=?2").bind(to, m.lc, iso).run();
+    // Dia sudah meminta kita lebih dulu: kita baru saja menerima, jadi dia perlu tahu pertemanannya jadi.
+    if (ctx && ctx.waitUntil) ctx.waitUntil(pushTo(env, to));
     return json({ ok: true, relation: "friends" });
   }
   if (rel === "none") {
     const pending = (await all(env, "SELECT COUNT(*) AS n FROM friends WHERE a_lc=? AND status='pending'", m.lc))[0];
     if (pending && pending.n >= 50) return json({ error: "too many pending" }, 429);
     await env.DB.prepare("INSERT OR IGNORE INTO friends (a_lc,b_lc,status,ts) VALUES (?1,?2,'pending',?3)").bind(m.lc, to, iso).run();
+    if (ctx && ctx.waitUntil) ctx.waitUntil(pushTo(env, to));
     return json({ ok: true, relation: "sent" });
   }
   return json({ ok: true, relation: rel });
 }
 
 /** POST /v1/friends/respond {u,s,from,accept} -> terima atau tolak permintaan masuk. */
-export async function friendsRespond(request, env) {
+export async function friendsRespond(request, env, ctx) {
   const m = await me(request, env); if (m.err) return m.err;
   const from = String(m.b.from || "").toLowerCase();
   if (!USERNAME_RE.test(from)) return json({ error: "bad target" }, 400);
   if (m.b.accept) {
     await env.DB.prepare("UPDATE friends SET status='accepted', ts=?3 WHERE a_lc=?1 AND b_lc=?2 AND status='pending'").bind(from, m.lc, new Date().toISOString()).run();
+    // Pengirim permintaan diberi tahu bahwa permintaannya diterima.
+    if (ctx && ctx.waitUntil) ctx.waitUntil(pushTo(env, from));
   } else {
     await env.DB.prepare("DELETE FROM friends WHERE a_lc=?1 AND b_lc=?2 AND status='pending'").bind(from, m.lc).run();
   }
