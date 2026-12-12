@@ -22,3 +22,9 @@
 -dontwarn javax.sip.**
 -dontwarn gov.nist.**
 -dontwarn javax.naming.**
+
+# R8 (build rilis): LiveKit/WebRTC menyebut kelas JNI (jni_zero) yang tidak ada di classpath.
+-dontwarn livekit.**
+-dontwarn io.livekit.**
+-dontwarn org.webrtc.**
+-dontwarn org.jni_zero.**
