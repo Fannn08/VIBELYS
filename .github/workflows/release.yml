@@ -8,6 +8,10 @@ on:
       tag:
         description: Existing tag to (re)build, e.g. v1.5.0
         required: true
+      siarkan:
+        description: Kirim update ke pengguna (server OTA)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -112,6 +116,7 @@ jobs:
           cat notes.md
 
       - name: Publish to VIBELYS update server (OTA di dalam aplikasi)
+        if: github.event_name == 'workflow_dispatch' && inputs.siarkan
         env:
           UPDATE_URL: ${{ secrets.UPDATE_URL }}
           UPDATE_ADMIN_TOKEN: ${{ secrets.UPDATE_ADMIN_TOKEN }}

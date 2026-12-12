@@ -126,10 +126,4 @@ fun AnimatedCoverRows(prefs: Prefs, highlight: Int?) {
         highlight = highlight,
         enabled = connected && enabled,
     )
-    val status by CanvasStatus.text.collectAsState()
-    androidx.compose.material3.Text(
-        "Status Canvas: $status",
-        color = com.zann.music.ui.theme.LocalPalette.current.muted,
-        modifier = Modifier.padding(androidx.compose.ui.unit.Dp(16f)),
-    )
 }
