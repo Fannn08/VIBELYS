@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vs_fav_title">Favorite songs</string>
+    <string name="vs_fav_empty">No favorite songs yet</string>
+    <string name="vs_fav_add">Add favorite song</string>
+    <string name="vs_fav_search">Search songs...</string>
+</resources>
