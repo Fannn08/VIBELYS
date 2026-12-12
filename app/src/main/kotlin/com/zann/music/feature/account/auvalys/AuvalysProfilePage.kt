@@ -86,6 +86,7 @@ internal fun AuvalysProfilePage(scope: ScreenScope) {
     val me by SocialIdentity.state.collectAsState()
     val profiles by SocialAccount.profiles.collectAsState()
     val busy by ProfilePhoto.busy.collectAsState()
+    val look = com.zann.music.feature.vsocial.rememberMyLook()
     var wasSignedIn by rememberSaveable { mutableStateOf(account != null) }
     LaunchedEffect(account == null) {
         if (account != null) wasSignedIn = true else if (wasSignedIn) scope.back()
@@ -118,6 +119,7 @@ internal fun AuvalysProfilePage(scope: ScreenScope) {
             seed = account.userId,
             busy = busy,
             canPhoto = canPhoto,
+            look = look,
             onPhoto = { photoMenu = true },
         )
         Spacer(Modifier.height(ProfileLook.GroupGap))
@@ -125,6 +127,14 @@ internal fun AuvalysProfilePage(scope: ScreenScope) {
             GroupTextRow(stringResource(R.string.account_auvalys_rename), onClick = { renaming = true })
             // the 30-day rule shows only when the user tries to save a new name (owner, 29 Nov 2026), not here
             GroupTextRow(stringResource(if (me?.username == null) R.string.account_username_pick else R.string.account_username_change), onClick = { changingUsername = true })
+        }
+        // the VIBELYS side of the account (2.1.17 "Kelola akun"): full profile, decorations, friends and chat, Discord
+        Spacer(Modifier.height(ProfileLook.GroupGap))
+        InsetGroup(group) {
+            GroupTextRow(stringResource(R.string.vs_profile), onClick = { scope.open(com.zann.music.ui.nav.Route.Feature(com.zann.music.feature.vsocial.VsProfileHome.ID)) })
+            GroupTextRow(stringResource(R.string.you_manage_look), onClick = { scope.open(com.zann.music.ui.nav.Route.Feature(com.zann.music.feature.vsocial.VsProfileScreen.ID)) })
+            GroupTextRow(stringResource(R.string.you_manage_friends), onClick = { scope.open(com.zann.music.ui.nav.Route.Feature(com.zann.music.feature.vsocial.VsScreen.ID)) })
+            GroupTextRow(stringResource(R.string.dc_title), onClick = { scope.open(com.zann.music.ui.nav.Route.Feature(com.zann.music.feature.discord.DiscordFeature.SCREEN)) })
         }
         if (canPhoto) {
             Spacer(Modifier.height(ProfileLook.GroupGap))
@@ -216,6 +226,7 @@ private fun ProfileHeader(
     seed: String,
     busy: Boolean,
     canPhoto: Boolean,
+    look: com.zann.music.feature.vsocial.VsUser?,
     onPhoto: () -> Unit,
 ) {
     val c = Au.colors
@@ -226,11 +237,20 @@ private fun ProfileHeader(
             Modifier
                 .size(PhotoSize)
                 .pressScale(interactions)
-                .clip(CircleShape)
+                // with an aura the glow must be able to spill past the circle
+                .then(if (look == null) Modifier.clip(CircleShape) else Modifier)
                 .clickable(interactions, null, enabled = canPhoto && !busy, role = Role.Button, onClickLabel = label, onClick = onPhoto),
             contentAlignment = Alignment.Center,
         ) {
-            UserAvatar(name, avatar, PhotoSize, Modifier.photoEdge(), seed = seed)
+            if (look != null) {
+                com.zann.music.ui.components.AvatarFx(look.fx, PhotoSize) {
+                    com.zann.music.ui.components.FramedAvatar(look.frame, PhotoSize) {
+                        UserAvatar(name, avatar, PhotoSize, Modifier.photoEdge(), seed = seed)
+                    }
+                }
+            } else {
+                UserAvatar(name, avatar, PhotoSize, Modifier.photoEdge(), seed = seed)
+            }
             // the dim fades in and out; it is composed only while it shows
             val dim = animateFloatAsState(if (busy) 1f else 0f, tween(if (busy) 160 else 240), label = "photoBusy")
             val shown by remember { derivedStateOf { dim.value > 0.001f } }

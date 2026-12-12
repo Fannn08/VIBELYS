@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nbp_pick">Pilih video dari YouTube</string>
+    <string name="nbp_search">Cari video di YouTube</string>
+    <string name="nbp_go">Cari</string>
+    <string name="nbp_empty">Tidak ada video yang bisa dimuat.</string>
+    <string name="nbp_retry">Coba lagi</string>
+    <string name="nbp_c_all">Semua</string>
+    <string name="nbp_c_live">Langsung</string>
+    <string name="nbp_c_music">Musik</string>
+    <string name="nbp_c_gaming">Gaming</string>
+    <string name="nbp_c_news">Berita</string>
+    <string name="nbp_c_sport">Olahraga</string>
+    <string name="nbp_c_film">Film &amp; TV</string>
+    <string name="nbp_c_comedy">Komedi</string>
+    <string name="nbp_c_tech">Teknologi</string>
+    <string name="nbp_c_cook">Masak</string>
+    <string name="nbp_c_learn">Belajar</string>
+</resources>

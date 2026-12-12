@@ -167,6 +167,7 @@ internal fun VsNobarPanel(roomId: String, watch: WatchState?, isHost: Boolean, o
     var link by remember(roomId) { mutableStateOf("") }
     var message by remember(roomId) { mutableStateOf<Int?>(null) }
     var player by remember(roomId) { mutableStateOf<NobarPlayer?>(null) }
+    var picking by remember(roomId) { mutableStateOf(false) }
 
     fun send(c: WatchCommand) {
         tasks.launch {
@@ -219,6 +220,21 @@ internal fun VsNobarPanel(roomId: String, watch: WatchState?, isHost: Boolean, o
         if (watch.title.isNotBlank()) Text(watch.title, color = p.muted, fontSize = 13.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
     }
 
+    if (picking) VsNobarPicker(
+        onDismiss = { picking = false },
+        onPick = { v ->
+            picking = false
+            val url = "https://www.youtube.com/watch?v=${v.id}"
+            val parsed = WatchSources.parse(url)
+            send(
+                WatchCommand.Load(
+                    parsed?.kind ?: WatchKind.YOUTUBE, parsed?.url ?: url, v.title.take(120),
+                    channel = v.channel, channelAvatar = v.channelAvatar.orEmpty(),
+                ),
+            )
+        },
+    )
+
     message?.let { Text(stringResource(it), color = p.muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp)) }
     if (!isHost) return
 
@@ -233,6 +249,7 @@ internal fun VsNobarPanel(roomId: String, watch: WatchState?, isHost: Boolean, o
             Pill("+10s", strong = false) { at(10_000) { send(WatchCommand.Seek(it)) } }
             Pill(stringResource(R.string.nb_stop), strong = false) { send(WatchCommand.Clear) }
         }
+        Row { Pill(stringResource(R.string.nbp_pick)) { picking = true } }
         Row {
             BasicTextField(
                 value = link, onValueChange = { link = it }, singleLine = true,

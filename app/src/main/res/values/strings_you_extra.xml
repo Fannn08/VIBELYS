@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="you_profile_sub">Lihat dan atur profil</string>
+    <string name="you_profile_signin">Masuk ke akun VIBELYS</string>
+    <string name="you_profile_signin_sub">Untuk profil, teman, chat, dan nobar</string>
+    <string name="you_manage">Kelola akun</string>
+    <string name="you_manage_look">Hiasan profil</string>
+    <string name="you_manage_friends">Teman &amp; Chat</string>
+</resources>

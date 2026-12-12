@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nbp_pick">Pick a video from YouTube</string>
+    <string name="nbp_search">Search YouTube videos</string>
+    <string name="nbp_go">Search</string>
+    <string name="nbp_empty">No videos could be loaded.</string>
+    <string name="nbp_retry">Try again</string>
+    <string name="nbp_c_all">All</string>
+    <string name="nbp_c_live">Live</string>
+    <string name="nbp_c_music">Music</string>
+    <string name="nbp_c_gaming">Gaming</string>
+    <string name="nbp_c_news">News</string>
+    <string name="nbp_c_sport">Sports</string>
+    <string name="nbp_c_film">Film &amp; TV</string>
+    <string name="nbp_c_comedy">Comedy</string>
+    <string name="nbp_c_tech">Tech</string>
+    <string name="nbp_c_cook">Cooking</string>
+    <string name="nbp_c_learn">Learning</string>
+</resources>
