@@ -48,6 +48,7 @@ import com.zann.music.data.profile.ProfileFx
 import com.zann.music.feature.social.SocialIdentity
 import com.zann.music.ui.components.AuraWash
 import com.zann.music.ui.components.AvatarRing
+import com.zann.music.ui.components.ExclusiveCover
 import com.zann.music.ui.components.FrameWash
 import com.zann.music.ui.components.FramedAvatar
 import com.zann.music.ui.icons.AuIcons
@@ -60,16 +61,18 @@ import org.json.JSONObject
 
 /** Kartu profil teman: sampul, aura, bingkai, dan efek nama pilihannya. */
 @Composable
-internal fun VsProfileCard(user: VsUser, onClose: () -> Unit) {
+internal fun VsProfileCard(user: VsUser, onOpen: () -> Unit, onClose: () -> Unit) {
     val p = LocalPalette.current
     Dialog(onDismissRequest = onClose) {
         Box(Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(24.dp)).background(p.surfaceHigh), contentAlignment = Alignment.Center) {
-            FrameWash(user.frame, user.cover, Modifier.fillMaxSize())
+            if (user.cover != ProfileCover.NONE) ExclusiveCover(user.cover, Modifier.fillMaxSize())
+            FrameWash(user.frame, ProfileCover.NONE, Modifier.fillMaxSize())
             if (user.fx != ProfileFx.NONE) AuraWash(user.fx, Modifier.fillMaxSize())
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(28.dp)) {
                 VsAvatar(user, 96.dp)
                 EffectName(user.username, user.effect, 22.sp)
             }
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp)) { Pill(stringResource(R.string.vs_profile), onClick = onOpen) }
         }
     }
 }
@@ -143,7 +146,8 @@ object VsProfileScreen {
                 Text(stringResource(R.string.vs_look_title), color = p.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
             Box(Modifier.fillMaxWidth().padding(16.dp).height(200.dp).clip(RoundedCornerShape(20.dp)).background(p.surfaceHigher), contentAlignment = Alignment.Center) {
-                FrameWash(shownFrame, shownCover, Modifier.fillMaxSize())
+                if (shownCover != ProfileCover.NONE) ExclusiveCover(shownCover, Modifier.fillMaxSize())
+                FrameWash(shownFrame, ProfileCover.NONE, Modifier.fillMaxSize())
                 if (shownFx != ProfileFx.NONE) AuraWash(shownFx, Modifier.fillMaxSize())
                 Box(contentAlignment = Alignment.Center) {
                     if (shownFx != ProfileFx.NONE) AvatarRing(shownFx, 96.dp, Modifier.size(150.dp))

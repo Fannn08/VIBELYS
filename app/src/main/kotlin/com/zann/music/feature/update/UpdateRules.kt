@@ -28,8 +28,8 @@ object UpdateRules {
     /** Room kept free on top of the file, for the system's own copy while it installs. */
     const val SPACE_MARGIN = 16L * 1024 * 1024
 
-    private val PART = Regex("^Auvalys-(\\d{1,9})\\.apk\\.part$")
-    private val APK = Regex("^Auvalys-(\\d{1,9})\\.apk$")
+    private val PART = Regex("^Vibelys-(\\d{1,9})\\.apk\\.part$")
+    private val APK = Regex("^Vibelys-(\\d{1,9})\\.apk$")
 
     /** Versions are compared by code, never by name ("5.0.0-beta.48" and "5.0.0-beta.49" have the same number part). */
     fun isNewer(latestCode: Long, installedCode: Long): Boolean = latestCode > installedCode
@@ -129,9 +129,9 @@ object UpdateRules {
 
     // cache housekeeping ------------------------------------------------------------------------------------------------
 
-    fun partName(code: Long): String = "Auvalys-$code.apk.part"
+    fun partName(code: Long): String = "Vibelys-$code.apk.part"
 
-    fun apkName(code: Long): String = "Auvalys-$code.apk"
+    fun apkName(code: Long): String = "Vibelys-$code.apk"
 
     /**
      * The names to delete from the update cache at start: the APK that was installed (its code is not above the

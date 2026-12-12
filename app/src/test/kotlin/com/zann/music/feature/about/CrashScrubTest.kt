@@ -256,7 +256,7 @@ class CrashScrubTest {
     fun `the whole text report of the ITEL phone is scrubbed line by line`() {
         val report =
             listOf(
-                "Auvalys crash report",
+                "VIBELYS crash report",
                 "2026-11-30 07:12:44 +0700",
                 "",
                 "Device: ITEL 23116PN5BC",

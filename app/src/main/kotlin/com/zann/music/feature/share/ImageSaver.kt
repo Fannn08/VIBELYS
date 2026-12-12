@@ -26,7 +26,7 @@ import java.util.Locale
  * Saving and sharing pictures made by the app (posters, song cards, streak and recap pictures).
  *
  * Saving follows the MediaStore rules of each Android version, the way that works on Xiaomi and Samsung too:
- * - Android 10+: a pending row in the Images collection of the primary volume with RELATIVE_PATH "Pictures/Auvalys/",
+ * - Android 10+: a pending row in the Images collection of the primary volume with RELATIVE_PATH "Pictures/VIBELYS/",
  *   written, then published; a failed write deletes the row again. No permission.
  * - Android 8 and 9: a plain file in the public Pictures/Auvalys folder (needs WRITE_EXTERNAL_STORAGE, asked by the
  *   caller), then announced to the media scanner.
@@ -39,7 +39,7 @@ object ImageSaver {
         JPEG("image/jpeg", "jpg", Bitmap.CompressFormat.JPEG),
     }
 
-    private const val FOLDER = "Auvalys"
+    private const val FOLDER = "VIBELYS"
     /** Inside the cache folder the app's FileProvider ("<applicationId>.files", owned by the library) shares. */
     private const val SHARE_DIR = "shared/pictures"
     private const val SHARE_KEEP_MS = 60 * 60 * 1000L

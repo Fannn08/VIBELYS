@@ -57,14 +57,14 @@ internal object Posters {
     suspend fun shareStreak(context: Context, s: StreakState): Boolean =
         attempt(context) {
             val bmp = withContext(Dispatchers.Default) { drawStreak(context, s) }
-            withContext(Dispatchers.IO) { save(context, bmp, "auvalys-streak.png") }
+            withContext(Dispatchers.IO) { save(context, bmp, "vibelys-streak.png") }
         }
 
     /** The recap picture of [v] (v6, b58), drawn by [RecapPoster] off the main thread. */
     suspend fun shareRecap(context: Context, v: RecapV6): Boolean =
         attempt(context) {
             val bmp = RecapPoster.render(context, v)
-            withContext(Dispatchers.IO) { save(context, bmp, "auvalys-recap.png") }
+            withContext(Dispatchers.IO) { save(context, bmp, "vibelys-recap.png") }
         }
 
     private suspend fun attempt(context: Context, make: suspend () -> File): Boolean =

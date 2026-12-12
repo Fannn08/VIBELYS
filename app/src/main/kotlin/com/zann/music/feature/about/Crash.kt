@@ -95,7 +95,7 @@ object CrashHandler {
         val code = versionCode(info)
         val outOfMemory = generateSequence(error) { it.cause.takeIf { c -> c !== it } }.take(10).any { it is OutOfMemoryError }
         return buildString {
-            appendLine("Auvalys crash report")
+            appendLine("VIBELYS crash report")
             appendLine(SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date()))
             appendLine()
             appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
@@ -134,7 +134,7 @@ class CrashActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val report = CrashHandler.reportOf(intent).ifBlank { "Auvalys crash report\n(no details)" }
+        val report = CrashHandler.reportOf(intent).ifBlank { "VIBELYS crash report\n(no details)" }
         // only the plain consent file and the report file are read here: DataStore and Room never open in this process
         // a copy of the app that is not recognised (docs/spec/SEAL.md) sends nothing: no question, no "sending" line; the
         // file stays where it is until it is old
@@ -213,7 +213,7 @@ class CrashActivity : ComponentActivity() {
         val sent =
             runCatching {
                 val dir = File(cacheDir, "shared").apply { mkdirs() }
-                val file = File(dir, "auvalys_crash_$stamp.txt").apply { writeText(report) }
+                val file = File(dir, "vibelys_crash_$stamp.txt").apply { writeText(report) }
                 val uri = FileProvider.getUriForFile(this, LookFileProvider.authority(this), file)
                 val send =
                     Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, getString(R.string.look_crash_subject))

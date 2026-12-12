@@ -286,7 +286,7 @@ internal fun shareUri(context: Context, file: File): Uri = FileProvider.getUriFo
 
 /** Writes the picture to the cache; returns its shareable address. */
 private fun pngUri(context: Context, bitmap: Bitmap): Uri {
-    val file = File(shareDir(context), "auvalys_lyrics_${System.currentTimeMillis()}.png")
+    val file = File(shareDir(context), "vibelys_lyrics_${System.currentTimeMillis()}.png")
     FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     return shareUri(context, file)
 }

@@ -100,8 +100,8 @@ class CrashAdminDataTest {
     fun `Salin puts the version code on the first line and then the whole trace`() {
         val i = CrashAdminData.parse(contractExample)!!.items[0]
         val text = CrashAdminData.copyText(i)
-        assertEquals("Auvalys 5.0.0-beta.48 (548)", text.lineSequence().first())
-        assertEquals("Auvalys 5.0.0-beta.48 (548)\n" + i.trace, text)
+        assertEquals("VIBELYS 5.0.0-beta.48 (548)", text.lineSequence().first())
+        assertEquals("VIBELYS 5.0.0-beta.48 (548)\n" + i.trace, text)
     }
 
     @Test

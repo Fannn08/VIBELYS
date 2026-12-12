@@ -346,7 +346,7 @@ class ShareVideoModel(app: Application) : AndroidViewModel(app) {
         pausePreview()
         val app = getApplication<Application>()
         val c = clip
-        val out = File(shareDir(app), "auvalys_video_${System.currentTimeMillis()}.mp4")
+        val out = File(shareDir(app), "vibelys_video_${System.currentTimeMillis()}.mp4")
         val j =
             VideoExport.Job(
                 app, graph, scene(), input.songId, c, out,
@@ -399,7 +399,7 @@ class ShareVideoModel(app: Application) : AndroidViewModel(app) {
                         val r = VideoRenderer(app, sc, w, h)
                         r.draw(android.graphics.Canvas(bmp), t)
                         r.release()
-                        File(shareDir(app), "auvalys_card_" + System.currentTimeMillis() + ".png").also { out ->
+                        File(shareDir(app), "vibelys_card_" + System.currentTimeMillis() + ".png").also { out ->
                             out.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                             bmp.recycle()
                         }

@@ -1,10 +1,8 @@
 package com.zann.music.feature.vsocial
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.view.SurfaceView
 import android.view.View
-import android.webkit.WebView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,7 +41,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.zann.engine.stream.choose
+import com.zann.engine.stream.chooseVideo
 import com.zann.music.R
+import com.zann.music.graph
 import com.zann.music.data.room.watch.WatchClock
 import com.zann.music.data.room.watch.WatchCommand
 import com.zann.music.data.room.watch.WatchKind
@@ -53,11 +54,9 @@ import com.zann.music.data.room.watch.WatchSync
 import com.zann.music.ui.theme.LocalPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import org.json.JSONArray
-import kotlin.coroutines.resume
+import kotlinx.coroutines.cancel
 
-/** Pemutar video nobar. YouTube lewat pemutar resmi (IFrame) di WebView, tautan langsung lewat ExoPlayer. */
+/** Pemutar video nobar. YouTube dan tautan langsung sama-sama lewat ExoPlayer. */
 private interface NobarPlayer {
     val view: View
     var failed: Boolean
@@ -98,60 +97,66 @@ private class DirectPlayer(context: Context) : NobarPlayer {
     override fun release() { exo.release() }
 }
 
-@SuppressLint("SetJavaScriptEnabled")
-private class YouTubePlayer(context: Context) : NobarPlayer {
-    private val web = WebView(context)
+/**
+ * YouTube lewat ExoPlayer, seperti VIBELYS 2.1.17: URL stream asli di-resolve sendiri (bukan IFrame/WebView, yang memberi
+ * layar hitam bila penyematan ditolak). Trek video H.264 (maks 720p) dan audio digabung lewat [MergingMediaSource].
+ */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+private class YouTubePlayer(private val context: Context) : NobarPlayer {
+    private val exo = ExoPlayer.Builder(context).build()
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate)
+    private var job: kotlinx.coroutines.Job? = null
+    @Volatile private var resolving = false
     override var failed = false
-    override val view: View get() = web
+    override val view: View = SurfaceView(context).also { exo.setVideoSurfaceView(it) }
 
     init {
-        web.settings.javaScriptEnabled = true
-        web.settings.domStorageEnabled = true
-        web.settings.mediaPlaybackRequiresUserGesture = false
-        web.loadDataWithBaseURL("https://com.zann.music", PAGE, "text/html", "utf-8", null)
+        exo.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), false)
+        exo.addListener(object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) { failed = true }
+        })
     }
-
-    private fun js(code: String) = web.evaluateJavascript(code, null)
 
     override fun load(url: String, startMs: Long, play: Boolean) {
         val id = WatchSources.youtubeId(url) ?: return
         failed = false
-        // halaman mungkin belum selesai dimuat: ulangi sampai fungsinya ada
-        val call = "load('$id'," + (startMs / 1000.0) + "," + play + ")"
-        fun send() {
-            web.evaluateJavascript("typeof load=='function' ? ($call, true) : false") { if (it != "true") web.postDelayed({ send() }, 300) }
+        job?.cancel()
+        resolving = true
+        exo.stop()
+        job = scope.launch {
+            try {
+                val set = kotlinx.coroutines.withTimeout(25_000) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        com.zann.engine.stream.StreamResolver(context.graph.youtube.innerTube).resolve(id)
+                    }
+                }
+                val audio = set.choose(preferOpus = false) ?: error("no audio")
+                val video = set.chooseVideo(720)
+                val http = androidx.media3.datasource.DefaultHttpDataSource.Factory().setUserAgent(set.userAgent).setAllowCrossProtocolRedirects(true)
+                val factory = androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(http)
+                val audioSource = factory.createMediaSource(MediaItem.fromUri(audio.url))
+                val source = if (video != null) {
+                    androidx.media3.exoplayer.source.MergingMediaSource(factory.createMediaSource(MediaItem.fromUri(video.url)), audioSource)
+                } else audioSource
+                exo.setMediaSource(source, startMs)
+                exo.playWhenReady = play
+                exo.prepare()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failed = true
+            } finally {
+                resolving = false
+            }
         }
-        send()
     }
 
-    override fun play() = js("if(ready)p.playVideo()")
-    override fun pause() = js("if(ready)p.pauseVideo()")
-    override fun seek(ms: Long) = js("if(ready)p.seekTo(" + (ms / 1000.0) + ",true)")
-    override fun stop() = js("if(ready)p.stopVideo()")
-
-    override suspend fun snapshot(): Triple<Long, Boolean, Boolean> = suspendCancellableCoroutine { c ->
-        web.evaluateJavascript("typeof state=='function' ? state() : [0,-1,0]") { raw ->
-            val a = runCatching { JSONArray(raw) }.getOrNull()
-            val s = a?.optInt(1, -1) ?: -1
-            if ((a?.optInt(2) ?: 0) != 0) failed = true
-            // 0 = selesai (dianggap tetap "memutar" supaya tidak diulang terus), 1 = memutar, 3 = buffering
-            c.resume(Triple(a?.optLong(0) ?: 0L, s == 0 || s == 1 || s == 3, s == -1 || s == 3 || s == 5))
-        }
-    }
-
-    override fun release() = web.destroy()
-
-    private companion object {
-        const val PAGE = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>html,body{margin:0;height:100%;background:#000}#p{width:100%;height:100%}</style></head><body><div id="p"></div>
-<script src="https://www.youtube.com/iframe_api"></script><script>
-var p,ready=false,pending=null,err=0;
-function onYouTubeIframeAPIReady(){p=new YT.Player('p',{width:'100%',height:'100%',playerVars:{playsinline:1,controls:0,rel:0},
-events:{onReady:function(){ready=true;if(pending){pending();pending=null}},onError:function(e){err=e.data}}})}
-function load(id,s,play){err=0;var f=function(){if(play)p.loadVideoById(id,s);else p.cueVideoById(id,s)};if(ready)f();else pending=f}
-function state(){return ready?[Math.round(p.getCurrentTime()*1000),p.getPlayerState(),err]:[0,-1,err]}
-</script></body></html>"""
-    }
+    override fun play() { exo.play() }
+    override fun pause() { exo.pause() }
+    override fun seek(ms: Long) { exo.seekTo(ms) }
+    override fun stop() { job?.cancel(); resolving = false; exo.stop() }
+    override suspend fun snapshot() = Triple(exo.currentPosition, exo.playWhenReady, resolving || exo.playbackState != Player.STATE_READY)
+    override fun release() { job?.cancel(); scope.cancel(); exo.release() }
 }
 
 @Composable

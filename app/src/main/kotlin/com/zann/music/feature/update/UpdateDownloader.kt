@@ -37,7 +37,7 @@ sealed interface DownloadOutcome {
 }
 
 /**
- * Downloads the APK of a manifest to `<dir>/Auvalys-<code>.apk.part` and renames it to `Auvalys-<code>.apk` when it is
+ * Downloads the APK of a manifest to `<dir>/Vibelys-<code>.apk.part` and renames it to `Vibelys-<code>.apk` when it is
  * complete (UPDATE-CRASH.md 2.2). A partial file of the same code is continued with a `Range` request; a server that
  * answers the whole file again (or a bad range) makes it start over once. The client is injected, so tests fake the
  * server. Cancelling the coroutine cancels the call and keeps the partial file.

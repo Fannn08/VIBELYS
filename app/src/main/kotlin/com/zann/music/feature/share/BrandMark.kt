@@ -35,7 +35,7 @@ object BrandMark {
                 color = Gfx.withAlpha(0xFFF2F4F7.toInt(), 0.97f)
                 setShadowLayer(10f, 0f, 3f, Gfx.withAlpha(Color.BLACK, 0.55f))
             }
-        val word = "Auvalys"
+        val word = "VIBELYS"
         val tw = text.measureText(word)
         val total = tile + gap + tw
         val left = (posterW - total) / 2f

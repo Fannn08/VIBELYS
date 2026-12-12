@@ -439,7 +439,7 @@ class PlayerConnection(context: Context) {
         val m = item?.mediaMetadata
         val link = if (item?.isLocal == true) app.getString(R.string.playback_device_file) else "https://music.youtube.com/watch?v=${issue.mediaId}"
         return buildString {
-            appendLine("Auvalys playback report")
+            appendLine("VIBELYS playback report")
             appendLine("Time: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).format(Date(issue.atMs)))
             appendLine("App: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             appendLine("CPU: ${Build.SUPPORTED_ABIS.joinToString()}")

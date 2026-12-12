@@ -55,7 +55,7 @@ class CrashExportTest {
         val text = CrashAdminData.exportText(listOf(item(1, lastAt = 1_000), item(3, lastAt = 3_000), item(2, lastAt = 2_000)), day, utc)
         val blocks = text.split("\n" + CrashAdminData.EXPORT_RULE + "\n")
         assertEquals(4, blocks.size)
-        assertEquals("Auvalys crash reports\nExported: 1970-01-02 00:00:00 +0000 (86400000)\nReports: 3\n", blocks[0])
+        assertEquals("VIBELYS crash reports\nExported: 1970-01-02 00:00:00 +0000 (86400000)\nReports: 3\n", blocks[0])
         // newest lastAt first
         assertEquals(listOf("a.b(C.kt:3)", "a.b(C.kt:2)", "a.b(C.kt:1)"), blocks.drop(1).map { b -> Regex("a\\.b\\(C\\.kt:\\d+\\)").find(b)!!.value })
     }
@@ -65,9 +65,9 @@ class CrashExportTest {
         val one = item(7, lastAt = 2 * day, firstAt = day, devices = listOf("ITEL 23116PN5BC|35", "Pixel 8|34"), trace = "java.lang.IndexOutOfBoundsException: index=1\n at a89.b(r8-map-id-aa:55)\nCaused by: x\n at y.z(Z.kt:9)\n\n")
         val text = CrashAdminData.exportText(listOf(one), 0L, jakarta)
         val expected =
-            "Auvalys crash reports\nExported: -\nReports: 1\n" +
+            "VIBELYS crash reports\nExported: -\nReports: 1\n" +
                 "\n" + CrashAdminData.EXPORT_RULE + "\n" +
-                "Auvalys 5.0.0-beta.48 (548)\n" +
+                "VIBELYS 5.0.0-beta.48 (548)\n" +
                 "Device: ITEL 23116PN5BC, SDK 35\n" +
                 "Package: com.zann.music.preview\n" +
                 "Thread: main\n" +
@@ -79,14 +79,14 @@ class CrashExportTest {
                 "java.lang.IndexOutOfBoundsException: index=1\n at a89.b(r8-map-id-aa:55)\nCaused by: x\n at y.z(Z.kt:9)\n"
         assertEquals(expected, text)
         // the first line of a block is the line "Salin" writes, so a tool reads the code from either
-        assertEquals(CrashAdminData.copyText(one).lineSequence().first(), "Auvalys 5.0.0-beta.48 (548)")
+        assertEquals(CrashAdminData.copyText(one).lineSequence().first(), "VIBELYS 5.0.0-beta.48 (548)")
     }
 
     @Test
     fun `no phones, no reports and a partial list are written plainly`() {
         assertTrue(CrashAdminData.exportText(listOf(item(1, devices = emptyList())), day, utc).contains("\nDevices: -\n"))
         val empty = CrashAdminData.exportText(emptyList(), day, utc)
-        assertEquals("Auvalys crash reports\nExported: 1970-01-02 00:00:00 +0000 (86400000)\nReports: 0\n", empty)
+        assertEquals("VIBELYS crash reports\nExported: 1970-01-02 00:00:00 +0000 (86400000)\nReports: 0\n", empty)
         assertTrue(CrashAdminData.exportText(listOf(item(1)), day, utc, partial = true).contains("\nPartial: the list was not read to its end\n"))
         assertFalse(CrashAdminData.exportText(listOf(item(1)), day, utc).contains("Partial"))
     }
@@ -99,7 +99,7 @@ class CrashExportTest {
         assertEquals(300, blocks.size)
         blocks.forEachIndexed { i, b ->
             val n = 300 - i
-            assertTrue(b.startsWith("Auvalys 5.0.0-beta.48 (548)\n"))
+            assertTrue(b.startsWith("VIBELYS 5.0.0-beta.48 (548)\n"))
             assertTrue(b.contains("\n\njava.lang.Error: n$n\n at x.y(Z.kt:$n)\n at \"quoted\" \\ back\n"))
         }
     }
@@ -120,7 +120,7 @@ class CrashExportTest {
         val o = parse(json)
         assertEquals(setOf("exportedAt", "app", "count", "reports"), o.keys)
         assertEquals(1764505800000L, o["exportedAt"]!!.jsonPrimitive.long)
-        assertEquals("Auvalys", o["app"]!!.jsonPrimitive.content)
+        assertEquals("VIBELYS", o["app"]!!.jsonPrimitive.content)
         assertEquals(2, o["count"]!!.jsonPrimitive.int)
         val reports = o["reports"] as JsonArray
         assertEquals(listOf(2, 1), reports.map { (it as JsonObject)["id"]!!.jsonPrimitive.int })
@@ -148,7 +148,7 @@ class CrashExportTest {
         val expected =
             "{\n" +
                 "  \"exportedAt\": 5,\n" +
-                "  \"app\": \"Auvalys\",\n" +
+                "  \"app\": \"VIBELYS\",\n" +
                 "  \"count\": 1,\n" +
                 "  \"reports\": [\n" +
                 "    {\n" +
@@ -175,7 +175,7 @@ class CrashExportTest {
     @Test
     fun `no reports and no phones are empty arrays, and a partial list says so`() {
         val empty = CrashAdminData.exportJson(emptyList(), 5L)
-        assertEquals("{\n  \"exportedAt\": 5,\n  \"app\": \"Auvalys\",\n  \"count\": 0,\n  \"reports\": []\n}\n", empty)
+        assertEquals("{\n  \"exportedAt\": 5,\n  \"app\": \"VIBELYS\",\n  \"count\": 0,\n  \"reports\": []\n}\n", empty)
         assertEquals(0, (parse(empty)["reports"] as JsonArray).size)
         val noPhones = parse(CrashAdminData.exportJson(listOf(item(1, devices = emptyList())), 5L))
         assertEquals(0, ((noPhones["reports"] as JsonArray)[0] as JsonObject)["devices"].let { it as JsonArray }.size)
@@ -348,21 +348,21 @@ class CrashExportTest {
     @Test
     fun `the file name carries the time in the phone's zone and the kind`() {
         val now = day + 3_723_000L
-        assertEquals("auvalys-crash-reports-19700102_010203.txt", CrashExport.fileName(now, json = false, zone = utc))
-        assertEquals("auvalys-crash-reports-19700102_010203.json", CrashExport.fileName(now, json = true, zone = utc))
-        assertEquals("auvalys-crash-reports-19700102_080203.txt", CrashExport.fileName(now, json = false, zone = jakarta))
+        assertEquals("vibelys-crash-reports-19700102_010203.txt", CrashExport.fileName(now, json = false, zone = utc))
+        assertEquals("vibelys-crash-reports-19700102_010203.json", CrashExport.fileName(now, json = true, zone = utc))
+        assertEquals("vibelys-crash-reports-19700102_080203.txt", CrashExport.fileName(now, json = false, zone = jakarta))
         assertTrue(CrashExport.isExportName(CrashExport.fileName(now, json = true, zone = utc)))
     }
 
     @Test
     fun `only exports older than a day are stale, and nothing else is ever touched`() {
         val now = 10 * day
-        val name = "auvalys-crash-reports-19700102_010203.txt"
+        val name = "vibelys-crash-reports-19700102_010203.txt"
         assertTrue(CrashExport.isStale(name, now - day - 1, now))
         assertFalse(CrashExport.isStale(name, now - day, now))
         assertFalse(CrashExport.isStale(name, now - day / 2, now))
-        assertTrue(CrashExport.isStale("auvalys-crash-reports-x.json", 0, now))
-        for (other in listOf("auvalys_crash_20261130_010203.txt", "other.txt", "auvalys-crash-reports-x.pdf", "auvalys-crash-reports", "cover.png")) {
+        assertTrue(CrashExport.isStale("vibelys-crash-reports-x.json", 0, now))
+        for (other in listOf("auvalys_crash_20261130_010203.txt", "other.txt", "vibelys-crash-reports-x.pdf", "auvalys-crash-reports", "cover.png")) {
             assertFalse(other, CrashExport.isStale(other, 0, now))
         }
     }
@@ -371,11 +371,11 @@ class CrashExportTest {
     fun `writing an export deletes the old exports of the folder and keeps the other files`() {
         val dir = tmp.newFolder("shared")
         val now = 10 * day
-        val old = File(dir, "auvalys-crash-reports-19700101_000000.txt").apply { writeText("old"); setLastModified(now - 2 * day) }
-        val oldJson = File(dir, "auvalys-crash-reports-19700101_000001.json").apply { writeText("{}"); setLastModified(now - day - 5_000) }
-        val fresh = File(dir, "auvalys-crash-reports-19700109_000000.txt").apply { writeText("fresh"); setLastModified(now - day / 2) }
+        val old = File(dir, "vibelys-crash-reports-19700101_000000.txt").apply { writeText("old"); setLastModified(now - 2 * day) }
+        val oldJson = File(dir, "vibelys-crash-reports-19700101_000001.json").apply { writeText("{}"); setLastModified(now - day - 5_000) }
+        val fresh = File(dir, "vibelys-crash-reports-19700109_000000.txt").apply { writeText("fresh"); setLastModified(now - day / 2) }
         val crashShare = File(dir, "auvalys_crash_20261101_000000.txt").apply { writeText("share"); setLastModified(now - 5 * day) }
-        val file = CrashExport.write(dir, "auvalys-crash-reports-19700111_000000.txt", sequenceOf("a", "🎵", "c\n"), now)
+        val file = CrashExport.write(dir, "vibelys-crash-reports-19700111_000000.txt", sequenceOf("a", "🎵", "c\n"), now)
         assertEquals("a🎵c\n", file.readText(Charsets.UTF_8))
         assertEquals(dir.canonicalPath, file.parentFile!!.canonicalPath)
         assertFalse(old.exists())

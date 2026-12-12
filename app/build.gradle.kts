@@ -166,8 +166,8 @@ abstract class NoticesTask : DefaultTask() {
         val kept = comps.filter { strs(it, "maven").isEmpty() || libsOf.getValue(str(it, "id")!!).isNotEmpty() }
         val out = StringBuilder()
         val rule = "-".repeat(78) + "\n"
-        out.append("Auvalys - third-party notices\n").append("=".repeat(29)).append("\n\n")
-        out.append("Auvalys is closed-source software by DAPZ.DEV. It contains the open-source components listed below.\n")
+        out.append("VIBELYS - third-party notices\n").append("=".repeat(32)).append("\n\n")
+        out.append("VIBELYS is closed-source software by Zann. It contains the open-source components listed below.\n")
         out.append("Each component stays under its own licence; the copyright lines, notices and licence texts that\n")
         out.append("these licences ask to be passed on are reproduced in full in this file.\n")
         out.append("Built for the ${variantName.get()} variant from app/licenses/components.json.\n\n")

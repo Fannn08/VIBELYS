@@ -84,3 +84,27 @@ Batasan yang diketahui:
 - Teks baru: `res/values/strings_discord.xml` (Indonesia) dan `res/values-en/strings_discord.xml`, awalan `dcx_`.
 - Lapisan data Discord (`data/discord/*`) sama persis dengan 2.1.17, tidak diubah.
 - Belum: baris lirik di status (pemutar v3 belum mengisi `PresenceTrack.lyric`), jadi sakelar lirik sengaja tidak ditampilkan. Pratinjau memakai teks contoh, bukan lagu yang sedang diputar.
+
+## Tahap 5b — Profil lengkap (dari fix4, belum dikompilasi)
+- Layar baru `feature/vsocial/VsProfileHome.kt` (Pengaturan > Akun > Teman & Chat > Profil; juga dari tombol "Profil" di daftar teman dan kartu profil): sampul (foto kustom + bingkai/sampul bawaan + aura), foto profil dengan bingkai dan aura, nama dengan efek, centang, lagu yang sedang didengar, bio, daftar teman (bisa dibuka berantai), tombol teman/chat.
+- Profil sendiri: Ganti/Hapus foto (galeri -> JPEG 256 px <= 65 KB, /v1/avatar/set), Ganti/Hapus sampul (JPEG 720x405 <= 115 KB, /v1/banner/set), bio (disimpan lewat /v1/sync tanpa menghapus bidang lain), tautan ke "Hiasan profil" (pilih bingkai/aura/sampul/efek nama yang dimiliki) dan "Kaitkan Discord" (halaman Discord).
+- `VsApi`: `profile`, `patchProfile`, `setAvatar`, `setBanner`, `bannerUrl`; `VsScreen` menerima arg `peer` untuk membuka chat langsung.
+
+## Tahap 5c: nama Auvalys diganti VIBELYS
+Nama yang tampil ke pengguna dan nama file/folder: vibelys-recap.png, VIBELYS-Song/Streak/Recap/Poster, folder Music/Downloads/Pictures/Movies "VIBELYS", cadangan VIBELYS_*.backup, APK Vibelys-<kode>.apk, laporan crash, teks licence. Nama class, tag log, skema auvalys:// dan nama database tidak diubah.
+
+## Tahap 5d - Nobar, suara, dan hiasan profil di room (belum dikompilasi)
+- Nobar YouTube: `VsNobar.kt` tidak lagi memakai IFrame/WebView (penyebab layar hitam). `YouTubePlayer` sekarang ExoPlayer: stream di-resolve lewat `StreamResolver` engine, video H.264 maks 720p + audio digabung dengan `MergingMediaSource` (progresif, tanpa library baru, jadi daftar lisensi tidak berubah). Tautan langsung (.mp4/.m3u8) tetap lewat `DirectPlayer`. Kontrol Host dan sinkron tidak diubah.
+- Suara: di `VsRoomUi.kt`, begitu masuk room suara tersambung otomatis sebagai pendengar (mic tetap mati), dicoba ulang dengan jeda bertahap bila gagal, seperti 2.1.17. Tombol "Keluar suara" menghentikan sambung otomatis sampai "Gabung suara" ditekan lagi.
+- Hiasan profil: `VsLooks.kt` (baru) mengambil efek nama, bingkai, aura, dan versi foto anggota lewat profil publik, di-cache 10 menit. Daftar anggota room dan gelembung chat room sekarang menampilkan avatar berbingkai/aura dan nama dengan efek (setara `MemberStyles` 2.1.17).
+- Perbaikan: `VsRoomState.member(name)` dipakai `VsRoomUi` tetapi belum ada; ditambahkan di `VsRoomApi.kt`.
+- Belum: kamera/kualitas resolusi nobar, siaran langsung YouTube, dan seluruh isi `ProfileVisuals` 2.1.17 (halaman profil sudah punya sampul, bingkai, aura, efek nama; tampilan detailnya belum disamakan piksel demi piksel).
+
+## Tahap 5e - Sampul eksklusif beranimasi di profil (belum dikompilasi)
+- Dibawa dari 2.1.17 ke `ui/components`: `SakuraCover.kt` (memuat `ExclusiveCover`), `ExclusiveCovers.kt` (Badai, Imut, Gotik, Kabut Hantu; bagian pemutar video sampul sengaja tidak dibawa), `ExclusiveCoversTheme.kt` (10 sampul tematik), `CoverEdgeFx.kt`, dan `res/drawable-nodpi/cover_sakura.webp`.
+- `VsProfileHome` (halaman profil), `VsProfile` (kartu profil dan layar Hiasan profil): sampul eksklusif digambar di atas foto sampul seperti 2.1.17, lalu pudar ke latar, dengan aura dan efek tepi.
+- Belum: aura/bingkai/efek nama di tombol akun Beranda (tata letak Beranda v3 berbeda dari 2.1.17), efek tepi sampul yang dipilih terpisah (di server v3 hanya ada satu pilihan aura), sampul video.
+
+## Tahap 5f - API Streak di panel admin (belum dikompilasi)
+- `admin-server/src/admin.js`: di editor pengguna panel admin (khusus owner) ada bagian "API Streak": nilai 0-99999, gaya api (otomatis/oranye/biru/ungu/emas/pelangi), label lencana maks 16 huruf, tombol Simpan, Tambah +10, dan Cabut. Memakai endpoint yang sudah ada `POST /admin/api/flame`; `node test/flame.test.mjs` lulus 14. Setelah ini deploy ulang Worker (deploy-admin.yml).
+- Belum: aplikasi 3.0.0 belum menampilkan kartu "API Streak" dari server di profil (data `flame` sudah dikirim server di profil sendiri dan teman; kartu api hidup dari 2.1.17 `ApiStreakCard` belum dibawa).

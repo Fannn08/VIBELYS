@@ -28,7 +28,7 @@ object CrashExport {
     /** At most this many pages are read; the server keeps at most 2,000 rows, which is 20 pages of [PAGE_SIZE]. */
     const val MAX_PAGES = 30
 
-    private const val PREFIX = "auvalys-crash-reports-"
+    private const val PREFIX = "vibelys-crash-reports-"
     private const val DAY_MS = 24L * 3600 * 1000
 
     /**

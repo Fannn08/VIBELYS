@@ -92,7 +92,7 @@ object CrashAdminData {
     fun copyText(item: CrashItem): String = headerLine(item) + "\n" + item.trace
 
     /** `Auvalys <name> (<code>)`: the first line of "Salin" and of every block of the text export (tools read the code from it). */
-    fun headerLine(item: CrashItem): String = "Auvalys ${item.name} (${item.code})"
+    fun headerLine(item: CrashItem): String = "VIBELYS ${item.name} (${item.code})"
 
     // ---------------------------------------------------------------------------------------------- export
 
@@ -119,7 +119,7 @@ object CrashAdminData {
         sequence {
             yield(
                 buildString {
-                    append("Auvalys crash reports\n")
+                    append("VIBELYS crash reports\n")
                     append("Exported: ").append(timeText(exportedAt, zone)).append('\n')
                     append("Reports: ").append(items.size).append('\n')
                     if (partial) append("Partial: the list was not read to its end\n")
@@ -161,7 +161,7 @@ object CrashAdminData {
                 buildString {
                     append("{\n")
                     append("  \"exportedAt\": ").append(exportedAt.coerceAtLeast(0L)).append(",\n")
-                    append("  \"app\": \"Auvalys\",\n")
+                    append("  \"app\": \"VIBELYS\",\n")
                     append("  \"count\": ").append(items.size).append(",\n")
                     if (partial) append("  \"partial\": true,\n")
                     append(if (items.isEmpty()) "  \"reports\": []\n" else "  \"reports\": [\n")

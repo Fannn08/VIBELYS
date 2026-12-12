@@ -384,7 +384,7 @@ object UpdateController {
     fun updatesDir(context: Context): File = File(context.cacheDir, "updates")
 
     private fun deleteApks(context: Context) {
-        updatesDir(context).listFiles()?.forEach { if (it.name.startsWith("Auvalys-")) it.delete() }
+        updatesDir(context).listFiles()?.forEach { if (it.name.startsWith("Vibelys-")) it.delete() }
     }
 
     fun canInstall(context: Context): Boolean = runCatching { context.packageManager.canRequestPackageInstalls() }.getOrDefault(false)

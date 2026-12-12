@@ -21,6 +21,8 @@ data class VsMember(val username: String, val host: Boolean, val micMuted: Boole
 
 data class VsRoomState(val id: String, val name: String, val isPrivate: Boolean, val host: String, val members: List<VsMember>, val rev: Long)
 
+fun VsRoomState.member(name: String): VsMember? = members.firstOrNull { it.username.equals(name, ignoreCase = true) }
+
 data class VsRoomSummary(val id: String, val name: String, val isPrivate: Boolean, val host: String, val count: Int, val max: Int, val joined: Boolean) {
     val full: Boolean get() = count >= max
 }

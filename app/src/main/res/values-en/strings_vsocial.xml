@@ -70,4 +70,17 @@
     <string name="vs_look_empty">No decorations have been granted to your account yet.</string>
     <string name="vs_look_failed">Could not load. Check that you are signed in, online, and the server is updated.</string>
     <string name="vs_look_unsent">Not sent to the server. Friends cannot see this change yet; pick again while online.</string>
+    <string name="vs_profile">Profile</string>
+    <string name="vs_loading">Loading…</string>
+    <string name="vs_private_profile">This profile is private.</string>
+    <string name="vs_listener_no">Listener no. %1$d</string>
+    <string name="vs_photo_change">Change photo</string>
+    <string name="vs_photo_remove">Remove photo</string>
+    <string name="vs_cover_change">Change cover</string>
+    <string name="vs_cover_remove">Remove cover</string>
+    <string name="vs_bio">BIO</string>
+    <string name="vs_save">Save</string>
+    <string name="vs_saved">Saved.</string>
+    <string name="vs_bad_image">That photo can\'t be used.</string>
+    <string name="vs_link_discord">Link Discord</string>
 </resources>

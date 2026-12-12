@@ -71,7 +71,7 @@ class UpdateSignersTest {
 class UpdateVerifierTest {
     private val dir: File = Files.createTempDirectory("upd-verify").toFile()
     private val bytes = ByteArray(2048) { (it * 7).toByte() }
-    private val file = File(dir, "Auvalys-549.apk").also { it.writeBytes(bytes) }
+    private val file = File(dir, "Vibelys-549.apk").also { it.writeBytes(bytes) }
     private val hash = UpdateVerifier.sha256(file)
     private val good = manifest(code = 549, size = bytes.size.toLong(), sha256 = hash)
     private val installed = ApkIdentity(PKG, 548, SigningSnapshot(listOf("aa"), listOf("aa")))

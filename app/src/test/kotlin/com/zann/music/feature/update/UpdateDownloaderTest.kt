@@ -68,9 +68,9 @@ class UpdateDownloaderTest {
     @Test
     fun aFreshDownloadWritesTheFileAndReportsProgress() {
         val file = done(download(client(::rangeServer)))
-        assertEquals("Auvalys-549.apk", file.name)
+        assertEquals("Vibelys-549.apk", file.name)
         assertTrue(data.contentEquals(file.readBytes()))
-        assertFalse("the partial file is gone", File(dir, "Auvalys-549.apk.part").exists())
+        assertFalse("the partial file is gone", File(dir, "Vibelys-549.apk.part").exists())
         assertNull("no range for a fresh download", requests.single().header("Range"))
         assertEquals("ends at 100 %", data.size.toLong() to data.size.toLong(), progress.last())
         assertTrue("never above the total", progress.all { it.first in 0..it.second })
@@ -79,7 +79,7 @@ class UpdateDownloaderTest {
 
     @Test
     fun aPartialFileIsContinuedWithARange() {
-        File(dir, "Auvalys-549.apk.part").writeBytes(data.copyOfRange(0, 120_000))
+        File(dir, "Vibelys-549.apk.part").writeBytes(data.copyOfRange(0, 120_000))
         val file = done(download(client(::rangeServer)))
         assertEquals("bytes=120000-", requests.single().header("Range"))
         assertTrue("the joined file is the whole file", data.contentEquals(file.readBytes()))
@@ -88,7 +88,7 @@ class UpdateDownloaderTest {
 
     @Test
     fun aServerThatIgnoresTheRangeStartsOver() {
-        File(dir, "Auvalys-549.apk.part").writeBytes(data.copyOfRange(0, 50_000))
+        File(dir, "Vibelys-549.apk.part").writeBytes(data.copyOfRange(0, 50_000))
         val file = done(download(client { resp(it, 200, bytesBody(data)) }))
         assertEquals("bytes=50000-", requests.single().header("Range"))
         assertTrue(data.contentEquals(file.readBytes()))
@@ -96,7 +96,7 @@ class UpdateDownloaderTest {
 
     @Test
     fun aRangeAnswerThatDoesNotFitStartsOverOnce() {
-        File(dir, "Auvalys-549.apk.part").writeBytes(data.copyOfRange(0, 50_000))
+        File(dir, "Vibelys-549.apk.part").writeBytes(data.copyOfRange(0, 50_000))
         var n = 0
         val file =
             done(
@@ -114,7 +114,7 @@ class UpdateDownloaderTest {
 
     @Test
     fun aRangeNotSatisfiableStartsOver() {
-        File(dir, "Auvalys-549.apk.part").writeBytes(data.copyOfRange(0, 50_000))
+        File(dir, "Vibelys-549.apk.part").writeBytes(data.copyOfRange(0, 50_000))
         val file = done(download(client { if (it.header("Range") != null) resp(it, 416, bytesBody(ByteArray(0))) else rangeServer(it) }))
         assertEquals(2, requests.size)
         assertTrue(data.contentEquals(file.readBytes()))
@@ -122,7 +122,7 @@ class UpdateDownloaderTest {
 
     @Test
     fun aCompletePartialFileIsJustRenamed() {
-        File(dir, "Auvalys-549.apk.part").writeBytes(data)
+        File(dir, "Vibelys-549.apk.part").writeBytes(data)
         val file = done(download(client { error("no request needed") }))
         assertTrue(requests.isEmpty())
         assertTrue(data.contentEquals(file.readBytes()))
@@ -130,7 +130,7 @@ class UpdateDownloaderTest {
 
     @Test
     fun anAlreadyFinishedFileIsNotDownloadedAgain() {
-        File(dir, "Auvalys-549.apk").writeBytes(data)
+        File(dir, "Vibelys-549.apk").writeBytes(data)
         val file = done(download(client { error("no request needed") }))
         assertTrue(requests.isEmpty())
         assertEquals(data.size.toLong(), file.length())
@@ -139,14 +139,14 @@ class UpdateDownloaderTest {
 
     @Test
     fun aFinishedFileOfAnotherSizeIsReplaced() {
-        File(dir, "Auvalys-549.apk").writeBytes(ByteArray(10))
+        File(dir, "Vibelys-549.apk").writeBytes(ByteArray(10))
         val file = done(download(client(::rangeServer)))
         assertTrue(data.contentEquals(file.readBytes()))
     }
 
     @Test
     fun aPartialFileBiggerThanTheRealOneStartsFresh() {
-        File(dir, "Auvalys-549.apk.part").writeBytes(ByteArray(data.size + 5))
+        File(dir, "Vibelys-549.apk.part").writeBytes(ByteArray(data.size + 5))
         val file = done(download(client(::rangeServer)))
         assertNull(requests.single().header("Range"))
         assertTrue(data.contentEquals(file.readBytes()))
@@ -157,9 +157,9 @@ class UpdateDownloaderTest {
         val cut = 100_000
         val outcome = download(client { resp(it, 200, brokenBody(data, cut)) })
         assertEquals(DownloadProblem.NETWORK, (outcome as DownloadOutcome.Failed).problem)
-        val part = File(dir, "Auvalys-549.apk.part")
+        val part = File(dir, "Vibelys-549.apk.part")
         assertEquals("what arrived is kept", cut.toLong(), part.length())
-        assertFalse(File(dir, "Auvalys-549.apk").exists())
+        assertFalse(File(dir, "Vibelys-549.apk").exists())
         // and the next try continues from there
         requests.clear()
         val file = done(download(client(::rangeServer)))
@@ -171,7 +171,7 @@ class UpdateDownloaderTest {
     fun aServerThatClosesEarlyWithoutAnErrorIsANetworkProblem() {
         val outcome = download(client { resp(it, 200, shortBody(data, 1000)) })
         assertEquals(DownloadProblem.NETWORK, (outcome as DownloadOutcome.Failed).problem)
-        assertEquals(1000L, File(dir, "Auvalys-549.apk.part").length())
+        assertEquals(1000L, File(dir, "Vibelys-549.apk.part").length())
     }
 
     @Test
@@ -186,7 +186,7 @@ class UpdateDownloaderTest {
 
     @Test
     fun theDailyLimitIsNotRetriedAndKeepsThePartialFile() {
-        val part = File(dir, "Auvalys-549.apk.part")
+        val part = File(dir, "Vibelys-549.apk.part")
         part.writeBytes(data.copyOfRange(0, 70_000))
         val outcome = download(client { resp(it, 429, bytesBody(ByteArray(0)), "Retry-After" to "3600") })
         assertEquals(DownloadProblem.RATE_LIMITED, (outcome as DownloadOutcome.Failed).problem)
@@ -197,7 +197,7 @@ class UpdateDownloaderTest {
 
     @Test
     fun aBusyServerIsWaitedOutOnceAndThenTheDownloadContinues() {
-        File(dir, "Auvalys-549.apk.part").writeBytes(data.copyOfRange(0, 70_000))
+        File(dir, "Vibelys-549.apk.part").writeBytes(data.copyOfRange(0, 70_000))
         var n = 0
         val file = done(download(client { if (++n == 1) resp(it, 503, bytesBody(ByteArray(0)), "Retry-After" to "7") else rangeServer(it) }))
         assertEquals("waited the seconds the server asked", listOf(7_000L), slept)
@@ -208,7 +208,7 @@ class UpdateDownloaderTest {
 
     @Test
     fun aBusyServerThatStaysBusyFailsAfterTheOneRetry() {
-        val part = File(dir, "Auvalys-549.apk.part")
+        val part = File(dir, "Vibelys-549.apk.part")
         part.writeBytes(data.copyOfRange(0, 70_000))
         val outcome = download(client { resp(it, 503, bytesBody(ByteArray(0)), "Retry-After" to "30") })
         assertEquals(DownloadProblem.BUSY, (outcome as DownloadOutcome.Failed).problem)
@@ -234,7 +234,7 @@ class UpdateDownloaderTest {
 
     @Test
     fun aResumeIsOneRangeRequestNeverManySmallOnes() {
-        File(dir, "Auvalys-549.apk.part").writeBytes(data.copyOfRange(0, 200_000))
+        File(dir, "Vibelys-549.apk.part").writeBytes(data.copyOfRange(0, 200_000))
         done(download(client(::rangeServer)))
         assertEquals(1, requests.size)
         assertEquals("bytes=200000-", requests.single().header("Range"))
@@ -243,7 +243,7 @@ class UpdateDownloaderTest {
     @Test
     fun aDownloadAsksAtMostThreeTimesWhateverTheServerSays() {
         // a bad range answer (restart) and then a busy answer (one wait): never more than 3 requests for one tap
-        File(dir, "Auvalys-549.apk.part").writeBytes(data.copyOfRange(0, 50_000))
+        File(dir, "Vibelys-549.apk.part").writeBytes(data.copyOfRange(0, 50_000))
         var n = 0
         val outcome =
             download(
@@ -269,7 +269,7 @@ class UpdateDownloaderTest {
     fun aServerSendingMoreThanTheManifestSaysIsRefusedAndDeleted() {
         val outcome = download(client { resp(it, 200, chunkedBody(data + ByteArray(10))) })
         assertEquals(DownloadProblem.SERVER, (outcome as DownloadOutcome.Failed).problem)
-        assertFalse(File(dir, "Auvalys-549.apk.part").exists())
+        assertFalse(File(dir, "Vibelys-549.apk.part").exists())
     }
 
     @Test
@@ -281,7 +281,7 @@ class UpdateDownloaderTest {
     @Test
     fun cancellingStopsTheTransferAndKeepsWhatArrived() {
         var thrown: Throwable? = null
-        val part = File(dir, "Auvalys-549.apk.part")
+        val part = File(dir, "Vibelys-549.apk.part")
         runBlocking {
             val job =
                 launch {
@@ -299,7 +299,7 @@ class UpdateDownloaderTest {
         // a cancelled call is the coroutine's cancellation, never reported as a network problem
         assertTrue("a CancellationException came out", thrown is CancellationException)
         assertTrue("what arrived is kept for the next try", part.length() in 1000 until data.size.toLong())
-        assertFalse(File(dir, "Auvalys-549.apk").exists())
+        assertFalse(File(dir, "Vibelys-549.apk").exists())
     }
 
     // bodies ---------------------------------------------------------------------------------------------------------------

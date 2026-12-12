@@ -102,7 +102,7 @@ object UpdateInstaller {
         try {
             installer.openSession(id).use { session ->
                 apk.inputStream().use { input ->
-                    session.openWrite("Auvalys.apk", 0L, apk.length()).use { out ->
+                    session.openWrite("Vibelys.apk", 0L, apk.length()).use { out ->
                         input.copyTo(out)
                         session.fsync(out)
                     }

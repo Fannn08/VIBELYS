@@ -193,9 +193,9 @@ class UpdateRulesTest {
         val files =
             listOf(
                 CacheEntry("Auvalys-548.apk", now - 1 * day), // installed: used
-                CacheEntry("Auvalys-549.apk", now - 1 * day), // newer, fresh: kept for a retry
+                CacheEntry("Vibelys-549.apk", now - 1 * day), // newer, fresh: kept for a retry
                 CacheEntry("Auvalys-550.apk", now - 4 * day), // newer but untouched for 4 days
-                CacheEntry("Auvalys-549.apk.part", now - 1 * day), // partial, fresh: kept for resuming
+                CacheEntry("Vibelys-549.apk.part", now - 1 * day), // partial, fresh: kept for resuming
                 CacheEntry("Auvalys-551.apk.part", now - 3 * day - 1), // partial, older than 3 days
                 CacheEntry("Auvalys-540.apk.part", now - 1 * day), // partial of an old version
                 CacheEntry("notes.txt", now - 50 * day), // not ours
@@ -208,15 +208,15 @@ class UpdateRulesTest {
     @Test
     fun housekeepingKeepsEverythingFreshAndAhead() {
         val now = 10L * 24 * 3_600_000
-        val files = listOf(CacheEntry("Auvalys-549.apk", now), CacheEntry("Auvalys-549.apk.part", now - 1000))
+        val files = listOf(CacheEntry("Vibelys-549.apk", now), CacheEntry("Vibelys-549.apk.part", now - 1000))
         assertTrue(UpdateRules.staleFiles(files, now, 548).isEmpty())
         assertTrue(UpdateRules.staleFiles(emptyList(), now, 548).isEmpty())
     }
 
     @Test
     fun theFileNamesFollowTheCode() {
-        assertEquals("Auvalys-549.apk", UpdateRules.apkName(549))
-        assertEquals("Auvalys-549.apk.part", UpdateRules.partName(549))
+        assertEquals("Vibelys-549.apk", UpdateRules.apkName(549))
+        assertEquals("Vibelys-549.apk.part", UpdateRules.partName(549))
         // the names the downloader writes are the names the housekeeping knows
         assertEquals(listOf(UpdateRules.apkName(5)), UpdateRules.staleFiles(listOf(CacheEntry(UpdateRules.apkName(5), 0)), 1_000_000_000_000L, 5))
         assertEquals(listOf(UpdateRules.partName(5)), UpdateRules.staleFiles(listOf(CacheEntry(UpdateRules.partName(5), 0)), 1_000_000_000_000L, 5))

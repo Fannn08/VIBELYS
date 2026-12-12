@@ -71,10 +71,10 @@ object VsScreen {
         val context = LocalContext.current
         var me by remember { mutableStateOf<String?>(null) }
         var ready by remember { mutableStateOf(false) }
-        var peer by remember { mutableStateOf<VsUser?>(null) }
+        var peer by remember { mutableStateOf<VsUser?>(scope.args["peer"]?.takeIf { it.isNotBlank() }?.let { VsUser(it, relation = "friends") }) }
         var tab by remember { mutableStateOf(0) }
         var card by remember { mutableStateOf<VsUser?>(null) }
-        card?.let { VsProfileCard(it) { card = null } }
+        card?.let { c -> VsProfileCard(c, onOpen = { card = null; scope.open(com.zann.music.ui.nav.Route.Feature(VsProfileHome.ID, mapOf("user" to c.username))) }) { card = null } }
         LaunchedEffect(Unit) { me = VsApi.me(context); ready = true }
         BackHandler(enabled = peer != null) { peer = null }
 
@@ -100,7 +100,7 @@ object VsScreen {
                         TabChip(stringResource(R.string.vs_tab_chat), tab == 0) { tab = 0 }
                         TabChip(stringResource(R.string.vs_tab_friends), tab == 1) { tab = 1 }
                     }
-                    if (tab == 0) Rooms(onOpen = { peer = it }, onFriends = { tab = 1 }) else Friends(onOpen = { peer = it })
+                    if (tab == 0) Rooms(onOpen = { peer = it }, onFriends = { tab = 1 }) else Friends(onOpen = { peer = it }, onProfile = { scope.open(com.zann.music.ui.nav.Route.Feature(VsProfileHome.ID, mapOf("user" to it))) })
                 }
             }
         }
@@ -210,7 +210,7 @@ private fun Rooms(onOpen: (VsUser) -> Unit, onFriends: () -> Unit) {
 }
 
 @Composable
-private fun Friends(onOpen: (VsUser) -> Unit) {
+private fun Friends(onOpen: (VsUser) -> Unit, onProfile: (String) -> Unit) {
     val p = LocalPalette.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -284,7 +284,10 @@ private fun Friends(onOpen: (VsUser) -> Unit) {
                 item { Header(stringResource(R.string.vs_friends) + " (" + l.friends.size + ")") }
                 if (l.friends.isEmpty()) item { Text(stringResource(R.string.vs_no_friends), color = p.muted, fontSize = 14.sp, modifier = Modifier.padding(16.dp)) }
                 items(l.friends, key = { "f" + it.username }) { u ->
-                    Row2(u, null, trailing = { Pill(stringResource(R.string.vs_remove), strong = false, onClick = { act { VsApi.remove(context, u.username) } }) }, onClick = { onOpen(u) })
+                    Row2(u, null, trailing = {
+                        Pill(stringResource(R.string.vs_profile), strong = false, onClick = { onProfile(u.username) })
+                        Pill(stringResource(R.string.vs_remove), strong = false, onClick = { act { VsApi.remove(context, u.username) } })
+                    }, onClick = { onOpen(u) })
                 }
             }
         }

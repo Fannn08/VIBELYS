@@ -323,6 +323,31 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
     var two=el("div","two");var ln=el("input");ln.type="number";ln.min="1";ln.placeholder="Pendengar ke-";ln.value=u.listener_no||"";
     var rk=el("input");rk.type="number";rk.min="1";rk.placeholder="Peringkat #";rk.value=u.rank||"";two.appendChild(ln);two.appendChild(rk);s.appendChild(two);
     s.appendChild(el("label","f","Catatan (hanya admin)"));var note=el("input");note.maxLength=200;note.value=u.note||"";s.appendChild(note);
+    // API Streak (api hidup di profil): hanya owner yang boleh memberi, mengubah, atau mencabut
+    if(ME.role==="owner"){
+      s.appendChild(el("label","f","API Streak (khusus owner)"));
+      var flInfo=el("div","hint","");s.appendChild(flInfo);
+      function flShow(f){flInfo.textContent=f?("Sekarang: "+fmt(f.v)+" hari · gaya "+f.s+(f.l?" · "+f.l:"")):"Belum punya API Streak."}
+      flShow(u.flame||null);
+      var flV=el("input");flV.type="number";flV.min="0";flV.max="99999";flV.placeholder="Nilai (0 sampai 99999)";flV.value=u.flame?u.flame.v:"";s.appendChild(flV);
+      var flRow=el("div","two");
+      var flS=el("select");[["auto","Otomatis"],["orange","Oranye"],["blue","Biru"],["purple","Ungu"],["gold","Emas"],["rainbow","Pelangi"]].forEach(function(o){var op=el("option",null,o[1]);op.value=o[0];flS.appendChild(op)});
+      flS.value=u.flame?u.flame.s:"auto";flRow.appendChild(flS);
+      var flL=el("input");flL.maxLength=16;flL.placeholder="Label lencana (maks 16)";flL.value=u.flame?u.flame.l:"";flRow.appendChild(flL);s.appendChild(flRow);
+      function flSend(body,okMsg){
+        body.username=u.username;
+        api("/admin/api/flame",body).then(function(r){u.flame=r.flame;flShow(r.flame);flV.value=r.flame?r.flame.v:"";if(!r.flame){flL.value="";flS.value="auto"}toast(okMsg)}).catch(fail);
+      }
+      var flSave=el("button","btn ghost","Simpan API Streak");flSave.type="button";
+      flSave.onclick=function(){
+        if(flV.value===""){toast("Isi nilai API Streak dulu");return}
+        flSend({value:Number(flV.value),style:flS.value,label:flL.value.trim()},"API Streak disimpan")};
+      s.appendChild(flSave);
+      var flPlus=el("button","btn ghost","Tambah +10");flPlus.type="button";
+      flPlus.onclick=function(){flSend({delta:10,style:flS.value,label:flL.value.trim()},"Ditambah 10")};s.appendChild(flPlus);
+      var flClear=el("button","btn ghost","Cabut API Streak");flClear.type="button";
+      flClear.onclick=function(){ask("Cabut API Streak","Api streak @"+u.username+" dihapus dan nilainya kembali ke 0.","Cabut",true).then(function(ok){if(ok)flSend({clear:true},"API Streak dicabut")})};s.appendChild(flClear);
+    }
     var save=el("button","btn","Simpan");s.appendChild(save);
     save.onclick=function(){
       save.disabled=true;

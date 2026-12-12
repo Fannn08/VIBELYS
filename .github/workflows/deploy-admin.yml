@@ -48,9 +48,6 @@ jobs:
           LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
           LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
           LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
-          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          AUTH_PEPPER: ${{ secrets.AUTH_PEPPER }}
         run: |
           printf '%s' "$ADMIN_TOKEN" | npx --yes wrangler@4 secret put ADMIN_TOKEN
           printf '%s' "$INGEST_KEY" | npx --yes wrangler@4 secret put INGEST_KEY
@@ -64,6 +61,3 @@ jobs:
           if [ -n "$LIVEKIT_URL" ]; then printf '%s' "$LIVEKIT_URL" | npx --yes wrangler@4 secret put LIVEKIT_URL; fi
           if [ -n "$LIVEKIT_API_KEY" ]; then printf '%s' "$LIVEKIT_API_KEY" | npx --yes wrangler@4 secret put LIVEKIT_API_KEY; fi
           if [ -n "$LIVEKIT_API_SECRET" ]; then printf '%s' "$LIVEKIT_API_SECRET" | npx --yes wrangler@4 secret put LIVEKIT_API_SECRET; fi
-          if [ -n "$GOOGLE_CLIENT_ID" ]; then printf '%s' "$GOOGLE_CLIENT_ID" | npx --yes wrangler@4 secret put GOOGLE_CLIENT_ID; fi
-          if [ -n "$GOOGLE_CLIENT_SECRET" ]; then printf '%s' "$GOOGLE_CLIENT_SECRET" | npx --yes wrangler@4 secret put GOOGLE_CLIENT_SECRET; fi
-          if [ -n "$AUTH_PEPPER" ]; then printf '%s' "$AUTH_PEPPER" | npx --yes wrangler@4 secret put AUTH_PEPPER; fi

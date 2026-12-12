@@ -77,7 +77,7 @@ object VsApi {
     /** Nama pengguna kita sendiri, null = belum masuk / belum memilih username. */
     suspend fun me(context: Context): String? = SocialIdentity.current(context.applicationContext)?.username
 
-    private suspend fun call(context: Context, path: String, extra: JSONObject.() -> Unit = {}): JSONObject? =
+    internal suspend fun call(context: Context, path: String, extra: JSONObject.() -> Unit = {}): JSONObject? =
         withContext(Dispatchers.IO) {
             val base = BuildConfig.ANALYTICS_URL
             if (base.isBlank()) return@withContext null
@@ -103,7 +103,7 @@ object VsApi {
             userOf(o, relation)
         }
 
-    private fun userOf(o: JSONObject, relation: String? = null): VsUser? {
+    internal fun userOf(o: JSONObject, relation: String? = null): VsUser? {
         val name = o.optString("username")
         if (name.isBlank()) return null
         // pilihan hiasan hanya dipakai kalau memang diberikan admin ke pengguna itu
@@ -152,6 +152,49 @@ object VsApi {
         }
         return res?.optString("status") == "ok"
     }
+
+    // ---- profil lengkap: foto, sampul, bio ----
+
+    /** Sampul kustom: `<base>/v1/banner/<user>?v=<versi>`; null kalau belum ada. */
+    fun bannerUrl(username: String, ver: Long): String? {
+        val base = BuildConfig.ANALYTICS_URL
+        if (ver <= 0L || base.isBlank()) return null
+        return base.trimEnd('/') + "/v1/banner/" + username.lowercase() + "?v=" + ver
+    }
+
+    /** Profil publik [to] (kartu dengan hiasan + bio, sampul, daftar teman); null = gagal. */
+    suspend fun profile(context: Context, to: String): VsProfile? = call(context, "friends/profile") { put("to", to) }?.let { r ->
+        val c = r.optJSONObject("profile") ?: return@let null
+        val user = userOf(c, c.optString("relation", "none")) ?: return@let null
+        val pub = r.optJSONObject("pub") ?: JSONObject()
+        val l = r.optJSONObject("listening")
+        VsProfile(
+            user = user, bio = pub.optString("bio"), hidden = pub.optBoolean("hidden"),
+            bannerVer = r.optLong("banner_ver"), listenerNo = if (c.has("listener_no") && !c.isNull("listener_no")) c.optInt("listener_no") else null,
+            listening = l?.let { Triple(it.optString("title"), it.optString("artist"), it.optBoolean("playing")) },
+            friends = users(r.optJSONArray("friends")),
+        )
+    }
+
+    /** Ubah bidang profil lewat /v1/sync tanpa menghapus bidang lain (server mengganti seluruh profil). */
+    suspend fun patchProfile(context: Context, edit: JSONObject.() -> Unit): Boolean {
+        val name = me(context) ?: return false
+        val own = call(context, "profile/mine") ?: return false
+        val shared = call(context, "friends/profile") { put("to", name) } ?: return false
+        val p = shared.optJSONObject("pub") ?: JSONObject()
+        own.optJSONObject("own")?.let { o -> o.keys().forEach { k -> p.put(k, o.get(k)) } }
+        p.edit()
+        val res = call(context, "sync") { put("p", p); put("v", BuildConfig.VERSION_NAME); put("device", android.os.Build.MODEL) }
+        return res?.optString("status") == "ok"
+    }
+
+    /** Foto profil: JPEG base64 (<= ~65 KB), atau null untuk menghapus. Mengembalikan versi baru. */
+    suspend fun setAvatar(context: Context, jpegBase64: String?): Long? =
+        call(context, "avatar/set") { if (jpegBase64 == null) put("clear", true) else put("img", jpegBase64) }?.takeIf { it.optBoolean("ok") }?.optLong("ver")
+
+    /** Sampul profil: JPEG base64 (<= ~120 KB), atau null untuk menghapus. */
+    suspend fun setBanner(context: Context, jpegBase64: String?): Long? =
+        call(context, "banner/set") { if (jpegBase64 == null) put("clear", true) else { put("img", jpegBase64); put("novideo", true) } }?.takeIf { it.optBoolean("ok") }?.optLong("ver")
 
     // ---- teman ----
 
@@ -203,3 +246,13 @@ object VsApi {
         call(context, "chat/delete") { put("with", with); put("id", id); put("scope", if (forEveryone) "all" else "me") }
             ?.optBoolean("ok") == true
 }
+
+data class VsProfile(
+    val user: VsUser,
+    val bio: String,
+    val hidden: Boolean,
+    val bannerVer: Long,
+    val listenerNo: Int?,
+    val listening: Triple<String, String, Boolean>?,
+    val friends: List<VsUser>,
+)

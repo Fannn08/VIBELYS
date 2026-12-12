@@ -373,7 +373,7 @@ object IslandController {
             x = r.left.toInt()
             y = r.top.toInt()
             windowAnimations = 0
-            title = if (isCard) "Auvalys island card" else "Auvalys island"
+            title = if (isCard) "VIBELYS island card" else "VIBELYS island"
             if (Build.VERSION.SDK_INT >= 30) {
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             } else if (Build.VERSION.SDK_INT >= 28) {
