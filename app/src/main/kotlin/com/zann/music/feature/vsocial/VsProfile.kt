@@ -1,5 +1,7 @@
 package com.zann.music.feature.vsocial
 
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineScope
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -85,6 +87,10 @@ object VsProfileScreen {
     const val ID = "vibelys_profile_look"
     private val client by lazy { OkHttpClient() }
 
+    // tidak ikut batal saat layar ditutup, jadi simpanan pasti terkirim
+    private val sender = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val gate = Mutex()
+
     /** Semua hiasan terbuka untuk semua orang (seperti 2.1.17), jadi tidak perlu bertanya ke server siapa yang punya apa. */
     private val EVERYTHING: Set<String> by lazy {
         (AvatarFrame.entries.map { it.grantKey } + ProfileFx.entries.map { it.grantKey } + ProfileCover.entries.map { it.grantKey } + NameEffect.entries.map { it.key }).toSet()
@@ -111,15 +117,17 @@ object VsProfileScreen {
         val p = LocalPalette.current
         val context = LocalContext.current
         val prefs = remember { context.getSharedPreferences("vibelys_look", Context.MODE_PRIVATE) }
-        val tasks = rememberCoroutineScope()
+        val mine = remember { VsMeCache.read(context)?.user }
+        var dirty by remember { mutableStateOf(false) }
+        var saved by remember { mutableStateOf(false) }
         var me by remember { mutableStateOf<String?>(null) }
         var failedSend by remember { mutableStateOf(false) }
-        var effect by remember { mutableStateOf(NameEffect.fromKey(prefs.getString("effect", null))) }
+        var effect by remember { mutableStateOf(mine?.effect ?: NameEffect.fromKey(prefs.getString("effect", null))) }
         var loaded by remember { mutableStateOf(false) }
         var owned by remember { mutableStateOf<Set<String>?>(null) }
-        var frame by remember { mutableStateOf(AvatarFrame.fromKey(prefs.getString("frame", null))) }
-        var fx by remember { mutableStateOf(ProfileFx.fromKey(prefs.getString("fx", null))) }
-        var cover by remember { mutableStateOf(ProfileCover.fromKey(prefs.getString("cover", null))) }
+        var frame by remember { mutableStateOf(mine?.frame ?: AvatarFrame.fromKey(prefs.getString("frame", null))) }
+        var fx by remember { mutableStateOf(mine?.fx ?: ProfileFx.fromKey(prefs.getString("fx", null))) }
+        var cover by remember { mutableStateOf(mine?.cover ?: ProfileCover.fromKey(prefs.getString("cover", null))) }
         LaunchedEffect(Unit) { me = VsApi.me(context); owned = EVERYTHING; loaded = true }
 
         val have = owned.orEmpty()
@@ -129,24 +137,29 @@ object VsProfileScreen {
 
         val shownEffect = if (effect.key in have) effect else NameEffect.NONE
         // satu antrean kirim supaya ketukan cepat tidak saling menimpa
-        val gate = remember { Mutex() }
+        fun changed() { dirty = true; saved = false }
         fun save() {
+            val app = context.applicationContext
+            val owns = owned.orEmpty()
+            val e = if (effect.key in owns) effect.key else ""
+            val fr = if (frame.grantKey in owns) frame.key else ""
+            val au = if (fx.grantKey in owns) fx.key else ""
+            val cv = if (cover.grantKey in owns) cover.key else ""
             prefs.edit().putString("effect", effect.key).putString("frame", frame.key).putString("fx", fx.key).putString("cover", cover.key).apply()
-            tasks.launch {
+            VsMeCache.applyLook(app, e, fr, au, cv)
+            dirty = false
+            saved = true
+            failedSend = false
+            sender.launch {
                 gate.withLock {
-                    val owns = owned.orEmpty()
-                    failedSend = !VsApi.publishLook(
-                        context,
-                        if (effect.key in owns) effect.key else "",
-                        if (frame.grantKey in owns) frame.key else "",
-                        if (fx.grantKey in owns) fx.key else "",
-                        if (cover.grantKey in owns) cover.key else "",
-                    )
+                    val ok = VsApi.publishLook(app, e, fr, au, cv)
+                    if (ok) VsMeCache.applyLook(app, e, fr, au, cv) else { failedSend = true; saved = false; dirty = true }
                 }
             }
         }
 
-        Column(Modifier.fillMaxSize().background(p.background).verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().background(p.background).padding(bottom = scope.bottomPadding.calculateBottomPadding())) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Row(Modifier.fillMaxWidth().padding(top = 36.dp, start = 8.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(44.dp).clip(CircleShape).clickable { scope.back() }, contentAlignment = Alignment.Center) {
                     Icon(AuIcons.Back, null, tint = p.text)
@@ -176,16 +189,16 @@ object VsProfileScreen {
             val effects = ProfileFx.entries.filter { it != ProfileFx.NONE && it.grantKey in have }
             val covers = ProfileCover.entries.filter { it != ProfileCover.NONE && it.grantKey in have }
             val names = NameEffect.entries.filter { it != NameEffect.NONE && it.key in have }
-            // seperti 2.1.17: ketuk lagi pilihan yang aktif untuk melepasnya; aura dan bingkai saling menggantikan
+            // seperti 2.1.17: ketuk lagi pilihan yang aktif untuk melepasnya; aura dan bingkai bisa dipakai bersamaan
             Section(stringResource(R.string.vs_look_names))
             names.forEach { n ->
-                LookRow(n == shownEffect, { effect = if (n == effect) NameEffect.NONE else n; save() }, n.label ?: n.key.replaceFirstChar { it.uppercase() }, null, {
+                LookRow(n == shownEffect, { effect = if (n == effect) NameEffect.NONE else n; changed() }, n.label ?: n.key.replaceFirstChar { it.uppercase() }, null, {
                     EffectName("@" + me.orEmpty(), n, 20.sp)
                 }, showTitle = false)
             }
             Section(stringResource(R.string.vs_look_auras))
             effects.forEach { e ->
-                LookRow(e == shownFx, { if (e == fx) fx = ProfileFx.NONE else { fx = e; frame = AvatarFrame.NONE }; save() }, e.label, null, {
+                LookRow(e == shownFx, { if (e == fx) fx = ProfileFx.NONE else fx = e; changed() }, e.label, null, {
                     Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
                         AvatarFx(e, 36.dp) { Box(Modifier.size(36.dp).clip(CircleShape).background(p.accent.copy(alpha = 0.7f))) }
                     }
@@ -193,7 +206,7 @@ object VsProfileScreen {
             }
             Section(stringResource(R.string.vs_look_frames))
             frames.forEach { v ->
-                LookRow(v == shownFrame, { if (v == frame) frame = AvatarFrame.NONE else { frame = v; fx = ProfileFx.NONE }; save() }, v.label, stringResource(R.string.vs_look_exclusive), {
+                LookRow(v == shownFrame, { if (v == frame) frame = AvatarFrame.NONE else frame = v; changed() }, v.label, stringResource(R.string.vs_look_exclusive), {
                     Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
                         FramedAvatar(v, 56.dp) { Box(Modifier.fillMaxSize().background(p.accent.copy(alpha = 0.7f))) }
                     }
@@ -201,13 +214,18 @@ object VsProfileScreen {
             }
             Section(stringResource(R.string.vs_look_covers))
             covers.forEach { c ->
-                LookRow(c == shownCover, { cover = if (c == cover) ProfileCover.NONE else c; save() }, c.label, stringResource(R.string.vs_look_exclusive), {
+                LookRow(c == shownCover, { cover = if (c == cover) ProfileCover.NONE else c; changed() }, c.label, stringResource(R.string.vs_look_exclusive), {
                     Box(Modifier.width(88.dp).height(52.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1B26))) {
                         FrameWash(AvatarFrame.NONE, c, Modifier.fillMaxSize())
                     }
                 })
             }
             Spacer(Modifier.height(32.dp))
+        }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Pill(stringResource(R.string.vs_save), strong = dirty) { if (dirty) save() }
+                if (saved) Text(stringResource(R.string.vs_saved), color = p.muted, fontSize = 13.sp, modifier = Modifier.padding(start = 10.dp))
+            }
         }
     }
 

@@ -147,4 +147,7 @@
     <string name="island_fit_front_camera_sub">Centres it on the camera hole</string>
     <string name="island_reset_position_sub">Back to the centre, under the status bar</string>
     <string name="island_reset_all_sub">All Dynamic Island settings</string>
+    <string name="island_content_lyric_eq">Cover, lyrics and equalizer</string>
+    <string name="vsx_pending">Not saved yet, tap Save</string>
+    <string name="vsx_saving">Saving…</string>
 </resources>

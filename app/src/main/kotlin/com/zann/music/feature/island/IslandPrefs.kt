@@ -5,7 +5,7 @@ import com.zann.music.core.settings.Prefs
 
 enum class IslandStyle { CLASSIC, GLASS, COVER, LIGHT, LIQUID, CUSTOM }
 
-enum class PillContent { COVER_EQ, COVER, EQ, COVER_TITLE, COVER_LYRIC, LYRIC }
+enum class PillContent { COVER_EQ, COVER, EQ, COVER_TITLE, COVER_LYRIC, LYRIC, COVER_LYRIC_EQ }
 
 enum class EqStyle { BARS, DOTS, WAVE }
 
@@ -151,7 +151,7 @@ data class IslandConfig(
     val landDistance: Float = Float.NaN,
     val size: Float = 1f,
 ) {
-    val showsLyricLine: Boolean get() = content == PillContent.COVER_LYRIC || content == PillContent.LYRIC
+    val showsLyricLine: Boolean get() = content == PillContent.COVER_LYRIC || content == PillContent.LYRIC || content == PillContent.COVER_LYRIC_EQ
     val attached: Boolean get() = mode == PositionMode.ATTACHED
 
     companion object {

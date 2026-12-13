@@ -1,5 +1,10 @@
 package com.zann.music.feature.vsocial
 
+import com.zann.music.ui.components.FramedAvatar
+import com.zann.music.ui.components.AvatarFx
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineScope
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -77,6 +82,9 @@ private const val MAX_PINNED = 6
 object VsProfileEdit {
     const val ID = "vibelys_profile_edit"
 
+    // unggahan tetap jalan walau layar ditutup
+    private val sender = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     @Composable
     fun Content(scope: ScreenScope) {
         val p = LocalPalette.current
@@ -116,30 +124,53 @@ object VsProfileEdit {
                 }.getOrNull()
             }
         }
+        var newPhoto by remember { mutableStateOf<Uri?>(null) }
+        var dropPhoto by remember { mutableStateOf(false) }
+        var newCover by remember { mutableStateOf<Uri?>(null) }
+        var newVideo by remember { mutableStateOf<Uri?>(null) }
+        var dropCover by remember { mutableStateOf(false) }
         val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-            if (uri != null) tasks.launch {
-                val b64 = jpeg(context, uri, 256, 256, 65_000)
-                status = if (b64 == null) "bad_image" else if (VsApi.setAvatar(context, b64) != null) "saved" else "offline"
-                tick++
-            }
+            if (uri != null) { newPhoto = uri; dropPhoto = false; status = "pending" }
         }
         val pickCover = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-            if (uri != null) tasks.launch {
-                val b64 = jpeg(context, uri, 720, 405, 115_000)
-                status = if (b64 == null) "bad_image" else if (VsApi.setBanner(context, b64) != null) "saved" else "offline"
-                tick++
-            }
+            if (uri != null) { newCover = uri; newVideo = null; dropCover = false; status = "pending" }
         }
         val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-            if (uri != null) tasks.launch {
-                status = "uploading"
-                status = when (VsBannerVideo.upload(context, uri)) {
-                    VsBannerVideo.Result.Done -> "saved"
-                    VsBannerVideo.Result.TooBig -> "video_big"
-                    VsBannerVideo.Result.Unusable -> "video_bad"
-                    VsBannerVideo.Result.Offline -> "offline"
+            if (uri != null) { newVideo = uri; newCover = null; dropCover = false; status = "pending" }
+        }
+        fun saveAll() {
+            if (status == "saving") return
+            status = "saving"
+            val app = context.applicationContext
+            val text = bio.trim()
+            sender.launch {
+                var error: String? = null
+                newPhoto?.let { uri ->
+                    val b64 = jpeg(app, uri, 256, 256, 65_000)
+                    if (b64 == null) error = "bad_image" else if (VsApi.setAvatar(app, b64) == null) error = "offline" else newPhoto = null
                 }
-                tick++
+                if (dropPhoto) {
+                    if (VsApi.setAvatar(app, null) == null) error = "offline" else dropPhoto = false
+                }
+                newCover?.let { uri ->
+                    val b64 = jpeg(app, uri, 720, 405, 115_000)
+                    if (b64 == null) error = "bad_image" else if (VsApi.setBanner(app, b64) == null) error = "offline" else newCover = null
+                }
+                newVideo?.let { uri ->
+                    when (VsBannerVideo.upload(app, uri)) {
+                        VsBannerVideo.Result.Done -> newVideo = null
+                        VsBannerVideo.Result.TooBig -> error = "video_big"
+                        VsBannerVideo.Result.Unusable -> error = "video_bad"
+                        VsBannerVideo.Result.Offline -> error = "offline"
+                    }
+                }
+                if (dropCover) {
+                    if (VsApi.setBanner(app, null) == null) error = "offline" else dropCover = false
+                }
+                // loaded = false berarti bio lama belum terbaca: jangan ditimpa teks kosong
+                if (loaded && !VsApi.patchProfile(app) { put("bio", text) }) error = "offline"
+                VsApi.me(app)?.let { n -> VsApi.profile(app, n)?.let { profile = it } }
+                status = error ?: "saved"
             }
         }
 
@@ -178,26 +209,32 @@ object VsProfileEdit {
                 // pratinjau langsung: sampul (foto atau video) + aura + foto berbingkai
                 Box(Modifier.fillMaxWidth().height(230.dp), contentAlignment = Alignment.BottomCenter) {
                     Box(Modifier.fillMaxWidth().height(160.dp).align(Alignment.TopCenter).background(p.surfaceHigher)) {
-                        if (banner != null) AsyncImage(banner, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                        if (bannerVideo != null) RemoteVideoBanner(bannerVideo, u.username, pr.bannerVideoVer, Modifier.fillMaxSize())
+                        if (newCover != null) AsyncImage(newCover, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        else if (banner != null && !dropCover && newVideo == null) AsyncImage(banner, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        if (bannerVideo != null && newCover == null && newVideo == null && !dropCover) RemoteVideoBanner(bannerVideo, u.username, pr.bannerVideoVer, Modifier.fillMaxSize())
                         FrameWash(u.frame, u.cover, Modifier.fillMaxSize())
                         if (u.fx != ProfileFx.NONE) AuraWash(u.fx, Modifier.fillMaxSize())
                     }
-                    VsAvatar(u, 96.dp)
+                    val local = newPhoto
+                    if (local == null) VsAvatar(if (dropPhoto) u.copy(av = 0L) else u, 96.dp)
+                    else AvatarFx(u.fx, 96.dp) {
+                        FramedAvatar(u.frame, 96.dp) { AsyncImage(local, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                    }
                 }
             }
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Pill(stringResource(R.string.vs_photo_change)) { pickPhoto.launch("image/*") }
-                    Pill(stringResource(R.string.vs_photo_remove), strong = false) { tasks.launch { VsApi.setAvatar(context, null); status = "saved"; tick++ } }
+                    Pill(stringResource(R.string.vs_photo_remove), strong = false) { newPhoto = null; dropPhoto = true; status = "pending" }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Pill(stringResource(R.string.vs_cover_change)) { pickCover.launch("image/*") }
                     Pill(stringResource(R.string.vsx_cover_video)) { pickVideo.launch("video/*") }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Pill(stringResource(R.string.vs_cover_remove), strong = false) { tasks.launch { VsApi.setBanner(context, null); status = "saved"; tick++ } }
+                    Pill(stringResource(R.string.vs_cover_remove), strong = false) { newCover = null; newVideo = null; dropCover = true; status = "pending" }
                 }
+                Row { Pill(stringResource(R.string.vs_save)) { saveAll() } }
                 Spacer(Modifier.height(4.dp))
                 Text(stringResource(R.string.vs_bio), color = p.faint, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 BasicTextField(
@@ -207,15 +244,15 @@ object VsProfileEdit {
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Pill(stringResource(R.string.vs_save)) {
-                        val text = bio.trim()
-                        tasks.launch { status = if (VsApi.patchProfile(context) { put("bio", text) }) "saved" else "offline"; tick++ }
+                        saveAll()
                     }
                     if (status != null) Text(
                         stringResource(
                             when (status) {
                                 "saved" -> R.string.vs_saved
                                 "bad_image" -> R.string.vs_bad_image
-                                "uploading" -> R.string.vsx_video_uploading
+                                "pending" -> R.string.vsx_pending
+                                "saving" -> R.string.vsx_saving
                                 "video_big" -> R.string.vsx_video_big
                                 "video_bad" -> R.string.vsx_video_bad
                                 else -> R.string.vs_offline

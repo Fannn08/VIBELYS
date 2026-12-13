@@ -147,4 +147,7 @@
     <string name="island_fit_front_camera_sub">Menempatkannya tepat di lubang kamera</string>
     <string name="island_reset_position_sub">Kembali ke tengah, di bawah bilah status</string>
     <string name="island_reset_all_sub">Semua pengaturan Dynamic Island</string>
+    <string name="island_content_lyric_eq">Sampul, lirik, dan equalizer</string>
+    <string name="vsx_pending">Belum disimpan, tekan Simpan</string>
+    <string name="vsx_saving">Menyimpan…</string>
 </resources>

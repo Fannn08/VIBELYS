@@ -1,5 +1,7 @@
 package com.zann.music.feature.vsocial
 
+import com.zann.music.data.profile.ProfileFx
+import com.zann.music.ui.components.AuraWash
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -186,6 +188,7 @@ object VsProfileHome {
                                 val bannerVideo = VsApi.bannerVideoUrl(u.username, pr.bannerVideoVer)
                                 if (bannerVideo != null && (own || !pr.hidden)) RemoteVideoBanner(bannerVideo, u.username, pr.bannerVideoVer, Modifier.fillMaxSize())
                                 FrameWash(u.frame, u.cover, Modifier.fillMaxSize())
+                                if (u.fx != ProfileFx.NONE) AuraWash(u.fx, Modifier.fillMaxSize())
                                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to p.background)))
                                 VsCoverEdgeFx(pr.coverFx, Modifier.fillMaxSize())
                             }

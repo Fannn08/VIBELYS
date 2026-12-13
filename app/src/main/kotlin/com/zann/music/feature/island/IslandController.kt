@@ -684,7 +684,7 @@ object IslandController {
         }
     }
 
-    private fun hasEq(): Boolean = config.content == PillContent.COVER_EQ || config.content == PillContent.EQ
+    private fun hasEq(): Boolean = config.content == PillContent.COVER_EQ || config.content == PillContent.EQ || config.content == PillContent.COVER_LYRIC_EQ
 
     internal fun drawInto(v: IslandView, canvas: Canvas) {
         val g = geo ?: return

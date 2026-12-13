@@ -469,6 +469,7 @@ private fun contentName(c: PillContent): String =
             PillContent.COVER_TITLE -> R.string.island_content_title
             PillContent.COVER_LYRIC -> R.string.island_content_lyric
             PillContent.LYRIC -> R.string.island_content_lyric_only
+            PillContent.COVER_LYRIC_EQ -> R.string.island_content_lyric_eq
         },
     )
 

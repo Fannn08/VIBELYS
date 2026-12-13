@@ -44,6 +44,16 @@ internal object VsMeCache {
         }
     }
 
+    /** Langsung pasang hiasan baru ke salinan di HP, tanpa menunggu server. */
+    fun applyLook(context: Context, effect: String, frame: String, fx: String, cover: String) {
+        synchronized(this) {
+            val text = prefs(context).getString(KEY, null) ?: return
+            val o = runCatching { JSONObject(text) }.getOrNull() ?: return
+            o.optJSONObject("profile")?.put("effect", effect)?.put("frm", frame)?.put("fx", fx)?.put("cvr", cover) ?: return
+            put(context, o)
+        }
+    }
+
     fun clear(context: Context) {
         synchronized(this) {
             prefs(context).edit().clear().apply()
