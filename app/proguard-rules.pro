@@ -22,3 +22,5 @@
 -dontwarn javax.sip.**
 -dontwarn gov.nist.**
 -dontwarn javax.naming.**
+
+-dontwarn livekit.org.jni_zero.JniZeroJni
