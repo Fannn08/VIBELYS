@@ -1,0 +1,1 @@
+API Streak pemberian owner sekarang dijumlahkan ke streak kamu.

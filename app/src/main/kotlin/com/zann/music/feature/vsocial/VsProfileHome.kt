@@ -61,6 +61,7 @@ import com.zann.music.core.feature.ScreenScope
 import com.zann.music.feature.library.PlayerOps
 import com.zann.music.feature.social.SocialIdentity
 import com.zann.music.feature.you.Days
+import com.zann.music.data.profile.FlameGrant
 import com.zann.music.feature.you.FlameTiers
 import com.zann.music.feature.you.Flames
 import com.zann.music.feature.you.SpecFlame
@@ -125,7 +126,7 @@ object VsProfileHome {
         var ownsDevice by remember { mutableStateOf(false) }
         val shown = picked ?: me
         val own = me != null && shown.equals(me, ignoreCase = true)
-        val streak by Streak.state.collectAsState()
+        val streak by Streak.raw.collectAsState()
 
         LaunchedEffect(Unit) {
             SocialIdentity.current(context.applicationContext)
@@ -163,14 +164,21 @@ object VsProfileHome {
                 val u = pr.user
                 val onDevice = own && ownsDevice
                 val local = figures.takeIf { onDevice }
-                val current = if (onDevice) streak?.count ?: 0 else pr.stats?.streak ?: 0
-                val best = if (onDevice) streak?.longest ?: 0 else pr.stats?.best ?: 0
+                // API Streak pemberian owner DITAMBAHKAN ke streak asli (3 + 40 = 43), bukan kartu terpisah
+                val grant = u.flame
+                val bonus = grant?.value ?: 0
+                val baseStreak = if (onDevice) streak?.count ?: 0 else pr.stats?.streak ?: 0
+                val current = baseStreak + bonus
+                val baseBest = if (onDevice) streak?.longest ?: 0 else pr.stats?.best ?: 0
+                val best = maxOf(baseBest + bonus, current)
                 val tier = when {
+                    grant != null && bonus > 0 -> flameTierOf(FlameGrant(current, grant.style, grant.label))
                     onDevice -> streak?.let { tierOf(it) } ?: UnlitTier
                     current > 0 -> FlameTiers[Flames.levelOf(current)]
                     else -> UnlitTier
                 }
-                val lit = if (onDevice) streak?.lit == true else current > 0
+                val litReal = if (onDevice) streak?.lit == true else baseStreak > 0
+                val lit = litReal || bonus > 0
                 val timeMs = local?.timeMs ?: pr.stats?.timeMs
                 val songs = local?.songs ?: pr.stats?.songs
                 val monthMs = local?.monthMs ?: pr.stats?.monthMs
@@ -276,7 +284,7 @@ object VsProfileHome {
                                 StatTile(Modifier.weight(1f), listenTime(monthMs ?: 0L), stringResource(R.string.vsp_this_month), p)
                             }
                         }
-                        if (onDevice || pr.stats != null) item(key = "streak") {
+                        if (onDevice || pr.stats != null || grant != null) item(key = "streak") {
                             val tint = if (lit) tier.accent else p.muted
                             Column(
                                 Modifier.padding(horizontal = 20.dp, vertical = 16.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp))
@@ -292,7 +300,10 @@ object VsProfileHome {
                                             Text(current.toString(), fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, color = tint)
                                             Text(stringResource(R.string.vsp_days_row), color = p.muted, fontSize = 17.sp, modifier = Modifier.padding(start = 10.dp, bottom = 8.dp))
                                         }
-                                        if (onDevice) Text(stringResource(if (lit) R.string.vsp_streak_alive else R.string.vsp_streak_todo), color = p.muted, fontSize = 13.sp)
+                                        if (onDevice) Text(stringResource(if (litReal) R.string.vsp_streak_alive else R.string.vsp_streak_todo), color = p.muted, fontSize = 13.sp)
+                                        grant?.label?.takeIf { it.isNotBlank() }?.let { tag ->
+                                            Text(tag.uppercase(), color = tint, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                                        }
                                     }
                                     if (onDevice) Text("›", color = p.muted, fontSize = 26.sp)
                                 }
@@ -317,10 +328,7 @@ object VsProfileHome {
                                 Text(stringResource(R.string.vsp_best, best), color = p.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
                             }
                         }
-                        // API Streak pemberian owner: api hidup di profil, terlihat oleh semua orang
-                        u.flame?.let { fl ->
-                            item(key = "api_streak") { VsApiStreakCard(fl, Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp).fillMaxWidth()) }
-                        }
+                        // API Streak pemberian owner sudah digabung ke kartu streak di atas
                         if (owner && !own) item(key = "api_streak_owner") {
                             Text(
                                 stringResource(if (u.flame != null) R.string.vsx_flame_change else R.string.vsx_flame_give),
