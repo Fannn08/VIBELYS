@@ -32,7 +32,7 @@ class AuralysMigratorTest {
         fixture: String = "v38",
         aliases: Map<String, String> = mapOf("UCfake00000000000000002" to "Artis Kedua"),
         done: MutableList<MigrateGroup> = ArrayList(),
-    ): MigrateResult = runBlocking { AuralysMigrator(AuralysReader(JdbcOldDb(Fixtures.copy(fixture))), target, groups, aliases, env(), onGroupDone = { done += it }).run() }
+    ): MigrateResult = runBlocking { AuralysMigrator(VIBELYSReader(JdbcOldDb(Fixtures.copy(fixture))), target, groups, aliases, env(), onGroupDone = { done += it }).run() }
 
     /** VIBELYS found the old phone file on this phone too. */
     private fun withPhoneSong(t: FakeTarget = FakeTarget()) = t.apply { songs["local:77"] = SongEntity(id = "local:77", title = "Rekaman Rumah", artistNames = "Saya", durationSec = 96) }
@@ -164,7 +164,7 @@ class AuralysMigratorTest {
         assertEquals("own play time kept, the moved play added", 1_000L + 120_000L, one.totalPlayMs)
         assertEquals("a like the old app did not have stays", T0 + 5 * MIN, t.songs.getValue("fakeSong002").likedAt)
         assertEquals("own playlist untouched", listOf("fakeSong007"), t.songIdsOf("local:mine"))
-        assertEquals("the moved one beside it", listOf("fakeSong001", "fakeSong003"), t.songIdsOf(t.playlistByTitle("Favorit (Auralys)").single().id))
+        assertEquals("the moved one beside it", listOf("fakeSong001", "fakeSong003"), t.songIdsOf(t.playlistByTitle("Favorit (VIBELYS)").single().id))
         assertEquals("own lyrics kept", "punya saya", t.lyrics.getValue("fakeSong001").plain)
         assertNotNull("a not-found mark gets the lyrics", t.lyrics.getValue("fakeSong005").synced)
         assertEquals("own artist name kept", "Nama Saya", t.artists.getValue("UCfake00000000000000001").name)
@@ -182,7 +182,7 @@ class AuralysMigratorTest {
         t.entries["local:mine"] = mutableListOf(PlaylistSongEntity("local:mine", 0, "local:77"), PlaylistSongEntity("local:mine", 1, "fakeSong003"), PlaylistSongEntity("local:mine", 2, "fakeSong001"))
         val r = run(t)
         assertEquals("same name, same songs: skipped", 1, t.playlists.values.count { it.title.trim().equals("favorit", ignoreCase = true) })
-        assertTrue("no copy", t.playlistByTitle("Favorit (Auralys)").isEmpty())
+        assertTrue("no copy", t.playlistByTitle("Favorit (VIBELYS)").isEmpty())
         assertEquals("the other two lists", 2, r.playlists)
     }
 
@@ -193,8 +193,8 @@ class AuralysMigratorTest {
         t.entries["local:mine"] = mutableListOf(PlaylistSongEntity("local:mine", 0, "x"))
         run(t)
         run(t)
-        assertEquals("one copy", 1, t.playlistByTitle("Favorit (Auralys)").size)
-        assertTrue("no second copy", t.playlistByTitle("Favorit (Auralys 2)").isEmpty())
+        assertEquals("one copy", 1, t.playlistByTitle("Favorit (VIBELYS)").size)
+        assertTrue("no second copy", t.playlistByTitle("Favorit (VIBELYS 2)").isEmpty())
     }
 
     @Test

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Move from Auralys (FEATURES 30.7) -->
-    <string name="migrate_row">Move from Auralys</string>
-    <string name="migrate_reading">Reading the Auralys backup…</string>
+    <!-- Move from VIBELYS (FEATURES 30.7) -->
+    <string name="migrate_row">Move from VIBELYS</string>
+    <string name="migrate_reading">Reading the VIBELYS backup…</string>
     <string name="migrate_found">Found</string>
     <plurals name="migrate_n_playlists">
         <item quantity="one">%1$d playlist</item>
@@ -76,8 +76,8 @@
         <item quantity="one">%1$d song queued for download</item>
         <item quantity="other">%1$d songs queued for download</item>
     </plurals>
-    <string name="migrate_not_old">This file isn\'t an Auralys backup</string>
-    <string name="migrate_unreadable">Can\'t read the Auralys backup</string>
+    <string name="migrate_not_old">This file isn\'t a VIBELYS backup</string>
+    <string name="migrate_unreadable">Can\'t read the VIBELYS backup</string>
     <string name="migrate_nothing">Nothing to move from this backup</string>
     <string name="migrate_stopped">Moving stopped. What was already moved stays.</string>
     <string name="migrate_failed">Moving failed. Try again to continue.</string>

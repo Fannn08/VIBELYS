@@ -104,12 +104,12 @@ class AuralysRulesTest {
 
     @Test
     fun playlistNames() {
-        val lists = mapOf("Mix" to listOf(listOf("a", "b")), "Mix (Auralys)" to listOf(listOf("c")))
+        val lists = mapOf("Mix" to listOf(listOf("a", "b")), "Mix (VIBELYS)" to listOf(listOf("c")))
         val lookup = { name: String -> lists[name].orEmpty() }
         assertEquals("free name", MigrateRules.NameChoice.New("Baru"), MigrateRules.chooseName("Baru", listOf("a"), lookup))
         assertEquals("same songs in another order = already there", MigrateRules.NameChoice.Same, MigrateRules.chooseName("Mix", listOf("b", "a"), lookup))
         assertEquals("the copy of an earlier move is found", MigrateRules.NameChoice.Same, MigrateRules.chooseName("Mix", listOf("c"), lookup))
-        assertEquals("name taken twice by other songs", MigrateRules.NameChoice.New("Mix (Auralys 2)"), MigrateRules.chooseName("Mix", listOf("d"), lookup))
+        assertEquals("name taken twice by other songs", MigrateRules.NameChoice.New("Mix (VIBELYS 2)"), MigrateRules.chooseName("Mix", listOf("d"), lookup))
         assertEquals("empty list against an empty list", MigrateRules.NameChoice.Same, MigrateRules.chooseName("Kosong", emptyList()) { if (it == "Kosong") listOf(emptyList()) else emptyList() })
     }
 

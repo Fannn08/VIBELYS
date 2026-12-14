@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Pindahkan dari Auralys (FEATURES 30.7) -->
-    <string name="migrate_row">Pindahkan dari Auralys</string>
-    <string name="migrate_reading">Membaca cadangan Auralys…</string>
+    <!-- Pindahkan dari VIBELYS (FEATURES 30.7) -->
+    <string name="migrate_row">Pindahkan dari VIBELYS</string>
+    <string name="migrate_reading">Membaca cadangan VIBELYS…</string>
     <string name="migrate_found">Ditemukan</string>
     <plurals name="migrate_n_playlists">
         <item quantity="other">%1$d playlist</item>
@@ -62,8 +62,8 @@
     <plurals name="migrate_queued">
         <item quantity="other">%1$d lagu masuk antrean unduhan</item>
     </plurals>
-    <string name="migrate_not_old">File ini bukan cadangan Auralys</string>
-    <string name="migrate_unreadable">Cadangan Auralys tidak bisa dibaca</string>
+    <string name="migrate_not_old">File ini bukan cadangan VIBELYS</string>
+    <string name="migrate_unreadable">Cadangan VIBELYS tidak bisa dibaca</string>
     <string name="migrate_nothing">Tidak ada yang bisa dipindahkan dari cadangan ini</string>
     <string name="migrate_stopped">Pemindahan dihentikan. Data yang sudah pindah tetap ada.</string>
     <string name="migrate_failed">Pemindahan gagal. Coba lagi untuk melanjutkan.</string>

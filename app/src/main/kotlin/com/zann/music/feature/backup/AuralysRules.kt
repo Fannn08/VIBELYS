@@ -32,7 +32,7 @@ internal object MigrateRules {
     val SPECIAL_LISTS = setOf("LM", "SE", "RDPN")
 
     /** Added to the name of a moved playlist when the user already has a different one with that name. */
-    const val SUFFIX = "Auralys"
+    const val SUFFIX = "VIBELYS"
 
     private const val DAY_MS = 86_400_000L
 
