@@ -5,8 +5,8 @@ import com.zann.music.core.settings.Prefs
 
 enum class IslandStyle { CLASSIC, GLASS, COVER, LIGHT, LIQUID, CUSTOM }
 
-/** [SWITCH] = Sampul, Lirik, dan Equalizer dalam satu pill: digeser untuk berganti (Tahap 3). Pilihan lain = isi tetap seperti di app lama. */
-enum class PillContent { SWITCH, COVER_EQ, COVER, EQ, COVER_TITLE, COVER_LYRIC, LYRIC }
+/** [COVER_LYRIC_EQ] = sampul, baris lirik, dan equalizer sekaligus dalam satu pill. [SWITCH] = mode geser Tahap 3 (tidak ada di daftar pilihan lagi). */
+enum class PillContent { COVER_EQ, COVER, EQ, COVER_TITLE, COVER_LYRIC, COVER_LYRIC_EQ, LYRIC, SWITCH }
 
 enum class EqStyle { BARS, DOTS, WAVE }
 
@@ -54,7 +54,7 @@ object IslandPrefs {
     val PillWidth = Pref.float("island_pill_width", 190f)
     val PillHeight = Pref.float("island_pill_height", 38f)
     val Mode = Pref.enum("island_position_mode", PositionMode.FLOATING)
-    val Content = Pref.enum("island_pill_content", PillContent.SWITCH)
+    val Content = Pref.enum("island_pill_content", PillContent.COVER_LYRIC_EQ)
 
     /** Tidak dipakai lagi: pilihan ganti-geser sekarang bagian dari [Content] (PillContent.SWITCH). Kunci dibiarkan supaya "Reset semua" tetap sama. */
     val ModeSwitch = Pref.bool("island_mode_switch", true)
@@ -131,7 +131,7 @@ data class IslandConfig(
     val pillWidth: Float = 190f,
     val pillHeight: Float = 38f,
     val mode: PositionMode = PositionMode.FLOATING,
-    val content: PillContent = PillContent.SWITCH,
+    val content: PillContent = PillContent.COVER_LYRIC_EQ,
     val modeSwitch: Boolean = true,
     val fitCamera: Boolean = false,
     val cameraGap: Float = 36f,
@@ -159,7 +159,7 @@ data class IslandConfig(
     val landDistance: Float = Float.NaN,
     val size: Float = 1f,
 ) {
-    val showsLyricLine: Boolean get() = content == PillContent.COVER_LYRIC || content == PillContent.LYRIC
+    val showsLyricLine: Boolean get() = content == PillContent.COVER_LYRIC || content == PillContent.COVER_LYRIC_EQ || content == PillContent.LYRIC
 
     /** The pill keeps the width of a lyric pill when it can show lyrics, so a switch of mode never resizes its window. */
     val reservesLyricWidth: Boolean get() = if (modeSwitch) showLyrics else showsLyricLine

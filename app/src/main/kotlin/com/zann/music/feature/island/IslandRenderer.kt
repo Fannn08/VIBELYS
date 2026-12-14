@@ -528,8 +528,8 @@ class IslandRenderer(private val density: Float) {
         val cardEqH = geo.sdp(16f)
         cardEq.set(c.right - geo.cardPadX - cardEqW, cardCover.centerY() - cardEqH / 2, c.right - geo.cardPadX, cardCover.centerY() + cardEqH / 2)
 
-        val hasCoverInPill = cfg.content == PillContent.COVER_EQ || cfg.content == PillContent.COVER || cfg.content == PillContent.COVER_TITLE || cfg.content == PillContent.COVER_LYRIC
-        val hasEqInPill = cfg.content == PillContent.COVER_EQ || cfg.content == PillContent.EQ
+        val hasCoverInPill = cfg.content == PillContent.COVER_EQ || cfg.content == PillContent.COVER || cfg.content == PillContent.COVER_TITLE || cfg.content == PillContent.COVER_LYRIC || cfg.content == PillContent.COVER_LYRIC_EQ
+        val hasEqInPill = cfg.content == PillContent.COVER_EQ || cfg.content == PillContent.EQ || cfg.content == PillContent.COVER_LYRIC_EQ
         val eqInCard = card || !cfg.showButtons
 
         if (cfg.modeSwitch) {
@@ -834,12 +834,13 @@ class IslandRenderer(private val density: Float) {
         val size = geo.sdp(13f) * DENSITY_SP
         when (content) {
             PillContent.COVER_TITLE -> marquee(canvas, f.title, left, right, p.centerY(), size, col.text, alpha, f, scroll = f.playing && f.morph == 0f)
-            PillContent.COVER_LYRIC, PillContent.LYRIC -> {
+            PillContent.COVER_LYRIC, PillContent.COVER_LYRIC_EQ, PillContent.LYRIC -> {
                 val l = f.lyric
                 val center = content == PillContent.LYRIC
                 val showTitle = l == null || f.now < f.titleUntil
                 val l0 = if (center) p.left + geo.sdp(14f) else left
-                val r0 = p.right - geo.sdp(14f)
+                // dengan equalizer di kanan, teks berhenti sebelum equalizer (sampul + lirik + equalizer)
+                val r0 = if (hasEq) right else p.right - geo.sdp(14f)
                 if (showTitle) {
                     val t = if (f.now < f.titleUntil && f.artist.isNotEmpty()) f.titleArtist else f.title
                     marquee(canvas, t, l0, r0, p.centerY(), size, col.text, alpha, f, scroll = true, center = center)

@@ -295,11 +295,8 @@ private fun Page(scope: SettingsScope) {
             Slide(R.string.island_width, cfg.pillWidth, 80f..320f, 0, stringResource(R.string.island_dp, cfg.pillWidth.roundToInt()), h, AuIcons.Fullscreen, { draft = cfg.copy(pillWidth = it) }) { put(IslandPrefs.PillWidth, it.roundToInt().toFloat()); draft = null }
             Slide(R.string.island_height, cfg.pillHeight, 24f..64f, 0, stringResource(R.string.island_dp, cfg.pillHeight.roundToInt()), h, AuIcons.Tune, { draft = cfg.copy(pillHeight = it) }) { put(IslandPrefs.PillHeight, it.roundToInt().toFloat()); draft = null }
             Choice(R.string.island_mode, PositionMode.entries, cfg.mode, h, icon = AuIcons.LinearScale, label = { stringResource(if (it == PositionMode.ATTACHED) R.string.island_mode_attached else R.string.island_mode_floating) }) { put(IslandPrefs.Mode, it) }
-            // "Isi": Sampul / Lirik / Equalizer (geser) ada di dalam daftar ini, bersama pilihan isi tetap seperti di app lama
-            Choice(R.string.island_content, PillContent.entries, cfg.content, h, icon = AuIcons.Lyrics, label = { contentName(it) }) { put(IslandPrefs.Content, it) }
-            if (cfg.modeSwitch) {
-                Choice(R.string.island_view_mode, PillMode.entries, viewMode, h, icon = AuIcons.GraphicEq, label = { modeName(it) }) { put(IslandPrefs.ViewMode, it) }
-            }
+            // "Isi": termasuk "Sampul, lirik, dan equalizer" (ketiganya sekaligus di pill, seperti "Sampul dan equalizer")
+            Choice(R.string.island_content, PillContent.entries.filter { it != PillContent.SWITCH }, cfg.content, h, icon = AuIcons.Lyrics, label = { contentName(it) }) { put(IslandPrefs.Content, it) }
             // always shown, as in the old app
             Toggle(R.string.island_fit_camera, null, cfg.fitCamera, h, icon = AuIcons.Lyrics) { put(IslandPrefs.FitCamera, it) }
             Slide(R.string.island_camera_gap, cfg.cameraGap, 16f..80f, 0, stringResource(R.string.island_dp, cfg.cameraGap.roundToInt()), h, AuIcons.Tune, { draft = cfg.copy(cameraGap = it) }) { put(IslandPrefs.CameraGap, it.roundToInt().toFloat()); draft = null }
@@ -485,6 +482,7 @@ private fun contentName(c: PillContent): String =
     stringResource(
         when (c) {
             PillContent.SWITCH -> R.string.island_content_switch
+            PillContent.COVER_LYRIC_EQ -> R.string.island_content_cover_lyric_eq
             PillContent.COVER_EQ -> R.string.island_content_cover_eq
             PillContent.COVER -> R.string.island_content_cover
             PillContent.EQ -> R.string.island_content_eq

@@ -65,6 +65,7 @@
     <string name="island_mode_attached">Menempel di atas</string>
     <string name="island_content">Isi</string>
     <string name="island_content_switch">Sampul, lirik, dan equalizer (geser)</string>
+    <string name="island_content_cover_lyric_eq">Sampul, lirik, dan equalizer</string>
     <string name="island_content_cover_eq">Sampul dan equalizer</string>
     <string name="island_content_cover">Hanya sampul</string>
     <string name="island_content_eq">Hanya equalizer</string>

@@ -717,7 +717,7 @@ object IslandController {
         }
     }
 
-    private fun hasEq(): Boolean = if (config.modeSwitch) modes.shows(PillMode.EQ) else config.content == PillContent.COVER_EQ || config.content == PillContent.EQ
+    private fun hasEq(): Boolean = if (config.modeSwitch) modes.shows(PillMode.EQ) else config.content == PillContent.COVER_EQ || config.content == PillContent.EQ || config.content == PillContent.COVER_LYRIC_EQ
 
     /** The scrolling title is drawn (the cover face, or the old "cover and title" content). */
     private fun showsTitle(): Boolean = if (config.modeSwitch) modes.shows(PillMode.COVER) else config.content == PillContent.COVER_TITLE

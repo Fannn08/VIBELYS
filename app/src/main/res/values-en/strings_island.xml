@@ -65,6 +65,7 @@
     <string name="island_mode_attached">Attached to the top</string>
     <string name="island_content">Content</string>
     <string name="island_content_switch">Cover, lyrics and equaliser (swipe)</string>
+    <string name="island_content_cover_lyric_eq">Cover, lyrics and equaliser</string>
     <string name="island_content_cover_eq">Cover and equaliser</string>
     <string name="island_content_cover">Cover only</string>
     <string name="island_content_eq">Equaliser only</string>
