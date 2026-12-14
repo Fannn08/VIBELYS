@@ -295,11 +295,10 @@ private fun Page(scope: SettingsScope) {
             Slide(R.string.island_width, cfg.pillWidth, 80f..320f, 0, stringResource(R.string.island_dp, cfg.pillWidth.roundToInt()), h, AuIcons.Fullscreen, { draft = cfg.copy(pillWidth = it) }) { put(IslandPrefs.PillWidth, it.roundToInt().toFloat()); draft = null }
             Slide(R.string.island_height, cfg.pillHeight, 24f..64f, 0, stringResource(R.string.island_dp, cfg.pillHeight.roundToInt()), h, AuIcons.Tune, { draft = cfg.copy(pillHeight = it) }) { put(IslandPrefs.PillHeight, it.roundToInt().toFloat()); draft = null }
             Choice(R.string.island_mode, PositionMode.entries, cfg.mode, h, icon = AuIcons.LinearScale, label = { stringResource(if (it == PositionMode.ATTACHED) R.string.island_mode_attached else R.string.island_mode_floating) }) { put(IslandPrefs.Mode, it) }
-            Toggle(R.string.island_mode_switch, stringResource(R.string.island_mode_switch_sub), cfg.modeSwitch, h, icon = AuIcons.Island) { put(IslandPrefs.ModeSwitch, it) }
+            // "Isi": Sampul / Lirik / Equalizer (geser) ada di dalam daftar ini, bersama pilihan isi tetap seperti di app lama
+            Choice(R.string.island_content, PillContent.entries, cfg.content, h, icon = AuIcons.Lyrics, label = { contentName(it) }) { put(IslandPrefs.Content, it) }
             if (cfg.modeSwitch) {
                 Choice(R.string.island_view_mode, PillMode.entries, viewMode, h, icon = AuIcons.GraphicEq, label = { modeName(it) }) { put(IslandPrefs.ViewMode, it) }
-            } else {
-                Choice(R.string.island_content, PillContent.entries, cfg.content, h, icon = AuIcons.Lyrics, label = { contentName(it) }) { put(IslandPrefs.Content, it) }
             }
             // always shown, as in the old app
             Toggle(R.string.island_fit_camera, null, cfg.fitCamera, h, icon = AuIcons.Lyrics) { put(IslandPrefs.FitCamera, it) }
@@ -485,6 +484,7 @@ private fun modeName(m: PillMode): String =
 private fun contentName(c: PillContent): String =
     stringResource(
         when (c) {
+            PillContent.SWITCH -> R.string.island_content_switch
             PillContent.COVER_EQ -> R.string.island_content_cover_eq
             PillContent.COVER -> R.string.island_content_cover
             PillContent.EQ -> R.string.island_content_eq

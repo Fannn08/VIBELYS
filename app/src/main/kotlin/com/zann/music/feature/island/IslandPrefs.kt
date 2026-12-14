@@ -5,7 +5,8 @@ import com.zann.music.core.settings.Prefs
 
 enum class IslandStyle { CLASSIC, GLASS, COVER, LIGHT, LIQUID, CUSTOM }
 
-enum class PillContent { COVER_EQ, COVER, EQ, COVER_TITLE, COVER_LYRIC, LYRIC }
+/** [SWITCH] = Sampul, Lirik, dan Equalizer dalam satu pill: digeser untuk berganti (Tahap 3). Pilihan lain = isi tetap seperti di app lama. */
+enum class PillContent { SWITCH, COVER_EQ, COVER, EQ, COVER_TITLE, COVER_LYRIC, LYRIC }
 
 enum class EqStyle { BARS, DOTS, WAVE }
 
@@ -53,9 +54,9 @@ object IslandPrefs {
     val PillWidth = Pref.float("island_pill_width", 190f)
     val PillHeight = Pref.float("island_pill_height", 38f)
     val Mode = Pref.enum("island_position_mode", PositionMode.FLOATING)
-    val Content = Pref.enum("island_pill_content", PillContent.COVER_EQ)
+    val Content = Pref.enum("island_pill_content", PillContent.SWITCH)
 
-    /** Tahap 3: the pill can be switched between cover, lyric and equaliser (swipe sideways); [Content] is then not used. */
+    /** Tidak dipakai lagi: pilihan ganti-geser sekarang bagian dari [Content] (PillContent.SWITCH). Kunci dibiarkan supaya "Reset semua" tetap sama. */
     val ModeSwitch = Pref.bool("island_mode_switch", true)
 
     /** The face the pill shows now. Written on every switch, so it is also the face after a restart. Not part of [IslandConfig]. */
@@ -130,7 +131,7 @@ data class IslandConfig(
     val pillWidth: Float = 190f,
     val pillHeight: Float = 38f,
     val mode: PositionMode = PositionMode.FLOATING,
-    val content: PillContent = PillContent.COVER_EQ,
+    val content: PillContent = PillContent.SWITCH,
     val modeSwitch: Boolean = true,
     val fitCamera: Boolean = false,
     val cameraGap: Float = 36f,
@@ -188,7 +189,7 @@ data class IslandConfig(
                 pillHeight = prefs.now(IslandPrefs.PillHeight),
                 mode = prefs.now(IslandPrefs.Mode),
                 content = prefs.now(IslandPrefs.Content),
-                modeSwitch = prefs.now(IslandPrefs.ModeSwitch),
+                modeSwitch = prefs.now(IslandPrefs.Content) == PillContent.SWITCH,
                 fitCamera = prefs.now(IslandPrefs.FitCamera),
                 cameraGap = prefs.now(IslandPrefs.CameraGap),
                 equalizer = prefs.now(IslandPrefs.Equalizer),

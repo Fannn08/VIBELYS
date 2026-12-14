@@ -64,6 +64,7 @@
     <string name="island_mode_floating">Mengambang</string>
     <string name="island_mode_attached">Menempel di atas</string>
     <string name="island_content">Isi</string>
+    <string name="island_content_switch">Sampul, lirik, dan equalizer (geser)</string>
     <string name="island_content_cover_eq">Sampul dan equalizer</string>
     <string name="island_content_cover">Hanya sampul</string>
     <string name="island_content_eq">Hanya equalizer</string>
@@ -72,7 +73,7 @@
     <string name="island_content_lyric_only">Hanya lirik</string>
     <string name="island_mode_switch">Ganti isi pill dengan geser</string>
     <string name="island_mode_switch_sub">Geser pill ke kiri atau kanan untuk berganti antara sampul, lirik, dan equalizer. Pengaturan Isi tidak dipakai selama ini aktif.</string>
-    <string name="island_view_mode">Tampilan pill</string>
+    <string name="island_view_mode">Mulai dari</string>
     <string name="island_mode_cover">Sampul</string>
     <string name="island_mode_lyric">Lirik</string>
     <string name="island_mode_eq">Equalizer</string>
