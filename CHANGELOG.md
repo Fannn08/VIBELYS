@@ -1,4 +1,10 @@
 # Changelog
+## 3.0.2
+- Pencarian ala YT Music: saran langsung, riwayat, hapus semua
+- Profil: bingkai, aura, sampul, dan tombol Simpan
+- Dynamic Island: sampul, lirik, dan equalizer sekaligus
+- Chat gaya WhatsApp: wallpaper, stiker, voice note
+
 
 ## 3.0.1
 > 🌌 **Suasana sendiri, akun lebih aman.** Latar belakang pilihanmu kembali, dan lupa password bisa dipulihkan langsung dari aplikasi.
