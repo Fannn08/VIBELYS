@@ -126,7 +126,7 @@ object VsProfileHome {
         var ownsDevice by remember { mutableStateOf(false) }
         val shown = picked ?: me
         val own = me != null && shown.equals(me, ignoreCase = true)
-        val streak by Streak.state.collectAsState()
+        val streak by Streak.raw.collectAsState()
 
         LaunchedEffect(Unit) {
             SocialIdentity.current(context.applicationContext)

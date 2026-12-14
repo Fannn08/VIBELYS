@@ -112,8 +112,35 @@ object Streak {
     const val MAX_PER_MONTH = 5
     private const val KEEP_DAYS = 400
 
+    // Streak asli dari riwayat dengar di HP (dipakai untuk dikirim ke server, supaya pemberian owner tidak terhitung dua kali)
+    private val _raw = MutableStateFlow<StreakState?>(null)
+    val raw: StateFlow<StreakState?> = _raw
+
+    // Streak yang tampil di semua layar = streak asli + API Streak pemberian owner
     private val _state = MutableStateFlow<StreakState?>(null)
     val state: StateFlow<StreakState?> = _state
+
+    @Volatile private var bonus = 0
+
+    /** Jumlah hari API Streak pemberian owner untuk akun yang sedang masuk (0 = tidak ada). Ditambahkan ke streak asli. */
+    fun setBonus(days: Int) {
+        val d = days.coerceAtLeast(0)
+        if (d == bonus) return
+        bonus = d
+        _state.value = merged(_raw.value)
+    }
+
+    private fun merged(st: StreakState?): StreakState? {
+        val b = bonus
+        if (st == null || b <= 0) return st
+        return st.copy(
+            count = st.count + b,
+            longest = maxOf(st.longest + b, st.count + b),
+            mode = if (st.mode == StreakMode.NONE) StreakMode.WAITING else st.mode,
+            hasAnyDay = true,
+            endedNoRecovery = false,
+        )
+    }
 
     private val lock = Mutex()
     @Volatile private var started = false
@@ -124,6 +151,14 @@ object Streak {
     fun start(graph: AppGraph) {
         if (started) return
         started = true
+        // API Streak pemberian owner: ikuti salinan profil sendiri di HP, hanya bila milik akun yang sedang masuk
+        graph.scope.launch(Dispatchers.IO) {
+            com.zann.music.feature.vsocial.VsMeCache.state(graph.app).collect { p ->
+                val me = com.zann.music.feature.social.SocialIdentity.current(graph.app)?.username
+                val mine = p != null && me != null && p.user.username.equals(me, ignoreCase = true)
+                setBonus(if (mine) p?.user?.flame?.value ?: 0 else 0)
+            }
+        }
         graph.scope.launch(Dispatchers.IO) {
             val minutes = flow {
                 while (true) {
@@ -166,7 +201,8 @@ object Streak {
             }
             val encoded = kept.map { it.encode() }.toSet()
             if (encoded != raw) graph.prefs.set(YouPrefs.StreakRecoveries, encoded)
-            _state.value = st
+            _raw.value = st
+            _state.value = merged(st)
         }
 
     /** The streak from the days with real plays, the used recoveries and today (all local epoch days). */
