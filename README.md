@@ -8,7 +8,7 @@
 
 <br>
 
-![Versi](https://img.shields.io/badge/versi-3.0.2-e2b84e?style=for-the-badge&labelColor=1a1120)
+![Versi](https://img.shields.io/badge/versi-3.0.3-e2b84e?style=for-the-badge&labelColor=1a1120)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-a97b1c?style=for-the-badge&labelColor=1a1120)
 ![Lisensi](https://img.shields.io/badge/lisensi-GPL--3.0-7a2447?style=for-the-badge&labelColor=1a1120)
 
@@ -132,9 +132,9 @@ Jalankan `termux-setup-storage` dulu bila folder `~/storage` belum ada.
 Naikkan `versionCode` dan `versionName` di `app/build.gradle.kts`, tambahkan catatan di `CHANGELOG.md`, lalu beri tag yang **sama persis** dengan `versionName`:
 
 ```bash
-git add -A && git commit -m "VIBELYS 3.0.2" && git push
-git tag v3.0.2 && git push origin v3.0.2
-gh release download v3.0.2 -p "*.apk" -D ~/storage/downloads
+git add -A && git commit -m "VIBELYS 3.0.3" && git push
+git tag v3.0.3 && git push origin v3.0.3
+gh release download v3.0.3 -p "*.apk" -D ~/storage/downloads
 ```
 
 Secret yang dibutuhkan workflow Release: `INGEST_KEY`, `VYORA_KEYSTORE_BASE64`, `VYORA_KEYSTORE_PASSWORD`, `VYORA_KEY_ALIAS`, `VYORA_KEY_PASSWORD`, `UPDATE_URL`, `UPDATE_ADMIN_TOKEN`. Isi dengan `gh secret set NAMA`.
