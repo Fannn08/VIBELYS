@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Forgot password / account recovery -->
+    <string name="vs_rec_forgot">Forgot password?</string>
+    <string name="vs_rec_title">Recover account</string>
+    <string name="vs_rec_intro">Enter your username. We will email a 6-digit code to this account\'s recovery email.</string>
+    <string name="vs_rec_send">Send code</string>
+    <string name="vs_rec_have_code">I already have a code</string>
+    <string name="vs_rec_have_code_hint">Enter the code from the email or from an admin, then choose a new password.</string>
+    <string name="vs_rec_sent">If this account has a recovery email, the code has been sent (valid for 15 minutes). Check your spam folder too.</string>
+    <string name="vs_rec_no_email">No email? The account may not have a recovery email. Ask an admin for a recovery code and enter it here.</string>
+    <string name="vs_rec_code">Code</string>
+    <string name="vs_rec_new_password">New password</string>
+    <string name="vs_rec_change">Change password</string>
+    <string name="vs_rec_resend">Resend code</string>
+    <string name="vs_rec_resend_in">Resend (%1$d s)</string>
+    <string name="vs_rec_other_user">Change username</string>
+    <string name="vs_rec_back">Back to sign in</string>
+    <string name="vs_rec_err_code">The code is wrong or has expired.</string>
+
+    <!-- Recovery email (Edit profile) -->
+    <string name="vs_mail_title">Recovery email</string>
+    <string name="vs_mail_none">Not set. Without an email, a forgotten password can only be recovered by an admin.</string>
+    <string name="vs_mail_ok">%1$s (verified)</string>
+    <string name="vs_mail_set">Set email</string>
+    <string name="vs_mail_change">Change email</string>
+    <string name="vs_mail_hint">We will send a verification code to this email. It is only used to recover your password.</string>
+    <string name="vs_mail_field">Email address</string>
+    <string name="vs_mail_send">Send code</string>
+    <string name="vs_mail_sent_to">A 6-digit code was sent to %1$s. Valid for 15 minutes.</string>
+    <string name="vs_mail_code">Code from the email</string>
+    <string name="vs_mail_verify">Verify</string>
+    <string name="vs_mail_saved">Email verified. If you forget your password, use Forgot password on the sign-in screen.</string>
+    <string name="vs_mail_err_bad">That email address is not valid.</string>
+    <string name="vs_mail_err_not_ready">The server cannot send email yet. Contact an admin.</string>
+    <string name="vs_mail_err_soon">Wait a minute before resending.</string>
+    <string name="vs_mail_err_failed">The email could not be sent. Try again later.</string>
+    <string name="vs_mail_err_signed_out">Sign in to your account first.</string>
+</resources>

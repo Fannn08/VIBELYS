@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dc_title">Discord</string>
+    <string name="dc_login">Sign in with Discord</string>
+    <string name="dc_enable">Show songs in Discord status</string>
+    <string name="dc_paused">Show while paused</string>
+    <string name="dc_buttons">Status buttons</string>
+    <string name="dc_activity">Activity type</string>
+    <string name="dc_status">Online status</string>
+    <string name="dc_logout">Sign out of Discord</string>
+    <string name="dc_on">On</string>
+    <string name="dc_off">Off</string>
+    <string name="nb_link">Paste a YouTube or direct video link</string>
+    <string name="nb_play">Play</string>
+    <string name="nb_pause">Pause</string>
+    <string name="nb_stop">Stop</string>
+    <string name="nb_load">Watch</string>
+    <string name="nb_bad">That link cannot be used.</string>
+    <string name="nb_error">This video cannot be played here.</string>
+    <string name="nb_search">Search YouTube videos</string>
+    <string name="nb_search_go">Search</string>
+    <string name="nb_searching">Searching…</string>
+    <string name="nb_none">No videos found.</string>
+</resources>

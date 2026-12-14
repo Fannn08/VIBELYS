@@ -1,0 +1,8 @@
+DigiCert Global Root G2
+
+A public root certificate of the certificate authority DigiCert, Inc. (www.digicert.com), included unchanged as a
+trust anchor so that TLS connections can be verified on phones whose own certificate store does not accept them.
+It is not the work of VIBELYS and no software licence is claimed for it. "DigiCert" is a trademark of DigiCert, Inc.
+
+SHA-256 fingerprint:
+CB:3C:CB:B7:60:31:E5:E0:13:8F:8D:D3:9A:23:F9:DE:47:FF:C3:5E:43:C1:14:4C:EA:27:D4:6A:5A:B1:CB:5F

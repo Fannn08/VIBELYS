@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The network rules of the app, written out (security audit SEC-13, first part). They are what an app built for Android
+    9 and newer gets by default, so nothing changes for the user; what changes is that the rule is in the code and no
+    library or later edit can switch it off by accident:
+    - no cleartext (http, ws) to any host, also not to a LAN address;
+    - only the certificate authorities of the system are trusted, never one the user (or a malicious app or an interception
+      tool) installed.
+    There are NO pins here on purpose: a wrong pin locks every phone out of the server, and out of the update that would
+    fix it. Pinning needs its own rollout (two hosts, so the update host is never pinned).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <!--
+        Spotify only: also carry the public DigiCert Global Root G2 in the app, for phones where the system copy is
+        missing or switched off (Canvas failed there with "Trust anchor for certification path not found").
+        Certificate and host name checks stay on; this is not a pin.
+    -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">spotify.com</domain>
+        <domain includeSubdomains="true">scdn.co</domain>
+        <domain includeSubdomains="true">spotifycdn.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/digicert_global_root_g2" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

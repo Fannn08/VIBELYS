@@ -1,0 +1,75 @@
+// PictureHosts.kt
+
+package com.zann.music.data.discord
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import android.util.Log
+import com.zann.music.core.Http
+import org.json.JSONObject
+
+// discord only shows pictures that live on the web, so the ones made or kept on the phone go to a free file host first
+internal object PictureHosts {
+    // where a picture went, and when to stop using it, a little before the host deletes it
+    class Hosted(val url: String, val usableUntilMs: Long)
+
+    private class Host(val name: String, val keepsMs: Long, val upload: (bytes: ByteArray, fileName: String, mime: String) -> String)
+
+    private const val LogTag = "PictureHosts"
+    private const val HourMs = 60 * 60_000L
+
+    // checked october 2026 by uploading a gif and fetching it back as discord's crawler: uguu serves the file itself, qu.ax and tmpfiles serve a web page
+    private val Hosts = listOf(
+        Host("uguu.se", keepsMs = 3 * HourMs) { bytes, name, mime ->
+            val reply = post("https://uguu.se/upload", "files[]", bytes, name, mime)
+            JSONObject(reply).optJSONArray("files")?.optJSONObject(0)?.optString("url").orEmpty()
+        },
+        // catbox keeps files for good; the 30 days only bound how long VIBELYS reuses one
+        Host("catbox.moe", keepsMs = 30 * 24 * HourMs) { bytes, name, mime ->
+            post("https://catbox.moe/user/api.php", "fileToUpload", bytes, name, mime, "reqtype" to "fileupload")
+        },
+        Host("litterbox.catbox.moe", keepsMs = 72 * HourMs) { bytes, name, mime ->
+            post(
+                "https://litterbox.catbox.moe/resources/internals/api.php", "fileToUpload", bytes, name, mime,
+                "reqtype" to "fileupload", "time" to "72h",
+            )
+        },
+    )
+
+    // tries each host in turn: free hosts come and go, so one being down mustn't stop the picture
+    suspend fun upload(bytes: ByteArray, fileName: String, mime: String): Hosted = withContext(Dispatchers.IO) {
+        var lastProblem: Exception? = null
+        for (host in Hosts) {
+            try {
+                val url = host.upload(bytes, fileName, mime)
+                check(url.startsWith("https://")) { "${host.name} sent back \"${url.take(120)}\"" }
+                return@withContext Hosted(url, System.currentTimeMillis() + host.keepsMs * 9 / 10)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.d(LogTag, "${host.name} didn't take $fileName", e)
+                lastProblem = e
+            }
+        }
+        throw lastProblem ?: IllegalStateException("no host to upload to")
+    }
+
+    // sends [bytes] as a form upload and returns the reply's text, trimmed
+    private fun post(url: String, fileField: String, bytes: ByteArray, fileName: String, mime: String, vararg fields: Pair<String, String>): String {
+        val body = MultipartBody.Builder().setType(MultipartBody.FORM).apply {
+            fields.forEach { (name, value) -> addFormDataPart(name, value) }
+            addFormDataPart(fileField, fileName, bytes.toRequestBody(mime.toMediaType()))
+        }.build()
+        val request = Request.Builder().url(url).post(body).build()
+        return Http.with(15, 60).newCall(request).execute().use { response ->
+            val text = response.body?.string().orEmpty().trim()
+            check(response.isSuccessful) { "HTTP ${response.code}" }
+            text
+        }
+    }
+}
