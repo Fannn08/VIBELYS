@@ -63,7 +63,8 @@ export async function updateApk(request, env, version) {
   h.set("etag", obj.httpEtag);
   h.set("content-disposition", `attachment; filename="VIBELYS-${r.version}.apk"`);
   let status = 200;
-  if (obj.range) {
+  // R2 bisa mengisi obj.range walau tidak ada header Range: 206 hanya kalau app memang memintanya
+  if (request.headers.has("range") && obj.range) {
     const offset = obj.range.offset || 0;
     const length = obj.range.length != null ? obj.range.length : obj.size - offset;
     status = 206;
