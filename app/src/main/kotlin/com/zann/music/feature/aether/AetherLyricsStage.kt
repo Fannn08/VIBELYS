@@ -61,6 +61,7 @@ internal fun AetherLyricsStage(player: PlayerConnection, graph: AppGraph, item: 
     val repo = remember { LyricsRepository.get(graph) }
     val state by remember(item.mediaId) { repo.state(item) }.collectAsState(initial = LyricsState.Loading)
     val closeAt = with(LocalDensity.current) { 140.dp.toPx() }
+    val look by graph.prefs.state(AetherPrefs.Look)
     // "Latin": the words of a song in another script, read in the Latin alphabet (the phone's own transliterator)
     var latin by remember { mutableStateOf(false) }
     val romaniser = remember(latin) {
@@ -134,7 +135,19 @@ internal fun AetherLyricsStage(player: PlayerConnection, graph: AppGraph, item: 
                 if (lines.isEmpty()) {
                     UntimedLyrics(doc, Modifier.fillMaxSize())
                 } else {
-                    LyricsSky(lines, position, player.isPlaying, Modifier.fillMaxSize())
+                    when (look) {
+                        LyricsLook.SKY -> LyricsSky(lines, position, player.isPlaying, Modifier.fillMaxSize())
+                        else -> {
+                            val clock = rememberSongClock(position, player.isPlaying)
+                            val tag = SongTag(item.mediaMetadata.title?.toString().orEmpty(), item.mediaMetadata.artist?.toString().orEmpty(), item.mediaMetadata.artworkUri)
+                            when (look) {
+                                LyricsLook.CHAT -> ChatLyrics(lines, clock, Modifier.fillMaxSize())
+                                LyricsLook.NOTES -> NotesLyrics(lines, clock, Modifier.fillMaxSize())
+                                LyricsLook.LOCK -> LockLyrics(lines, clock, tag, Modifier.fillMaxSize())
+                                else -> CodeLyrics(lines, clock, tag, Modifier.fillMaxSize())
+                            }
+                        }
+                    }
                 }
                 val credit =
                     stringResource(R.string.aether_words_from, s.lyrics.sourceId?.displayName ?: s.lyrics.source) +

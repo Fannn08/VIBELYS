@@ -101,6 +101,7 @@ object LyricsSettings {
                     group(R.string.settings_sec_lyrics_where) {
                         row(R.string.lyrics_small_line)
                         row(R.string.aether_lyrics_style)
+                        row(R.string.aether_look)
                         row(R.string.lyrics_lock_screen, R.string.lyrics_lock_desc)
                     }
                     group(R.string.settings_sec_lyrics_more) {
@@ -147,6 +148,11 @@ object LyricsSettings {
             { stringResource(if (it == com.zann.music.feature.aether.LyricsView.AETHER) R.string.aether_style_aether else R.string.aether_style_vibelys) },
             icon = AuIcons.Lyrics,
             description = { stringResource(if (it == com.zann.music.feature.aether.LyricsView.AETHER) R.string.aether_lyrics_aether_desc else R.string.aether_lyrics_vibelys_desc) },
+        )
+        ChoiceRow(
+            prefs, com.zann.music.feature.aether.AetherPrefs.Look, R.string.aether_look, com.zann.music.feature.aether.LyricsLook.entries,
+            { stringResource(when (it) { com.zann.music.feature.aether.LyricsLook.SKY -> R.string.aether_look_sky; com.zann.music.feature.aether.LyricsLook.CHAT -> R.string.aether_look_chat; com.zann.music.feature.aether.LyricsLook.NOTES -> R.string.aether_look_notes; com.zann.music.feature.aether.LyricsLook.LOCK -> R.string.aether_look_lock; com.zann.music.feature.aether.LyricsLook.CODE -> R.string.aether_look_code }) },
+            icon = AuIcons.Lyrics,
         )
         // the lyrics view scales its type by size / 24 (18-32 sp) and its line height by spacing / 1.2 (1.0-1.6)
         ValueDialogRow(prefs, LyricsPrefs.TextSize, R.string.lyrics_text_size, 18f..32f, { context.getString(R.string.lyrics_size_value, it.roundToInt().toString()) }, resetTo = 24f, icon = AuIcons.Lyrics)

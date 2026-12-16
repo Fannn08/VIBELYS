@@ -27,4 +27,10 @@
     <string name="aether_youtube">Find this song on YouTube</string>
     <string name="aether_video">Music video (on/off)</string>
     <string name="aether_no_video">This song has no music video.</string>
+    <string name="aether_look">AETHER lyrics look</string>
+    <string name="aether_look_sky">Stars</string>
+    <string name="aether_look_chat">Messages</string>
+    <string name="aether_look_notes">Notes</string>
+    <string name="aether_look_lock">Lock screen</string>
+    <string name="aether_look_code">Code</string>
 </resources>

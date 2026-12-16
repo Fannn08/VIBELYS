@@ -9,6 +9,9 @@ enum class PlayerStyle { VIBELYS, AETHER }
 enum class LyricsView { VIBELYS, AETHER }
 
 object AetherPrefs {
+    /** How the AETHER lyrics page looks: the sky of stars, or the words set in a chat, a note, a lock screen, a code editor. Key name is permanent. */
+    val Look = Pref.enum("aether_lyrics_look", LyricsLook.SKY)
+
     /** Key name is permanent. */
     val LyricsView = Pref.enum("lyrics_view_style", com.zann.music.feature.aether.LyricsView.VIBELYS)
 

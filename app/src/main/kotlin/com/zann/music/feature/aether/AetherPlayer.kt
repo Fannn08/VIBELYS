@@ -150,11 +150,15 @@ private class Stage(w: Dp, h: Dp, top: Dp, bottom: Dp) {
     val song = Spot(edge, ring.y + 10.dp - 8.dp - 96.dp, w - edge * 2, 96.dp)
     val cover: Spot
 
+    /** Where a music video plays: the screen's full width, 16:9, where the cover's middle is (edge to edge, as in AETHER). */
+    val screen: Spot
+
     init {
         val areaTop = close.y + close.h + 16.dp
         val areaH = (song.y - 8.dp - areaTop).coerceAtLeast(120.dp)
         val side = minOf(w - 60.dp, areaH)
         cover = Spot((w - side) / 2, areaTop + (areaH - side) / 2, side, side)
+        screen = Spot(0.dp, cover.y + (side - w * 9f / 16f) / 2, w, w * 9f / 16f)
     }
 }
 
@@ -186,6 +190,7 @@ fun AetherPlayer(
     val videoDefault by graph.prefs.state(PlaybackPrefs.VideoDefault)
     val videoAble = item != null && videoEnabled && VideoFinder.eligible(item)
     val videoOn = videoAble && item != null && VideoMode.isVideo(item.mediaId, videoDefault)
+    val videoShown = androidx.compose.animation.core.animateFloatAsState(if (videoOn) 1f else 0f, tween(320), label = "video")
     val sheetView = LocalPlayerSheet.current
     val hidden = sheetView?.hidden?.value == true
 
@@ -243,6 +248,7 @@ fun AetherPlayer(
                 Box(
                     Modifier
                         .at(stage.cover)
+                        .graphicsLayer { alpha = 1f - videoShown.value }
                         .clip(RoundedCornerShape(16.dp))
                         .background(Color(0xFF111111))
                         .pointerInput(item?.mediaId) {
@@ -262,12 +268,13 @@ fun AetherPlayer(
                 ) {
                     // skipping: the next cover wipes up from the bottom over the old one; going back, the other cover wipes down from the top
                     WipeCover(item?.mediaMetadata?.artworkUri, player.index, Modifier.fillMaxSize())
-                    // the video, over the cover, made only once the sheet rests open (nothing decodes while it moves)
-                    if (!hidden && item != null) {
-                        val made = remember(item.mediaId) { booleanArrayOf(false) }
-                        if (sheetView == null || sheetView.atRest.value) made[0] = true
-                        if (made[0]) VideoLayer(player, item, Modifier.fillMaxSize())
-                    }
+                }
+
+                // the video: the screen's full width, edge to edge, over where the cover stands; the cover gives way to it
+                if (!hidden && item != null && videoOn) {
+                    val made = remember(item.mediaId) { booleanArrayOf(false) }
+                    if (sheetView == null || sheetView.atRest.value) made[0] = true
+                    if (made[0]) Box(Modifier.at(stage.screen).background(Color.Black)) { VideoLayer(player, item, Modifier.fillMaxSize()) }
                 }
 
                 // the top: close, "Now playing n of m", more

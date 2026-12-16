@@ -183,7 +183,7 @@ private fun buildLine(line: LyricLine, next: Long?): SkyLine? {
 }
 
 /** The words are lit this long before the player's clock says so: what it takes a frame to reach the glass. */
-private const val LEAD_MS = 45L
+internal const val LEAD_MS = 45L
 
 private class Star(val at: Offset, val word: String, val start: Long)
 
