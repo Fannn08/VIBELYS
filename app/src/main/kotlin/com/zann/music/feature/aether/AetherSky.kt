@@ -304,10 +304,10 @@ internal fun LyricsSky(lines: List<SkyLine>, position: State<Long>, playing: Boo
                     reported = p
                     reportedAt = now
                 }
-                val target = if (playing) reported + (now - reportedAt) / 1e6 else reported.toDouble()
+                val heard = if (playing) reported + (now - reportedAt) / 1e6 else reported.toDouble()
                 if (playing) estimate += dt * 1000.0
-                val diff = target - estimate
-                estimate = if (!playing || abs(diff) > 400.0) target else estimate + diff * min(1.0, dt * 5.0)
+                val diff = heard - estimate
+                estimate = if (!playing || abs(diff) > 400.0) heard else estimate + diff * min(1.0, dt * 5.0)
                 clock = estimate.toLong() + LEAD_MS
                 seconds += dt
                 val current = figures.indexOfLast { it.start <= clock }.coerceAtLeast(0)
