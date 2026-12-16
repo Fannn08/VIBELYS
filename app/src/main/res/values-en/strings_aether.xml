@@ -33,4 +33,6 @@
     <string name="aether_look_notes">Notes</string>
     <string name="aether_look_lock">Lock screen</string>
     <string name="aether_look_code">Code</string>
+    <string name="aether_style_berkelas">BERKELAS</string>
+    <string name="aether_lyrics_berkelas_desc">BERKELAS: the lyrics move and change scene on their own (code, notes, player card, calendar, messages, lock screen, stars).</string>
 </resources>

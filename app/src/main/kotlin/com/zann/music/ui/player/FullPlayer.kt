@@ -206,7 +206,7 @@ fun FullPlayer(
     // "Gaya lirik": with the AETHER lyrics the lyrics button opens the lyrics sky over the player instead of the lyrics view
     val aetherLyrics by prefs.state(com.zann.music.feature.aether.AetherPrefs.LyricsView)
     var aetherOpen by remember { mutableStateOf(false) }
-    val toggleLyricsView: () -> Unit = { if (aetherLyrics == com.zann.music.feature.aether.LyricsView.AETHER) aetherOpen = true else morph.toggle() }
+    val toggleLyricsView: () -> Unit = { if (aetherLyrics != com.zann.music.feature.aether.LyricsView.VIBELYS) aetherOpen = true else morph.toggle() }
     // the three-dot menu (7B.18): the app's iOS pull-down menu, opened below the button
     var showMenu by remember { mutableStateOf(false) }
     var menuAnchor by remember { mutableStateOf<MenuAnchor?>(null) }

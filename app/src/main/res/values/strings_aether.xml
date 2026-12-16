@@ -33,4 +33,6 @@
     <string name="aether_look_notes">Catatan</string>
     <string name="aether_look_lock">Layar kunci</string>
     <string name="aether_look_code">Kode</string>
+    <string name="aether_style_berkelas">BERKELAS</string>
+    <string name="aether_lyrics_berkelas_desc">BERKELAS: lirik bergerak dan berganti suasana sendiri (kode, catatan, kartu pemutar, kalender, pesan, layar kunci, bintang).</string>
 </resources>

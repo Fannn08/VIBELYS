@@ -53,9 +53,6 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-/** The looks of the lyrics page. */
-enum class LyricsLook { SKY, CHAT, NOTES, LOCK, CODE }
-
 /** Who the song is, for the looks that show it (the lock screen's player card). */
 internal class SongTag(val title: String, val artist: String, val art: android.net.Uri?)
 
@@ -99,18 +96,14 @@ private fun spaced(prev: String, next: String): Boolean {
 }
 
 /** A line as a string whose words come in as they are sung: those not yet reached are clear, so the line keeps its size. */
-private fun sung(line: SkyLine, now: Long, color: Color, current: Color? = null, ahead: Color? = null): AnnotatedString =
+internal fun sung(line: SkyLine, now: Long, color: Color, current: Color? = null, ahead: Color? = null): AnnotatedString =
     buildAnnotatedString {
         val last = line.units.indexOfLast { it.startMs <= now }
         line.units.forEachIndexed { i, u ->
             if (i > 0 && spaced(line.units[i - 1].text, u.text)) append(" ")
             val a = ((now - u.startMs) / 220f).coerceIn(0f, 1f)
-            val c =
-                when {
-                    ahead != null && a <= 0f -> ahead
-                    current != null && i == last && now < line.endMs -> current.copy(alpha = a)
-                    else -> color.copy(alpha = a)
-                }
+            val target = if (current != null && i == last && now < line.endMs) current else color
+            val c = if (ahead != null) androidx.compose.ui.graphics.lerp(ahead, target, a) else target.copy(alpha = a)
             withStyle(SpanStyle(color = c)) { append(u.text) }
         }
     }
@@ -124,7 +117,7 @@ private fun doneLine(line: SkyLine, color: Color): AnnotatedString = buildAnnota
 
 /** Messages: the lines go back and forth as bubbles, grey and blue, the words of the newest coming into it. */
 @Composable
-internal fun ChatLyrics(lines: List<SkyLine>, clock: State<Long>, modifier: Modifier = Modifier) {
+internal fun ChatLyrics(lines: List<SkyLine>, clock: State<Long>, modifier: Modifier = Modifier, accent: Color = Color(0xFF0A84FF)) {
     val now = clock.value
     val cur = lines.indexOfLast { it.startMs <= now }
     Column(modifier.padding(horizontal = 16.dp).padding(top = 96.dp, bottom = 64.dp), verticalArrangement = Arrangement.Bottom) {
@@ -140,7 +133,7 @@ internal fun ChatLyrics(lines: List<SkyLine>, clock: State<Long>, modifier: Modi
                     },
                     horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
                 ) {
-                    Box(Modifier.widthIn(max = 290.dp).clip(RoundedCornerShape(22.dp)).background(if (mine) Color(0xFF0A84FF) else Color(0xFF2C2C2E)).padding(horizontal = 16.dp, vertical = 10.dp)) {
+                    Box(Modifier.widthIn(max = 290.dp).clip(RoundedCornerShape(22.dp)).background(if (mine) accent else Color(0xFF2C2C2E)).padding(horizontal = 16.dp, vertical = 10.dp)) {
                         BasicText(sung(lines[i], now, Color.White), style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.W500, fontSize = 19.sp, lineHeight = 25.sp))
                     }
                 }
@@ -179,7 +172,7 @@ internal fun NotesLyrics(lines: List<SkyLine>, clock: State<Long>, modifier: Mod
 
 /** Lock screen: the day, the time, the line sung so far in blue and the word being sung in white, the song's card below. */
 @Composable
-internal fun LockLyrics(lines: List<SkyLine>, clock: State<Long>, song: SongTag, modifier: Modifier = Modifier) {
+internal fun LockLyrics(lines: List<SkyLine>, clock: State<Long>, song: SongTag, modifier: Modifier = Modifier, accent: Color = Color(0xFF0A84FF)) {
     val now = clock.value
     val cur = lines.indexOfLast { it.startMs <= now }
     val date = remember { SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(Date()) }
@@ -191,7 +184,7 @@ internal fun LockLyrics(lines: List<SkyLine>, clock: State<Long>, song: SongTag,
         Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.TopStart) {
             if (cur >= 0) {
                 BasicText(
-                    sung(lines[cur], now, Color(0xFF64A8FF), current = Color.White),
+                    sung(lines[cur], now, androidx.compose.ui.graphics.lerp(accent, Color.White, 0.35f), current = Color.White),
                     style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.W700, fontSize = 23.sp, lineHeight = 30.sp),
                 )
             }
