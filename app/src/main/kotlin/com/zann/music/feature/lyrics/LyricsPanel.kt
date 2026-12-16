@@ -159,8 +159,6 @@ internal interface LyricsChords {
     }
 }
 
-private var kineticStory by mutableStateOf(false)
-
 @Composable
 internal fun LyricsScreen(
     player: PlayerConnection,
@@ -403,15 +401,6 @@ internal fun LyricsScreen(
                 },
                 onDone = { timingOpen = false },
             )
-        }
-        // Kinetic UI Story: menutupi daftar lirik; tombolnya di kanan atas
-        if (onScreen && !chordOn && ready != null && !frozen && !timingOpen && selection.isEmpty()) {
-            if (kineticStory) {
-                com.zann.music.feature.lyrics.story.KineticUiStory(item, ready, player.durationMs, { ticker.time }, Modifier.matchParentSize())
-            }
-            FilledTonalButton(onClick = { kineticStory = !kineticStory }, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
-                Text(if (kineticStory) "Lirik biasa" else "Kinetic UI Story", style = Au.type.button)
-            }
         }
     }
 
