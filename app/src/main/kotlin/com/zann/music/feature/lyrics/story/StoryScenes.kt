@@ -165,7 +165,7 @@ private fun DrawScope.person(mood: LyricMood, t: Float) {
     val w = size.width
     val h = size.height
     fun p(x: Float, y: Float) = Offset(x * w, y * h)
-    fun limb(width: Float, vararg pts: Offset) {
+    fun limb(width: Float, pts: List<Offset>) {
         for (i in 1 until pts.size) drawLine(Color(0xFF020305), pts[i - 1], pts[i], width * w, StrokeCap.Round)
     }
     drawRect(mood.accent.copy(alpha = 0.14f), p(0.12f, 0.08f), Size(w * 0.76f, h * 0.58f))
@@ -174,18 +174,18 @@ private fun DrawScope.person(mood: LyricMood, t: Float) {
     drawRect(Color(0xFF030406), p(0f, 0.66f), Size(w, h * 0.34f))
     if (mood == LyricMood.SAD || mood == LyricMood.ROMANTIC) {
         val breath = sin(t * 1.4f) * 0.004f
-        limb(0.13f, p(0.30f, 0.64f), p(0.35f, 0.49f + breath))
-        limb(0.04f, p(0.36f, 0.47f), p(0.39f, 0.44f))
+        limb(0.13f, listOf(p(0.30f, 0.64f), p(0.35f, 0.49f + breath)))
+        limb(0.04f, listOf(p(0.36f, 0.47f), p(0.39f, 0.44f)))
         drawCircle(Color(0xFF020305), w * 0.055f, p(0.41f, 0.415f + breath))
-        limb(0.075f, p(0.32f, 0.645f), p(0.53f, 0.52f), p(0.59f, 0.65f), p(0.65f, 0.655f))
-        limb(0.04f, p(0.37f, 0.50f), p(0.45f, 0.58f), p(0.55f, 0.545f))
+        limb(0.075f, listOf(p(0.32f, 0.645f), p(0.53f, 0.52f), p(0.59f, 0.65f), p(0.65f, 0.655f)))
+        limb(0.04f, listOf(p(0.37f, 0.50f), p(0.45f, 0.58f), p(0.55f, 0.545f)))
     } else {
         val x = (t * 0.04f) % 1.2f - 0.1f
         val s = sin(t * 3f) * 0.06f
         drawCircle(Color(0xFF020305), w * 0.045f, p(x, 0.47f))
-        limb(0.085f, p(x, 0.53f), p(x, 0.65f))
-        limb(0.04f, p(x, 0.65f), p(x + s, 0.78f))
-        limb(0.04f, p(x, 0.65f), p(x - s, 0.78f))
+        limb(0.085f, listOf(p(x, 0.53f), p(x, 0.65f)))
+        limb(0.04f, listOf(p(x, 0.65f), p(x + s, 0.78f)))
+        limb(0.04f, listOf(p(x, 0.65f), p(x - s, 0.78f)))
     }
     repeat(90) { i ->
         val y = (i * 0.137f + t * (0.45f + i % 4 * 0.1f)) % 1f
