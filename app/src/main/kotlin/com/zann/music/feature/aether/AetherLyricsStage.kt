@@ -3,6 +3,13 @@
 package com.zann.music.feature.aether
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,23 +73,37 @@ internal fun AetherLyricsStage(player: PlayerConnection, graph: AppGraph, item: 
     LaunchedEffect(offset, player.current?.mediaId) {
         while (true) {
             position.value = player.positionMs() + offset
-            delay(if (player.isPlaying) 120L else 300L)
+            delay(if (player.isPlaying) 50L else 250L)
         }
     }
 
+    // the page follows the finger down and either goes or settles back
+    val scope = rememberCoroutineScope()
+    val dragY = remember { Animatable(0f) }
+    val screenPx = with(LocalDensity.current) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
     Box(
         Modifier
             .fillMaxSize()
+            .graphicsLayer { translationY = dragY.value }
             .background(Ink.Black)
             .pointerInput(Unit) {
-                var total = 0f
                 detectVerticalDragGestures(
-                    onDragStart = { total = 0f },
+                    onDragStart = {},
                     onVerticalDrag = { change, dy ->
-                        total += dy
                         change.consume()
+                        scope.launch { dragY.snapTo((dragY.value + dy).coerceAtLeast(0f)) }
                     },
-                    onDragEnd = { if (total > closeAt) onClose() },
+                    onDragEnd = {
+                        scope.launch {
+                            if (dragY.value > closeAt) {
+                                dragY.animateTo(screenPx, tween(220))
+                                onClose()
+                            } else {
+                                dragY.animateTo(0f, spring(0.8f, 420f))
+                            }
+                        }
+                    },
+                    onDragCancel = { scope.launch { dragY.animateTo(0f, spring(0.8f, 420f)) } },
                 )
             },
     ) {

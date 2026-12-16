@@ -7,6 +7,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -68,6 +70,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -125,8 +128,9 @@ private fun Modifier.at(spot: Spot): Modifier = this.offset(spot.x, spot.y).size
 private class Stage(w: Dp, h: Dp, top: Dp, bottom: Dp) {
     private val edge = 20.dp
     val close = Spot(edge, top + 6.dp, 44.dp, 44.dp)
-    val more = Spot(w - edge - 44.dp, top + 6.dp, 44.dp, 44.dp)
-    val heading = Spot(edge + 60.dp, top + 6.dp, w - (edge + 60.dp) * 2, 44.dp)
+    val youtube = Spot(w - edge - 44.dp, top + 6.dp, 44.dp, 44.dp)
+    val cast = Spot(w - edge - 44.dp * 2 - 10.dp, top + 6.dp, 44.dp, 44.dp)
+    val heading = Spot(edge + 98.dp, top + 6.dp, w - (edge + 98.dp) * 2, 44.dp)
     private val radius = minOf((w - edge * 2) / 2, h * 0.2f)
     val dial = Spot(w / 2 - radius - 14.dp, h - bottom - radius - 20.dp, (radius + 14.dp) * 2, radius + 20.dp)
     private val pivotY = h - bottom - 6.dp
@@ -249,10 +253,15 @@ fun AetherPlayer(
                 ) {
                     // a new song's cover comes in over the old one, a little smaller and settling
                     AnimatedContent(
-                        targetState = item?.mediaMetadata?.artworkUri,
-                        transitionSpec = { (fadeIn(tween(380)) + scaleIn(tween(380), initialScale = 0.94f)) togetherWith fadeOut(tween(260)) },
+                        targetState = item?.mediaMetadata?.artworkUri to player.index,
+                        transitionSpec = {
+                            // skipping ahead slides the cover out to the left and the next in from the right; back, the other way
+                            val forward = targetState.second >= initialState.second
+                            (fadeIn(tween(340)) + slideInHorizontally(tween(380)) { (if (forward) it else -it) / 3 } + scaleIn(tween(380), initialScale = 0.94f)) togetherWith
+                                (fadeOut(tween(220)) + slideOutHorizontally(tween(320)) { (if (forward) -it else it) / 4 })
+                        },
                         label = "cover",
-                    ) { art ->
+                    ) { (art, _) ->
                         AsyncImage(art, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     }
                 }
@@ -265,13 +274,16 @@ fun AetherPlayer(
                         Txt(stringResource(R.string.aether_n_of_m, player.index + 1, player.queue.size), Type.Label, color = Ink.Dim, upper = true, maxLines = 1)
                     }
                 }
+                // where the music plays, and the song on YouTube (the menu opens under the second)
+                val context = LocalContext.current
+                KeyCircle(com.zann.music.feature.aether.kit.AetherIcons.Cast, stringResource(R.string.aether_cast), 44.dp, 21.dp, { openOutputs(context) }, Modifier.at(stage.cast))
                 KeyCircle(
-                    AuIcons.More,
-                    stringResource(R.string.look_player_menu),
+                    com.zann.music.feature.aether.kit.AetherIcons.YouTube,
+                    stringResource(R.string.aether_youtube),
                     44.dp,
                     22.dp,
-                    openMenu,
-                    Modifier.at(stage.more).onGloballyPositioned { moreBox[0] = it },
+                    { item?.let { openOnYouTube(context, it.mediaMetadata.title?.toString().orEmpty(), it.mediaMetadata.artist?.toString().orEmpty()) } },
+                    Modifier.at(stage.youtube).onGloballyPositioned { moreBox[0] = it },
                 )
 
                 // the song: its name in the wide capitals (what qualifies it on a line of its own), who made it, what the decoder measured
@@ -522,4 +534,23 @@ private fun RingControls(stage: Stage, player: PlayerConnection, liked: Boolean,
             }
         }
     }
+}
+
+/** Where the music plays: the phone's output picker (speakers, Bluetooth, cast devices), else its cast settings. */
+private fun openOutputs(context: android.content.Context) {
+    val tries =
+        buildList {
+            if (android.os.Build.VERSION.SDK_INT >= 29) add(android.content.Intent(android.provider.Settings.Panel.ACTION_VOLUME))
+            add(android.content.Intent("android.settings.CAST_SETTINGS"))
+        }
+    for (intent in tries) {
+        if (runCatching { context.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) return
+    }
+}
+
+/** The song on YouTube: a search for its name and artist, in the YouTube app when there is one. */
+private fun openOnYouTube(context: android.content.Context, title: String, artist: String) {
+    val q = android.net.Uri.encode("$title $artist".trim())
+    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/results?search_query=$q"))
+    runCatching { context.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }

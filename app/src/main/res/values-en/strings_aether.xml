@@ -23,4 +23,6 @@
     <string name="aether_lyrics_vibelys_desc">VIBELYS lyrics: the regular VIBELYS lyrics view.</string>
     <string name="aether_lyrics_aether_desc">AETHER lyrics: word-by-word stars in a black sky.</string>
     <string name="aether_latin">Latin</string>
+    <string name="aether_cast">Play on: speaker, Bluetooth, cast</string>
+    <string name="aether_youtube">Find this song on YouTube</string>
 </resources>

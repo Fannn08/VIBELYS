@@ -13,6 +13,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -57,6 +59,7 @@ import com.zann.music.feature.aether.kit.Serif
 import com.zann.music.feature.aether.kit.Type
 import com.zann.music.feature.aether.kit.Txt
 import com.zann.music.feature.aether.kit.drawLightCross
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
@@ -179,6 +182,9 @@ private fun buildLine(line: LyricLine, next: Long?): SkyLine? {
     return SkyLine(line.startMs, end, units)
 }
 
+/** The words are lit this long before the player's clock says so: what it takes a frame to reach the glass. */
+private const val LEAD_MS = 45L
+
 private class Star(val at: Offset, val word: String, val start: Long)
 
 private class Figure(val centre: Offset, val stars: List<Star>, val start: Long, val end: Long)
@@ -282,29 +288,43 @@ internal fun LyricsSky(lines: List<SkyLine>, position: State<Long>, playing: Boo
         var seconds by remember { mutableFloatStateOf(0f) }
         LaunchedEffect(figures, playing, reduce) {
             var measuredUpTo = -1
-            var base = position.value
-            var baseAt = withFrameNanos { it }
-            var last = baseAt
+            val pending = ArrayDeque<Pair<String, Boolean>>()
+            var reported = position.value
+            var reportedAt = withFrameNanos { it }
+            var estimate = reported.toDouble()
+            var last = reportedAt
             while (true) {
                 val now = withFrameNanos { it }
-                if (position.value != base) {
-                    base = position.value
-                    baseAt = now
-                }
-                clock = if (playing) base + (now - baseAt) / 1_000_000 else base
                 val dt = ((now - last) / 1e9f).coerceIn(0f, 0.1f)
                 last = now
+                // The song's time, smooth: the player's reports come a few times a second and jitter, so the sky keeps its own
+                // clock that runs every frame and is drawn gently toward each report (snapped only when far off: a seek)
+                val p = position.value
+                if (p != reported) {
+                    reported = p
+                    reportedAt = now
+                }
+                val target = if (playing) reported + (now - reportedAt) / 1e6 else reported.toDouble()
+                if (playing) estimate += dt * 1000.0
+                val diff = target - estimate
+                estimate = if (!playing || abs(diff) > 400.0) target else estimate + diff * min(1.0, dt * 5.0)
+                clock = estimate.toLong() + LEAD_MS
                 seconds += dt
                 val current = figures.indexOfLast { it.start <= clock }.coerceAtLeast(0)
-                // the words of this line and the next are measured here, so a word never waits on its own layout
+                // the words around this line are measured a few per frame, so no frame pays for a whole line's layouts at once
                 if (current != measuredUpTo) {
                     measuredUpTo = current
+                    pending.clear()
                     if (figures.isNotEmpty()) {
-                        for (fi in current..min(current + 1, figures.lastIndex)) figures[fi].stars.forEach { star ->
-                            label(measurer, labels, star.word, big = true, density = density)
-                            label(measurer, labels, star.word, big = false, density = density)
+                        for (fi in max(0, current - 1)..min(current + 3, figures.lastIndex)) figures[fi].stars.forEach { star ->
+                            pending += star.word to true
+                            pending += star.word to false
                         }
                     }
+                }
+                repeat(6) {
+                    val item = pending.removeFirstOrNull() ?: return@repeat
+                    label(measurer, labels, item.first, big = item.second, density = density)
                 }
                 val target = figures.getOrNull(current)?.centre ?: Offset.Zero
                 if (reduce) {
@@ -317,7 +337,11 @@ internal fun LyricsSky(lines: List<SkyLine>, position: State<Long>, playing: Boo
                     zoom.step(dt)
                 }
                 frame++
-                if (!playing && (reduce || (hypot(camera.velocity.x, camera.velocity.y) < 1f && zoom.resting))) break
+                if (!playing && pending.isEmpty() && (reduce || (hypot(camera.velocity.x, camera.velocity.y) < 1f && zoom.resting))) {
+                    // at rest: nothing is drawn until the song is moved (a seek) or plays on
+                    snapshotFlow { position.value }.first { it != reported }
+                    last = withFrameNanos { it }
+                }
             }
         }
         Canvas(Modifier.fillMaxSize()) {

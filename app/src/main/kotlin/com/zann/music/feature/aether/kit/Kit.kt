@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.zann.music.R
@@ -153,4 +154,29 @@ fun DrawScope.drawLightCross(intensity: Float = 1f, centre: Offset = center, ext
         beam(s * 0.11f, s * 0.008f, 0.5f * i, vertical = false)
     }
     drawCircle(Brush.radialGradient(listOf(white.copy(alpha = i), white.copy(alpha = 0f)), centre, s * 0.04f), radius = s * 0.04f, center = centre, blendMode = BlendMode.Plus)
+}
+
+/** The two marks at the top of AETHER's player: where the music plays (cast), and the song on YouTube. */
+object AetherIcons {
+    val Cast: androidx.compose.ui.graphics.vector.ImageVector by lazy {
+        androidx.compose.ui.graphics.vector.ImageVector.Builder("cast", 24.dp, 24.dp, 24f, 24f).apply {
+            addPath(
+                androidx.compose.ui.graphics.vector.PathParser().parsePathString(
+                    "M1,18v3h3c0,-1.66 -1.34,-3 -3,-3zM1,14v2c2.76,0 5,2.24 5,5h2c0,-3.87 -3.13,-7 -7,-7zM1,10v2c4.97,0 9,4.03 9,9h2c0,-6.08 -4.93,-11 -11,-11zM21,3H3c-1.1,0 -2,0.9 -2,2v3h2V5h18v14h-7v2h7c1.1,0 2,-0.9 2,-2V5c0,-1.1 -0.9,-2 -2,-2z",
+                ).toNodes(),
+                fill = androidx.compose.ui.graphics.SolidColor(Color.Black),
+            )
+        }.build()
+    }
+    val YouTube: androidx.compose.ui.graphics.vector.ImageVector by lazy {
+        androidx.compose.ui.graphics.vector.ImageVector.Builder("youtube", 24.dp, 24.dp, 24f, 24f).apply {
+            addPath(
+                androidx.compose.ui.graphics.vector.PathParser().parsePathString(
+                    "M21.6,7.2c-0.2,-0.9 -0.9,-1.5 -1.8,-1.7C18.2,5.2 12,5.2 12,5.2s-6.2,0 -7.8,0.3c-0.9,0.2 -1.6,0.8 -1.8,1.7C2,8.8 2,12 2,12s0,3.2 0.4,4.8c0.2,0.9 0.9,1.5 1.8,1.7c1.6,0.3 7.8,0.3 7.8,0.3s6.2,0 7.8,-0.3c0.9,-0.2 1.6,-0.8 1.8,-1.7C22,15.2 22,12 22,12s0,-3.2 -0.4,-4.8zM10,15V9l5.2,3z",
+                ).toNodes(),
+                fill = androidx.compose.ui.graphics.SolidColor(Color.Black),
+                pathFillType = androidx.compose.ui.graphics.PathFillType.EvenOdd,
+            )
+        }.build()
+    }
 }

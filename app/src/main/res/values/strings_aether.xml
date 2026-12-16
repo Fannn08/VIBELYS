@@ -23,4 +23,6 @@
     <string name="aether_lyrics_vibelys_desc">Lirik VIBELYS: tampilan lirik bawaan VIBELYS.</string>
     <string name="aether_lyrics_aether_desc">Lirik AETHER: bintang kata demi kata di langit hitam.</string>
     <string name="aether_latin">Latin</string>
+    <string name="aether_cast">Pemutaran: speaker, Bluetooth, cast</string>
+    <string name="aether_youtube">Cari lagu ini di YouTube</string>
 </resources>
