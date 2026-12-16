@@ -35,14 +35,17 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.zann.music.feature.aether.kit.Ink
 import com.zann.music.feature.aether.kit.Sans
+import com.zann.music.feature.aether.kit.Serif
 import com.zann.music.feature.aether.kit.Txt
 import com.zann.music.feature.aether.kit.Type
 import kotlinx.coroutines.flow.first
@@ -95,8 +98,14 @@ private fun spaced(prev: String, next: String): Boolean {
     return !(cjk(a) && cjk(b))
 }
 
-/** A line as a string whose words come in as they are sung: those not yet reached are clear, so the line keeps its size. */
-internal fun sung(line: SkyLine, now: Long, color: Color, current: Color? = null, ahead: Color? = null): AnnotatedString =
+/** The letters of a word, lower-cased: how a word is matched against the words a scene is about. */
+internal fun wordKey(s: String): String = s.lowercase().filter { it.isLetter() || it == '\'' }
+
+/**
+ * A line as a string whose words come in as they are sung: those not yet reached are clear, so the line keeps its size.
+ * The word [emphasis] (where it occurs) is set apart in [emColor]: serif, italic and underlined, as the key word of a scene.
+ */
+internal fun sung(line: SkyLine, now: Long, color: Color, current: Color? = null, ahead: Color? = null, emphasis: String? = null, emColor: Color? = null): AnnotatedString =
     buildAnnotatedString {
         val last = line.units.indexOfLast { it.startMs <= now }
         line.units.forEachIndexed { i, u ->
@@ -104,7 +113,13 @@ internal fun sung(line: SkyLine, now: Long, color: Color, current: Color? = null
             val a = ((now - u.startMs) / 220f).coerceIn(0f, 1f)
             val target = if (current != null && i == last && now < line.endMs) current else color
             val c = if (ahead != null) androidx.compose.ui.graphics.lerp(ahead, target, a) else target.copy(alpha = a)
-            withStyle(SpanStyle(color = c)) { append(u.text) }
+            if (emphasis != null && emphasis.isNotEmpty() && wordKey(u.text) == emphasis) {
+                val ec = emColor ?: target
+                val ce = if (ahead != null) androidx.compose.ui.graphics.lerp(ahead, ec, a) else ec.copy(alpha = a)
+                withStyle(SpanStyle(color = ce, fontFamily = Serif, fontStyle = FontStyle.Italic, fontWeight = FontWeight.W500, textDecoration = TextDecoration.Underline)) { append(u.text) }
+            } else {
+                withStyle(SpanStyle(color = c)) { append(u.text) }
+            }
         }
     }
 

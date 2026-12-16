@@ -35,4 +35,13 @@
     <string name="aether_look_code">Code</string>
     <string name="aether_style_berkelas">BERKELAS</string>
     <string name="aether_lyrics_berkelas_desc">BERKELAS: the lyrics move and change scene on their own (code, notes, player card, calendar, messages, lock screen, stars).</string>
+    <string name="aether_export_mp4">Export MP4</string>
+    <string name="aether_export_recording">Recording… %1$d%%</string>
+    <string name="aether_export_saving">Joining the sound and saving…</string>
+    <string name="aether_export_done">Done. Saved to %1$s</string>
+    <string name="aether_export_nosound">The song\'s sound could not be added, so the video has none.</string>
+    <string name="aether_export_failed">The video could not be made.</string>
+    <string name="aether_export_share">Share</string>
+    <string name="aether_export_cancel">Cancel</string>
+    <string name="aether_export_hint">Keep the screen on. Recording runs for the length of the song.</string>
 </resources>

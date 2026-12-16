@@ -64,6 +64,8 @@ internal fun AetherLyricsStage(player: PlayerConnection, graph: AppGraph, item: 
     val lyricsView by graph.prefs.state(AetherPrefs.LyricsView)
     // "Latin": the words of a song in another script, read in the Latin alphabet (the phone's own transliterator)
     var latin by remember { mutableStateOf(false) }
+    // BERKELAS being recorded to a video (see AetherExport.kt)
+    var exporting by remember { mutableStateOf(false) }
     val romaniser = remember(latin) {
         if (latin && android.os.Build.VERSION.SDK_INT >= 29) runCatching { android.icu.text.Transliterator.getInstance("Any-Latin; Latin-ASCII") }.getOrNull() else null
     }
@@ -138,7 +140,21 @@ internal fun AetherLyricsStage(player: PlayerConnection, graph: AppGraph, item: 
                     if (lyricsView == LyricsView.BERKELAS) {
                         val clock = rememberSongClock(position, player.isPlaying)
                         val tag = SongTag(item.mediaMetadata.title?.toString().orEmpty(), item.mediaMetadata.artist?.toString().orEmpty(), item.mediaMetadata.artworkUri)
-                        BerkelasLyrics(lines, position, clock, player.isPlaying, tag, Modifier.fillMaxSize())
+                        if (exporting) {
+                            BerkelasExport(lines, tag, item.localConfiguration?.uri, player.durationMs, onClose = { exporting = false })
+                        } else {
+                            BerkelasLyrics(lines, position, clock, player.isPlaying, tag, Modifier.fillMaxSize())
+                            Box(
+                                Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp, start = 18.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(Ink.White.copy(alpha = 0.09f))
+                                    .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
+                                        player.pause()
+                                        exporting = true
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                            ) { Txt(stringResource(R.string.aether_export_mp4), Type.Label, color = Ink.Grey, upper = true, maxLines = 1) }
+                        }
                     } else {
                         LyricsSky(lines, position, player.isPlaying, Modifier.fillMaxSize())
                     }

@@ -35,4 +35,13 @@
     <string name="aether_look_code">Kode</string>
     <string name="aether_style_berkelas">BERKELAS</string>
     <string name="aether_lyrics_berkelas_desc">BERKELAS: lirik bergerak dan berganti suasana sendiri (kode, catatan, kartu pemutar, kalender, pesan, layar kunci, bintang).</string>
+    <string name="aether_export_mp4">Ekspor MP4</string>
+    <string name="aether_export_recording">Merekam… %1$d%%</string>
+    <string name="aether_export_saving">Menggabungkan suara dan menyimpan…</string>
+    <string name="aether_export_done">Selesai. Tersimpan di %1$s</string>
+    <string name="aether_export_nosound">Suara lagu tidak bisa ikut, jadi videonya tanpa suara.</string>
+    <string name="aether_export_failed">Video gagal dibuat.</string>
+    <string name="aether_export_share">Bagikan</string>
+    <string name="aether_export_cancel">Batal</string>
+    <string name="aether_export_hint">Biarkan layar tetap menyala. Perekaman berjalan selama lagunya.</string>
 </resources>

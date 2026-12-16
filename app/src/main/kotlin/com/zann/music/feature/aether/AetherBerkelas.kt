@@ -53,10 +53,20 @@ import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sin
 
-private enum class Scene { CODE, NOTES, CARD, CALENDAR, CHAT, LOCK, SKY }
+private enum class Scene { CODE, NOTES, CARD, CALENDAR, CHAT, LOCK, SKY, DOC, ICON, WIDGET, FIGURE }
 
 /** The order the scenes come in (the same for every song, so a song always plays through the same places). */
-private val Order = listOf(Scene.CODE, Scene.NOTES, Scene.CARD, Scene.CALENDAR, Scene.CHAT, Scene.LOCK, Scene.SKY)
+private val Order = listOf(Scene.CODE, Scene.NOTES, Scene.CARD, Scene.ICON, Scene.WIDGET, Scene.CALENDAR, Scene.CHAT, Scene.FIGURE, Scene.DOC, Scene.LOCK, Scene.SKY)
+
+/** Words that call for each big sign (the sign with the most of them in a part is the one drawn). */
+private val GlyphKeys: List<Pair<Glyph, List<String>>> =
+    listOf(
+        Glyph.BROKEN to listOf("broken", "hurt", "goodbye", "pain", "leave", "left", "lost", "patah", "luka", "sakit", "pergi", "hilang", "tinggal"),
+        Glyph.HEART to listOf("love", "heart", "kiss", "darling", "baby", "cinta", "sayang", "hati", "rindu", "peluk", "kasih"),
+        Glyph.DROP to listOf("cry", "tears", "rain", "drown", "sad", "sadness", "hujan", "tangis", "sedih", "tenggelam"),
+        Glyph.FLAME to listOf("fire", "burn", "hot", "anger", "angry", "flame", "api", "bakar", "marah", "panas", "membara"),
+        Glyph.MOON to listOf("night", "moon", "dream", "sky", "star", "stars", "malam", "mimpi", "langit", "bintang", "bulan"),
+    )
 
 /** Words that bring each place to mind (English and Indonesian); a word matches by its start when it is 4 letters or more. */
 private val Words: Map<Scene, List<String>> =
@@ -68,13 +78,17 @@ private val Words: Map<Scene, List<String>> =
         Scene.CALENDAR to listOf("day", "today", "tomorrow", "yesterday", "week", "month", "year", "time", "date", "forever", "january", "february", "march", "april", "june", "july", "august", "september", "october", "november", "december", "monday", "friday", "sunday", "hari", "besok", "kemarin", "minggu", "bulan", "tahun", "waktu", "selamanya", "senin", "jumat"),
         Scene.LOCK to listOf("alone", "lonely", "empty", "quiet", "door", "home", "wait", "still", "silent", "sendiri", "sepi", "kosong", "pulang", "rumah", "menunggu", "tunggu", "sunyi", "diam", "sunyi"),
         Scene.SKY to listOf("star", "stars", "sky", "moon", "night", "dream", "light", "sun", "heaven", "universe", "space", "fly", "bintang", "langit", "bulan", "malam", "mimpi", "cahaya", "surga", "terbang", "angkasa"),
+        Scene.DOC to listOf("rose", "roses", "red", "flower", "flowers", "bloom", "petal", "garden", "dress", "wine", "perfect", "house", "mawar", "merah", "bunga", "taman", "mekar", "gaun", "indah", "sempurna"),
+        Scene.ICON to GlyphKeys.flatMap { it.second }.distinct(),
+        Scene.WIDGET to listOf("less", "more", "focus", "know", "known", "wish", "need", "want", "maybe", "enough", "everything", "nothing", "tahu", "ingin", "butuh", "cukup", "semua", "tidak", "lebih", "kurang", "mungkin"),
+        Scene.FIGURE to listOf("floor", "fall", "fell", "falling", "down", "drop", "tired", "sleep", "passed", "drunk", "collapse", "lying", "jatuh", "lantai", "tidur", "lelah", "rebah", "tumbang", "terjatuh", "capek", "mabuk", "pingsan"),
     )
 
 /** What the words feel like, and the colour that goes with it. */
 private val Moods: List<Pair<Color, List<String>>> =
     listOf(
         Color(0xFFFF4D6D) to listOf("love", "heart", "kiss", "darling", "baby", "cinta", "sayang", "hati", "rindu", "peluk", "kasih"),
-        Color(0xFF6C8CFF) to listOf("cry", "tears", "pain", "hurt", "goodbye", "broken", "sad", "lonely", "sedih", "luka", "sakit", "tangis", "pergi", "hilang", "patah"),
+        Color(0xFF6C8CFF) to listOf("cry", "tears", "rain", "pain", "hurt", "goodbye", "broken", "sad", "lonely", "hujan", "sedih", "luka", "sakit", "tangis", "pergi", "hilang", "patah"),
         Color(0xFFFF9F0A) to listOf("fire", "burn", "hot", "anger", "angry", "api", "bakar", "marah", "panas"),
         Color(0xFFB388FF) to listOf("night", "dream", "sky", "star", "stars", "moon", "malam", "mimpi", "langit", "bintang", "bulan"),
         Color(0xFF30D158) to listOf("green", "spring", "grow", "free", "alive", "hijau", "tumbuh", "bebas", "hidup"),
@@ -82,28 +96,34 @@ private val Moods: List<Pair<Color, List<String>>> =
 
 private fun hit(token: String, key: String) = token == key || (key.length >= 4 && token.startsWith(key))
 
-/** The scene for a stretch of lines, the colour of what it says, and the word that carries it (shown large where a scene has room for one). */
-private class Plan(val scene: Scene, val accent: Color, val keyword: String?)
+/** The scene for a stretch of lines, the colour of what it says, the word that carries it (shown large where a scene has room for one), and the sign for it. */
+private class Plan(val scene: Scene, val accent: Color, val keyword: String?, val glyph: Glyph)
 
 private fun plan(lines: List<SkyLine>, cuts: List<IntRange>): List<Plan> {
     val out = ArrayList<Plan>()
     cuts.forEachIndexed { k, r ->
-        val tokens = r.flatMap { i -> lines[i].units.map { u -> u.text.lowercase().filter { c -> c.isLetter() || c == '\'' } } }.filter { it.isNotEmpty() }
+        val tokens = r.flatMap { i -> lines[i].units.map { u -> wordKey(u.text) } }.filter { it.isNotEmpty() }
         val prev = out.lastOrNull()?.scene
         val scores = Scene.entries.associateWith { sc -> tokens.count { t -> Words[sc].orEmpty().any { hit(t, it) } } }
         // the scene the words speak of most; when they speak of none (or of the one just shown), the next in the usual order
         val scene = scores.entries.filter { it.value > 0 && it.key != prev }.sortedByDescending { it.value }.firstOrNull()?.key
             ?: Order.filter { it != prev }.let { it[k % it.size] }
         val moodOf = Moods.maxByOrNull { (_, keys) -> tokens.count { t -> keys.any { hit(t, it) } } }?.takeIf { (_, keys) -> tokens.any { t -> keys.any { hit(t, it) } } }
-        val keyword = tokens.firstOrNull { t -> Words[scene].orEmpty().any { hit(t, it) } } ?: moodOf?.second?.let { keys -> tokens.firstOrNull { t -> keys.any { hit(t, it) } } }
-        out += Plan(scene, moodOf?.first ?: Color(0xFF0A84FF), keyword)
+        val glyphScores = GlyphKeys.map { (g, keys) -> g to tokens.count { t -> keys.any { hit(t, it) } } }
+        val glyph = glyphScores.maxByOrNull { it.second }?.takeIf { it.second > 0 }?.first ?: Glyph.entries[k % Glyph.entries.size]
+        // the word of the part: the one the scene is about; else the one the mood is about; else the longest word
+        val keyword = tokens.firstOrNull { t -> Words[scene].orEmpty().any { hit(t, it) } }
+            ?: moodOf?.second?.let { keys -> tokens.firstOrNull { t -> keys.any { hit(t, it) } } }
+            ?: tokens.filter { it.length >= 5 }.maxByOrNull { it.length }
+        val red = Color(0xFFE0245E)
+        out += Plan(scene, moodOf?.first ?: if (scene == Scene.DOC) red else Color(0xFF0A84FF), keyword, glyph)
     }
     return out
 }
 
 /** The lines cut into scenes: a scene lasts about this long, or this many lines, whichever comes first. */
-private const val SCENE_MS = 15_000L
-private const val SCENE_LINES = 6
+private const val SCENE_MS = 11_000L
+private const val SCENE_LINES = 4
 
 private fun scenes(lines: List<SkyLine>): List<IntRange> {
     val out = ArrayList<IntRange>()
@@ -123,34 +143,48 @@ internal fun BerkelasLyrics(lines: List<SkyLine>, position: State<Long>, clock: 
     val cuts = remember(lines) { scenes(lines) }
     val plans = remember(lines, cuts) { plan(lines, cuts) }
     val now = clock.value
-    val current = cuts.indexOfLast { lines[it.first].startMs <= now }.coerceAtLeast(0)
+    // before the first line, when the song has some lead-in, the title card; after it, the scene whose lines have begun
+    val intro = lines.first().startMs >= 2_500L
+    val current = cuts.indexOfLast { lines[it.first].startMs <= now }.let { if (it < 0 && intro) -1 else it.coerceAtLeast(0) }
+    val sceneStart = if (current >= 0) lines[cuts[current].first].startMs else 0L
+    Box(modifier) {
     AnimatedContent(
         targetState = current,
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize().cameraRig(now, now - sceneStart, lineKick(lines, now)),
         transitionSpec = {
             (fadeIn(tween(520)) + scaleIn(tween(620), initialScale = 0.9f) + slideInVertically(tween(620)) { it / 14 }) togetherWith
                 (fadeOut(tween(360)) + scaleOut(tween(480), targetScale = 1.08f))
         },
         label = "scene",
     ) { k ->
+        if (k < 0) {
+            TitleLyrics(song, clock, Modifier.fillMaxSize())
+            return@AnimatedContent
+        }
         val range = cuts.getOrNull(k) ?: return@AnimatedContent
         val part = lines.subList(range.first, range.last + 1)
         val plan = plans[k]
         when (plan.scene) {
             Scene.CODE -> CodeLyrics(part, clock, song, Modifier.fillMaxSize())
             Scene.NOTES -> NotesLyrics(part, clock, Modifier.fillMaxSize())
-            Scene.CARD -> CardLyrics(part, clock, song, Modifier.fillMaxSize(), plan.accent)
+            Scene.CARD -> CardLyrics(part, clock, song, Modifier.fillMaxSize(), plan.accent, plan.keyword)
+            Scene.WIDGET -> WidgetLyrics(part, clock, song, Modifier.fillMaxSize(), plan.accent, plan.keyword)
+            Scene.FIGURE -> FigureLyrics(part, clock, Modifier.fillMaxSize(), plan.accent, plan.keyword)
+            Scene.DOC -> DocLyrics(part, clock, Modifier.fillMaxSize(), plan.accent, plan.keyword)
+            Scene.ICON -> IconLyrics(part, clock, Modifier.fillMaxSize(), plan.accent, plan.keyword, plan.glyph)
             Scene.CALENDAR -> CalendarLyrics(part, clock, Modifier.fillMaxSize(), plan.accent, plan.keyword)
             Scene.CHAT -> ChatLyrics(part, clock, Modifier.fillMaxSize(), plan.accent)
             Scene.LOCK -> LockLyrics(part, clock, song, Modifier.fillMaxSize(), plan.accent)
             Scene.SKY -> LyricsSky(part, position, playing, Modifier.fillMaxSize())
         }
     }
+    if (current >= 0) StreakOverlay(now - sceneStart, plans[current].accent, Modifier.fillMaxSize())
+    }
 }
 
 /** A player card: the record turning, the song's name, bars moving to the beat of the clock, the line below it lighting up. */
 @Composable
-internal fun CardLyrics(lines: List<SkyLine>, clock: State<Long>, song: SongTag, modifier: Modifier = Modifier, accent: Color = Color(0xFFFF4D6D)) {
+internal fun CardLyrics(lines: List<SkyLine>, clock: State<Long>, song: SongTag, modifier: Modifier = Modifier, accent: Color = Color(0xFFFF4D6D), keyword: String? = null) {
     val now = clock.value
     val cur = lines.indexOfLast { it.startMs <= now }
     val turn by rememberInfiniteTransition(label = "disc").animateFloat(0f, 360f, infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart), label = "turn")
@@ -178,7 +212,7 @@ internal fun CardLyrics(lines: List<SkyLine>, clock: State<Long>, song: SongTag,
         Spacer(Modifier.height(34.dp))
         if (cur >= 0) {
             BasicText(
-                sung(lines[cur], now, Color.White, current = Color.White, ahead = Color.White.copy(alpha = 0.25f)),
+                sung(lines[cur], now, Color.White, current = Color.White, ahead = Color.White.copy(alpha = 0.25f), emphasis = keyword, emColor = accent),
                 modifier = Modifier.fillMaxWidth(),
                 style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.W700, fontSize = 31.sp, lineHeight = 40.sp),
             )
