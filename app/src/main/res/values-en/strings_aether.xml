@@ -25,4 +25,6 @@
     <string name="aether_latin">Latin</string>
     <string name="aether_cast">Play on: speaker, Bluetooth, cast</string>
     <string name="aether_youtube">Find this song on YouTube</string>
+    <string name="aether_video">Music video (on/off)</string>
+    <string name="aether_no_video">This song has no music video.</string>
 </resources>

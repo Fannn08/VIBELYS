@@ -25,4 +25,6 @@
     <string name="aether_latin">Latin</string>
     <string name="aether_cast">Pemutaran: speaker, Bluetooth, cast</string>
     <string name="aether_youtube">Cari lagu ini di YouTube</string>
+    <string name="aether_video">Video musik (nyala/mati)</string>
+    <string name="aether_no_video">Lagu ini tidak punya video musik.</string>
 </resources>
