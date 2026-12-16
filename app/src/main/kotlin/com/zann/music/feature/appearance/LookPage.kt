@@ -181,7 +181,7 @@ internal object LookPage {
                 ChoiceRow(
                     prefs, com.zann.music.feature.aether.AetherPrefs.LyricsView, R.string.aether_lyrics_style,
                     com.zann.music.feature.aether.LyricsView.entries,
-                    { stringResource(when (it) { com.zann.music.feature.aether.LyricsView.AETHER -> R.string.aether_style_aether; com.zann.music.feature.aether.LyricsView.BERKELAS -> R.string.aether_style_berkelas; else -> R.string.aether_style_vibelys }) }
+                    { stringResource(when (it) { com.zann.music.feature.aether.LyricsView.AETHER -> R.string.aether_style_aether; com.zann.music.feature.aether.LyricsView.BERKELAS -> R.string.aether_style_berkelas; else -> R.string.aether_style_vibelys }) },
                     icon = AuIcons.Lyrics,
                     description = { stringResource(when (it) { com.zann.music.feature.aether.LyricsView.AETHER -> R.string.aether_lyrics_aether_desc; com.zann.music.feature.aether.LyricsView.BERKELAS -> R.string.aether_lyrics_berkelas_desc; else -> R.string.aether_lyrics_vibelys_desc }) },
                 )
