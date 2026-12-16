@@ -97,6 +97,10 @@ import com.zann.music.feature.aether.kit.Txt
 import com.zann.music.feature.aether.kit.Type
 import com.zann.music.feature.aether.kit.retained
 import com.zann.music.feature.appearance.LookPrefs
+import com.zann.music.feature.playback.PlaybackPrefs
+import com.zann.music.playback.VideoFinder
+import com.zann.music.ui.player.VideoLayer
+import com.zann.music.ui.player.VideoMode
 import com.zann.music.playback.PlayerConnection
 import com.zann.music.ui.icons.AuIcons
 import com.zann.music.ui.nav.Route
@@ -177,6 +181,11 @@ fun AetherPlayer(
     var menuAnchor by remember { mutableStateOf<MenuAnchor?>(null) }
     var lyricsOpen by remember { mutableStateOf(false) }
     val lyricsView by graph.prefs.state(AetherPrefs.LyricsView)
+    // the video key: the song's music video in place of its cover (VIBELYS's own video mode: found, kept in step with the audio)
+    val videoEnabled by graph.prefs.state(PlaybackPrefs.VideoMode)
+    val videoDefault by graph.prefs.state(PlaybackPrefs.VideoDefault)
+    val videoAble = item != null && videoEnabled && VideoFinder.eligible(item)
+    val videoOn = videoAble && item != null && VideoMode.isVideo(item.mediaId, videoDefault)
     val sheetView = LocalPlayerSheet.current
     val hidden = sheetView?.hidden?.value == true
 
@@ -251,18 +260,13 @@ fun AetherPlayer(
                             )
                         },
                 ) {
-                    // a new song's cover comes in over the old one, a little smaller and settling
-                    AnimatedContent(
-                        targetState = item?.mediaMetadata?.artworkUri to player.index,
-                        transitionSpec = {
-                            // skipping ahead slides the cover out to the left and the next in from the right; back, the other way
-                            val forward = targetState.second >= initialState.second
-                            (fadeIn(tween(340)) + slideInHorizontally(tween(380)) { (if (forward) it else -it) / 3 } + scaleIn(tween(380), initialScale = 0.94f)) togetherWith
-                                (fadeOut(tween(220)) + slideOutHorizontally(tween(320)) { (if (forward) -it else it) / 4 })
-                        },
-                        label = "cover",
-                    ) { (art, _) ->
-                        AsyncImage(art, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    // skipping: the next cover wipes up from the bottom over the old one; going back, the other cover wipes down from the top
+                    WipeCover(item?.mediaMetadata?.artworkUri, player.index, Modifier.fillMaxSize())
+                    // the video, over the cover, made only once the sheet rests open (nothing decodes while it moves)
+                    if (!hidden && item != null) {
+                        val made = remember(item.mediaId) { booleanArrayOf(false) }
+                        if (sheetView == null || sheetView.atRest.value) made[0] = true
+                        if (made[0]) VideoLayer(player, item, Modifier.fillMaxSize())
                     }
                 }
 
@@ -279,11 +283,16 @@ fun AetherPlayer(
                 KeyCircle(com.zann.music.feature.aether.kit.AetherIcons.Cast, stringResource(R.string.aether_cast), 44.dp, 21.dp, { openOutputs(context) }, Modifier.at(stage.cast))
                 KeyCircle(
                     com.zann.music.feature.aether.kit.AetherIcons.YouTube,
-                    stringResource(R.string.aether_youtube),
+                    stringResource(R.string.aether_video),
                     44.dp,
                     22.dp,
-                    { item?.let { openOnYouTube(context, it.mediaMetadata.title?.toString().orEmpty(), it.mediaMetadata.artist?.toString().orEmpty()) } },
+                    {
+                        if (item != null && videoAble) VideoMode.choose(graph, item.mediaId, !videoOn)
+                        else com.zann.music.ui.components.Toasts.show(context.getString(R.string.aether_no_video))
+                    },
                     Modifier.at(stage.youtube).onGloballyPositioned { moreBox[0] = it },
+                    dim = !videoAble,
+                    lit = videoOn,
                 )
 
                 // the song: its name in the wide capitals (what qualifies it on a line of its own), who made it, what the decoder measured
@@ -350,7 +359,7 @@ fun AetherPlayer(
  * left and lower right edges), and a swell under the finger.
  */
 @Composable
-private fun KeyCircle(icon: ImageVector, label: String, size: Dp, iconSize: Dp, onClick: () -> Unit, modifier: Modifier = Modifier, dim: Boolean = false) {
+private fun KeyCircle(icon: ImageVector, label: String, size: Dp, iconSize: Dp, onClick: () -> Unit, modifier: Modifier = Modifier, dim: Boolean = false, lit: Boolean = false) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val swell by androidx.compose.animation.core.animateFloatAsState(if (pressed) 1.1f else 1f, androidx.compose.animation.core.spring(0.62f, 380f), label = "swell")
@@ -365,7 +374,7 @@ private fun KeyCircle(icon: ImageVector, label: String, size: Dp, iconSize: Dp, 
                 contentDescription = label
             }
             .clip(CircleShape)
-            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.08f))))
+            .background(Brush.verticalGradient(if (lit) listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0.22f)) else listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.08f))))
             .border(
                 0.9.dp,
                 Brush.linearGradient(listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.42f))),
@@ -548,9 +557,45 @@ private fun openOutputs(context: android.content.Context) {
     }
 }
 
-/** The song on YouTube: a search for its name and artist, in the YouTube app when there is one. */
-private fun openOnYouTube(context: android.content.Context, title: String, artist: String) {
-    val q = android.net.Uri.encode("$title $artist".trim())
-    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/results?search_query=$q"))
-    runCatching { context.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+/** The part of the new cover that shows: from the bottom edge up (going on) or from the top edge down (going back). */
+private class WipeShape(private val progress: Float, private val forward: Boolean) : androidx.compose.ui.graphics.Shape {
+    override fun createOutline(size: Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline {
+        val p = progress.coerceIn(0f, 1f)
+        return androidx.compose.ui.graphics.Outline.Rectangle(
+            if (forward) Rect(0f, size.height * (1f - p), size.width, size.height) else Rect(0f, 0f, size.width, size.height * p),
+        )
+    }
+}
+
+/** The cover, and the wipe that changes it (as AETHER's: a straight edge across, about a third of a second, in the direction of the skip). */
+@Composable
+private fun WipeCover(art: android.net.Uri?, index: Int, modifier: Modifier) {
+    var under by remember { mutableStateOf(art) }
+    var over by remember { mutableStateOf(art) }
+    var forward by remember { mutableStateOf(true) }
+    var lastIndex by remember { mutableStateOf(index) }
+    val reveal = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(art, index) {
+        if (art != over) {
+            forward = index >= lastIndex
+            under = over
+            over = art
+            reveal.snapTo(0f)
+            reveal.animateTo(1f, tween(360, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            under = art
+        }
+        lastIndex = index
+    }
+    Box(modifier) {
+        AsyncImage(under, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        AsyncImage(
+            over,
+            null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                shape = WipeShape(reveal.value, forward)
+                clip = true
+            },
+        )
+    }
 }
