@@ -100,6 +100,7 @@ object LyricsSettings {
                     }
                     group(R.string.settings_sec_lyrics_where) {
                         row(R.string.lyrics_small_line)
+                        row(R.string.aether_lyrics_style)
                         row(R.string.lyrics_lock_screen, R.string.lyrics_lock_desc)
                     }
                     group(R.string.settings_sec_lyrics_more) {
@@ -141,6 +142,12 @@ object LyricsSettings {
         val context = LocalContext.current
         val prefs = context.graph.prefs
         val canBlur = remember { LyricsDevice.canBlur(context) }
+        ChoiceRow(
+            prefs, com.zann.music.feature.aether.AetherPrefs.LyricsView, R.string.aether_lyrics_style, com.zann.music.feature.aether.LyricsView.entries,
+            { stringResource(if (it == com.zann.music.feature.aether.LyricsView.AETHER) R.string.aether_style_aether else R.string.aether_style_vibelys) },
+            icon = AuIcons.Lyrics,
+            description = { stringResource(if (it == com.zann.music.feature.aether.LyricsView.AETHER) R.string.aether_lyrics_aether_desc else R.string.aether_lyrics_vibelys_desc) },
+        )
         // the lyrics view scales its type by size / 24 (18-32 sp) and its line height by spacing / 1.2 (1.0-1.6)
         ValueDialogRow(prefs, LyricsPrefs.TextSize, R.string.lyrics_text_size, 18f..32f, { context.getString(R.string.lyrics_size_value, it.roundToInt().toString()) }, resetTo = 24f, icon = AuIcons.Lyrics)
         ValueDialogRow(prefs, LyricsPrefs.LineSpacing, R.string.lyrics_line_spacing, 1f..1.6f, { String.format(Locale.US, "%.1f", it) }, resetTo = 1.2f, icon = AuIcons.Lyrics)

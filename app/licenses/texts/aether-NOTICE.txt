@@ -1,0 +1,6 @@
+AETHER player style
+
+The dial (ClockDial), the spring solver (Fluid), the ring of keys and the layout of the player, and the lyrics sky
+(Constellations) of this player style are ported from AETHER 3.1.1, released under the GNU General Public License
+version 3 (the same licence as VIBELYS; the full text is in LICENSE at the root of the VIBELYS source). Each ported
+file names its origin at its head. AETHER's own sources are the ones credited in AETHER's third_party/NOTICES.md.

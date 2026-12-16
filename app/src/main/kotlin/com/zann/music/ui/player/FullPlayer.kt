@@ -203,6 +203,10 @@ fun FullPlayer(
     // the cover <-> lyrics motion (7D.2): the wanted state, its progress and the flying picture
     val morph = remember { LyricsMorph() }
     val showLyrics = morph.open
+    // "Gaya lirik": with the AETHER lyrics the lyrics button opens the lyrics sky over the player instead of the lyrics view
+    val aetherLyrics by prefs.state(com.zann.music.feature.aether.AetherPrefs.LyricsView)
+    var aetherOpen by remember { mutableStateOf(false) }
+    val toggleLyricsView: () -> Unit = { if (aetherLyrics == com.zann.music.feature.aether.LyricsView.AETHER) aetherOpen = true else morph.toggle() }
     // the three-dot menu (7B.18): the app's iOS pull-down menu, opened below the button
     var showMenu by remember { mutableStateOf(false) }
     var menuAnchor by remember { mutableStateOf<MenuAnchor?>(null) }
@@ -225,6 +229,7 @@ fun FullPlayer(
             if (h) {
                 morph.reset()
                 showMenu = false
+                aetherOpen = false
                 queue.progress.snapTo(0f)
             }
         }
@@ -232,7 +237,7 @@ fun FullPlayer(
 
     // Back, keep-screen-on and the hidden status bar follow the sheet in a scope of their own (a threshold of the sheet
     // must not recompose the whole player while it moves)
-    SheetEffects(sheet, player, keepOn, lyricsFull && hideStatusInFull, blockBack = showMenu)
+    SheetEffects(sheet, player, keepOn, lyricsFull && hideStatusInFull, blockBack = showMenu || aetherOpen)
     // the menu is gone with the song and when the screen turns (the button it hangs from has moved)
     LaunchedEffect(item == null, landscape) { showMenu = false }
     val onMore: (MenuAnchor?) -> Unit = { a ->
@@ -254,14 +259,14 @@ fun FullPlayer(
             .draggable(dragState, Orientation.Vertical, onDragStopped = { v -> sheet.release(-v) }),
     ) {
         if (landscape) {
-            LandscapePlayer(player, graph, sheet, item, ink, sliderStyle, glass, hideThumb, showLyrics, lyricsSlot, open, onCollapse, onMore, { morph.toggle() })
+            LandscapePlayer(player, graph, sheet, item, ink, sliderStyle, glass, hideThumb, showLyrics, lyricsSlot, open, onCollapse, onMore, toggleLyricsView)
         } else {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     CoverLayer(player, sheet, item, hideThumb, fullBleed, ink, morph)
                     if (lyricsSlot != null && com.zann.music.feature.performance.PerfHooks.lyricsComposed(showLyrics)) LyricsLayer(player, lyricsSlot, morph)
                 }
-                Controls(player, graph, item, ink, sliderStyle, glass, showLyrics, lyricsFull, open, onCollapse, onMore = onMore, lyricsSlot != null, toggleLyrics = { morph.toggle() }, morph = morph)
+                Controls(player, graph, item, ink, sliderStyle, glass, showLyrics, lyricsFull, open, onCollapse, onMore = onMore, lyricsSlot != null, toggleLyrics = toggleLyricsView, morph = morph)
                 Spacer(Modifier.height(dockSpace + if (lyricsFull) 0.dp else navInset))
             }
             // the cover flying between its place and the title row's small cover
@@ -283,9 +288,18 @@ fun FullPlayer(
                 ink = ink,
                 lyricsOpen = showLyrics,
                 hasLyrics = lyricsSlot != null,
-                onLyrics = { morph.toggle() },
+                onLyrics = toggleLyricsView,
                 open = open,
             )
+        }
+
+        // the AETHER lyrics sky, full screen over the player; pulled down (or Back) to leave
+        AnimatedVisibility(
+            visible = aetherOpen && item != null,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+        ) {
+            if (item != null) com.zann.music.feature.aether.AetherLyricsStage(player, graph, item, onClose = { aetherOpen = false })
         }
 
         // sleep timer, tempo and sound style dialogs that the player's buttons open
@@ -408,7 +422,7 @@ private fun LyricsLayer(player: PlayerConnection, slot: @Composable (PlayerConne
  * the setting is on, the player is fully open and music plays; lyrics full screen with "hide the status bar" hides it.
  */
 @Composable
-private fun SheetEffects(sheet: PlayerSheetState, player: PlayerConnection, keepOn: Boolean, hideStatusWanted: Boolean, blockBack: Boolean) {
+internal fun SheetEffects(sheet: PlayerSheetState, player: PlayerConnection, keepOn: Boolean, hideStatusWanted: Boolean, blockBack: Boolean) {
     PredictiveBackHandler(enabled = sheet.expanded && !blockBack) { events ->
         val start = sheet.progress.value.coerceIn(0f, 1f)
         try {

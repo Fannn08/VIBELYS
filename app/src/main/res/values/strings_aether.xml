@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aether_player_style">Gaya pemutar</string>
+    <string name="aether_style_vibelys">VIBELYS</string>
+    <string name="aether_style_aether">AETHER</string>
+    <string name="aether_style_vibelys_desc">Pemutar VIBELYS: sampul besar, kontrol di bawah, lirik biasa.</string>
+    <string name="aether_style_aether_desc">Pemutar AETHER: kontrol dial lingkaran dan lirik bintang kata demi kata.</string>
+    <string name="aether_close">Tutup</string>
+    <string name="aether_n_of_m">%1$d dari %2$d</string>
+    <string name="aether_lyrics">Lirik</string>
+    <string name="aether_play">Putar</string>
+    <string name="aether_pause">Jeda</string>
+    <string name="aether_up_next">Berikutnya</string>
+    <string name="aether_repeat">Ulangi</string>
+    <string name="aether_no_lyrics_title">Tidak ada lirik</string>
+    <string name="aether_no_lyrics_body">Lirik lagu ini tidak ditemukan.</string>
+    <string name="aether_offline_title">Tidak ada koneksi</string>
+    <string name="aether_offline_body">Lirik dicari lagi otomatis saat internet kembali.</string>
+    <string name="aether_words_from">Lirik: %1$s</string>
+    <string name="aether_word_by_word">kata demi kata</string>
+    <string name="aether_timed_estimate">waktu per kata diperkirakan</string>
+    <string name="aether_lyrics_style">Gaya lirik</string>
+    <string name="aether_lyrics_vibelys_desc">Lirik VIBELYS: tampilan lirik bawaan VIBELYS.</string>
+    <string name="aether_lyrics_aether_desc">Lirik AETHER: bintang kata demi kata di langit hitam.</string>
+    <string name="aether_latin">Latin</string>
+</resources>

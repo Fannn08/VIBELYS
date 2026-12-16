@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aether_player_style">Player style</string>
+    <string name="aether_style_vibelys">VIBELYS</string>
+    <string name="aether_style_aether">AETHER</string>
+    <string name="aether_style_vibelys_desc">The VIBELYS player: large cover, controls below, regular lyrics.</string>
+    <string name="aether_style_aether_desc">The AETHER player: a round dial for the controls and word-by-word lyrics as stars.</string>
+    <string name="aether_close">Close</string>
+    <string name="aether_n_of_m">%1$d of %2$d</string>
+    <string name="aether_lyrics">Lyrics</string>
+    <string name="aether_play">Play</string>
+    <string name="aether_pause">Pause</string>
+    <string name="aether_up_next">Up next</string>
+    <string name="aether_repeat">Repeat</string>
+    <string name="aether_no_lyrics_title">No lyrics</string>
+    <string name="aether_no_lyrics_body">No lyrics were found for this song.</string>
+    <string name="aether_offline_title">No connection</string>
+    <string name="aether_offline_body">The lyrics are looked up again when the internet is back.</string>
+    <string name="aether_words_from">Words: %1$s</string>
+    <string name="aether_word_by_word">word by word</string>
+    <string name="aether_timed_estimate">word times estimated</string>
+    <string name="aether_lyrics_style">Lyrics style</string>
+    <string name="aether_lyrics_vibelys_desc">VIBELYS lyrics: the regular VIBELYS lyrics view.</string>
+    <string name="aether_lyrics_aether_desc">AETHER lyrics: word-by-word stars in a black sky.</string>
+    <string name="aether_latin">Latin</string>
+</resources>
