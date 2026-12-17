@@ -60,4 +60,13 @@ enum class VideoLyricsEffectStyle {
 enum class VideoLyricsFloatAnimation(
     val displayName: String,
     val description: String
-)
+) {
+    ORBIT_3D("Orbit 3D", "Kamera berputar pelan mengelilingi lirik"),
+    WAVE_CASCADE("Gelombang", "Kata-kata bergelombang bergantian"),
+    DEPTH_ZOOM("Zoom Kedalaman", "Maju-mundur menembus kedalaman"),
+    PERSPECTIVE_FLIP("Flip Perspektif", "Balik 3D antar baris"),
+    PENDULUM_TILT("Ayunan", "Miring mengayun seperti bandul"),
+    HORIZON_DRIFT("Hanyut Horizon", "Menyamping pelan ke cakrawala"),
+    BEAT_PULSE_3D("Denyut Beat 3D", "Berdenyut mengikuti beat"),
+    AUTO_CINEMATIC("Sinematik Otomatis", "Berganti gaya otomatis sepanjang lagu")
+}

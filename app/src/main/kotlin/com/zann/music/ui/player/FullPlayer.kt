@@ -408,7 +408,7 @@ private fun LyricsLayer(player: PlayerConnection, slot: @Composable (PlayerConne
  * the setting is on, the player is fully open and music plays; lyrics full screen with "hide the status bar" hides it.
  */
 @Composable
-private fun SheetEffects(sheet: PlayerSheetState, player: PlayerConnection, keepOn: Boolean, hideStatusWanted: Boolean, blockBack: Boolean) {
+internal fun SheetEffects(sheet: PlayerSheetState, player: PlayerConnection, keepOn: Boolean, hideStatusWanted: Boolean, blockBack: Boolean) {
     PredictiveBackHandler(enabled = sheet.expanded && !blockBack) { events ->
         val start = sheet.progress.value.coerceIn(0f, 1f)
         try {

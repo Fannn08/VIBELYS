@@ -1,0 +1,188 @@
+diff --git a/app/src/main/kotlin/com/zann/music/feature/beatvideo/CustomFontManager.kt b/app/src/main/kotlin/com/zann/music/feature/beatvideo/CustomFontManager.kt
+new file mode 100644
+index 0000000..8647c3b
+--- /dev/null
++++ b/app/src/main/kotlin/com/zann/music/feature/beatvideo/CustomFontManager.kt
+@@ -0,0 +1,14 @@
++package com.zann.music.feature.beatvideo
++
++import android.graphics.Typeface
++import android.os.Build
++
++/** Pemilih font untuk renderer video lirik (menggantikan paket lama nanzbeatles). */
++object CustomFontManager {
++    fun resolveExporterTypeface(weight: Int): Typeface =
++        if (Build.VERSION.SDK_INT >= 28) {
++            Typeface.create(Typeface.DEFAULT, weight.coerceIn(100, 900), false)
++        } else {
++            if (weight >= 600) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
++        }
++}
+diff --git a/app/src/main/kotlin/com/zann/music/feature/beatvideo/CyberOrbitStyleRenderer.kt b/app/src/main/kotlin/com/zann/music/feature/beatvideo/CyberOrbitStyleRenderer.kt
+index b046067..309d337 100644
+--- a/app/src/main/kotlin/com/zann/music/feature/beatvideo/CyberOrbitStyleRenderer.kt
++++ b/app/src/main/kotlin/com/zann/music/feature/beatvideo/CyberOrbitStyleRenderer.kt
+@@ -113,9 +113,9 @@ class CyberOrbitStyleRenderer(
+     private val coverSrcRect = Rect()
+ 
+     // Typefaces
+-    private val fontBlack = com.nanzbeatles.nanas.font.CustomFontManager.resolveExporterTypeface(weight = 800)
+-    private val fontBold = com.nanzbeatles.nanas.font.CustomFontManager.resolveExporterTypeface(weight = 700)
+-    private val fontMedium = com.nanzbeatles.nanas.font.CustomFontManager.resolveExporterTypeface(weight = 500)
++    private val fontBlack = CustomFontManager.resolveExporterTypeface(weight = 800)
++    private val fontBold = CustomFontManager.resolveExporterTypeface(weight = 700)
++    private val fontMedium = CustomFontManager.resolveExporterTypeface(weight = 500)
+ 
+     // Paints
+     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+diff --git a/app/src/main/kotlin/com/zann/music/feature/beatvideo/LyricVideoRenderer.kt b/app/src/main/kotlin/com/zann/music/feature/beatvideo/LyricVideoRenderer.kt
+index c080154..1eeca4b 100644
+--- a/app/src/main/kotlin/com/zann/music/feature/beatvideo/LyricVideoRenderer.kt
++++ b/app/src/main/kotlin/com/zann/music/feature/beatvideo/LyricVideoRenderer.kt
+@@ -100,7 +100,7 @@ class LyricVideoRenderer(
+     private val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+         color = Color.WHITE
+         textSize = height * 0.042f
+-        typeface = com.nanzbeatles.nanas.font.CustomFontManager.resolveExporterTypeface(weight = 800)
++        typeface = CustomFontManager.resolveExporterTypeface(weight = 800)
+         textAlign = Paint.Align.CENTER
+         letterSpacing = 0.04f
+         setShadowLayer(10f, 0f, 2f, Color.parseColor("#B0000000"))
+@@ -109,7 +109,7 @@ class LyricVideoRenderer(
+     private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+         color = Color.WHITE
+         textSize = height * 0.048f
+-        typeface = com.nanzbeatles.nanas.font.CustomFontManager.resolveExporterTypeface(weight = 700)
++        typeface = CustomFontManager.resolveExporterTypeface(weight = 700)
+         textAlign = Paint.Align.CENTER
+         letterSpacing = 0.04f
+         setShadowLayer(12f, 0f, 0f, Color.argb(160, 255, 255, 255))
+@@ -153,7 +153,7 @@ class LyricVideoRenderer(
+     private val lyricsActivePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+         color = Color.WHITE
+         textSize = activeTextSize
+-        typeface = com.nanzbeatles.nanas.font.CustomFontManager.resolveExporterTypeface(weight = 700)
++        typeface = CustomFontManager.resolveExporterTypeface(weight = 700)
+         textAlign = Paint.Align.LEFT
+         setShadowLayer(14f, 0f, 4f, Color.parseColor("#A0000000"))
+     }
+@@ -161,42 +161,42 @@ class LyricVideoRenderer(
+     private val lyricsKineticCorePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+         color = Color.WHITE
+         textSize = kineticTextSize
+-        typeface = com.nanzbeatles.nanas.font.CustomFontManager.resolveExporterTypeface(weight = 700)
++        typeface = CustomFontManager.resolveExporterTypeface(weight = 700)
+         textAlign = Paint.Align.LEFT
+     }
+ 
+     private val lyricsKineticBloomPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+         color = Color.WHITE
+         textSize = kineticTextSize
+-        typeface = com.nanzbeatles.nanas.font.CustomFontManager.resolveExporterTypeface(weight = 700)
++        typeface = CustomFontManager.resolveExporterTypeface(weight = 700)
+         textAlign = Paint.Align.LEFT
+     }
+ 
+     private val lyricsKineticGhostPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+         color = Color.WHITE
+         textSize = kineticTextSize
+-        typeface = com.nanzbeatles.nanas.font.CustomFontManager.resolveExporterTypeface(weight = 700)
++        typeface = CustomFontManager.resolveExporterTypeface(weight = 700)
+         textAlign = Paint.Align.LEFT
+     }
+ 
+     private val lyricsUpcomingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+         color = Color.argb(105, 255, 255, 255)
+         textSize = activeTextSize
+-        typeface = com.nanzbeatles.nanas.font.CustomFontManager.resolveExporterTypeface(weight = 700)
++        typeface = CustomFontManager.resolveExporterTypeface(weight = 700)
+         textAlign = Paint.Align.LEFT
+     }
+ 
+     private val lyricsNextLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+         color = Color.argb(115, 255, 255, 255)
+         textSize = secTextSize
+-        typeface = com.nanzbeatles.nanas.font.CustomFontManager.resolveExporterTypeface(weight = 500)
++        typeface = CustomFontManager.resolveExporterTypeface(weight = 500)
+         textAlign = Paint.Align.LEFT
+     }
+ 
+     private val lyricsPrevPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+         color = Color.argb(95, 255, 255, 255)
+         textSize = prevTextSize
+-        typeface = com.nanzbeatles.nanas.font.CustomFontManager.resolveExporterTypeface(weight = 500)
++        typeface = CustomFontManager.resolveExporterTypeface(weight = 500)
+         textAlign = Paint.Align.LEFT
+     }
+ 
+@@ -416,14 +416,14 @@ class LyricVideoRenderer(
+     private val normalCardTitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+         color = Color.WHITE
+         textSize = height * 0.046f
+-        typeface = com.nanzbeatles.nanas.font.CustomFontManager.resolveExporterTypeface(weight = 800)
++        typeface = CustomFontManager.resolveExporterTypeface(weight = 800)
+         textAlign = Paint.Align.CENTER
+         setShadowLayer(10f, 0f, 2f, Color.argb(150, 255, 255, 255))
+     }
+     private val normalCardArtistPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+         color = Color.argb(205, 203, 213, 225)
+         textSize = height * 0.035f
+-        typeface = com.nanzbeatles.nanas.font.CustomFontManager.resolveExporterTypeface(weight = 500)
++        typeface = CustomFontManager.resolveExporterTypeface(weight = 500)
+         textAlign = Paint.Align.CENTER
+     }
+     private val normalCardClipPath = Path()
+diff --git a/app/src/main/kotlin/com/zann/music/feature/beatvideo/LyricsCodeStyleRenderer.kt b/app/src/main/kotlin/com/zann/music/feature/beatvideo/LyricsCodeStyleRenderer.kt
+index 12f3ebd..27ff32a 100644
+--- a/app/src/main/kotlin/com/zann/music/feature/beatvideo/LyricsCodeStyleRenderer.kt
++++ b/app/src/main/kotlin/com/zann/music/feature/beatvideo/LyricsCodeStyleRenderer.kt
+@@ -185,7 +185,7 @@ internal class LyricsCodeStyleRenderer(
+     private val watermarkTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+         color = Color.argb(240, 255, 255, 255)
+         textSize = height * 0.032f
+-        typeface = com.nanzbeatles.nanas.font.CustomFontManager.resolveExporterTypeface(weight = 700)
++        typeface = CustomFontManager.resolveExporterTypeface(weight = 700)
+         textAlign = Paint.Align.LEFT
+         letterSpacing = 0.015f
+         setShadowLayer(8f, 0f, 3f, Color.argb(175, 0, 0, 0))
+@@ -867,7 +867,7 @@ internal class LyricsCodeStyleRenderer(
+             val fallbackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                 color = Color.WHITE
+                 textSize = badgeSize * 0.62f
+-                typeface = com.nanzbeatles.nanas.font.CustomFontManager.resolveExporterTypeface(weight = 800)
++                typeface = CustomFontManager.resolveExporterTypeface(weight = 800)
+                 textAlign = Paint.Align.CENTER
+             }
+             val fm = fallbackPaint.fontMetrics
+diff --git a/app/src/main/kotlin/com/zann/music/feature/beatvideo/Model.kt b/app/src/main/kotlin/com/zann/music/feature/beatvideo/Model.kt
+index 9f86686..57a7fca 100644
+--- a/app/src/main/kotlin/com/zann/music/feature/beatvideo/Model.kt
++++ b/app/src/main/kotlin/com/zann/music/feature/beatvideo/Model.kt
+@@ -60,4 +60,13 @@ enum class VideoLyricsEffectStyle {
+ enum class VideoLyricsFloatAnimation(
+     val displayName: String,
+     val description: String
+-)
++) {
++    ORBIT_3D("Orbit 3D", "Kamera berputar pelan mengelilingi lirik"),
++    WAVE_CASCADE("Gelombang", "Kata-kata bergelombang bergantian"),
++    DEPTH_ZOOM("Zoom Kedalaman", "Maju-mundur menembus kedalaman"),
++    PERSPECTIVE_FLIP("Flip Perspektif", "Balik 3D antar baris"),
++    PENDULUM_TILT("Ayunan", "Miring mengayun seperti bandul"),
++    HORIZON_DRIFT("Hanyut Horizon", "Menyamping pelan ke cakrawala"),
++    BEAT_PULSE_3D("Denyut Beat 3D", "Berdenyut mengikuti beat"),
++    AUTO_CINEMATIC("Sinematik Otomatis", "Berganti gaya otomatis sepanjang lagu")
++}
+diff --git a/app/src/main/kotlin/com/zann/music/ui/player/FullPlayer.kt b/app/src/main/kotlin/com/zann/music/ui/player/FullPlayer.kt
+index e0e037b..6fe276d 100644
+--- a/app/src/main/kotlin/com/zann/music/ui/player/FullPlayer.kt
++++ b/app/src/main/kotlin/com/zann/music/ui/player/FullPlayer.kt
+@@ -408,7 +408,7 @@ private fun LyricsLayer(player: PlayerConnection, slot: @Composable (PlayerConne
+  * the setting is on, the player is fully open and music plays; lyrics full screen with "hide the status bar" hides it.
+  */
+ @Composable
+-private fun SheetEffects(sheet: PlayerSheetState, player: PlayerConnection, keepOn: Boolean, hideStatusWanted: Boolean, blockBack: Boolean) {
++internal fun SheetEffects(sheet: PlayerSheetState, player: PlayerConnection, keepOn: Boolean, hideStatusWanted: Boolean, blockBack: Boolean) {
+     PredictiveBackHandler(enabled = sheet.expanded && !blockBack) { events ->
+         val start = sheet.progress.value.coerceIn(0f, 1f)
+         try {
