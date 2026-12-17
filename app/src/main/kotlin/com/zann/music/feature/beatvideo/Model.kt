@@ -1,5 +1,7 @@
 package com.zann.music.feature.beatvideo
 
+import android.graphics.Typeface
+import android.os.Build
 import kotlinx.coroutines.flow.MutableStateFlow
 
 data class WordTimestamp(
@@ -60,4 +62,45 @@ enum class VideoLyricsEffectStyle {
 enum class VideoLyricsFloatAnimation(
     val displayName: String,
     val description: String
-)
+) {
+    AUTO_CINEMATIC(
+        "Sinematik Mix",
+        "Otomatis berganti mulus antar 7 gaya animasi 3D di setiap bait lirik"
+    ),
+    ORBIT_3D(
+        "Orbit 3D",
+        "Kamera mengorbit 3D angka-8 dengan perspektif pitch, yaw & kilau kaca"
+    ),
+    DEPTH_ZOOM(
+        "Dolly Zoom",
+        "Efek kedalaman Z-axis maju-mundur dengan separasi paralaks 3D"
+    ),
+    PENDULUM_TILT(
+        "Ayunan 3D",
+        "Ayunan pendulum 3D berirama dengan efek kata melayang bergelombang"
+    ),
+    WAVE_CASCADE(
+        "Gelombang Kata",
+        "Tiap kata menari mengikuti gelombang 3D + sapuan cahaya aktif"
+    ),
+    PERSPECTIVE_FLIP(
+        "Flip 3D",
+        "Transisi balik perspektif 3D pada setiap pergantian baris lirik"
+    ),
+    HORIZON_DRIFT(
+        "Melayang Bebas",
+        "Gerakan melayang bebas ala gravitasi nol + aura cahaya lembut"
+    ),
+    BEAT_PULSE_3D(
+        "3D Pulse Neon",
+        "Hentakan sudut 3D mengikuti ritme musik dengan glow neon sinematik"
+    )
+}
+
+/** Huruf tebal sistem untuk video (bobot 100-900). */
+internal fun exporterTypeface(weight: Int): Typeface =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        Typeface.create(Typeface.DEFAULT, weight, false)
+    } else {
+        Typeface.create(Typeface.DEFAULT, if (weight >= 600) Typeface.BOLD else Typeface.NORMAL)
+    }

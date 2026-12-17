@@ -113,9 +113,9 @@ class CyberOrbitStyleRenderer(
     private val coverSrcRect = Rect()
 
     // Typefaces
-    private val fontBlack = com.nanzbeatles.nanas.font.CustomFontManager.resolveExporterTypeface(weight = 800)
-    private val fontBold = com.nanzbeatles.nanas.font.CustomFontManager.resolveExporterTypeface(weight = 700)
-    private val fontMedium = com.nanzbeatles.nanas.font.CustomFontManager.resolveExporterTypeface(weight = 500)
+    private val fontBlack = exporterTypeface(800)
+    private val fontBold = exporterTypeface(700)
+    private val fontMedium = exporterTypeface(500)
 
     // Paints
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
