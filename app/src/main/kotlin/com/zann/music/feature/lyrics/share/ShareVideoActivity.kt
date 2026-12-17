@@ -230,6 +230,7 @@ class ShareVideoModel(app: Application) : AndroidViewModel(app) {
             if (synced) add(VideoStyle.FOCUS)
             if (lines.isNotEmpty()) add(VideoStyle.LYRICS)
             add(VideoStyle.CARD)
+            if (synced) addAll(listOf(VideoStyle.KASET, VideoStyle.SAMPUL, VideoStyle.KODE, VideoStyle.ORBIT))
         }
 
     /** The video's frame: the chosen ratio at the performance mode's quality (short side 1080, or 720). */

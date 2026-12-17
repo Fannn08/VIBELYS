@@ -32,14 +32,6 @@ object VsFeature : Feature {
         // update langsung dari VIBELYS 2.1.17: salin data lama sekali
         if (VibelysImport.pending(context)) graph.scope.launch { VibelysImport.run(context, graph.db) }
         VsStatsSync.start(graph)
-        // API Streak pemberian owner: segarkan salinan profil sendiri tiap 15 menit supaya pemberian baru ikut tergabung
-        graph.scope.launch {
-            while (true) {
-                val me = SocialIdentity.current(context)?.username
-                if (me != null) runCatching { VsApi.profile(context, me) }
-                kotlinx.coroutines.delay(15 * 60_000L)
-            }
-        }
         // setiap akun yang pernah masuk dicatat supaya bisa dipilih lagi di Kelola akun
         graph.scope.launch {
             SocialIdentity.current(context)

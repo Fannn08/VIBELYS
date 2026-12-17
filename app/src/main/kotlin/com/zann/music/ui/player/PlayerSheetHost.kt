@@ -214,31 +214,16 @@ fun PlayerSheetHost(
                     }
                     Box(Modifier.fillMaxSize().graphicsLayer { alpha = smoothstep((sheet.progress.value - 0.08f) / 0.42f) }) {
                         CompositionLocalProvider(LocalPlayerSheet provides sheetView, LocalQueueSheet provides queue) {
-                            // "Gaya pemutar" (Pengaturan > Tampilan): VIBELYS's own full player, or the AETHER one (dial and lyrics sky)
-                            val playerStyle by graph.prefs.state(com.zann.music.feature.aether.AetherPrefs.Style)
-                            if (playerStyle == com.zann.music.feature.aether.PlayerStyle.AETHER) {
-                                com.zann.music.feature.aether.AetherPlayer(
-                                    player,
-                                    graph = graph,
-                                    sheet = sheet,
-                                    open = { route ->
-                                        sheet.collapse()
-                                        open(route)
-                                    },
-                                    onCollapse = { sheet.collapse() },
-                                )
-                            } else {
-                                FullPlayer(
-                                    player,
-                                    graph = graph,
-                                    sheet = sheet,
-                                    open = { route ->
-                                        sheet.collapse()
-                                        open(route)
-                                    },
-                                    onCollapse = { sheet.collapse() },
-                                )
-                            }
+                            FullPlayer(
+                                player,
+                                graph = graph,
+                                sheet = sheet,
+                                open = { route ->
+                                    sheet.collapse()
+                                    open(route)
+                                },
+                                onCollapse = { sheet.collapse() },
+                            )
                         }
                     }
                     // the player dims behind the open queue (a layer at alpha 0 draws nothing)

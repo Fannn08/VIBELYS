@@ -91,8 +91,6 @@ internal object LookPage {
                 row(R.string.library_set_grid_size)
             }
             group(R.string.look_group_player) {
-                row(R.string.aether_player_style)
-                row(R.string.aether_lyrics_style)
                 row(R.string.look_player_background)
                 row(R.string.look_hide_thumbnail, R.string.look_hide_thumbnail_desc)
                 row(R.string.look_full_cover)
@@ -170,21 +168,6 @@ internal object LookPage {
                 LibrarySettings.GridRow(prefs)
             }
             SettingsSection(R.string.look_group_player) {
-                // which full player: VIBELYS's own, or the AETHER one (dial and lyrics sky)
-                ChoiceRow(
-                    prefs, com.zann.music.feature.aether.AetherPrefs.Style, R.string.aether_player_style,
-                    com.zann.music.feature.aether.PlayerStyle.entries,
-                    { stringResource(if (it == com.zann.music.feature.aether.PlayerStyle.AETHER) R.string.aether_style_aether else R.string.aether_style_vibelys) },
-                    icon = AuIcons.Play,
-                    description = { stringResource(if (it == com.zann.music.feature.aether.PlayerStyle.AETHER) R.string.aether_style_aether_desc else R.string.aether_style_vibelys_desc) },
-                )
-                ChoiceRow(
-                    prefs, com.zann.music.feature.aether.AetherPrefs.LyricsView, R.string.aether_lyrics_style,
-                    com.zann.music.feature.aether.LyricsView.entries,
-                    { stringResource(when (it) { com.zann.music.feature.aether.LyricsView.AETHER -> R.string.aether_style_aether; com.zann.music.feature.aether.LyricsView.BERKELAS -> R.string.aether_style_berkelas; else -> R.string.aether_style_vibelys }) },
-                    icon = AuIcons.Lyrics,
-                    description = { stringResource(when (it) { com.zann.music.feature.aether.LyricsView.AETHER -> R.string.aether_lyrics_aether_desc; com.zann.music.feature.aether.LyricsView.BERKELAS -> R.string.aether_lyrics_berkelas_desc; else -> R.string.aether_lyrics_vibelys_desc }) },
-                )
                 ChoiceRow(prefs, LookPrefs.PlayerBg, R.string.look_player_background, PlayerBackground.entries.filter { it != PlayerBackground.BLUR || Build.VERSION.SDK_INT >= 31 }, {
                     stringResource(when (it) { PlayerBackground.THEME -> R.string.look_bg_theme; PlayerBackground.GRADIENT -> R.string.look_bg_gradient; PlayerBackground.BLUR -> R.string.look_bg_blur })
                 }, icon = AuIcons.Gradient)

@@ -367,6 +367,24 @@ private fun LockLyrics(player: PlayerConnection, item: MediaItem?) {
         }
         return
     }
+    val style by context.graph.prefs.state(com.zann.music.feature.lyrics.LyricsPrefs.LockStyle)
+    if (style != com.zann.music.feature.lyrics.LockLyricStyle.NORMAL) {
+        val clock = rememberLyricsTicker(player, lyrics.offsetMs, busy = { false })
+        val lines = remember(lyrics.doc) {
+            lyrics.doc.lines.filter { !it.background }.map { line ->
+                com.zann.music.feature.kinetic.KineticLine(line.text, line.startMs.takeIf { it >= 0 }, line.endMs.takeIf { it >= 0 })
+            }
+        }
+        com.zann.music.feature.kinetic.KineticLyrics(
+            lines,
+            { clock.time },
+            player.durationMs,
+            Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)),
+            only = com.zann.music.feature.kinetic.KineticStyle.entries.firstOrNull { it.name == style.name },
+            songKey = item.mediaId + "|" + item.mediaMetadata.title,
+        )
+        return
+    }
     // same rows as the lyrics view, in white, without romanization or translation and without hand scrolling
     val look = rememberLyricsLook(Color.White).copy(romanAsMain = false)
     val canBlur = remember { LyricsDevice.canBlur(context) }

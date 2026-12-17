@@ -100,7 +100,6 @@ object LyricsSettings {
                     }
                     group(R.string.settings_sec_lyrics_where) {
                         row(R.string.lyrics_small_line)
-                        row(R.string.aether_lyrics_style)
                         row(R.string.lyrics_lock_screen, R.string.lyrics_lock_desc)
                     }
                     group(R.string.settings_sec_lyrics_more) {
@@ -126,6 +125,24 @@ object LyricsSettings {
         }
     }
 
+    /** Nama gaya lirik kinetik (dipakai pilihan layar kunci dan pilihan panel lirik). */
+    private fun lockStyleLabel(style: LockLyricStyle): String = when (style) {
+        LockLyricStyle.NORMAL -> "Biasa"
+        LockLyricStyle.AUTO -> "Otomatis: alur beda tiap lagu"
+        LockLyricStyle.CODE -> "Editor kode"
+        LockLyricStyle.CHAT -> "Chat pop"
+        LockLyricStyle.EDITORIAL -> "Serif kelopak"
+        LockLyricStyle.ACTIVE -> "Baris aktif"
+        LockLyricStyle.STACK -> "Blok bertingkat"
+        LockLyricStyle.NOTES_LOCK -> "Catatan ke layar kunci"
+        LockLyricStyle.NOTES -> "Catatan"
+        LockLyricStyle.BROWSER -> "Browser"
+        LockLyricStyle.PAPER -> "Kertas bergaris"
+        LockLyricStyle.SEARCH -> "Kolom cari video"
+        LockLyricStyle.BOLD -> "Huruf raksasa"
+        LockLyricStyle.ZINE -> "Majalah zine"
+    }
+
     /** Old provider order of the "Pilih penyedia" dialog. */
     private val providerOrder =
         listOf(
@@ -142,15 +159,14 @@ object LyricsSettings {
         val context = LocalContext.current
         val prefs = context.graph.prefs
         val canBlur = remember { LyricsDevice.canBlur(context) }
-        ChoiceRow(
-            prefs, com.zann.music.feature.aether.AetherPrefs.LyricsView, R.string.aether_lyrics_style, com.zann.music.feature.aether.LyricsView.entries,
-            { stringResource(when (it) { com.zann.music.feature.aether.LyricsView.AETHER -> R.string.aether_style_aether; com.zann.music.feature.aether.LyricsView.BERKELAS -> R.string.aether_style_berkelas; else -> R.string.aether_style_vibelys }) },
-            icon = AuIcons.Lyrics,
-            description = { stringResource(when (it) { com.zann.music.feature.aether.LyricsView.AETHER -> R.string.aether_lyrics_aether_desc; com.zann.music.feature.aether.LyricsView.BERKELAS -> R.string.aether_lyrics_berkelas_desc; else -> R.string.aether_lyrics_vibelys_desc }) },
-        )
         // the lyrics view scales its type by size / 24 (18-32 sp) and its line height by spacing / 1.2 (1.0-1.6)
         ValueDialogRow(prefs, LyricsPrefs.TextSize, R.string.lyrics_text_size, 18f..32f, { context.getString(R.string.lyrics_size_value, it.roundToInt().toString()) }, resetTo = 24f, icon = AuIcons.Lyrics)
         ValueDialogRow(prefs, LyricsPrefs.LineSpacing, R.string.lyrics_line_spacing, 1f..1.6f, { String.format(Locale.US, "%.1f", it) }, resetTo = 1.2f, icon = AuIcons.Lyrics)
+        ChoiceRow(
+            prefs, LyricsPrefs.LockStyle, R.string.lyrics_lock_style, LockLyricStyle.entries.toList(),
+            label = { lockStyleLabel(it) },
+            icon = AuIcons.Lyrics,
+        )
         ChoiceRow(
             prefs, LyricsPrefs.Position, R.string.lyrics_position, TextPosition.entries.toList(),
             label = {
@@ -164,6 +180,16 @@ object LyricsSettings {
             },
             icon = AuIcons.Lyrics,
         )
+        SwitchRow(prefs, LyricsPrefs.Kinetic, R.string.lyrics_kinetic, icon = AuIcons.Lyrics)
+        val kineticOn by prefs.state(LyricsPrefs.Kinetic)
+        if (kineticOn) {
+            ChoiceRow(
+                prefs, LyricsPrefs.KineticStyle, R.string.lyrics_kinetic_style,
+                LockLyricStyle.entries.filter { it != LockLyricStyle.NORMAL },
+                label = { lockStyleLabel(it) },
+                icon = AuIcons.Lyrics,
+            )
+        }
         SwitchRow(prefs, LyricsPrefs.BlurOthers, R.string.lyrics_blur, icon = AuIcons.Lyrics, enabled = canBlur)
         SwitchRow(prefs, LyricsPrefs.AgentPositions, R.string.lyrics_agent_positions, subtitle = R.string.lyrics_agent_desc, icon = AuIcons.Lyrics)
         SwitchRow(prefs, LyricsPrefs.TapToSeek, R.string.lyrics_tap_seek, icon = AuIcons.Lyrics)
