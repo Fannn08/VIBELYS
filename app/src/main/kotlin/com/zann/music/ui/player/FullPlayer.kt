@@ -477,6 +477,8 @@ fun PlayerBackgroundLayer(player: PlayerConnection, sheet: PlayerSheetState) {
         // the picture is ready before the cover layer shows, so it does not pop in
         val url = item?.mediaMetadata?.artworkUri?.toString()
         val blurred = rememberBlurredCover(url)
+        val open by androidx.compose.runtime.remember(sheet) { androidx.compose.runtime.derivedStateOf { sheet.progress.value > 0.98f } }
+        val aura = rememberAuraTime(player.isPlaying && open)
         // not drawn at 2 % of the travel or less (a layer at alpha 0 draws nothing; it is not built again either)
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (sheet.progress.value > 0.02f) 1f else 0f }) {
             if (blurred != null) {
@@ -486,7 +488,12 @@ fun PlayerBackgroundLayer(player: PlayerConnection, sheet: PlayerSheetState) {
                         null,
                         contentScale = ContentScale.Crop,
                         filterQuality = FilterQuality.Medium,
-                        modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.35f; scaleY = 1.35f },
+                        modifier = Modifier.fillMaxSize().graphicsLayer {
+                            val t = aura.floatValue
+                            scaleX = 1.35f + 0.1f * kotlin.math.sin(t / 7f)
+                            scaleY = scaleX
+                            translationX = size.width * 0.05f * kotlin.math.sin(t / 9f)
+                        },
                     )
                 }
             }
@@ -494,6 +501,7 @@ fun PlayerBackgroundLayer(player: PlayerConnection, sheet: PlayerSheetState) {
                 if (c.dark) listOf(Color.Black.copy(alpha = 0.40f), Color.Black.copy(alpha = 0.62f))
                 else listOf(Color.White.copy(alpha = 0.50f), Color.White.copy(alpha = 0.70f))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(veil)))
+            VibelysAura(aura)
         }
     }
 }

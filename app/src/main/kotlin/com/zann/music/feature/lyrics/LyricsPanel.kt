@@ -275,7 +275,7 @@ internal fun LyricsScreen(
                 quietKey = crossKey
             }
         }
-        Crossfade(targetState = crossKey, animationSpec = if (onScreen) tween(220) else snap(), label = "lyrics") { key ->
+        Crossfade(targetState = crossKey, animationSpec = if (onScreen) tween(450) else snap(), label = "lyrics") { key ->
             when (val st = states[key] ?: LyricsState.Loading) {
                 LyricsState.Loading -> if (onScreen) LoadingBars(look)
                 // chord mode: no lyrics, the chord panel
@@ -297,6 +297,16 @@ internal fun LyricsScreen(
                     // chord mode: unsynced lyrics give way to the chord panel
                     if (chordOn && !lyrics.doc.synced) {
                         chords!!.Panel(item, ticker, ink, Modifier.fillMaxSize())
+                        return@Crossfade
+                    }
+                    val kinetic by graph.prefs.state(LyricsPrefs.Kinetic)
+                    if (kinetic) {
+                        val lines = remember(lyrics.doc) {
+                            lyrics.doc.lines.filter { !it.background }.map { line ->
+                                com.zann.music.feature.kinetic.KineticLine(line.text, line.startMs.takeIf { it >= 0 }, line.endMs.takeIf { it >= 0 })
+                            }
+                        }
+                        com.zann.music.feature.kinetic.KineticLyrics(lines, { ticker.time }, player.durationMs, Modifier.fillMaxSize())
                         return@Crossfade
                     }
                     val model = rememberBodyModel(lyrics, look, ticker, canBlur)

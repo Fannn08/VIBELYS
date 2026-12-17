@@ -66,4 +66,8 @@
     <string name="lyrics_video_image">Bagikan gambar</string>
     <string name="lyrics_video_image_done">Gambar siap</string>
     <string name="lyrics_video_image_saved">Gambar disimpan di galeri</string>
+    <string name="lyrics_video_style_kaset">Kaset CD</string>
+    <string name="lyrics_video_style_sampul">Sampul</string>
+    <string name="lyrics_video_style_kode">LyricsCode</string>
+    <string name="lyrics_video_style_orbit">Cyber Orbit</string>
 </resources>

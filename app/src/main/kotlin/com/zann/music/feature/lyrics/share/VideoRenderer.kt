@@ -42,6 +42,19 @@ enum class VideoStyle(val label: Int) {
 
     /** A glass "now playing" card: cover, title, a running progress bar and times, controls, optional lyric line. */
     CARD(R.string.lyrics_video_style_card),
+
+    KASET(R.string.lyrics_video_style_kaset),
+    SAMPUL(R.string.lyrics_video_style_sampul),
+    KODE(R.string.lyrics_video_style_kode),
+    ORBIT(R.string.lyrics_video_style_orbit),
+}
+
+private fun VideoStyle.beatCard() = when (this) {
+    VideoStyle.KASET -> com.zann.music.feature.beatvideo.VideoLyricsCardStyle.KASET
+    VideoStyle.SAMPUL -> com.zann.music.feature.beatvideo.VideoLyricsCardStyle.NORMAL
+    VideoStyle.KODE -> com.zann.music.feature.beatvideo.VideoLyricsCardStyle.LYRICS_CODE
+    VideoStyle.ORBIT -> com.zann.music.feature.beatvideo.VideoLyricsCardStyle.CYBER_ORBIT
+    else -> null
 }
 
 /** Everything a share video shows; the preview and the export draw the same scene. */
@@ -101,10 +114,15 @@ class VideoRenderer(context: Context, private val scene: VideoScene, val width: 
             VideoStyle.FOCUS -> FocusLayout()
             VideoStyle.LYRICS -> LyricsLayout()
             VideoStyle.CARD -> CardLayout()
+            else -> Unit
         }
     private var staticLayer: Bitmap? = null
+    private val beat = scene.style.beatCard()?.let {
+        com.zann.music.feature.beatvideo.BeatVideo(context, it, scene.cover, scene.lines, scene.title, scene.artist, width, height)
+    }
 
     fun draw(c: Canvas, tMs: Float) {
+        beat?.let { it.draw(c, tMs); return }
         drawBackground(c, tMs)
         val layer = staticLayer ?: Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
             val lc = Canvas(it)
@@ -126,6 +144,7 @@ class VideoRenderer(context: Context, private val scene: VideoScene, val width: 
 
     /** Frees the cached layer and the blur masks (the export calls it when done). */
     fun release() {
+        beat?.release()
         staticLayer?.recycle()
         staticLayer = null
         (layout as? FocusLayout)?.release()

@@ -70,7 +70,7 @@ import kotlin.math.roundToInt
 @OptIn(UnstableApi::class)
 object VideoMaker {
     private const val TAG = "VibelysVideo"
-    const val FPS = 30
+    const val FPS = 60
 
     /** Draws the frames of a share video, in order, on the video processing thread. */
     interface FramePainter {

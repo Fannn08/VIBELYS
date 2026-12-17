@@ -152,6 +152,22 @@ object LyricsSettings {
         ValueDialogRow(prefs, LyricsPrefs.TextSize, R.string.lyrics_text_size, 18f..32f, { context.getString(R.string.lyrics_size_value, it.roundToInt().toString()) }, resetTo = 24f, icon = AuIcons.Lyrics)
         ValueDialogRow(prefs, LyricsPrefs.LineSpacing, R.string.lyrics_line_spacing, 1f..1.6f, { String.format(Locale.US, "%.1f", it) }, resetTo = 1.2f, icon = AuIcons.Lyrics)
         ChoiceRow(
+            prefs, LyricsPrefs.LockStyle, R.string.lyrics_lock_style, LockLyricStyle.entries.toList(),
+            label = {
+                when (it) {
+                    LockLyricStyle.NORMAL -> "Biasa"
+                    LockLyricStyle.AUTO -> "Kinetik otomatis"
+                    LockLyricStyle.CODE -> "Ketik kode"
+                    LockLyricStyle.CHAT -> "Chat pop"
+                    LockLyricStyle.EDITORIAL -> "Serif kelopak"
+                    LockLyricStyle.ACTIVE -> "Baris aktif"
+                    LockLyricStyle.STACK -> "Blok bertingkat"
+                    LockLyricStyle.NOTES_LOCK -> "Catatan & hujan"
+                }
+            },
+            icon = AuIcons.Lyrics,
+        )
+        ChoiceRow(
             prefs, LyricsPrefs.Position, R.string.lyrics_position, TextPosition.entries.toList(),
             label = {
                 stringResource(
@@ -164,6 +180,7 @@ object LyricsSettings {
             },
             icon = AuIcons.Lyrics,
         )
+        SwitchRow(prefs, LyricsPrefs.Kinetic, R.string.lyrics_kinetic, icon = AuIcons.Lyrics)
         SwitchRow(prefs, LyricsPrefs.BlurOthers, R.string.lyrics_blur, icon = AuIcons.Lyrics, enabled = canBlur)
         SwitchRow(prefs, LyricsPrefs.AgentPositions, R.string.lyrics_agent_positions, subtitle = R.string.lyrics_agent_desc, icon = AuIcons.Lyrics)
         SwitchRow(prefs, LyricsPrefs.TapToSeek, R.string.lyrics_tap_seek, icon = AuIcons.Lyrics)
