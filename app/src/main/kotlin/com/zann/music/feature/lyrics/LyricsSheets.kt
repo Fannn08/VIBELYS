@@ -164,6 +164,8 @@ internal fun LyricsMenu(
                 }
             }
         }
+        val kinetic by prefs.state(LyricsPrefs.Kinetic)
+        MenuSwitch(LyricsIcons.Dots, stringResource(R.string.lyrics_kinetic), null, kinetic) { prefs.put(LyricsPrefs.Kinetic, it) }
         val agents by prefs.state(LyricsPrefs.AgentPositions)
         MenuSwitch(LyricsIcons.Person, stringResource(R.string.lyrics_agent_positions), null, agents) { prefs.put(LyricsPrefs.AgentPositions, it) }
         val dots by prefs.state(LyricsPrefs.IntervalDots)

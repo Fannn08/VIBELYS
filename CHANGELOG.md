@@ -1,7 +1,4 @@
 # Changelog
-## 3.0.3
-- API Streak pemberian owner dijumlahkan ke streak di semua layar
-
 ## 3.0.2
 - Pencarian ala YT Music: saran langsung, riwayat, hapus semua
 - Profil: bingkai, aura, sampul, dan tombol Simpan

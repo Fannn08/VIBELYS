@@ -120,9 +120,10 @@ object Splash {
             }
         }
         if (!done) {
-            Overlay(
+            ParticleSplash(
                 onHold = { build = true },
                 onFinished = {
+                    played = true
                     done = true
                     gone = true
                 },

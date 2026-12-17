@@ -113,7 +113,7 @@ internal object ProfileStats {
     private suspend fun gather(graph: AppGraph, now: Long): ProfileStatsData =
         withContext(Dispatchers.IO) {
             val dao = graph.db.ytYou()
-            val streak = withTimeoutOrNull(10_000) { Streak.raw.filterNotNull().first() }
+            val streak = withTimeoutOrNull(10_000) { Streak.state.filterNotNull().first() }
             val ranks = Ranker.load(graph, now - MONTH_MS, Long.MAX_VALUE, hideVideo = false, youtubeArtistsOnly = false)
             val songs =
                 ranks.songs.map { r ->

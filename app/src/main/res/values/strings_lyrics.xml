@@ -134,4 +134,6 @@
     <string name="lyrics_enable_binilyrics">BiniLyrics</string>
     <string name="lyrics_enable_lrcred">lrc.red</string>
     <string name="lyrics_enable_unison">Unison</string>
+    <string name="lyrics_kinetic">Gaya lirik kinetik</string>
+    <string name="lyrics_lock_style">Gaya lirik layar kunci</string>
 </resources>

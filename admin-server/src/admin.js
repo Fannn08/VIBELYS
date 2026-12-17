@@ -319,17 +319,6 @@ details{border-bottom:1px solid var(--line);padding:8px 0}details:last-child{bor
       }).catch(fail)};s.appendChild(mk);
     s.appendChild(el("label","f","Efek nama"));var fx=chipSet(EFFECTS,u.effects,true);s.appendChild(fx.box);
     s.appendChild(el("label","f","Badge"));var bd=chipSet(BADGES,u.badges,false);s.appendChild(bd.box);
-    if(ME.role==="owner"){
-      var fl=u.flame||{};
-      s.appendChild(el("label","f","API Streak pemberian owner (ditambahkan ke streak asli)"));
-      var flRow=el("div","two");var flVal=el("input");flVal.type="number";flVal.min="0";flVal.max="99999";flVal.placeholder="Jumlah hari";flVal.value=fl.v||"";flRow.appendChild(flVal);
-      var flStyle=el("select");[["auto","Warna otomatis"],["orange","Oranye"],["blue","Biru"],["purple","Ungu"],["gold","Emas"],["rainbow","Pelangi"]].forEach(function(o){var op=el("option",null,o[1]);op.value=o[0];flStyle.appendChild(op)});flStyle.value=fl.s||"auto";flRow.appendChild(flStyle);s.appendChild(flRow);
-      var flLabel=el("input");flLabel.maxLength=16;flLabel.placeholder="Label lencana (opsional, maks 16 huruf)";flLabel.value=fl.l||"";s.appendChild(flLabel);
-      var flHint=el("div","hint",fl.v?("Sekarang: "+fl.v+" hari"):"Belum ada pemberian.");s.appendChild(flHint);
-      var flSend=function(body,btn){btn.disabled=true;body.username=u.username;api("/admin/api/flame",body).then(function(r){btn.disabled=false;u.flame=r.flame;flHint.textContent=r.flame?("Sekarang: "+r.flame.v+" hari"):"Belum ada pemberian.";if(!r.flame){flVal.value="";flLabel.value="";flStyle.value="auto"}toast(r.flame?"API Streak diberikan ke @"+u.username:"API Streak dicabut")}).catch(function(e){btn.disabled=false;fail(e)})};
-      var flGive=el("button","btn","Beri API Streak");flGive.type="button";flGive.onclick=function(){var n=Number(flVal.value);if(!(n>0)){toast("Isi jumlah hari dulu");return}flSend({value:n,style:flStyle.value,label:flLabel.value},flGive)};s.appendChild(flGive);
-      var flDrop=el("button","btn ghost","Cabut API Streak");flDrop.type="button";flDrop.onclick=function(){flSend({clear:true},flDrop)};s.appendChild(flDrop);
-    }
     s.appendChild(el("label","f","Pendengar ke- / Peringkat bulan ini"));
     var two=el("div","two");var ln=el("input");ln.type="number";ln.min="1";ln.placeholder="Pendengar ke-";ln.value=u.listener_no||"";
     var rk=el("input");rk.type="number";rk.min="1";rk.placeholder="Peringkat #";rk.value=u.rank||"";two.appendChild(ln);two.appendChild(rk);s.appendChild(two);

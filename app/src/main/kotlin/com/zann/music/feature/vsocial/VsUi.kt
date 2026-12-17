@@ -259,7 +259,7 @@ private fun Friends(onOpen: (VsUser) -> Unit, onProfile: (String) -> Unit) {
                         "incoming" -> Pill(stringResource(R.string.vs_accept), onClick = { act { VsApi.respond(context, u.username, true) } })
                         else -> Pill(stringResource(R.string.vs_add), onClick = { act { VsApi.add(context, u.username) } })
                     }
-                }, onClick = { onProfile(u.username) })
+                })
             }
         } else {
             val l = lists
@@ -272,13 +272,13 @@ private fun Friends(onOpen: (VsUser) -> Unit, onProfile: (String) -> Unit) {
                         Row2(u, null, trailing = {
                             Pill(stringResource(R.string.vs_accept), onClick = { act { VsApi.respond(context, u.username, true) } })
                             Pill(stringResource(R.string.vs_decline), strong = false, onClick = { act { VsApi.respond(context, u.username, false) } })
-                        }, onClick = { onProfile(u.username) })
+                        })
                     }
                 }
                 if (l.sent.isNotEmpty()) {
                     item { Header(stringResource(R.string.vs_sent)) }
                     items(l.sent, key = { "o" + it.username }) { u ->
-                        Row2(u, null, trailing = { Pill(stringResource(R.string.vs_cancel), strong = false, onClick = { act { VsApi.remove(context, u.username) } }) }, onClick = { onProfile(u.username) })
+                        Row2(u, null, trailing = { Pill(stringResource(R.string.vs_cancel), strong = false, onClick = { act { VsApi.remove(context, u.username) } }) })
                     }
                 }
                 item { Header(stringResource(R.string.vs_friends) + " (" + l.friends.size + ")") }

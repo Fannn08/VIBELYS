@@ -7,6 +7,9 @@ import com.zann.engine.lyrics.SourceId
 
 enum class TextPosition { LEFT, CENTER, RIGHT }
 
+/** Gaya lirik layar kunci; AUTO berotasi mengikuti mood. */
+enum class LockLyricStyle { NORMAL, AUTO, CODE, CHAT, EDITORIAL, ACTIVE, STACK, NOTES_LOCK }
+
 /** Every lyrics setting (16.15). Key names are permanent. */
 object LyricsPrefs {
     /** Source keys in the user's priority order, joined with ","; empty = default order. */
@@ -15,8 +18,13 @@ object LyricsPrefs {
     /** Keys of the sources the user switched off (every source is on by default, as in the old app). */
     val SourcesOff = Pref.stringSet("lyrics_sources_off", emptySet())
 
+    val LockStyle = Pref.enum("lyrics_lock_style", LockLyricStyle.NORMAL)
+
     val Position = Pref.enum("lyrics_text_position", TextPosition.LEFT)
     val BlurOthers = Pref.bool("lyrics_blur_other_lines", true)
+    /** Gaya lirik kinetik menggantikan daftar lirik biasa. */
+    val Kinetic = Pref.bool("lyrics_kinetic", false)
+
     val TapToSeek = Pref.bool("lyrics_tap_to_seek", true)
     val AutoScroll = Pref.bool("lyrics_auto_scroll", true)
     val HideStatusBar = Pref.bool("lyrics_hide_status_bar", false)

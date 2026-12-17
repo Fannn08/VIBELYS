@@ -50,7 +50,7 @@ internal object VsStatsSync {
         val mine = VsStatsScope.owns(graph.app, username)
         val stats: JSONObject? = if (!share || !mine) null else withContext(Dispatchers.IO) {
             val dao = graph.db.ytYou()
-            val streak = withTimeoutOrNull(10_000) { Streak.raw.filterNotNull().first() }
+            val streak = withTimeoutOrNull(10_000) { Streak.state.filterNotNull().first() }
             JSONObject()
                 .put("time_ms", dao.playedMsSince(0L))
                 .put("month_ms", dao.playedMsSince(now - MONTH_MS))
