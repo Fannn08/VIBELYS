@@ -91,7 +91,7 @@ internal fun rememberSongClock(position: State<Long>, playing: Boolean): State<L
     return clock
 }
 
-private fun spaced(prev: String, next: String): Boolean {
+internal fun spaced(prev: String, next: String): Boolean {
     val a = prev.lastOrNull()?.code ?: return false
     val b = next.firstOrNull()?.code ?: return false
     fun cjk(c: Int) = Character.UnicodeScript.of(c).let { it == Character.UnicodeScript.HAN || it == Character.UnicodeScript.HIRAGANA || it == Character.UnicodeScript.KATAKANA || it == Character.UnicodeScript.THAI }

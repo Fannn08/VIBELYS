@@ -53,10 +53,10 @@ import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sin
 
-private enum class Scene { CODE, NOTES, CARD, CALENDAR, CHAT, LOCK, SKY, DOC, ICON, WIDGET, FIGURE }
+private enum class Scene { CODE, NOTES, CARD, CALENDAR, CHAT, LOCK, SKY, DOC, ICON, WIDGET, FIGURE, FOCUS, STACK, POP, NIGHT }
 
 /** The order the scenes come in (the same for every song, so a song always plays through the same places). */
-private val Order = listOf(Scene.CODE, Scene.NOTES, Scene.CARD, Scene.ICON, Scene.WIDGET, Scene.CALENDAR, Scene.CHAT, Scene.FIGURE, Scene.DOC, Scene.LOCK, Scene.SKY)
+private val Order = listOf(Scene.CODE, Scene.FOCUS, Scene.NOTES, Scene.CARD, Scene.POP, Scene.ICON, Scene.STACK, Scene.WIDGET, Scene.NIGHT, Scene.CALENDAR, Scene.CHAT, Scene.FIGURE, Scene.DOC, Scene.LOCK, Scene.SKY)
 
 /** Words that call for each big sign (the sign with the most of them in a part is the one drawn). */
 private val GlyphKeys: List<Pair<Glyph, List<String>>> =
@@ -80,6 +80,9 @@ private val Words: Map<Scene, List<String>> =
         Scene.SKY to listOf("star", "stars", "sky", "moon", "night", "dream", "light", "sun", "heaven", "universe", "space", "fly", "bintang", "langit", "bulan", "malam", "mimpi", "cahaya", "surga", "terbang", "angkasa"),
         Scene.DOC to listOf("rose", "roses", "red", "flower", "flowers", "bloom", "petal", "garden", "dress", "wine", "perfect", "house", "mawar", "merah", "bunga", "taman", "mekar", "gaun", "indah", "sempurna"),
         Scene.ICON to GlyphKeys.flatMap { it.second }.distinct(),
+        Scene.STACK to listOf("never", "always", "only", "everything", "nothing", "forever", "every", "nobody", "everyone", "tidak", "selalu", "hanya", "semua", "selamanya", "setiap", "jangan"),
+        Scene.NIGHT to listOf("rain", "night", "alone", "lonely", "tears", "cry", "dark", "sleep", "cold", "hujan", "malam", "sendiri", "sepi", "tangis", "gelap", "dingin", "sedih", "tidur"),
+        Scene.POP to listOf("yes", "please", "hey", "oh", "iya", "tolong", "halo", "hai", "okay", "maybe"),
         Scene.WIDGET to listOf("less", "more", "focus", "know", "known", "wish", "need", "want", "maybe", "enough", "everything", "nothing", "tahu", "ingin", "butuh", "cukup", "semua", "tidak", "lebih", "kurang", "mungkin"),
         Scene.FIGURE to listOf("floor", "fall", "fell", "falling", "down", "drop", "tired", "sleep", "passed", "drunk", "collapse", "lying", "jatuh", "lantai", "tidur", "lelah", "rebah", "tumbang", "terjatuh", "capek", "mabuk", "pingsan"),
     )
@@ -106,8 +109,10 @@ private fun plan(lines: List<SkyLine>, cuts: List<IntRange>): List<Plan> {
         val prev = out.lastOrNull()?.scene
         val scores = Scene.entries.associateWith { sc -> tokens.count { t -> Words[sc].orEmpty().any { hit(t, it) } } }
         // the scene the words speak of most; when they speak of none (or of the one just shown), the next in the usual order
-        val scene = scores.entries.filter { it.value > 0 && it.key != prev }.sortedByDescending { it.value }.firstOrNull()?.key
+        val chosen = scores.entries.filter { it.value > 0 && it.key != prev }.sortedByDescending { it.value }.firstOrNull()?.key
             ?: Order.filter { it != prev }.let { it[k % it.size] }
+        // talking parts alternate between bubbles going back and forth and phrases popping in
+        val scene = if (chosen == Scene.CHAT && k % 2 == 1) Scene.POP else chosen
         val moodOf = Moods.maxByOrNull { (_, keys) -> tokens.count { t -> keys.any { hit(t, it) } } }?.takeIf { (_, keys) -> tokens.any { t -> keys.any { hit(t, it) } } }
         val glyphScores = GlyphKeys.map { (g, keys) -> g to tokens.count { t -> keys.any { hit(t, it) } } }
         val glyph = glyphScores.maxByOrNull { it.second }?.takeIf { it.second > 0 }?.first ?: Glyph.entries[k % Glyph.entries.size]
@@ -125,11 +130,11 @@ private fun plan(lines: List<SkyLine>, cuts: List<IntRange>): List<Plan> {
 private const val SCENE_MS = 11_000L
 private const val SCENE_LINES = 4
 
-private fun scenes(lines: List<SkyLine>): List<IntRange> {
+private fun scenes(lines: List<SkyLine>, sceneMs: Long): List<IntRange> {
     val out = ArrayList<IntRange>()
     var from = 0
     for (i in 1..lines.size) {
-        if (i == lines.size || i - from >= SCENE_LINES || lines[i].startMs - lines[from].startMs >= SCENE_MS) {
+        if (i == lines.size || i - from >= SCENE_LINES || lines[i].startMs - lines[from].startMs >= sceneMs) {
             out += from until i
             from = i
         }
@@ -140,7 +145,9 @@ private fun scenes(lines: List<SkyLine>): List<IntRange> {
 /** The lyrics page of BERKELAS: one scene at a time, the next coming in over it (fading and growing) when its lines begin. */
 @Composable
 internal fun BerkelasLyrics(lines: List<SkyLine>, position: State<Long>, clock: State<Long>, playing: Boolean, song: SongTag, modifier: Modifier = Modifier) {
-    val cuts = remember(lines) { scenes(lines) }
+    // how the song feels (its pace, its weight) sets how long a scene lasts and how the camera moves in it
+    val feel = remember(lines) { feelOf(lines) }
+    val cuts = remember(lines) { scenes(lines, (SCENE_MS / feel.pace).toLong()) }
     val plans = remember(lines, cuts) { plan(lines, cuts) }
     val now = clock.value
     // before the first line, when the song has some lead-in, the title card; after it, the scene whose lines have begun
@@ -150,7 +157,7 @@ internal fun BerkelasLyrics(lines: List<SkyLine>, position: State<Long>, clock: 
     Box(modifier) {
     AnimatedContent(
         targetState = current,
-        modifier = Modifier.fillMaxSize().cameraRig(now, now - sceneStart, lineKick(lines, now)),
+        modifier = Modifier.fillMaxSize().cameraRig(now, now - sceneStart, lineKick(lines, now), feel.pace, feel.energy),
         transitionSpec = {
             (fadeIn(tween(520)) + scaleIn(tween(620), initialScale = 0.9f) + slideInVertically(tween(620)) { it / 14 }) togetherWith
                 (fadeOut(tween(360)) + scaleOut(tween(480), targetScale = 1.08f))
@@ -165,7 +172,11 @@ internal fun BerkelasLyrics(lines: List<SkyLine>, position: State<Long>, clock: 
         val part = lines.subList(range.first, range.last + 1)
         val plan = plans[k]
         when (plan.scene) {
-            Scene.CODE -> CodeLyrics(part, clock, song, Modifier.fillMaxSize())
+            Scene.CODE -> CodeTypingLyrics(part, clock, song, Modifier.fillMaxSize(), plan.accent)
+            Scene.FOCUS -> FocusLyrics(part, clock, Modifier.fillMaxSize(), plan.accent, plan.keyword)
+            Scene.STACK -> StackLyrics(part, clock, Modifier.fillMaxSize(), plan.accent)
+            Scene.POP -> PhrasePopLyrics(part, clock, Modifier.fillMaxSize(), plan.accent)
+            Scene.NIGHT -> NightLyrics(part, clock, song, Modifier.fillMaxSize(), plan.accent)
             Scene.NOTES -> NotesLyrics(part, clock, Modifier.fillMaxSize())
             Scene.CARD -> CardLyrics(part, clock, song, Modifier.fillMaxSize(), plan.accent, plan.keyword)
             Scene.WIDGET -> WidgetLyrics(part, clock, song, Modifier.fillMaxSize(), plan.accent, plan.keyword)

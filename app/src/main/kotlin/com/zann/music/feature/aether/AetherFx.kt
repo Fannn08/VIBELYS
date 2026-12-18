@@ -49,17 +49,18 @@ import kotlin.math.sin
  * The camera: a slow drift and tilt (a little perspective), a push in over the length of the scene ([sceneMs] since it began),
  * and a small punch whenever a line begins ([kick] is 1 at that moment and fades out in a fraction of a second).
  */
-internal fun Modifier.cameraRig(now: Long, sceneMs: Long, kick: Float): Modifier =
+internal fun Modifier.cameraRig(now: Long, sceneMs: Long, kick: Float, pace: Float = 1f, energy: Float = 1f): Modifier =
     graphicsLayer {
-        val t = now / 1000f
-        val push = (sceneMs / 9000f).coerceIn(0f, 1f)
-        val s = 1f + 0.045f * push + 0.014f * kick
+        // [pace] (how fast the song is) quickens or slows the drift and the push; [energy] (how hard it hits) sets how far it tilts and punches
+        val t = now / 1000f * pace
+        val push = (sceneMs * pace / 9000f).coerceIn(0f, 1f)
+        val s = 1f + 0.045f * energy * push + 0.014f * energy * kick
         scaleX = s
         scaleY = s
-        rotationY = 3.4f * sin(t * 0.45f)
-        rotationX = 2.4f * sin(t * 0.33f + 1f)
-        rotationZ = 0.7f * sin(t * 0.21f)
-        translationY = -8f * kick
+        rotationY = 3.4f * energy * sin(t * 0.45f)
+        rotationX = 2.4f * energy * sin(t * 0.33f + 1f)
+        rotationZ = 0.7f * energy * sin(t * 0.21f)
+        translationY = -8f * energy * kick
         cameraDistance = 18f * density
     }
 
@@ -178,9 +179,9 @@ internal fun FigureLyrics(lines: List<SkyLine>, clock: State<Long>, modifier: Mo
 private fun smooth(x: Float): Float = x * x * (3f - 2f * x)
 
 /** The figure: standing for the first moments (swaying), then tipping over about its feet until it lies on the ground. */
-private fun DrawScope.drawFigure(color: Color, glow: Color, now: Long, start: Long) {
+internal fun DrawScope.drawFigure(color: Color, glow: Color, now: Long, start: Long, canFall: Boolean = true) {
     val t = (now - start) / 1000f
-    val fall = smooth(((t - 1.1f) / 1.3f).coerceIn(0f, 1f))
+    val fall = if (canFall) smooth(((t - 1.1f) / 1.3f).coerceIn(0f, 1f)) else 0f
     val h = size.height * 0.72f
     val feet = Offset(size.width / 2f - h * 0.1f * fall, size.height * 0.88f)
     val w = h * 0.045f

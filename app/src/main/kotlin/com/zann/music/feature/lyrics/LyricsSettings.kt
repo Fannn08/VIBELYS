@@ -159,12 +159,29 @@ object LyricsSettings {
         val context = LocalContext.current
         val prefs = context.graph.prefs
         val canBlur = remember { LyricsDevice.canBlur(context) }
+        ChoiceRow(
+            prefs, com.zann.music.feature.aether.AetherPrefs.LyricsView, R.string.aether_lyrics_style, com.zann.music.feature.aether.LyricsView.entries,
+            { stringResource(when (it) { com.zann.music.feature.aether.LyricsView.AETHER -> R.string.aether_style_aether; com.zann.music.feature.aether.LyricsView.BERKELAS -> R.string.aether_style_berkelas; com.zann.music.feature.aether.LyricsView.KINETIC -> R.string.aether_style_kinetic; else -> R.string.aether_style_vibelys }) },
+            icon = AuIcons.Lyrics,
+            description = { stringResource(when (it) { com.zann.music.feature.aether.LyricsView.AETHER -> R.string.aether_lyrics_aether_desc; com.zann.music.feature.aether.LyricsView.BERKELAS -> R.string.aether_lyrics_berkelas_desc; com.zann.music.feature.aether.LyricsView.KINETIC -> R.string.aether_lyrics_kinetic_desc; else -> R.string.aether_lyrics_vibelys_desc }) },
+        )
         // the lyrics view scales its type by size / 24 (18-32 sp) and its line height by spacing / 1.2 (1.0-1.6)
         ValueDialogRow(prefs, LyricsPrefs.TextSize, R.string.lyrics_text_size, 18f..32f, { context.getString(R.string.lyrics_size_value, it.roundToInt().toString()) }, resetTo = 24f, icon = AuIcons.Lyrics)
         ValueDialogRow(prefs, LyricsPrefs.LineSpacing, R.string.lyrics_line_spacing, 1f..1.6f, { String.format(Locale.US, "%.1f", it) }, resetTo = 1.2f, icon = AuIcons.Lyrics)
         ChoiceRow(
             prefs, LyricsPrefs.LockStyle, R.string.lyrics_lock_style, LockLyricStyle.entries.toList(),
-            label = { lockStyleLabel(it) },
+            label = {
+                when (it) {
+                    LockLyricStyle.NORMAL -> "Biasa"
+                    LockLyricStyle.AUTO -> "Kinetik otomatis"
+                    LockLyricStyle.CODE -> "Ketik kode"
+                    LockLyricStyle.CHAT -> "Chat pop"
+                    LockLyricStyle.EDITORIAL -> "Serif kelopak"
+                    LockLyricStyle.ACTIVE -> "Baris aktif"
+                    LockLyricStyle.STACK -> "Blok bertingkat"
+                    LockLyricStyle.NOTES_LOCK -> "Catatan & hujan"
+                }
+            },
             icon = AuIcons.Lyrics,
         )
         ChoiceRow(
@@ -181,15 +198,6 @@ object LyricsSettings {
             icon = AuIcons.Lyrics,
         )
         SwitchRow(prefs, LyricsPrefs.Kinetic, R.string.lyrics_kinetic, icon = AuIcons.Lyrics)
-        val kineticOn by prefs.state(LyricsPrefs.Kinetic)
-        if (kineticOn) {
-            ChoiceRow(
-                prefs, LyricsPrefs.KineticStyle, R.string.lyrics_kinetic_style,
-                LockLyricStyle.entries.filter { it != LockLyricStyle.NORMAL },
-                label = { lockStyleLabel(it) },
-                icon = AuIcons.Lyrics,
-            )
-        }
         SwitchRow(prefs, LyricsPrefs.BlurOthers, R.string.lyrics_blur, icon = AuIcons.Lyrics, enabled = canBlur)
         SwitchRow(prefs, LyricsPrefs.AgentPositions, R.string.lyrics_agent_positions, subtitle = R.string.lyrics_agent_desc, icon = AuIcons.Lyrics)
         SwitchRow(prefs, LyricsPrefs.TapToSeek, R.string.lyrics_tap_seek, icon = AuIcons.Lyrics)

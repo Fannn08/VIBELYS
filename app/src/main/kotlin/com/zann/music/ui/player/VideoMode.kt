@@ -255,7 +255,7 @@ private class VideoStream(val url: String, val userAgent: String, val target: Vi
  */
 @OptIn(UnstableApi::class)
 @Composable
-internal fun VideoLayer(player: PlayerConnection, item: MediaItem?, modifier: Modifier) {
+internal fun VideoLayer(player: PlayerConnection, item: MediaItem?, modifier: Modifier, bare: Boolean = false) {
     val context = LocalContext.current
     val graph = context.graph
     val enabled by graph.prefs.state(PlaybackPrefs.VideoMode)
@@ -461,11 +461,14 @@ internal fun VideoLayer(player: PlayerConnection, item: MediaItem?, modifier: Mo
 
     Box(modifier.graphicsLayer { this.alpha = alpha.value }) {
         Box(Modifier.fillMaxSize().background(Color.Black))
-        AsyncImage(item.mediaMetadata.artworkUri, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.3f; scaleY = 1.3f }.blur(40.dp))
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.22f)))
+        // [bare]: the whole box is the picture's (a player that sets the picture's place itself): no blurred cover behind it
+        if (!bare) {
+            AsyncImage(item.mediaMetadata.artworkUri, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.3f; scaleY = 1.3f }.blur(40.dp))
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.22f)))
+        }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // inside the square cover card: the whole card; over the full-screen cover: between the header and the pill
-            val fullScreen = abs((maxHeight - maxWidth).value) > 4f
+            val fullScreen = !bare && abs((maxHeight - maxWidth).value) > 4f
             val top = if (fullScreen) with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() } + 72.dp else 0.dp
             val room = (maxHeight - top - if (fullScreen) 56.dp else 0.dp).coerceAtLeast(0.dp)
             val ratio = if (size.width > 0 && size.height > 0) size.width * size.pixelWidthHeightRatio / size.height else 16f / 9f

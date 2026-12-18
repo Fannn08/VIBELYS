@@ -105,7 +105,7 @@ private fun saveVideo(context: Context, video: File, audio: Uri?, limitUs: Long,
  * Only the lyrics page is recorded; the progress and the buttons sit over it and are not in the video.
  */
 @Composable
-internal fun BerkelasExport(lines: List<SkyLine>, song: SongTag, audio: Uri?, durationMs: Long, onClose: () -> Unit) {
+internal fun BerkelasExport(lines: List<SkyLine>, song: SongTag, audio: Uri?, durationMs: Long, onClose: () -> Unit, kinetic: Boolean = false) {
     val context = LocalContext.current
     val view = LocalView.current
     val clock = remember { mutableStateOf(0L) }
@@ -194,7 +194,7 @@ internal fun BerkelasExport(lines: List<SkyLine>, song: SongTag, audio: Uri?, du
                 .background(Color.Black)
                 .onSizeChanged { area = it },
         ) {
-            BerkelasLyrics(lines, position, clock, true, song, Modifier.fillMaxSize())
+            if (kinetic) KineticLyrics(lines, clock, song, Modifier.fillMaxSize()) else BerkelasLyrics(lines, position, clock, true, song, Modifier.fillMaxSize())
         }
         // what is not: the progress and the buttons
         Column(

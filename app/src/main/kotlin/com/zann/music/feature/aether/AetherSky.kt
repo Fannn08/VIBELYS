@@ -133,6 +133,19 @@ internal fun skyLines(doc: LyricsDoc): List<SkyLine> {
     }
 }
 
+/**
+ * The sky's lines for lyrics that carry no times: the song's length shared out evenly among the lines (each sung over nine tenths of
+ * its share, the words of a line spread over it as for any line that has a start and an end). [durationMs] unknown: 3.5 s a line.
+ */
+internal fun evenSkyLines(doc: LyricsDoc, durationMs: Long): List<SkyLine> {
+    val main = doc.lines.filter { !it.background && it.text.isNotBlank() }
+    if (main.isEmpty()) return emptyList()
+    val total = if (durationMs > 0) durationMs else main.size * 3500L
+    val slot = total.toDouble() / main.size
+    val timed = main.mapIndexed { i, l -> l.copy(startMs = (i * slot).toLong(), endMs = ((i + 0.9) * slot).toLong(), pieces = emptyList()) }
+    return timed.mapIndexedNotNull { i, l -> buildLine(l, timed.getOrNull(i + 1)?.startMs) }
+}
+
 private fun buildLine(line: LyricLine, next: Long?): SkyLine? {
     val words = wordsOf(line.text)
     if (words.isEmpty()) return null

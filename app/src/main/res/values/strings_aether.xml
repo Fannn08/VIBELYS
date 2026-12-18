@@ -44,4 +44,6 @@
     <string name="aether_export_share">Bagikan</string>
     <string name="aether_export_cancel">Batal</string>
     <string name="aether_export_hint">Biarkan layar tetap menyala. Perekaman berjalan selama lagunya.</string>
+    <string name="aether_style_kinetic">Kinetic Lyric Styles</string>
+    <string name="aether_lyrics_kinetic_desc">Kinetic Lyric Styles: enam gaya gerak lirik (ketik kode, frasa pop, serif dengan kelopak, baris aktif, blok bertingkat, catatan ke layar kunci) yang berganti mengikuti mood lagu.</string>
 </resources>

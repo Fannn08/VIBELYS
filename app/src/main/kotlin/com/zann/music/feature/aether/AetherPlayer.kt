@@ -274,7 +274,7 @@ fun AetherPlayer(
                 if (!hidden && item != null && videoOn) {
                     val made = remember(item.mediaId) { booleanArrayOf(false) }
                     if (sheetView == null || sheetView.atRest.value) made[0] = true
-                    if (made[0]) Box(Modifier.at(stage.screen).background(Color.Black)) { VideoLayer(player, item, Modifier.fillMaxSize()) }
+                    if (made[0]) Box(Modifier.at(stage.screen).background(Color.Black)) { VideoLayer(player, item, Modifier.fillMaxSize(), bare = true) }
                 }
 
                 // the top: close, "Now playing n of m", more

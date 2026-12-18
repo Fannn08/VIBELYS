@@ -116,7 +116,9 @@ internal fun AetherLyricsStage(player: PlayerConnection, graph: AppGraph, item: 
             LyricsState.Offline -> Quiet(stringResource(R.string.aether_offline_title), stringResource(R.string.aether_offline_body), Modifier.align(Alignment.Center))
             is LyricsState.Ready -> {
                 val doc = s.lyrics.doc
-                val base = remember(doc) { if (doc.kind == SyncKind.NONE) emptyList() else skyLines(doc) }
+                // lyrics without times are shared out evenly over the song's length, so they still play through (and follow a seek)
+                val duration = player.durationMs
+                val base = remember(doc, duration) { if (doc.kind == SyncKind.NONE) evenSkyLines(doc, duration) else skyLines(doc) }
                 val lines = remember(base, romaniser) { if (romaniser == null) base else base.map { it.romanised { w -> romaniser.transliterate(w) } } }
                 val foreign = remember(doc) {
                     android.os.Build.VERSION.SDK_INT >= 29 && doc.lines.any { l ->
@@ -137,13 +139,15 @@ internal fun AetherLyricsStage(player: PlayerConnection, graph: AppGraph, item: 
                 if (lines.isEmpty()) {
                     UntimedLyrics(doc, Modifier.fillMaxSize())
                 } else {
-                    if (lyricsView == LyricsView.BERKELAS) {
+                    if (lyricsView == LyricsView.BERKELAS || lyricsView == LyricsView.KINETIC) {
+                        val kinetic = lyricsView == LyricsView.KINETIC
                         val clock = rememberSongClock(position, player.isPlaying)
                         val tag = SongTag(item.mediaMetadata.title?.toString().orEmpty(), item.mediaMetadata.artist?.toString().orEmpty(), item.mediaMetadata.artworkUri)
                         if (exporting) {
-                            BerkelasExport(lines, tag, item.localConfiguration?.uri, player.durationMs, onClose = { exporting = false })
+                            BerkelasExport(lines, tag, item.localConfiguration?.uri, player.durationMs, onClose = { exporting = false }, kinetic = kinetic)
                         } else {
-                            BerkelasLyrics(lines, position, clock, player.isPlaying, tag, Modifier.fillMaxSize())
+                            if (kinetic) KineticLyrics(lines, clock, tag, Modifier.fillMaxSize())
+                        else BerkelasLyrics(lines, position, clock, player.isPlaying, tag, Modifier.fillMaxSize())
                             Box(
                                 Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp, start = 18.dp)
                                     .clip(RoundedCornerShape(16.dp))

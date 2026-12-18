@@ -44,4 +44,6 @@
     <string name="aether_export_share">Share</string>
     <string name="aether_export_cancel">Cancel</string>
     <string name="aether_export_hint">Keep the screen on. Recording runs for the length of the song.</string>
+    <string name="aether_style_kinetic">Kinetic Lyric Styles</string>
+    <string name="aether_lyrics_kinetic_desc">Kinetic Lyric Styles: six kinetic lyric styles (code typing, phrase pop, serif with petals, active line, split blocks, note to lock screen) that change with the song's mood.</string>
 </resources>
