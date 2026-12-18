@@ -1,0 +1,5 @@
+.gradle/
+build/
+*.xcodeproj/
+iosApp/Info.plist
+.kotlin/
