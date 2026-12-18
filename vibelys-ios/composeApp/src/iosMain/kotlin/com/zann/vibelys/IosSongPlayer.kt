@@ -38,7 +38,10 @@ class IosSongPlayer : SongPlayer {
     override val playing: Boolean
         get() = (player?.rate ?: 0f) > 0f
 
-    override fun load(source: String) {
+    override val failed: Boolean
+        get() = player?.currentItem?.status == AVPlayerItemStatusFailed
+
+    override fun load(source: String, userAgent: String?) {
         val url: NSURL? =
             if (source.startsWith("http")) {
                 NSURL.URLWithString(source)
@@ -49,7 +52,13 @@ class IosSongPlayer : SongPlayer {
                 NSBundle.mainBundle.pathForResource(name, ext)?.let { NSURL.fileURLWithPath(it) }
             }
         if (url == null) return
-        val item = AVPlayerItem(url)
+        val item =
+            if (userAgent != null && source.startsWith("http")) {
+                val headers = mapOf<Any?, Any?>("User-Agent" to userAgent)
+                AVPlayerItem(AVURLAsset(url, mapOf<Any?, Any?>("AVURLAssetHTTPHeaderFieldsKey" to headers)))
+            } else {
+                AVPlayerItem(url)
+            }
         val current = player
         if (current == null) {
             player = AVPlayer(item)

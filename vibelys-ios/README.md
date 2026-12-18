@@ -1,22 +1,26 @@
-# VIBELYS untuk iPhone, tahap 2
+# VIBELYS untuk iPhone, tahap 3
 
 Ini kerangka versi iPhone: Kotlin Multiplatform + Compose Multiplatform, dibuat terpisah dari aplikasi Android (folder ini tidak
 menyentuh build Android di akar repo). Target: **iPhone 14 (iOS 16 ke atas)**.
 
-Isi tahap 2: **suara** dan enam gaya lirik. Lagu contoh (`iosApp/Resources/demo.wav`, 36 detik, dibuat sendiri) diputar lewat
-**AVPlayer**, dan kata-kata lirik mengikuti posisi suara yang sebenarnya (bukan jam sendiri seperti tahap 1). Pemutaran jalan terus
-saat layar dikunci atau aplikasi di latar belakang. Gaya lirik: Kode, Fokus, Flip (dari tahap 1) dan Kinetik, Bintang, Klasik (baru).
-Belum ada pencarian, daftar putar, chat, kontrol layar kunci, dan sebagainya: itu tahap berikutnya.
+Isi tahap 3: **pencarian dan lagu sungguhan**. Mesin YouTube Music dari app Android (pencarian, pembacaan hasil, pengambilan audio dari klien
+Apple YouTube) dipindah ke sini (folder `com/zann/engine`), jalan di Ktor (NSURLSession) sebagai ganti OkHttp. Tiga tab:
 
-Catatan: tiga gaya baru ditulis sendiri untuk versi iPhone, bukan salinan persis gaya Android (kode Android tidak ada di paket ini).
+- **Cari**: cari lagu, ketuk untuk memutar (hasil pencarian jadi antrean), tombol ＋ menambahkan ke daftar putar.
+- **Daftar putar**: buat, putar semua, hapus lagu, hapus daftar. Disimpan di HP (UserDefaults).
+- **Memutar**: enam gaya lirik dengan lirik berwaktu dari LRCLIB, penggeser, lagu sebelumnya/berikutnya. Lagu berikutnya otomatis jalan.
+
+Belum ada: gambar sampul, akun YouTube, chat, profil, layar kunci, unduhan.
+
+Catatan: audio YouTube diputar AVPlayer dalam format AAC (Opus tidak didukung iOS). Kalau satu lagu ditolak server, tab Memutar menampilkan pesannya.
 
 ## Membangun (dari Termux, lewat GitHub)
 
 ```
 cd ~/vibelys
-unzip -o ~/storage/downloads/vibelys-ios-tahap2.zip -d ~/vibelys
+unzip -o ~/storage/downloads/vibelys-ios-tahap3.zip -d ~/vibelys
 git add -A
-git commit -m "VIBELYS iPhone tahap 2"
+git commit -m "VIBELYS iPhone tahap 3"
 git push
 gh workflow run "iOS IPA"
 gh run watch

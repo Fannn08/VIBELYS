@@ -14,8 +14,14 @@ interface SongPlayer {
     /** True while the music is sounding or about to. */
     val playing: Boolean
 
-    /** [source] is either a web address (starts with "http") or the name of a file inside the app, such as "demo.wav". */
-    fun load(source: String)
+    /** True when the player could not play what was loaded (an address that was refused, for instance). */
+    val failed: Boolean
+
+    /**
+     * [source] is either a web address (starts with "http") or the name of a file inside the app, such as "demo.wav".
+     * [userAgent] is sent with the requests for a web address (YouTube hands out audio addresses that want the same agent).
+     */
+    fun load(source: String, userAgent: String? = null)
 
     fun play()
 
