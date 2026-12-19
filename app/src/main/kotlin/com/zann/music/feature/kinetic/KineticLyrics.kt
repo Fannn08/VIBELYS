@@ -100,6 +100,7 @@ fun KineticLyrics(
                 KineticStyle.BOLD -> BoldStyle(frame)
                 KineticStyle.ZINE -> ZineStyle(frame)
             }
+            LifeLayer(frame)
         }
     }
 }
