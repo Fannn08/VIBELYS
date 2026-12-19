@@ -180,6 +180,12 @@ object LyricsSettings {
                     LockLyricStyle.ACTIVE -> "Baris aktif"
                     LockLyricStyle.STACK -> "Blok bertingkat"
                     LockLyricStyle.NOTES_LOCK -> "Catatan & hujan"
+                LockLyricStyle.NOTES -> "Catatan"
+                LockLyricStyle.BROWSER -> "Browser"
+                LockLyricStyle.PAPER -> "Kertas"
+                LockLyricStyle.SEARCH -> "Pencarian"
+                LockLyricStyle.BOLD -> "Tebal"
+                LockLyricStyle.ZINE -> "Majalah zine"
                 }
             },
             icon = AuIcons.Lyrics,
