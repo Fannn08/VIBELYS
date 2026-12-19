@@ -133,7 +133,7 @@ object Splash {
 
     @Composable
     fun Overlay(onHold: () -> Unit = {}, onFinished: () -> Unit = {}) {
-        var visible by remember { mutableStateOf(!played) }
+        var visible by remember { mutableStateOf(false) }
         if (!visible) return
         val context = LocalContext.current
         val animScale = remember { animatorScale(context) }
