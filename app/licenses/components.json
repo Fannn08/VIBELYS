@@ -5,6 +5,23 @@
   "mpl-2.0.txt": "Mozilla Public License 2.0"
  },
  "components": [
+    {
+      "id": "font-pinyonscript",
+      "name": "Pinyon Script",
+      "group": "font",
+      "use": "font (the AETHER look's wordmark)",
+      "url": "https://github.com/google/fonts/tree/main/ofl/pinyonscript",
+      "licences": [
+        "OFL-1.1"
+      ],
+      "version": "Pinyon Script, unchanged (from AETHER 3.1.1)",
+      "files": [
+        "src/main/res/font/pinyon_script.ttf"
+      ],
+      "include": [
+        "ofl-pinyonscript.txt"
+      ]
+    },
   {
    "id": "androidx",
    "name": "AndroidX (Jetpack: Compose, Media3, CameraX, Room, DataStore, Lifecycle and others)",
