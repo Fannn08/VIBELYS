@@ -275,7 +275,7 @@ internal fun LyricsScreen(
                 quietKey = crossKey
             }
         }
-        Crossfade(targetState = crossKey, animationSpec = if (onScreen) tween(450) else snap(), label = "lyrics") { key ->
+        Crossfade(targetState = crossKey, animationSpec = if (onScreen) tween(220) else snap(), label = "lyrics") { key ->
             when (val st = states[key] ?: LyricsState.Loading) {
                 LyricsState.Loading -> if (onScreen) LoadingBars(look)
                 // chord mode: no lyrics, the chord panel
@@ -297,21 +297,6 @@ internal fun LyricsScreen(
                     // chord mode: unsynced lyrics give way to the chord panel
                     if (chordOn && !lyrics.doc.synced) {
                         chords!!.Panel(item, ticker, ink, Modifier.fillMaxSize())
-                        return@Crossfade
-                    }
-                    val kinetic by graph.prefs.state(LyricsPrefs.Kinetic)
-                    if (kinetic) {
-                        val lines = remember(lyrics.doc) {
-                            lyrics.doc.lines.filter { !it.background }.map { line ->
-                                com.zann.music.feature.kinetic.KineticLine(line.text, line.startMs.takeIf { it >= 0 }, line.endMs.takeIf { it >= 0 })
-                            }
-                        }
-                        val pick by graph.prefs.state(LyricsPrefs.KineticStyle)
-                        com.zann.music.feature.kinetic.KineticLyrics(
-                            lines, { ticker.time }, player.durationMs, Modifier.fillMaxSize(),
-                            only = com.zann.music.feature.kinetic.KineticStyle.entries.firstOrNull { it.name == pick.name },
-                            songKey = item.mediaId + "|" + item.mediaMetadata.title,
-                        )
                         return@Crossfade
                     }
                     val model = rememberBodyModel(lyrics, look, ticker, canBlur)
@@ -611,7 +596,7 @@ internal fun rememberLyricsLook(ink: Color): LyricsLook {
     val romanMain by prefs.state(LyricsPrefs.RomanMain)
     val animations = com.zann.music.feature.performance.PerfMode.current.smoothMotion.let { smooth -> remember(smooth) { smooth && LyricsDevice.animationsOn(context) } }
     // the app font (the theme's headline family), whatever the weight shift
-    val family = Au.type.title.fontFamily
+    val family = if (com.zann.music.ui.theme.LocalAetherLook.current) com.zann.music.ui.theme.AetherFonts.serif else Au.type.title.fontFamily
     val selectionColor = Au.colors.surfaceHigher
     return remember(position, agents, blur, dots, tap, auto, size, spacing, romanMain, ink, animations, family, selectionColor) {
         LyricsLook(

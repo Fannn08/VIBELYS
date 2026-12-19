@@ -408,7 +408,7 @@ private fun LyricsLayer(player: PlayerConnection, slot: @Composable (PlayerConne
  * the setting is on, the player is fully open and music plays; lyrics full screen with "hide the status bar" hides it.
  */
 @Composable
-internal fun SheetEffects(sheet: PlayerSheetState, player: PlayerConnection, keepOn: Boolean, hideStatusWanted: Boolean, blockBack: Boolean) {
+private fun SheetEffects(sheet: PlayerSheetState, player: PlayerConnection, keepOn: Boolean, hideStatusWanted: Boolean, blockBack: Boolean) {
     PredictiveBackHandler(enabled = sheet.expanded && !blockBack) { events ->
         val start = sheet.progress.value.coerceIn(0f, 1f)
         try {
@@ -454,7 +454,9 @@ fun PlayerBackgroundLayer(player: PlayerConnection, sheet: PlayerSheetState) {
     val glass = Au.look.glass
     val item = player.current
     val slot = PlayerSlots.background
-    Box(Modifier.fillMaxSize().background(c.background)) {
+    val aether = com.zann.music.ui.theme.LocalAetherLook.current
+    Box(Modifier.fillMaxSize().background(if (aether) Color.Black else c.background)) {
+        if (aether) return@Box
         if (slot != null) {
             slot(item, Modifier.fillMaxSize())
             return@Box
@@ -463,8 +465,6 @@ fun PlayerBackgroundLayer(player: PlayerConnection, sheet: PlayerSheetState) {
         // the picture is ready before the cover layer shows, so it does not pop in
         val url = item?.mediaMetadata?.artworkUri?.toString()
         val blurred = rememberBlurredCover(url)
-        val open by androidx.compose.runtime.remember(sheet) { androidx.compose.runtime.derivedStateOf { sheet.progress.value > 0.98f } }
-        val aura = rememberAuraTime(player.isPlaying && open)
         // not drawn at 2 % of the travel or less (a layer at alpha 0 draws nothing; it is not built again either)
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (sheet.progress.value > 0.02f) 1f else 0f }) {
             if (blurred != null) {
@@ -474,12 +474,7 @@ fun PlayerBackgroundLayer(player: PlayerConnection, sheet: PlayerSheetState) {
                         null,
                         contentScale = ContentScale.Crop,
                         filterQuality = FilterQuality.Medium,
-                        modifier = Modifier.fillMaxSize().graphicsLayer {
-                            val t = aura.floatValue
-                            scaleX = 1.35f + 0.1f * kotlin.math.sin(t / 7f)
-                            scaleY = scaleX
-                            translationX = size.width * 0.05f * kotlin.math.sin(t / 9f)
-                        },
+                        modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.35f; scaleY = 1.35f },
                     )
                 }
             }
@@ -487,7 +482,6 @@ fun PlayerBackgroundLayer(player: PlayerConnection, sheet: PlayerSheetState) {
                 if (c.dark) listOf(Color.Black.copy(alpha = 0.40f), Color.Black.copy(alpha = 0.62f))
                 else listOf(Color.White.copy(alpha = 0.50f), Color.White.copy(alpha = 0.70f))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(veil)))
-            VibelysAura(aura)
         }
     }
 }
@@ -521,7 +515,14 @@ private fun Header(player: PlayerConnection, ink: Color, overCover: Boolean) {
     // no marquee runs while the player is hidden
     val hidden = LocalPlayerSheet.current?.hidden?.value == true
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 12.dp)) {
-        Text(stringResource(R.string.now_playing), style = Au.type.chip, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val aether = com.zann.music.ui.theme.LocalAetherLook.current
+        Text(
+            if (aether) stringResource(R.string.now_playing).uppercase() else stringResource(R.string.now_playing),
+            style = if (aether) Au.type.chip.copy(fontFamily = com.zann.music.ui.theme.AetherFonts.sans, fontSize = 11.sp, letterSpacing = 3.sp) else Au.type.chip,
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         if (!from.isNullOrBlank()) {
             Spacer(Modifier.height(2.dp))
             Text(
@@ -529,6 +530,7 @@ private fun Header(player: PlayerConnection, ink: Color, overCover: Boolean) {
                 style =
                     Au.type.pageTitle.copy(
                         fontStyle = FontStyle.Italic,
+                        fontFamily = if (aether) com.zann.music.ui.theme.AetherFonts.serif else Au.type.pageTitle.fontFamily,
                         shadow = if (overCover) Shadow(Color.Black.copy(alpha = 0.55f), Offset(0f, 1f), 6f) else null,
                     ),
                 color = color,
@@ -1059,9 +1061,12 @@ private fun TitleBlock(
                 }
             Column(Modifier.weight(1f).then(slide).padding(end = 12.dp)) {
                 AnimatedContent(meta?.title?.toString().orEmpty(), transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "title") { title ->
+                    val aether = com.zann.music.ui.theme.LocalAetherLook.current
                     Text(
-                        title,
-                        style = if (glass) Au.type.title.copy(fontWeight = FontWeight.Bold) else Au.type.playerHeadline,
+                        if (aether) title.uppercase() else title,
+                        style =
+                            if (aether) Au.type.title.copy(fontFamily = com.zann.music.ui.theme.AetherFonts.sans, fontWeight = FontWeight.Medium, fontSize = 18.sp, letterSpacing = 1.6.sp)
+                            else if (glass) Au.type.title.copy(fontWeight = FontWeight.Bold) else Au.type.playerHeadline,
                         color = ink.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1249,7 +1254,9 @@ private fun ArtistLine(item: MediaItem?, ink: PlayerInk, glass: Boolean, onArtis
         }
         Text(
             meta.artist?.toString().orEmpty(),
-            style = if (glass) Au.type.item.copy(fontWeight = FontWeight.Medium) else Au.type.item,
+            style =
+                if (com.zann.music.ui.theme.LocalAetherLook.current) Au.type.item.copy(fontFamily = com.zann.music.ui.theme.AetherFonts.serif, fontWeight = FontWeight.Normal, fontSize = 17.sp)
+                else if (glass) Au.type.item.copy(fontWeight = FontWeight.Medium) else Au.type.item,
             color = if (glass) ink.button.copy(alpha = 0.80f) else ink.sub,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

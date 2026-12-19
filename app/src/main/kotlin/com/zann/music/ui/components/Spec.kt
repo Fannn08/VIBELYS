@@ -79,7 +79,12 @@ object Ts {
     val display: TextStyle @Composable get() = Au.type.hero
     val pageTitle: TextStyle @Composable get() = Au.type.headline
     val headline: TextStyle @Composable get() = Au.type.playerHeadline
-    val section: TextStyle @Composable get() = Au.type.title
+    val section: TextStyle @Composable get() =
+        if (com.zann.music.ui.theme.LocalAetherLook.current) {
+            Au.type.title.copy(fontFamily = com.zann.music.ui.theme.AetherFonts.serif, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal, fontSize = 24.sp, letterSpacing = 0.sp)
+        } else {
+            Au.type.title
+        }
     val rowTitle: TextStyle @Composable get() = Au.type.item
     val rowTitleSmall: TextStyle @Composable get() = Au.type.itemSmall
     val body: TextStyle @Composable get() = Au.type.body

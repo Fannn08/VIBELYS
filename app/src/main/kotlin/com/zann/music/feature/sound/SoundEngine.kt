@@ -49,6 +49,7 @@ object SoundEngine {
                     targetLufs = level.lufs
                 }
         }
+        SpeakerBoost.start(graph)
         graph.scope.launch { graph.prefs.flow(SoundPrefs.Style).collect { style = it } }
         graph.scope.launch { graph.prefs.flow(SoundPrefs.NormalizationOffOnSpeaker).collect { normalizationOffOnSpeaker = it } }
     }

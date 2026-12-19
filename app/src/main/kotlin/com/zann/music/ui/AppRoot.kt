@@ -212,6 +212,7 @@ fun AppRoot(graph: AppGraph, player: PlayerConnection, onExit: () -> Unit) {
     val fold = remember { NavFold(with(density) { 56.dp.toPx() }, with(density) { 28.dp.toPx() }) }
 
     val style by prefs.state(LookPrefs.Style)
+    val aetherLook = prefs.state(LookPrefs.AppLook).value == com.zann.music.ui.theme.AppLook.AETHER
     val slim by prefs.state(LookPrefs.SlimBar)
     val collapseBar by prefs.state(LookPrefs.CollapseNavBar)
     val shade by prefs.state(LookPrefs.ShadeEffect)
@@ -355,7 +356,7 @@ fun AppRoot(graph: AppGraph, player: PlayerConnection, onExit: () -> Unit) {
         androidx.compose.runtime.snapshotFlow { nav.tab }.collect { if (sheet.progress.value > 0.001f) sheet.collapse() }
     }
 
-    CompositionLocalProvider(LocalNavigator provides nav) {
+    CompositionLocalProvider(LocalNavigator provides nav, com.zann.music.ui.theme.LocalAetherLook provides aetherLook) {
         // (the touch watcher only notes the time of the last touch: the player is built ahead while nobody touches)
         // an open sheet no longer sinks the app behind it (owner, 29 Nov 2026: "jangan dibikin ngecil"); it only dims it
         // pop-ups' simple motion: the performance mode's simple motion, or the phone's animations turned off
@@ -366,7 +367,7 @@ fun AppRoot(graph: AppGraph, player: PlayerConnection, onExit: () -> Unit) {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(if (c.pureBlack) Color.Black else pageColor)
+                .background(if (c.pureBlack || aetherLook) Color.Black else pageColor)
                 .then(with(com.zann.music.ui.player.LastTouch) { Modifier.watchTouches() })
                 .then(with(com.zann.music.ui.theme.PressPoint) { Modifier.watchPresses() }),
         ) {

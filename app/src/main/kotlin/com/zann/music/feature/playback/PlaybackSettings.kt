@@ -33,6 +33,7 @@ import com.zann.music.feature.sound.LoudnessLevel
 import com.zann.music.feature.sound.SoundPrefs
 import com.zann.music.ui.icons.AuIcons
 import com.zann.music.ui.settings.ActionRow
+import com.zann.music.feature.sound.SpeakerBoostLevel
 import com.zann.music.ui.settings.ChoiceRow
 import com.zann.music.ui.settings.InfoRow
 import com.zann.music.playback.OutputPrecision
@@ -141,6 +142,7 @@ private fun PlaybackSettingsContent(scope: SettingsScope) {
                 ChoiceRow(prefs, SoundPrefs.Loudness, R.string.sound_loudness_level, LoudnessLevel.entries, label = { stringResource(it.label) }, icon = AuIcons.Volume, valueAsSubtitle = true)
                 SwitchRow(prefs, SoundPrefs.NormalizationOffOnSpeaker, R.string.sound_normalization_off_speaker, icon = AuIcons.Phone)
             }
+            ChoiceRow(prefs, SoundPrefs.SpeakerBoost, R.string.speaker_boost_title, SpeakerBoostLevel.entries, label = { stringResource(it.label) }, icon = AuIcons.Phone, valueAsSubtitle = true)
             SwitchRow(prefs, SoundPrefs.SkipSilence, R.string.sound_skip_silence, icon = AuIcons.FastForward)
             SwitchRow(prefs, PlaybackPrefs.Crossfade, R.string.playback_crossfade, icon = AuIcons.LinearScale)
             if (crossfade) {

@@ -90,7 +90,7 @@ private fun SmallLine(player: PlayerConnection, lyrics: SongLyrics, onOpen: () -
     val painter = remember(density) { with(density) { SweepPainter(10.dp.toPx()) } }
     // 15 sp SemiBold (line 18.75 sp) in the player's ink: the unsung part at 50 %, the sung part full
     val ink = com.zann.music.ui.theme.Au.colors.text
-    val family = com.zann.music.ui.theme.Au.type.title.fontFamily
+    val family = if (com.zann.music.ui.theme.LocalAetherLook.current) com.zann.music.ui.theme.AetherFonts.serif else com.zann.music.ui.theme.Au.type.title.fontFamily
     val style = remember(family) { TextStyle(fontFamily = family, fontSize = 15.sp, lineHeight = 18.75.sp, fontWeight = FontWeight.SemiBold) }
     Box(
         Modifier.fillMaxWidth().padding(top = 14.dp).height(22.dp).clipToBounds()

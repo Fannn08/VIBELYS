@@ -26,4 +26,12 @@
     <string name="sound_action_eq">Equalizer</string>
     <string name="sound_action_system_eq">System equalizer</string>
     <string name="sound_ok">OK</string>
+    <string name="speaker_boost_title">Speaker boost</string>
+    <string name="speaker_boost_off">Off</string>
+    <string name="speaker_boost_low">Low (+4 dB)</string>
+    <string name="speaker_boost_medium">Medium (+8 dB)</string>
+    <string name="speaker_boost_high">High (+12 dB)</string>
+    <string name="look_app_look">App style</string>
+    <string name="look_app_look_klasik">Classic (VIBELYS)</string>
+    <string name="look_app_look_aether">AETHER (black, serif)</string>
 </resources>

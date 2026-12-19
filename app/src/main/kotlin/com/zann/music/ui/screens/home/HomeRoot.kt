@@ -72,6 +72,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.zann.music.R
 import com.zann.music.core.feature.Features
@@ -190,7 +191,7 @@ fun HomeRoot(entry: Entry, yt: YouTubeMusic, actions: ItemActions, open: (Route)
                     if (chip == null) {
                         item(key = "greeting") {
                             Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                LargeTitleRow(stringResource(greeting()), collapse)
+                                if (com.zann.music.ui.theme.LocalAetherLook.current) AetherMasthead(stringResource(greeting())) else LargeTitleRow(stringResource(greeting()), collapse)
                                 if (playAgain.isNotEmpty()) PlayAgain(playAgain, screen)
                             }
                         }
@@ -445,5 +446,32 @@ private fun headerAction(shelf: Shelf, open: (Route) -> Unit): (() -> Unit)? {
             id.startsWith("VL") || id.startsWith("MPREb_") || id.startsWith("UC") -> open(moreRoute(shelf, id))
             else -> open(YtScreens.browse(id, null, shelf.title))
         }
+    }
+}
+
+
+/** The AETHER look's masthead: the wordmark in script, the greeting under it in the serif, a hairline below. */
+@Composable
+private fun AetherMasthead(greeting: String) {
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp)) {
+        androidx.compose.material3.Text(
+            "Vibelys",
+            style = androidx.compose.ui.text.TextStyle(
+                fontFamily = com.zann.music.ui.theme.AetherFonts.script,
+                fontSize = 56.sp,
+                color = androidx.compose.ui.graphics.Color.White,
+            ),
+        )
+        androidx.compose.material3.Text(
+            greeting.uppercase(),
+            style = androidx.compose.ui.text.TextStyle(
+                fontFamily = com.zann.music.ui.theme.AetherFonts.sans,
+                fontSize = 12.sp,
+                letterSpacing = 3.sp,
+                color = androidx.compose.ui.graphics.Color(0xFFA8A8A8),
+            ),
+            modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
+        )
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(0.5.dp).background(androidx.compose.ui.graphics.Color(0x33FFFFFF)))
     }
 }
