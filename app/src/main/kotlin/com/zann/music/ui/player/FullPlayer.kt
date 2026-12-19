@@ -189,6 +189,12 @@ fun FullPlayer(
     val item = player.current
     val context = LocalContext.current
     val prefs = graph.prefs
+    // "Gaya pemutar" (Pengaturan > Tampilan): AETHER = the dial player; it also shows the chosen lyrics view
+    val aetherPlayerStyle by prefs.state(com.zann.music.feature.aether.AetherPrefs.Style)
+    if (aetherPlayerStyle == com.zann.music.feature.aether.PlayerStyle.AETHER) {
+        com.zann.music.feature.aether.AetherPlayer(player, graph, sheet, open, onCollapse)
+        return
+    }
     val glass = Au.look.glass
     val config = LocalConfiguration.current
     val landscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE
