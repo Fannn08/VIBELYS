@@ -49,7 +49,6 @@ object SoundPrefs {
     /** "Matikan di speaker HP" (b67): normalization steps aside while the phone's own speaker plays. */
     val NormalizationOffOnSpeaker = Pref.bool("sound_normalization_off_speaker", false)
     val Loudness = Pref.enum("sound_loudness_level", LoudnessLevel.AGGRESSIVE)
-    /** "Penguat speaker": extra level only on the phone's own speaker. */
     val SpeakerBoost = Pref.enum("sound_speaker_boost", SpeakerBoostLevel.MEDIUM)
     val SkipSilence = Pref.bool("sound_skip_silence", false)
     /** "Use equalizer". The curve itself lives in the equalizer store. */

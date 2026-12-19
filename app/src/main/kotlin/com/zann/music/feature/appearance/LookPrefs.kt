@@ -43,7 +43,6 @@ enum class UiDensity(val scale: Float) {
  */
 object LookPrefs {
     // theme group
-    /** The whole look of the app: VIBELYS as it was, or AETHER's (black, serif headings, script wordmark). */
     val AppLook = Pref.enum("look_app_look", com.zann.music.ui.theme.AppLook.KLASIK)
     val Style = Pref.enum("look_display_style", DisplayStyle.GLASS)
     val Icons = Pref.enum("look_icon_style", IconStyle.IOS)

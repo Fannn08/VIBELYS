@@ -1,5 +1,6 @@
 package com.zann.music.feature.playback
 
+import com.zann.music.feature.sound.SpeakerBoostLevel
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,7 +34,6 @@ import com.zann.music.feature.sound.LoudnessLevel
 import com.zann.music.feature.sound.SoundPrefs
 import com.zann.music.ui.icons.AuIcons
 import com.zann.music.ui.settings.ActionRow
-import com.zann.music.feature.sound.SpeakerBoostLevel
 import com.zann.music.ui.settings.ChoiceRow
 import com.zann.music.ui.settings.InfoRow
 import com.zann.music.playback.OutputPrecision
