@@ -136,6 +136,13 @@ internal fun DiscordPage(scope: ScreenScope) {
                         enabled = settings.discordPresence,
                     )
                     ToggleRow(
+                        "Lirik real-time",
+                        settings.discordLyrics,
+                        onChange = { change(settings.copy(discordLyrics = it)) },
+                        subtitle = "Baris lirik yang sedang dinyanyikan tampil langsung di status Discord",
+                        enabled = settings.discordPresence,
+                    )
+                    ToggleRow(
                         stringResource(R.string.dcx_buttons),
                         settings.discordButtons,
                         onChange = { change(settings.copy(discordButtons = it)) },

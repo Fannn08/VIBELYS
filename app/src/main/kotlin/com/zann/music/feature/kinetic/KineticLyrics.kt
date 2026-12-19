@@ -38,7 +38,7 @@ fun KineticLyrics(
     Box(modifier.clipToBounds().background(timeline.mood.dark)) {
         if (timeline.cues.isEmpty()) return@Box
         val ms = currentPositionMs()
-        val shownLine = timeline.indexAt(ms).let { i ->
+        val shownLine = timeline.indexAt(ms + 700L).let { i ->
             if (i < 0) null else timeline.cues[i].takeIf { ms <= it.end + 400 }?.text
         }
         SideEffect { com.zann.music.data.discord.DiscordPresence.setLyric(shownLine) }

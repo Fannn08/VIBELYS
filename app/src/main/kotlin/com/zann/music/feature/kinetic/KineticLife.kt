@@ -97,9 +97,53 @@ internal fun LifeLayer(f: Frame) {
     val ms = f.ms
     Canvas(Modifier.fillMaxSize()) {
         val fade = easeOut((f.sceneMs / 700f).coerceIn(0f, 1f))
+        drawDepth(f, ms, light, fade)
         drawAtmosphere(feel, f, ms, light, fade)
-        drawPeople(feel, f, ms, light, fade)
+        drawVignette(light, fade)
     }
+}
+
+// ---------------------------------------------------------------- kedalaman sinematik
+
+/** Cahaya lembut yang melayang pelan dan bokeh tiga lapis kedalaman: latar terasa hidup tanpa mengganggu teks. */
+private fun DrawScope.drawDepth(f: Frame, ms: Long, light: Boolean, fade: Float) {
+    val m = f.mood
+    val t = ms / 1000f
+    val w = size.width
+    val h = size.height
+    for (k in 0 until 3) {
+        val c = if (k % 2 == 0) m.accent else m.accent2
+        val center = Offset(
+            w * (0.5f + 0.42f * sin(t * (0.11f + 0.05f * k) + m.rnd(k, 31) * 6.28f)),
+            h * (0.45f + 0.36f * cos(t * (0.09f + 0.04f * k) + m.rnd(k, 32) * 6.28f)),
+        )
+        val r = w * 0.75f
+        drawCircle(
+            Brush.radialGradient(listOf(c.copy(alpha = (if (light) 0.14f else 0.22f) * fade), Color.Transparent), center = center, radius = r),
+            radius = r,
+            center = center,
+        )
+    }
+    for (k in 0 until 26) {
+        val depth = 0.3f + 0.7f * m.rnd(k, 33)
+        val sp = 0.02f + 0.05f * depth
+        val dir = if (k % 2 == 0) 1f else -1f
+        val x = (((m.rnd(k, 34) + t * sp * dir) % 1f) + 1f) % 1f * w
+        val y = (((m.rnd(k, 35) - t * sp * 1.4f) % 1f) + 1f) % 1f * h
+        val tw = 0.6f + 0.4f * sin(t * (0.8f + depth) + k)
+        val c = if (k % 3 == 0) m.accent2 else m.accent
+        drawCircle(c.copy(alpha = (0.05f + 0.11f * depth) * tw * fade), (6f + 26f * depth) * density, Offset(x, y))
+    }
+}
+
+private fun DrawScope.drawVignette(light: Boolean, fade: Float) {
+    drawRect(
+        Brush.radialGradient(
+            listOf(Color.Transparent, Color.Black.copy(alpha = (if (light) 0.10f else 0.36f) * fade)),
+            center = Offset(size.width / 2f, size.height / 2f),
+            radius = max(size.width, size.height) * 0.75f,
+        ),
+    )
 }
 
 // ---------------------------------------------------------------- suasana

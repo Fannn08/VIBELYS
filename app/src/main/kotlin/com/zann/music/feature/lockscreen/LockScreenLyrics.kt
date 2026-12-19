@@ -60,6 +60,7 @@ object LockScreenLyrics {
                             Intent.ACTION_SCREEN_ON -> {
                                 val km = app.getSystemService(KeyguardManager::class.java)
                                 if (km != null && !km.isKeyguardLocked) close()
+                                else if (km != null && page?.get()?.isFinishing != false && shouldShow(app)) launchPage(app)
                             }
                         }
                     } catch (e: RuntimeException) {
@@ -94,7 +95,7 @@ object LockScreenLyrics {
         if (p.playbackState == Player.STATE_IDLE || p.playbackState == Player.STATE_ENDED) return false
         val audio = app.getSystemService(AudioManager::class.java)
         val mode = audio?.mode ?: AudioManager.MODE_NORMAL
-        if (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION || mode == AudioManager.MODE_RINGTONE) return false
+        if (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_RINGTONE) return false
         return OverlayPermission.granted(app)
     }
 
@@ -103,6 +104,10 @@ object LockScreenLyrics {
             close()
             return
         }
+        launchPage(app)
+    }
+
+    private fun launchPage(app: Context) {
         if (page?.get()?.isFinishing == false) return
         val intent =
             Intent(app, LockScreenActivity::class.java).addFlags(

@@ -58,7 +58,9 @@ object DiscordPresence {
     private const val API = "https://discord.com/api/v10"
     private const val SEND_DELAY_MS = 1_200L
     /** Discord drops/closes sessions that send more than 5 presence updates per 20 s, so keep a gap between sends. */
-    private const val MIN_SEND_INTERVAL_MS = 4_200L
+    private const val MIN_SEND_INTERVAL_MS = 4_050L
+    /** Jeda singkat untuk pergantian baris lirik, supaya terasa real-time. */
+    private const val LYRIC_DELAY_MS = 120L
     /** After playback stops the session stays online (activity cleared) this long, so Discord never flaps offline between songs or on pause. */
     private const val IDLE_KEEP_MS = 10 * 60_000L
     private const val DEFAULT_STATE = "{artist}"
@@ -123,7 +125,7 @@ object DiscordPresence {
             lastTrack = lastTrack?.copy(lyric = clean)
             val w = wanted ?: return
             wanted = w.copy(lyric = clean)
-            if (enabled && socket != null && ready) scheduleSendLocked()
+            if (enabled && socket != null && ready) scheduleSendLocked(fast = true)
         }
     }
 
@@ -227,7 +229,7 @@ object DiscordPresence {
         if (_status.value != DiscordStatus.AUTH_FAILED || !enabled) _status.value = DiscordStatus.OFF
     }
 
-    private fun scheduleSendLocked() {
+    private fun scheduleSendLocked(fast: Boolean = false) {
         // A send already waiting will read the newest track when it fires, so never restart it (lyric lines
         // change faster than the delay and would otherwise starve the update).
         if (sendPending) return
@@ -235,7 +237,7 @@ object DiscordPresence {
         sendJob?.cancel()
         sendJob = scope.launch {
             val wait = synchronized(lock) {
-                (lastSendAt + MIN_SEND_INTERVAL_MS - System.currentTimeMillis()).coerceAtLeast(SEND_DELAY_MS)
+                (lastSendAt + MIN_SEND_INTERVAL_MS - System.currentTimeMillis()).coerceAtLeast(if (fast) LYRIC_DELAY_MS else SEND_DELAY_MS)
             }
             delay(wait)
             synchronized(lock) { sendPending = false }

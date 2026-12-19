@@ -307,11 +307,36 @@ internal fun LyricsScreen(
                             }
                         }
                         val pick by graph.prefs.state(LyricsPrefs.KineticStyle)
-                        com.zann.music.feature.kinetic.KineticLyrics(
-                            lines, { ticker.time }, player.durationMs, Modifier.fillMaxSize(),
-                            only = com.zann.music.feature.kinetic.KineticStyle.entries.firstOrNull { it.name == pick.name },
-                            songKey = item.mediaId + "|" + item.mediaMetadata.title,
-                        )
+                        var kineticFull by remember { mutableStateOf(false) }
+                        val noRipple = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                        val onlyStyle = com.zann.music.feature.kinetic.KineticStyle.entries.firstOrNull { it.name == pick.name }
+                        val songKey = item.mediaId + "|" + item.mediaMetadata.title
+                        // ditekan: tampil layar penuh; ditekan lagi atau tombol kembali: kembali ke pemutar
+                        Box(
+                            Modifier.fillMaxSize().clickable(interactionSource = noRipple, indication = null) { kineticFull = true },
+                        ) {
+                            if (!kineticFull) {
+                                com.zann.music.feature.kinetic.KineticLyrics(
+                                    lines, { ticker.time }, player.durationMs, Modifier.fillMaxSize(),
+                                    only = onlyStyle, songKey = songKey,
+                                )
+                            }
+                        }
+                        if (kineticFull) {
+                            androidx.compose.ui.window.Dialog(
+                                onDismissRequest = { kineticFull = false },
+                                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+                            ) {
+                                Box(
+                                    Modifier.fillMaxSize().clickable(interactionSource = noRipple, indication = null) { kineticFull = false },
+                                ) {
+                                    com.zann.music.feature.kinetic.KineticLyrics(
+                                        lines, { ticker.time }, player.durationMs, Modifier.fillMaxSize(),
+                                        only = onlyStyle, songKey = songKey,
+                                    )
+                                }
+                            }
+                        }
                         return@Crossfade
                     }
                     val model = rememberBodyModel(lyrics, look, ticker, canBlur)
