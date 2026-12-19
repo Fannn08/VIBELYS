@@ -5,13 +5,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import kotlin.math.cos
 import kotlin.math.sin
 
 /**
@@ -35,6 +38,10 @@ fun KineticLyrics(
     Box(modifier.clipToBounds().background(timeline.mood.dark)) {
         if (timeline.cues.isEmpty()) return@Box
         val ms = currentPositionMs()
+        val shownLine = timeline.indexAt(ms).let { i ->
+            if (i < 0) null else timeline.cues[i].takeIf { ms <= it.end + 400 }?.text
+        }
+        SideEffect { com.zann.music.data.discord.DiscordPresence.setLyric(shownLine) }
         val mood = timeline.mood
         val index = timeline.indexAt(ms)
         if (index < 0) {
@@ -73,13 +80,18 @@ fun KineticLyrics(
                 .graphicsLayer {
                     val amp = mood.tilt * (1f - 0.5f * calm)
                     val beat = 1f - easeOut(since / 380f)
-                    val zoom = 1f + (0.045f + 0.03f * (1f - calm)) * frame.progress + 0.03f * (1f - calm) * beat
+                    // pegas tiap baris baru: arah selang-seling, memantul sekali lalu tenang
+                    val lineDir = if (mood.rnd(index, 77) < 0.5f) 1f else -1f
+                    val punch = (1f - easeOut(since / 560f)) * (0.55f + 0.45f * cos(since / 85f))
+                    val live = 0.55f + 0.45f * (1f - calm)
+                    val zoom = 1f + (0.045f + 0.03f * (1f - calm)) * frame.progress + 0.03f * (1f - calm) * beat + 0.045f * live * punch
                     scaleX = zoom
                     scaleY = zoom
-                    rotationX = 1.8f * amp * sin(ms / 2300f + phase)
-                    rotationY = 2.6f * amp * sin(ms / 3100f + phase * 2f)
-                    rotationZ = 0.8f * amp * sin(ms / 4100f + phase * 3f)
-                    translationY = (1f - easeOut(since / 320f)) * 14f
+                    rotationX = 1.8f * amp * sin(ms / 2300f + phase) + 2.2f * live * punch * lineDir
+                    rotationY = 2.6f * amp * sin(ms / 3100f + phase * 2f) - 3.2f * live * punch * lineDir
+                    rotationZ = 0.8f * amp * sin(ms / 4100f + phase * 3f) + 2.0f * live * punch * lineDir
+                    translationX = (lineDir * (1f - easeOut(since / 360f)) * 34f + 7f * sin(ms / 1700f + phase)) * density
+                    translationY = (1f - easeOut(since / 320f)) * 14f + 5f * density * sin(ms / 1300f + phase * 2f)
                     alpha = 1f - tail
                     cameraDistance = 14f * density
                     if (inAway > 0f) transitionPose(sc.move, inAway, true, dirIn, calm)
@@ -101,6 +113,19 @@ fun KineticLyrics(
                 KineticStyle.ZINE -> ZineStyle(frame)
             }
             LifeLayer(frame)
+            // kilat cahaya beraksen tiap baris baru, posisinya berpindah-pindah
+            Canvas(Modifier.fillMaxSize()) {
+                val glow = 1f - easeOut(since / 700f)
+                if (glow > 0.01f) {
+                    drawRect(
+                        Brush.radialGradient(
+                            listOf(mood.accent.copy(alpha = 0.26f * glow * (1f - 0.55f * calm)), Color.Transparent),
+                            center = Offset(size.width * (0.2f + 0.6f * mood.rnd(index, 78)), size.height * (0.3f + 0.35f * mood.rnd(index, 79))),
+                            radius = size.minDimension * 0.95f,
+                        ),
+                    )
+                }
+            }
         }
     }
 }

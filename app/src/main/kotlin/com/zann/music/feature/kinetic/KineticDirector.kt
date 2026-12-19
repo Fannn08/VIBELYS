@@ -187,11 +187,11 @@ internal fun direct(cues: List<Cue>, key: String, only: KineticStyle?): Timeline
     val open = openers(arche)
     val mv = moves(arche)
     val (minLen, maxLen) = when (arche) {
-        Archetype.CODE_DARK -> 3 to 4
-        Archetype.STORY_POP -> 2 to 3
-        Archetype.CALM -> 2 to 4
-        Archetype.ENERGY -> 2 to 3
-        Archetype.MELANCHOLY -> 3 to 4
+        Archetype.CODE_DARK -> 2 to 3
+        Archetype.STORY_POP -> 1 to 2
+        Archetype.CALM -> 2 to 3
+        Archetype.ENERGY -> 1 to 2
+        Archetype.MELANCHOLY -> 2 to 3
     }
     val scenes = ArrayList<Scene>()
     val sceneOf = IntArray(cues.size)
@@ -203,7 +203,7 @@ internal fun direct(cues: List<Cue>, key: String, only: KineticStyle?): Timeline
         while (end + 1 < cues.size && end + 1 - start < target && cues[end + 1].start - cues[end].end <= 3500) end++
         val index = scenes.size
         val style = only ?: if (index == 0) open[(rng.float() * open.size).toInt().coerceAtMost(open.lastIndex)] else {
-            val pool = w.keys.filter { it !in recent.takeLast(2) }.ifEmpty { w.keys.toList() }
+            val pool = w.keys.filter { it !in recent.takeLast(3) }.ifEmpty { w.keys.toList() }
             var sum = 0f
             for (s in pool) sum += w.getValue(s)
             var pick = rng.float() * sum

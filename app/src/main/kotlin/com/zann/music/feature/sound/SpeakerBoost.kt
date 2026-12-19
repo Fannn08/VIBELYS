@@ -17,9 +17,9 @@ import kotlinx.coroutines.launch
  */
 enum class SpeakerBoostLevel(val millibel: Int, val label: Int) {
     OFF(0, R.string.speaker_boost_off),
-    LOW(400, R.string.speaker_boost_low),
-    MEDIUM(800, R.string.speaker_boost_medium),
-    HIGH(1200, R.string.speaker_boost_high),
+    LOW(200, R.string.speaker_boost_low),
+    MEDIUM(400, R.string.speaker_boost_medium),
+    HIGH(600, R.string.speaker_boost_high),
 }
 
 object SpeakerBoost {

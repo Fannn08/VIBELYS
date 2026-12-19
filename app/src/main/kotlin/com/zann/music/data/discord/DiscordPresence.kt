@@ -112,8 +112,26 @@ object DiscordPresence {
     private val enabled: Boolean
         get() = SettingsRepository.current.discordPresence && DiscordAccount.user.value != null
 
+    @Volatile private var lyricLine: String? = null
+
+    /** Baris lirik yang sedang dinyanyikan (null = tidak ada). Murah dipanggil tiap frame; hanya kirim saat baris berganti. */
+    fun setLyric(line: String?) {
+        val clean = line?.trim()?.takeIf { it.isNotEmpty() }
+        if (clean == lyricLine) return
+        synchronized(lock) {
+            lyricLine = clean
+            lastTrack = lastTrack?.copy(lyric = clean)
+            val w = wanted ?: return
+            wanted = w.copy(lyric = clean)
+            if (enabled && socket != null && ready) scheduleSendLocked()
+        }
+    }
+
     fun update(track: PresenceTrack?) {
         synchronized(lock) {
+            if (track == null || track.title != lastTrack?.title) lyricLine = null
+            @Suppress("NAME_SHADOWING")
+            val track = track?.copy(lyric = lyricLine)
             lastTrack = track
             val shown = track?.takeIf { !it.paused || SettingsRepository.current.discordShowPaused }
             wanted = shown
