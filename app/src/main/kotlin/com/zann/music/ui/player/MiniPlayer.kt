@@ -289,15 +289,17 @@ fun MiniPlayer(
             Spacer(Modifier.width(12.dp))
             MiniTexts(item, ink, error != null, marquee = true)
             Spacer(Modifier.width(8.dp))
-            val liked = rememberLiked(graph, item)
-            val likeInteractions = remember { MutableInteractionSource() }
-            IconButton(onClick = { toggleLike(graph, item, !liked) }, modifier = Modifier.size(44.dp).iconSquash(likeInteractions), interactionSource = likeInteractions) {
-                Icon(
-                    if (liked) AuIcons.HeartFilled else AuIcons.Heart,
-                    stringResource(R.string.look_like),
-                    tint = if (liked) (if (onCover) Color.White else c.accent) else ink,
-                    modifier = Modifier.size(22.dp),
-                )
+            if (!com.zann.music.ui.theme.LocalAetherLook.current) {
+                val liked = rememberLiked(graph, item)
+                val likeInteractions = remember { MutableInteractionSource() }
+                IconButton(onClick = { toggleLike(graph, item, !liked) }, modifier = Modifier.size(44.dp).iconSquash(likeInteractions), interactionSource = likeInteractions) {
+                    Icon(
+                        if (liked) AuIcons.HeartFilled else AuIcons.Heart,
+                        stringResource(R.string.look_like),
+                        tint = if (liked) (if (onCover) Color.White else c.accent) else ink,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
             }
             PlayDisc(player, glass)
             val nextInteractions = remember { MutableInteractionSource() }
@@ -313,9 +315,14 @@ private fun androidx.compose.foundation.layout.RowScope.MiniTexts(item: androidx
     val c = Au.colors
     Column(Modifier.weight(1f), verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
         val marqueeMod = if (marquee) Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp) else Modifier
+        val aether = com.zann.music.ui.theme.LocalAetherLook.current
         Text(
-            item.titleText,
-            style = Au.type.pageTitle.copy(fontSize = 16.sp),
+            if (aether) item.titleText.uppercase() else item.titleText,
+            style = if (aether) {
+                Au.type.pageTitle.copy(fontFamily = com.zann.music.ui.theme.AetherFonts.sans, fontWeight = FontWeight.Bold, fontSize = 14.sp, letterSpacing = 0.4.sp)
+            } else {
+                Au.type.pageTitle.copy(fontSize = 16.sp)
+            },
             color = ink,
             maxLines = 1,
             overflow = TextOverflow.Clip,
@@ -329,7 +336,14 @@ private fun androidx.compose.foundation.layout.RowScope.MiniTexts(item: androidx
                     Icon(AuIcons.Explicit, null, tint = c.muted, modifier = Modifier.size(16.dp))
                 }
             }
-            Text(item.artistText, style = Au.type.caption, color = c.muted, maxLines = 1, overflow = TextOverflow.Clip, modifier = marqueeMod)
+            Text(
+                item.artistText,
+                style = if (aether) Au.type.caption.copy(fontFamily = com.zann.music.ui.theme.AetherFonts.serif, fontWeight = FontWeight.Normal, fontSize = 15.sp, letterSpacing = 0.sp) else Au.type.caption,
+                color = c.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Clip,
+                modifier = marqueeMod,
+            )
         }
         AnimatedVisibility(error, enter = fadeIn(), exit = fadeOut()) {
             Text(stringResource(R.string.core_error_line), style = Au.type.caption.copy(fontSize = 10.sp, fontWeight = FontWeight.Normal), color = c.error, maxLines = 1, overflow = TextOverflow.Ellipsis)

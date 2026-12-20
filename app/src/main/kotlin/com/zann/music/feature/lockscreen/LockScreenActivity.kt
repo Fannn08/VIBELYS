@@ -223,7 +223,9 @@ private fun LockPage(player: PlayerConnection, onUnlock: () -> Unit, onClose: ()
             )
         },
     ) {
-        LockBackdrop(item)
+        // lirik kinetik tampil utuh satu layar (tanpa potongan) di belakang jam dan kartu pemutar
+        val kineticOn = LockKinetic(player, item)
+        if (!kineticOn) LockBackdrop(item)
         Column(
             Modifier.fillMaxSize()
                 .graphicsLayer {
@@ -368,23 +370,7 @@ private fun LockLyrics(player: PlayerConnection, item: MediaItem?) {
         return
     }
     val style by context.graph.prefs.state(com.zann.music.feature.lyrics.LyricsPrefs.LockStyle)
-    if (style != com.zann.music.feature.lyrics.LockLyricStyle.NORMAL) {
-        val clock = rememberLyricsTicker(player, lyrics.offsetMs, busy = { false })
-        val lines = remember(lyrics.doc) {
-            lyrics.doc.lines.filter { !it.background }.map { line ->
-                com.zann.music.feature.kinetic.KineticLine(line.text, line.startMs.takeIf { it >= 0 }, line.endMs.takeIf { it >= 0 })
-            }
-        }
-        com.zann.music.feature.kinetic.KineticLyrics(
-            lines,
-            { clock.time },
-            player.durationMs,
-            Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)),
-            only = com.zann.music.feature.kinetic.KineticStyle.entries.firstOrNull { it.name == style.name },
-            songKey = item.mediaId + "|" + item.mediaMetadata.title,
-        )
-        return
-    }
+    if (style != com.zann.music.feature.lyrics.LockLyricStyle.NORMAL) return
     // same rows as the lyrics view, in white, without romanization or translation and without hand scrolling
     val look = rememberLyricsLook(Color.White).copy(romanAsMain = false)
     val canBlur = remember { LyricsDevice.canBlur(context) }
@@ -534,4 +520,32 @@ private fun UnlockHint(modifier: Modifier) {
                 .background(Color.White.copy(alpha = 0.8f)),
         )
     }
+}
+
+/** Lirik kinetik satu layar penuh, tidak dipotong sudut; mengembalikan true kalau tampil (gaya bukan Normal dan lirik bertimestamp). */
+@Composable
+private fun LockKinetic(player: PlayerConnection, item: MediaItem?): Boolean {
+    val context = LocalContext.current
+    if (item == null) return false
+    val style by context.graph.prefs.state(com.zann.music.feature.lyrics.LyricsPrefs.LockStyle)
+    if (style == com.zann.music.feature.lyrics.LockLyricStyle.NORMAL) return false
+    val repo = remember { LyricsRepository.get(context.graph) }
+    val state by remember(item.mediaId) { repo.state(item, lookUp = false) }.collectAsState(initial = LyricsState.Loading)
+    val lyrics = (state as? LyricsState.Ready)?.lyrics
+    if (lyrics == null || !lyrics.synced) return false
+    val clock = rememberLyricsTicker(player, lyrics.offsetMs, busy = { false })
+    val lines = remember(lyrics.doc) {
+        lyrics.doc.lines.filter { !it.background }.map { line ->
+            com.zann.music.feature.kinetic.KineticLine(line.text, line.startMs.takeIf { it >= 0 }, line.endMs.takeIf { it >= 0 })
+        }
+    }
+    com.zann.music.feature.kinetic.KineticLyrics(
+        lines,
+        { clock.time },
+        player.durationMs,
+        Modifier.fillMaxSize(),
+        only = com.zann.music.feature.kinetic.KineticStyle.entries.firstOrNull { it.name == style.name },
+        songKey = item.mediaId + "|" + item.mediaMetadata.title,
+    )
+    return true
 }

@@ -301,12 +301,12 @@ internal fun VideoLayer(player: PlayerConnection, item: MediaItem?, modifier: Mo
         }
     }
 
-    fun giveUp(missing: Boolean) {
+    fun giveUp(missing: Boolean, why: String = "") {
         // "no video" is only worth a message when video was asked for this song (not just the stored default)
         val asked = VideoMode.askedFor(item.mediaId)
         VideoFinder.markUnusable(item.mediaId)
         VideoMode.audioFor(item.mediaId)
-        if (!missing || asked) Toasts.show(context.getString(if (missing) R.string.core_video_missing else R.string.core_video_failed))
+        if (!missing || asked) Toasts.show(context.getString(if (missing) R.string.core_video_missing else R.string.core_video_failed) + if (why.isNotEmpty()) " [$why]" else "")
     }
 
     LaunchedEffect(item.mediaId, attempt) {
@@ -315,12 +315,12 @@ internal fun VideoLayer(player: PlayerConnection, item: MediaItem?, modifier: Mo
         try {
             val target = VideoFinder.find(graph, item)
             if (target == null) {
-                giveUp(missing = true)
+                giveUp(missing = true, why = "video tidak ditemukan")
                 return@LaunchedEffect
             }
             val found = graph.youtube.videoStream(target.videoId, VideoFinder.maxHeight(context, graph))
             if (found == null) {
-                giveUp(missing = true)
+                giveUp(missing = true, why = "alamat stream kosong")
             } else {
                 stream = VideoStream(found.first.url, found.second, target)
             }
@@ -332,7 +332,7 @@ internal fun VideoLayer(player: PlayerConnection, item: MediaItem?, modifier: Mo
                 delay(if (attempt == 0) 1_000 else 3_000)
                 attempt++
             } else {
-                giveUp(missing = false)
+                giveUp(missing = false, why = e.javaClass.simpleName + ": " + (e.message ?: "").take(60))
             }
         } finally {
             if (stream == null) VideoMode.busy = false
@@ -391,7 +391,7 @@ internal fun VideoLayer(player: PlayerConnection, item: MediaItem?, modifier: Mo
                             attempt++
                         }
                     } else {
-                        giveUp(missing = false)
+                        giveUp(missing = false, why = error.errorCodeName)
                     }
                 }
             }
@@ -445,7 +445,7 @@ internal fun VideoLayer(player: PlayerConnection, item: MediaItem?, modifier: Mo
                         if (waitingSince == 0L) waitingSince = now
                         if (now - waitingSince > 20_000) {
                             android.util.Log.w("VibelysVideo", "video of ${item.mediaId} stalled")
-                            giveUp(missing = false)
+                            giveUp(missing = false, why = "macet 20 detik")
                             break
                         }
                     } else {

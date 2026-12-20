@@ -351,6 +351,10 @@ internal fun CatalogTile(item: MusicItem, width: Dp, actions: ItemActions, list:
 @Composable
 internal fun TileRow(items: List<MusicItem>, m: HomeMetrics, actions: ItemActions, wide: Boolean = false) {
     val tracks = remember(items) { items.filterIsInstance<Track>() }
+    if (com.zann.music.ui.theme.LocalAetherLook.current) {
+        AetherTileRow(items, tracks, m, actions, wide)
+        return
+    }
     val state = rememberLazyListState()
     val width = (if (wide) m.wide else m.tile).dp
     val aspect = if (wide) 16f / 9f else 1f
@@ -813,4 +817,104 @@ private fun MoodTile(title: String, shape: Shape, onClick: () -> Unit) {
         Modifier.fillMaxWidth().height(HomeLayout.MOOD_HEIGHT.dp).catalogTap(scale = 0.97f, onClick = onClick).clip(shape).background(Au.colors.surfaceHigh).padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart,
     ) { Text(title, style = Ts.button, color = Au.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------
+// Gaya AETHER: kartu kaca yang digeser, judul kapital Montserrat, titik halaman dalam kapsul
+
+@Composable
+private fun AetherTileRow(items: List<MusicItem>, tracks: List<Track>, m: HomeMetrics, actions: ItemActions, wide: Boolean) {
+    val state = rememberLazyListState()
+    val width = (if (wide) m.wide else m.tile).dp
+    val aspect = if (wide) 16f / 9f else 1f
+    Column(Modifier.fillMaxWidth()) {
+        LazyRow(
+            state = state,
+            flingBehavior = rememberSnapFlingBehavior(state, SnapPosition.Start),
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            itemsIndexed(items, key = { i, it -> itemId(it) + ":" + i }) { _, item ->
+                AetherTile(item, width, actions, tracks, aspect)
+            }
+        }
+        if (items.size > 1) AetherDots(items.size) { state.firstVisibleItemIndex }
+    }
+}
+
+@Composable
+private fun AetherTile(item: MusicItem, width: Dp, actions: ItemActions, list: List<Track>, aspect: Float) {
+    val context = LocalContext.current
+    val url = rememberCoverUrl(item, width.value)
+    val current by rememberIsCurrent(item)
+    val subtitle = remember(item) { tileSubtitle(item) }
+    val round = item is Artist
+    val card = RoundedCornerShape(26.dp)
+    Column(
+        Modifier
+            .width(width + 20.dp)
+            .clip(card)
+            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.05f))))
+            .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.38f), Color.White.copy(alpha = 0.07f))), card)
+            .catalogTap(onLongClick = { if (ItemMenus.available) ItemMenus.open(item) }) {
+                when {
+                    item !is Track -> actions.onOpen(item)
+                    current -> NowPlaying.player?.toggle() ?: actions.onPlay(item, list)
+                    else -> actions.onPlay(item, list)
+                }
+            }
+            .padding(10.dp),
+    ) {
+        Box(Modifier.size(width, width / aspect).clip(if (round) CircleShape else RoundedCornerShape(18.dp)).background(coverFill())) {
+            CatalogCover(url, Modifier.fillMaxSize())
+            if (current) ActiveChip(NowPlaying.playing)
+            if (item is Album) AlbumPlayDisc { playAlbum(context.graph, item.browseId) }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            item.title.uppercase(),
+            style = androidx.compose.ui.text.TextStyle(
+                fontFamily = com.zann.music.ui.theme.AetherFonts.sans,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                fontSize = 11.sp,
+                letterSpacing = 0.4.sp,
+                color = Color.White,
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            subtitle,
+            style = androidx.compose.ui.text.TextStyle(fontFamily = com.zann.music.ui.theme.AetherFonts.serif, fontSize = 13.sp, color = Color(0xFFB4B4B8)),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** Titik halaman dalam kapsul kaca gelap; titik aktif memanjang. */
+@Composable
+private fun AetherDots(total: Int, index: () -> Int) {
+    val count = minOf(total, 6)
+    val pos = if (total <= 1) 0 else (index() * (count - 1) / (total - 1)).coerceIn(0, count - 1)
+    Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.40f))
+                .border(0.8.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            repeat(count) { i ->
+                val w by androidx.compose.animation.core.animateDpAsState(if (i == pos) 24.dp else 6.dp, label = "dot")
+                Box(Modifier.size(w, 6.dp).clip(CircleShape).background(Color.White.copy(alpha = if (i == pos) 0.95f else 0.30f)))
+            }
+        }
+    }
 }

@@ -89,6 +89,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.zann.music.R
 import com.zann.music.ui.icons.AuIcons
 import com.zann.music.ui.theme.Au
@@ -660,10 +661,26 @@ private fun TabItem(index: Int, selected: Boolean, slim: Boolean, iconSize: Dp, 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
+        val aether = com.zann.music.ui.theme.LocalAetherLook.current
         Icon(tabIcon(index, selected), stringResource(tabLabels[index]), tint = tint, modifier = Modifier.size(iconSize))
         if (!slim) {
             Spacer(Modifier.height(2.dp))
-            Text(stringResource(tabLabels[index]), style = Au.type.label, color = tint, maxLines = 1)
+            if (aether) {
+                Text(
+                    stringResource(tabLabels[index]).uppercase(),
+                    style = Au.type.label.copy(
+                        fontFamily = com.zann.music.ui.theme.AetherFonts.sans,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                        fontSize = 9.sp,
+                        letterSpacing = 1.1.sp,
+                    ),
+                    color = tint,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            } else {
+                Text(stringResource(tabLabels[index]), style = Au.type.label, color = tint, maxLines = 1)
+            }
         }
     }
 }

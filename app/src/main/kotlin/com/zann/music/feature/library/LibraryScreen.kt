@@ -65,6 +65,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -186,7 +192,15 @@ private class LibHead(val tab: LibTab, val onTab: (LibTab) -> Unit)
 @Composable
 private fun LibHeadContent(head: LibHead, collapse: () -> Float) {
     Column(Modifier.fillMaxWidth()) {
-        LargeTitleRow(stringResource(R.string.library_title), collapse)
+        if (com.zann.music.ui.theme.LocalAetherLook.current) {
+            androidx.compose.material3.Text(
+                stringResource(R.string.library_title),
+                style = androidx.compose.ui.text.TextStyle(fontFamily = com.zann.music.ui.theme.AetherFonts.script, fontSize = 54.sp, color = Color.White),
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 10.dp),
+            )
+        } else {
+            LargeTitleRow(stringResource(R.string.library_title), collapse)
+        }
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(22.dp),
@@ -363,7 +377,15 @@ private fun artistItem(a: ArtistEntry) = Artist(a.id, a.name, thumbs(a.picture))
 @Composable
 private fun PlaylistCell(scope: ScreenScope, e: PlaylistEntry, asGrid: Boolean) {
     val subtitle = pluralStringResource(R.plurals.library_n_songs, e.count, e.count)
-    if (asGrid) {
+    if (com.zann.music.ui.theme.LocalAetherLook.current) {
+        AetherFolder(
+            e.p.title,
+            subtitle,
+            onClick = { openPlaylist(scope, e) },
+            onLongClick = { Menus.open(playlistItem(e.p)) },
+            cover = { m -> PlaylistCover(scope, e.p, m, 12.dp) },
+        )
+    } else if (asGrid) {
         GridTile(e.p.title, subtitle, { m -> PlaylistCover(scope, e.p, m, 12.dp) }, onClick = { openPlaylist(scope, e) }, onLongClick = { Menus.open(playlistItem(e.p)) })
     } else {
         ItemListRow(e.p.title, subtitle, { m -> PlaylistCover(scope, e.p, m, 8.dp) }, onClick = { openPlaylist(scope, e) }, onLongClick = { Menus.open(playlistItem(e.p)) }, onMore = { Menus.open(playlistItem(e.p)) })
@@ -503,7 +525,9 @@ private fun PlaylistsTab(scope: ScreenScope, state: LibraryState, head: LibHead)
     val data by state.playlistsTab.collectAsState()
     val sort by prefs.state(LibraryPrefs.PlaylistSortBy)
     val desc by prefs.state(LibraryPrefs.PlaylistDesc)
-    val asGrid by prefs.state(LibraryPrefs.PlaylistGrid)
+    val gridPref by prefs.state(LibraryPrefs.PlaylistGrid)
+    // gaya AETHER: daftar playlist selalu berupa folder (kisi)
+    val asGrid = gridPref || com.zann.music.ui.theme.LocalAetherLook.current
     SyncOnOpen("playlists")
     val d = data
     val n = d?.playlists?.size ?: 0
@@ -519,7 +543,7 @@ private fun PlaylistsTab(scope: ScreenScope, state: LibraryState, head: LibHead)
                 { prefs.put(LibraryPrefs.PlaylistSortBy, it) },
                 { prefs.put(LibraryPrefs.PlaylistDesc, !desc) },
                 asGrid,
-            ) { prefs.put(LibraryPrefs.PlaylistGrid, !asGrid) }
+            ) { prefs.put(LibraryPrefs.PlaylistGrid, !gridPref) }
         }
         if (d == null) return@LibGrid
         if (n == 0 && d.query.isEmpty()) full("empty") { EmptyMessage(stringResource(R.string.library_empty_playlists)) }
@@ -899,6 +923,77 @@ internal object LibraryFill {
                         graph.db.artists().upsert(r.copy(thumbnailUrl = pic ?: r.thumbnailUrl, updatedAt = System.currentTimeMillis()))
                     }
                 }
+            }
+        }
+    }
+}
+
+
+/** Playlist gaya AETHER: folder kaca abu, sampul mengintip dari belakang bersama dua kartu miring, judul kapital di depan. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun AetherFolder(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    cover: @Composable (Modifier) -> Unit,
+) {
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 8.dp)
+            .aspectRatio(1.12f)
+            .combinedClickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null,
+                onLongClick = onLongClick,
+                onClick = onClick,
+            ),
+    ) {
+        Box(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth(0.78f).fillMaxHeight(0.70f)
+                .graphicsLayer { rotationZ = -5f; translationX = -10.dp.toPx() }
+                .clip(RoundedCornerShape(12.dp)).background(Color(0xFF38383B)),
+        )
+        Box(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth(0.78f).fillMaxHeight(0.70f)
+                .graphicsLayer { rotationZ = 4f; translationX = 10.dp.toPx() }
+                .clip(RoundedCornerShape(12.dp)).background(Color(0xFF2A2A2D)),
+        )
+        cover(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth(0.80f).fillMaxHeight(0.70f)
+                .graphicsLayer { translationY = -2.dp.toPx() }
+                .clip(RoundedCornerShape(12.dp)),
+        )
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .fillMaxHeight(0.62f)
+                .clip(shape)
+                .background(Brush.verticalGradient(listOf(Color(0xE0606064), Color(0xF22A2A2D))))
+                .border(0.8.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.40f), Color.White.copy(alpha = 0.06f))), shape),
+        ) {
+            Column(Modifier.align(Alignment.BottomStart).padding(start = 14.dp, end = 12.dp, bottom = 12.dp)) {
+                androidx.compose.material3.Text(
+                    title.uppercase(),
+                    style = androidx.compose.ui.text.TextStyle(
+                        fontFamily = com.zann.music.ui.theme.AetherFonts.sans,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        fontSize = 11.sp,
+                        letterSpacing = 0.5.sp,
+                        color = Color.White,
+                    ),
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                androidx.compose.material3.Text(
+                    subtitle,
+                    style = androidx.compose.ui.text.TextStyle(fontFamily = com.zann.music.ui.theme.AetherFonts.serif, fontSize = 12.sp, color = Color(0xFFB8B8BC)),
+                    maxLines = 1,
+                )
             }
         }
     }

@@ -34,6 +34,7 @@ import com.zann.music.ui.components.topRoom
 import com.zann.music.ui.nav.OnTabReselected
 import com.kyant.backdrop.backdrops.layerBackdrop
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -205,7 +206,11 @@ fun HomeRoot(entry: Entry, yt: YouTubeMusic, actions: ItemActions, open: (Route)
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                HomeData.chips.forEach { c -> SpecChip(c.title, c == chip) { HomeData.selectChip(graph, if (c == chip) null else c) } }
+                                val aetherChips = com.zann.music.ui.theme.LocalAetherLook.current
+                                HomeData.chips.forEach { c ->
+                                    if (aetherChips) AetherChip(c.title, c == chip) { HomeData.selectChip(graph, if (c == chip) null else c) }
+                                    else SpecChip(c.title, c == chip) { HomeData.selectChip(graph, if (c == chip) null else c) }
+                                }
                             }
                         }
                     } else if (!HomeData.phase1Done) {
@@ -336,32 +341,44 @@ private fun PlayAgain(tracks: List<Track>, screen: ScreenScope) {
 /** One catalog section: its title and its shelf (spec 2.14). */
 @Composable
 private fun Section(s: Sec, m: HomeMetrics, screen: ScreenScope, actions: ItemActions, open: (Route) -> Unit, onPeek: (Track, Rect) -> Unit) {
+    val aetherLook = com.zann.music.ui.theme.LocalAetherLook.current
+    @Composable
+    fun Head(
+        title: String,
+        onPlayAll: (() -> Unit)? = null,
+        onMore: (() -> Unit)? = null,
+        eyebrow: String? = null,
+        picture: (@Composable () -> Unit)? = null,
+    ) {
+        if (aetherLook) AetherSectionHead(title, eyebrow, onMore)
+        else CatalogHeader(title = title, onPlayAll = onPlayAll, onMore = onMore, eyebrow = eyebrow, picture = picture)
+    }
     when (s.kind) {
         SecKind.DIAL -> {
-            CatalogHeader(stringResource(R.string.home_go_tos))
+            Head(stringResource(R.string.home_go_tos))
             Dial(s, m, screen, actions)
         }
         SecKind.QUICK -> {
-            CatalogHeader(stringResource(R.string.home_quick_picks), onPlayAll = { screen.player.playList(s.tracks, 0) })
+            Head(stringResource(R.string.home_quick_picks), onPlayAll = { screen.player.playList(s.tracks, 0) })
             SongColumns(s.tracks, m, actions, showLibrary = true)
         }
         SecKind.FORGOTTEN -> {
-            CatalogHeader(stringResource(R.string.home_forgotten), onPlayAll = { screen.player.playList(s.tracks, 0) })
+            Head(stringResource(R.string.home_forgotten), onPlayAll = { screen.player.playList(s.tracks, 0) })
             SongColumns(s.tracks, m, actions)
         }
         SecKind.FRESH -> {
-            CatalogHeader(stringResource(R.string.home_fresh), onPlayAll = { screen.player.playList(s.fresh.map { it.track }, 0) })
+            Head(stringResource(R.string.home_fresh), onPlayAll = { screen.player.playList(s.fresh.map { it.track }, 0) })
             FreshRow(s.fresh, m, actions, onPeek)
         }
         SecKind.KEEP -> {
-            CatalogHeader(stringResource(R.string.home_keep_going))
+            Head(stringResource(R.string.home_keep_going))
             if (s.bigCards) FeatureRow(s.items, m, actions, onPeek) else TileRow(s.items, m, actions)
         }
         SecKind.MIXES -> {
             val session = YtSession.current
             val name = session?.name.orEmpty()
             val mixes = stringResource(R.string.home_mixes)
-            CatalogHeader(
+            Head(
                 title = name.ifBlank { mixes },
                 eyebrow = mixes.takeIf { name.isNotBlank() },
                 picture = {
@@ -376,7 +393,7 @@ private fun Section(s: Sec, m: HomeMetrics, screen: ScreenScope, actions: ItemAc
         }
         SecKind.MORE_LIKE -> {
             val seed = s.seed
-            CatalogHeader(
+            Head(
                 title = seed?.title.orEmpty(),
                 eyebrow = stringResource(R.string.home_more_like),
                 picture = seed?.let { sd -> { HeaderPicture(sd.thumbnails.pick(96)?.sized(144), round = sd is Artist) } },
@@ -392,12 +409,12 @@ private fun Section(s: Sec, m: HomeMetrics, screen: ScreenScope, actions: ItemAc
             TileRow(s.items, m, actions)
         }
         SecKind.COMMUNITY -> {
-            CatalogHeader(stringResource(R.string.home_community))
+            Head(stringResource(R.string.home_community))
             CommunityRow(s.community, m, screen, actions)
         }
         SecKind.YT_SONGS, SecKind.YT_CARDS -> {
             val shelf = s.shelf ?: return
-            CatalogHeader(
+            Head(
                 title = shelf.title.orEmpty(),
                 eyebrow = shelf.label,
                 picture = shelf.thumbnails.takeIf { it.isNotEmpty() }?.let { th -> { HeaderPicture(th.pick(96)?.sized(144), round = shelf.more?.browseId?.startsWith("UC") == true) } },
@@ -407,19 +424,19 @@ private fun Section(s: Sec, m: HomeMetrics, screen: ScreenScope, actions: ItemAc
             if (s.kind == SecKind.YT_SONGS) SongColumns(s.tracks, m, actions) else TileRow(s.items, m, actions, wide = s.wide)
         }
         SecKind.MOODS -> {
-            CatalogHeader(stringResource(R.string.home_moods), onMore = { open(Route.Feature(YtScreens.MOODS)) })
+            Head(stringResource(R.string.home_moods), onMore = { open(Route.Feature(YtScreens.MOODS)) })
             MoodGrid(s.moods, m, open)
         }
         SecKind.SHOWS -> {
-            CatalogHeader(stringResource(R.string.home_your_shows), onMore = { open(YtScreens.browse("FEmusic_library_non_music_audio_list", null, null)) })
+            Head(stringResource(R.string.home_your_shows), onMore = { open(YtScreens.browse("FEmusic_library_non_music_audio_list", null, null)) })
             TileRow(s.items, m, actions)
         }
         SecKind.LATER -> {
-            CatalogHeader(stringResource(R.string.home_episodes_later), onMore = { open(Route.Feature(YtScreens.EPISODES, mapOf(YtScreens.ARG_ID to "SE"))) })
+            Head(stringResource(R.string.home_episodes_later), onMore = { open(Route.Feature(YtScreens.EPISODES, mapOf(YtScreens.ARG_ID to "SE"))) })
             TileRow(s.items, m, actions)
         }
         SecKind.CHANNELS -> {
-            CatalogHeader(stringResource(R.string.home_podcast_channels))
+            Head(stringResource(R.string.home_podcast_channels))
             TileRow(s.items, m, actions)
         }
     }
@@ -474,4 +491,66 @@ private fun AetherMasthead(greeting: String) {
         )
         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(0.5.dp).background(androidx.compose.ui.graphics.Color(0x33FFFFFF)))
     }
+}
+
+/** Judul bagian gaya AETHER: keterangan kecil kapital Montserrat di atas, judul serif besar, panah kecil bila ada "lainnya". */
+@Composable
+private fun AetherSectionHead(title: String, eyebrow: String?, onMore: (() -> Unit)?) {
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().padding(start = 24.dp, end = 20.dp, top = 30.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+            if (!eyebrow.isNullOrBlank()) {
+                androidx.compose.material3.Text(
+                    eyebrow.uppercase(),
+                    style = androidx.compose.ui.text.TextStyle(
+                        fontFamily = com.zann.music.ui.theme.AetherFonts.sans,
+                        fontSize = 10.sp,
+                        letterSpacing = 2.sp,
+                        color = androidx.compose.ui.graphics.Color(0xFF8A8A8A),
+                    ),
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+            }
+            androidx.compose.material3.Text(
+                title,
+                style = androidx.compose.ui.text.TextStyle(
+                    fontFamily = com.zann.music.ui.theme.AetherFonts.serif,
+                    fontSize = 28.sp,
+                    color = androidx.compose.ui.graphics.Color.White,
+                ),
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        }
+        if (onMore != null) {
+            androidx.compose.material3.Text(
+                "\u203A",
+                style = androidx.compose.ui.text.TextStyle(fontSize = 30.sp, color = androidx.compose.ui.graphics.Color(0xFFA8A8A8)),
+                modifier = Modifier.clickable(onClick = onMore).padding(horizontal = 8.dp),
+            )
+        }
+    }
+}
+
+/** Chip suasana gaya AETHER: pil kaca gelap bergaris tipis, huruf kapital Montserrat kecil; yang dipilih terang. */
+@Composable
+private fun AetherChip(title: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = androidx.compose.foundation.shape.CircleShape
+    androidx.compose.material3.Text(
+        title.uppercase(),
+        style = androidx.compose.ui.text.TextStyle(
+            fontFamily = com.zann.music.ui.theme.AetherFonts.sans,
+            fontSize = 11.sp,
+            letterSpacing = 1.2.sp,
+            color = if (selected) androidx.compose.ui.graphics.Color.Black else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.88f),
+        ),
+        modifier = Modifier
+            .clip(shape)
+            .background(if (selected) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.92f) else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.07f))
+            .border(0.8.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = if (selected) 0f else 0.22f), shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 11.dp),
+    )
 }

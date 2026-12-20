@@ -294,7 +294,11 @@ fun AetherPlayer(
                     44.dp,
                     22.dp,
                     {
-                        if (item != null && videoAble) VideoMode.choose(graph, item.mediaId, !videoOn)
+                        if (item != null && !videoEnabled && VideoFinder.eligible(item)) {
+                            // "Mode video" mati di pengaturan: nyalakan dan langsung tampilkan videonya
+                            graph.prefs.put(PlaybackPrefs.VideoMode, true)
+                            VideoMode.choose(graph, item.mediaId, true)
+                        } else if (item != null && videoAble) VideoMode.choose(graph, item.mediaId, !videoOn)
                         else com.zann.music.ui.components.Toasts.show(context.getString(R.string.aether_no_video))
                     },
                     Modifier.at(stage.youtube).onGloballyPositioned { moreBox[0] = it },
