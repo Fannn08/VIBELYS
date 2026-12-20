@@ -95,6 +95,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -431,7 +432,15 @@ private fun Segment(label: String, selected: Boolean, modifier: Modifier, onClic
     val color by androidx.compose.animation.animateColorAsState(if (selected) Au.colors.text else Au.colors.muted, label = "segInk")
     val interactions = remember { MutableInteractionSource() }
     Box(modifier.fillMaxHeight().iosSquash(interactions, 0.95f).clickable(interactions, null, onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(label, style = Ts.chip.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (com.zann.music.ui.theme.LocalAetherLook.current) {
+            Text(
+                label.uppercase(),
+                style = androidx.compose.ui.text.TextStyle(fontFamily = com.zann.music.ui.theme.AetherFonts.sans, fontSize = 11.sp, letterSpacing = 1.4.sp),
+                color = color, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        } else {
+            Text(label, style = Ts.chip.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -641,10 +650,36 @@ private fun TileGrid(tiles: List<Pair<String, () -> Unit>>) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { (label, onClick) ->
                     val interactions = remember { MutableInteractionSource() }
-                    Box(
-                        Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(16.dp)).background(Au.colors.surfaceHigh).specClick(interactions, scale = 0.97f, onClick = onClick).padding(horizontal = 16.dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) { Text(label, style = Ts.rowTitle, color = Au.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    if (com.zann.music.ui.theme.LocalAetherLook.current) {
+                        // gaya AETHER: ubin kaca, nama kapital Montserrat
+                        val glassShape = RoundedCornerShape(22.dp)
+                        Box(
+                            Modifier.weight(1f).height(84.dp).clip(glassShape)
+                                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.13f), Color.White.copy(alpha = 0.04f))))
+                                .border(0.8.dp, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.36f), Color.White.copy(alpha = 0.06f))), glassShape)
+                                .specClick(interactions, scale = 0.97f, onClick = onClick).padding(horizontal = 18.dp),
+                            contentAlignment = Alignment.BottomStart,
+                        ) {
+                            Text(
+                                label.uppercase(),
+                                style = androidx.compose.ui.text.TextStyle(
+                                    fontFamily = com.zann.music.ui.theme.AetherFonts.sans,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    letterSpacing = 0.8.sp,
+                                    color = Color.White,
+                                ),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(bottom = 14.dp),
+                            )
+                        }
+                    } else {
+                        Box(
+                            Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(16.dp)).background(Au.colors.surfaceHigh).specClick(interactions, scale = 0.97f, onClick = onClick).padding(horizontal = 16.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) { Text(label, style = Ts.rowTitle, color = Au.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    }
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
             }

@@ -66,6 +66,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.graphics.Brush
@@ -201,11 +203,20 @@ private fun LibHeadContent(head: LibHead, collapse: () -> Float) {
         } else {
             LargeTitleRow(stringResource(R.string.library_title), collapse)
         }
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(22.dp),
-        ) {
-            LibTab.entries.forEach { t -> TextTab(tabLabel(t), t == head.tab) { head.onTab(t) } }
+        if (com.zann.music.ui.theme.LocalAetherLook.current) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                LibTab.entries.forEach { t -> AetherTabChip(tabLabel(t), t == head.tab) { head.onTab(t) } }
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(22.dp),
+            ) {
+                LibTab.entries.forEach { t -> TextTab(tabLabel(t), t == head.tab) { head.onTab(t) } }
+            }
         }
     }
 }
@@ -345,7 +356,31 @@ private fun CollectionsBlock(scope: ScreenScope, query: String) {
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
         Text(stringResource(R.string.library_collections), style = Ts.section, color = Au.colors.text, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         if (f.isEmpty()) LibraryExtensions.collectionsTop?.invoke(scope)
-        shown.forEach { (icon, label, route) -> CollectionRow(icon, label) { scope.open(route) } }
+        if (com.zann.music.ui.theme.LocalAetherLook.current) {
+            // gaya AETHER: koleksi otomatis juga berupa folder, dua kolom
+            shown.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    pair.forEach { (icon, label, route) ->
+                        Box(Modifier.weight(1f)) {
+                            AetherFolder(
+                                label,
+                                "",
+                                onClick = { scope.open(route) },
+                                onLongClick = {},
+                                cover = { m ->
+                                    Box(m.background(Color(0xFF4A4A4F)), contentAlignment = Alignment.Center) {
+                                        Icon(icon, null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(40.dp))
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        } else {
+            shown.forEach { (icon, label, route) -> CollectionRow(icon, label) { scope.open(route) } }
+        }
     }
 }
 
@@ -997,4 +1032,25 @@ private fun AetherFolder(
             }
         }
     }
+}
+
+
+/** Tab Pustaka gaya AETHER: pil kapital Montserrat kecil; yang aktif terang. */
+@Composable
+private fun AetherTabChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    androidx.compose.material3.Text(
+        label.uppercase(),
+        style = androidx.compose.ui.text.TextStyle(
+            fontFamily = com.zann.music.ui.theme.AetherFonts.sans,
+            fontSize = 11.sp,
+            letterSpacing = 1.2.sp,
+            color = if (selected) Color.Black else Color.White.copy(alpha = 0.88f),
+        ),
+        modifier = Modifier
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(if (selected) Color.White.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.07f))
+            .border(0.8.dp, Color.White.copy(alpha = if (selected) 0f else 0.22f), androidx.compose.foundation.shape.CircleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    )
 }

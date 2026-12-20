@@ -157,8 +157,9 @@ private class Stage(w: Dp, h: Dp, top: Dp, bottom: Dp) {
         val areaTop = close.y + close.h + 16.dp
         val areaH = (song.y - 8.dp - areaTop).coerceAtLeast(120.dp)
         val side = minOf(w - 60.dp, areaH)
-        cover = Spot((w - side) / 2, areaTop + (areaH - side) / 2, side, side)
-        screen = Spot(0.dp, cover.y + (side - w * 9f / 16f) / 2, w, w * 9f / 16f)
+        // seperti AETHER: sampul selebar layar, tepi ke tepi, mulai dari atas layar dan memudar ke hitam di bawahnya (tanpa terpotong)
+        cover = Spot(0.dp, 0.dp, w, w)
+        screen = Spot(0.dp, (w - w * 9f / 16f) / 2 + top * 0.4f, w, w * 9f / 16f)
     }
 }
 
@@ -248,8 +249,21 @@ fun AetherPlayer(
                 Box(
                     Modifier
                         .at(stage.cover)
-                        .graphicsLayer { alpha = 1f - videoShown.value }
-                        .clip(RoundedCornerShape(16.dp))
+                        .graphicsLayer {
+                            alpha = 1f - videoShown.value
+                            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                        }
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    0f to Color.Black,
+                                    0.6f to Color.Black,
+                                    1f to Color.Transparent,
+                                ),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                            )
+                        }
                         .background(Color(0xFF111111))
                         .pointerInput(item?.mediaId) {
                             var total = 0f
